@@ -1035,7 +1035,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Listen first, then retell'), findsOneWidget);
+      expect(
+        find.text('Tap play to listen, or retell right away'),
+        findsOneWidget,
+      );
       expect(find.text('Listen closely...'), findsNothing);
     });
 

@@ -444,8 +444,8 @@
   "stepBlindListeningDesc": "挑战一下：盲听全文，抓住大意",
   "stepIntensiveListening": "逐句精听",
   "stepIntensiveListeningDesc": "逐句听，理解并标记难句",
-  "stepShadowing": "难句跟读",
-  "stepShadowingDesc": "针对弱项句子反复跟读",
+  "stepShadowing": "全文跟读",
+  "stepShadowingDesc": "整篇逐句跟读，把每一句都练熟",
   "stepRetelling": "段落复述",
   "stepRetellingDesc": "挑战一下：用自己的话复述每段大意",
   "stepFullTextRetelling": "全文复述",
@@ -509,6 +509,16 @@
   "deleteAudioConfirm": "确定要永久删除「{name}」吗？",
   "deleteAudioConfirmKeepFile": "确定要删除「{name}」吗？",
   "uploadTranscript": "上传字幕",
+  "extractEmbeddedSubtitle": "从视频字幕提取",
+  "extractEmbeddedSubtitleSubtitle": "读取视频内嵌字幕轨，转换为学习字幕",
+  "extractEmbeddedSubtitleButton": "提取字幕",
+  "embeddedSubtitleNoTextTrack": "视频里没有可转换的文字字幕（可能是图片字幕）",
+  "embeddedSubtitleExtractFailed": "字幕提取失败：{error}",
+  "@embeddedSubtitleExtractFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
   "replaceTranscriptTitle": "替换字幕",
   "replaceTranscriptMessage": "字幕已存在，是否替换？",
   "replace": "替换",
@@ -593,7 +603,7 @@
   "selectColor": "选择颜色",
   "deleteTag": "删除标签",
   "deleteTagConfirm": "确定要删除「{name}」吗？将从所有音频中移除。",
-  "listenAndRepeatAppBarTitle": "难句跟读",
+  "listenAndRepeatAppBarTitle": "全文跟读",
   "listenAndRepeatProgress": "第 {current}/{total} 句",
   "@listenAndRepeatProgress": {
     "placeholders": {
@@ -617,7 +627,7 @@
   "listenAndRepeatCompleteTitle": "跟读完成",
   "exitListenAndRepeatTitle": "退出跟读？",
   "exitListenAndRepeatMessage": "进度已保存，下次可从断点继续。",
-  "listenAndRepeatBriefingTitle": "难句跟读",
+  "listenAndRepeatBriefingTitle": "全文跟读",
   "listenAndRepeatBriefingTip": "先听原句，在停顿期间跟读。",
   "listenAndRepeatScopeLabel": "跟读范围",
   "listenAndRepeatScopeFullText": "全文",
@@ -675,7 +685,7 @@
   },
 
   "retellBriefingTitle": "段落复述",
-  "retellBriefingSubtitle": "先盲听一段，再用德语复述大意。",
+  "retellBriefingSubtitle": "直接开始复述；想听原文点播放。",
   "retellBriefingSentenceLevel": "逐句",
 
   "retellTitle": "段落复述",
@@ -699,7 +709,7 @@
       "seconds": { "type": "int" }
     }
   },
-  "retellPreListenHint": "先听再复述",
+  "retellPreListenHint": "想听原文就点播放，直接开始复述",
   "retellListeningPhase": "认真听...",
   "retellCompleteFreePlay": "练习完成",
   "retellCompleteTitle": "复述完成",
@@ -747,12 +757,12 @@
   "pauseMultiplier": "倍数",
   "settingsSessionOnly": "设置仅对本次会话生效",
 
-  "reviewDifficultPracticeTitle": "难句补练",
+  "reviewDifficultPracticeTitle": "全文补练",
   "reviewBlindListenDesc": "再次盲听，感受理解力的变化",
-  "reviewDifficultPracticeDesc": "重听难句，听不懂就跟读补练",
+  "reviewDifficultPracticeDesc": "重听全文，听不懂就跟读补练",
   "reviewRetellParagraphDesc": "再次复述，提升理解和表达能力",
   "reviewRetellSummaryDesc": "概述全文，梳理整体脉络，检验学习效果",
-  "reviewBriefingTipDifficultPractice": "先盲听难句，听不懂再跟读加练。",
+  "reviewBriefingTipDifficultPractice": "先盲听全文，听不懂再跟读加练。",
   "reviewBriefingTipRetellSummary": "用 3-5 句话总结全文大意。",
   "reviewDifficultPracticeProgress": "第 {current}/{total} 句",
   "@reviewDifficultPracticeProgress": {
@@ -1138,7 +1148,7 @@
   "stageIntensiveListen": "精听",
   "stageListenAndRepeat": "跟读",
   "stageRetell": "复述",
-  "stageReviewDifficultPractice": "难句补练",
+  "stageReviewDifficultPractice": "全文补练",
   "stageBookmarkReview": "句子复习",
   "stageFlashcard": "词汇复习",
 

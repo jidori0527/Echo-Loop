@@ -1933,13 +1933,13 @@ abstract class AppLocalizations {
   /// No description provided for @stepShadowing.
   ///
   /// In en, this message translates to:
-  /// **'Listen & Repeat'**
+  /// **'Full-text shadowing'**
   String get stepShadowing;
 
   /// No description provided for @stepShadowingDesc.
   ///
   /// In en, this message translates to:
-  /// **'Repeat your saved sentences.By default, each sentence is played three times.'**
+  /// **'Shadow the whole text sentence by sentence.'**
   String get stepShadowingDesc;
 
   /// No description provided for @stepRetelling.
@@ -2265,6 +2265,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Upload Subtitles'**
   String get uploadTranscript;
+
+  /// No description provided for @extractEmbeddedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract embedded subtitles'**
+  String get extractEmbeddedSubtitle;
+
+  /// No description provided for @extractEmbeddedSubtitleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a subtitle track inside the video and use it for learning'**
+  String get extractEmbeddedSubtitleSubtitle;
+
+  /// No description provided for @extractEmbeddedSubtitleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract subtitles'**
+  String get extractEmbeddedSubtitleButton;
+
+  /// No description provided for @embeddedSubtitleNoTextTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'No convertible text subtitle track found (it may be image-based)'**
+  String get embeddedSubtitleNoTextTrack;
+
+  /// No description provided for @embeddedSubtitleExtractFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle extraction failed: {error}'**
+  String embeddedSubtitleExtractFailed(String error);
 
   /// No description provided for @replaceTranscriptTitle.
   ///
@@ -2641,7 +2671,7 @@ abstract class AppLocalizations {
   /// No description provided for @listenAndRepeatAppBarTitle.
   ///
   /// In en, this message translates to:
-  /// **'Listen & Repeat'**
+  /// **'Full-text shadowing'**
   String get listenAndRepeatAppBarTitle;
 
   /// No description provided for @listenAndRepeatProgress.
@@ -2749,7 +2779,7 @@ abstract class AppLocalizations {
   /// No description provided for @listenAndRepeatBriefingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Listen & Repeat'**
+  /// **'Full-text shadowing'**
   String get listenAndRepeatBriefingTitle;
 
   /// No description provided for @listenAndRepeatBriefingTip.
@@ -2881,7 +2911,7 @@ abstract class AppLocalizations {
   /// No description provided for @retellBriefingSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Listen and retell in German segment by segment. Follow the original transcript or use your own words. Visible words help you recall what you heard.'**
+  /// **'Retell right away, or tap play to listen first.'**
   String get retellBriefingSubtitle;
 
   /// No description provided for @retellBriefingSentenceLevel.
@@ -2917,7 +2947,7 @@ abstract class AppLocalizations {
   /// No description provided for @retellPreListenHint.
   ///
   /// In en, this message translates to:
-  /// **'Listen first, then retell'**
+  /// **'Tap play to listen, or retell right away'**
   String get retellPreListenHint;
 
   /// No description provided for @retellListeningPhase.
@@ -3157,7 +3187,7 @@ abstract class AppLocalizations {
   /// No description provided for @reviewDifficultPracticeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Practice saved sentences'**
+  /// **'Full-text practice'**
   String get reviewDifficultPracticeTitle;
 
   /// No description provided for @reviewBlindListenDesc.
@@ -3169,7 +3199,7 @@ abstract class AppLocalizations {
   /// No description provided for @reviewDifficultPracticeDesc.
   ///
   /// In en, this message translates to:
-  /// **'Relisten to saved sentences and repeat the ones you still struggle with'**
+  /// **'Relisten to the full text and shadow the parts you still struggle with'**
   String get reviewDifficultPracticeDesc;
 
   /// No description provided for @reviewRetellParagraphDesc.
@@ -3187,7 +3217,7 @@ abstract class AppLocalizations {
   /// No description provided for @reviewBriefingTipDifficultPractice.
   ///
   /// In en, this message translates to:
-  /// **'Listen without subtitles first, then practice the sentences you still struggle with.'**
+  /// **'Listen to the full text without subtitles first, then shadow the sentences you still struggle with.'**
   String get reviewBriefingTipDifficultPractice;
 
   /// No description provided for @reviewBriefingTipRetellSummary.
@@ -4921,7 +4951,7 @@ abstract class AppLocalizations {
   /// No description provided for @stageReviewDifficultPractice.
   ///
   /// In en, this message translates to:
-  /// **'Practice saved sentences'**
+  /// **'Full-text practice'**
   String get stageReviewDifficultPractice;
 
   /// No description provided for @stageBookmarkReview.

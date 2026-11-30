@@ -1039,11 +1039,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Listen sentence by sentence with automatic pauses.For challenging sentences, tap “Unclear” to save them and view AI analysis.';
 
   @override
-  String get stepShadowing => 'Listen & Repeat';
+  String get stepShadowing => 'Full-text shadowing';
 
   @override
-  String get stepShadowingDesc =>
-      'Repeat your saved sentences.By default, each sentence is played three times.';
+  String get stepShadowingDesc => 'Shadow the whole text sentence by sentence.';
 
   @override
   String get stepRetelling => 'Listen & Retell';
@@ -1227,6 +1226,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uploadTranscript => 'Upload Subtitles';
+
+  @override
+  String get extractEmbeddedSubtitle => 'Extract embedded subtitles';
+
+  @override
+  String get extractEmbeddedSubtitleSubtitle =>
+      'Read a subtitle track inside the video and use it for learning';
+
+  @override
+  String get extractEmbeddedSubtitleButton => 'Extract subtitles';
+
+  @override
+  String get embeddedSubtitleNoTextTrack =>
+      'No convertible text subtitle track found (it may be image-based)';
+
+  @override
+  String embeddedSubtitleExtractFailed(String error) {
+    return 'Subtitle extraction failed: $error';
+  }
 
   @override
   String get replaceTranscriptTitle => 'Replace Subtitles';
@@ -1444,7 +1462,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get listenAndRepeatAppBarTitle => 'Listen & Repeat';
+  String get listenAndRepeatAppBarTitle => 'Full-text shadowing';
 
   @override
   String listenAndRepeatProgress(int current, int total) {
@@ -1503,7 +1521,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your progress will be saved. You can continue where you left off.';
 
   @override
-  String get listenAndRepeatBriefingTitle => 'Listen & Repeat';
+  String get listenAndRepeatBriefingTitle => 'Full-text shadowing';
 
   @override
   String get listenAndRepeatBriefingTip =>
@@ -1589,7 +1607,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retellBriefingSubtitle =>
-      'Listen and retell in German segment by segment. Follow the original transcript or use your own words. Visible words help you recall what you heard.';
+      'Retell right away, or tap play to listen first.';
 
   @override
   String get retellBriefingSentenceLevel => 'Per Sentence';
@@ -1613,7 +1631,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get retellPreListenHint => 'Listen first, then retell';
+  String get retellPreListenHint => 'Tap play to listen, or retell right away';
 
   @override
   String get retellListeningPhase => 'Listen closely...';
@@ -1741,7 +1759,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSessionOnly => 'Settings apply to current session only';
 
   @override
-  String get reviewDifficultPracticeTitle => 'Practice saved sentences';
+  String get reviewDifficultPracticeTitle => 'Full-text practice';
 
   @override
   String get reviewBlindListenDesc =>
@@ -1749,7 +1767,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewDifficultPracticeDesc =>
-      'Relisten to saved sentences and repeat the ones you still struggle with';
+      'Relisten to the full text and shadow the parts you still struggle with';
 
   @override
   String get reviewRetellParagraphDesc =>
@@ -1761,7 +1779,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewBriefingTipDifficultPractice =>
-      'Listen without subtitles first, then practice the sentences you still struggle with.';
+      'Listen to the full text without subtitles first, then shadow the sentences you still struggle with.';
 
   @override
   String get reviewBriefingTipRetellSummary =>
@@ -2769,7 +2787,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stageRetell => 'Listen & Retell';
 
   @override
-  String get stageReviewDifficultPractice => 'Practice saved sentences';
+  String get stageReviewDifficultPractice => 'Full-text practice';
 
   @override
   String get stageBookmarkReview => 'Sentence Review';

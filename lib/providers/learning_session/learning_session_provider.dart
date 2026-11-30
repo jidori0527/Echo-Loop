@@ -7,7 +7,9 @@ library;
 
 import 'dart:async';
 import 'dart:math' show min;
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+
 import '../../analytics/analytics_providers.dart';
 import '../../analytics/audio_event_params.dart';
 import '../../analytics/models/event_names.dart';
@@ -588,9 +590,7 @@ class LearningSession extends _$LearningSession {
           'sentenceCount=${sentences.length} speed=${settings.playbackSpeed}',
     );
 
-    final progressNotifier = ref.read(
-      learningProgressProvider.notifier,
-    );
+    final progressNotifier = ref.read(learningProgressProvider.notifier);
     final progress = await progressNotifier.getLatestOrEnsureProgress(
       mediaItem.id,
     );
@@ -1138,10 +1138,15 @@ class LearningSession extends _$LearningSession {
         audioItemId,
       );
       if (!isCurrentGeneration()) return MediaLoadResult.cancelled;
-      final difficultSentences = allSentences
-          .where((sentence) => bookmarkedIndices.contains(sentence.index))
-          .map((sentence) => sentence.copyWith(isBookmarked: true))
-          .toList();
+      // 有难句时按难句补练；没有难句时按全文补练，不再自动跳过空任务。
+      final practiceSentences = bookmarkedIndices.isEmpty
+          ? allSentences
+                .map((sentence) => sentence.copyWith(isBookmarked: false))
+                .toList()
+          : allSentences
+                .where((sentence) => bookmarkedIndices.contains(sentence.index))
+                .map((sentence) => sentence.copyWith(isBookmarked: true))
+                .toList();
       final progress = await ref
           .read(learningProgressProvider.notifier)
           .getLatestOrEnsureProgress(audioItemId);
@@ -1214,7 +1219,7 @@ class LearningSession extends _$LearningSession {
       );
       final player = ref.read(reviewDifficultPracticeProvider.notifier);
       await player.initialize(
-        difficultSentences,
+        practiceSentences,
         startIndex: startIndex,
         settings: settings,
         settingsSlot: stageSlotKey(
@@ -1240,16 +1245,16 @@ class LearningSession extends _$LearningSession {
       _logEnterMode(
         'enterReviewDifficultPracticeMode',
         audioItemId,
-        sentenceCount: difficultSentences.length,
-        firstSentenceText: difficultSentences.isNotEmpty
-            ? difficultSentences.first.text
+        sentenceCount: practiceSentences.length,
+        firstSentenceText: practiceSentences.isNotEmpty
+            ? practiceSentences.first.text
             : null,
       );
       _trackSessionStart();
       AppLogger.log(
         'Session',
         'review difficult media ready itemId=$audioItemId '
-            'sentences=${difficultSentences.length} '
+            'sentences=${practiceSentences.length} '
             'hasVideo=${mediaItem.isVideo}',
       );
       return MediaLoadResult.ready;

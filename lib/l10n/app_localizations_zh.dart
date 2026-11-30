@@ -1002,10 +1002,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stepIntensiveListeningDesc => '逐句听，理解并标记难句';
 
   @override
-  String get stepShadowing => '难句跟读';
+  String get stepShadowing => '全文跟读';
 
   @override
-  String get stepShadowingDesc => '针对弱项句子反复跟读';
+  String get stepShadowingDesc => '整篇逐句跟读，把每一句都练熟';
 
   @override
   String get stepRetelling => '段落复述';
@@ -1184,6 +1184,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uploadTranscript => '上传字幕';
+
+  @override
+  String get extractEmbeddedSubtitle => '从视频字幕提取';
+
+  @override
+  String get extractEmbeddedSubtitleSubtitle => '读取视频内嵌字幕轨，转换为学习字幕';
+
+  @override
+  String get extractEmbeddedSubtitleButton => '提取字幕';
+
+  @override
+  String get embeddedSubtitleNoTextTrack => '视频里没有可转换的文字字幕（可能是图片字幕）';
+
+  @override
+  String embeddedSubtitleExtractFailed(String error) {
+    return '字幕提取失败：$error';
+  }
 
   @override
   String get replaceTranscriptTitle => '替换字幕';
@@ -1390,7 +1407,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get listenAndRepeatAppBarTitle => '难句跟读';
+  String get listenAndRepeatAppBarTitle => '全文跟读';
 
   @override
   String listenAndRepeatProgress(int current, int total) {
@@ -1446,7 +1463,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exitListenAndRepeatMessage => '进度已保存，下次可从断点继续。';
 
   @override
-  String get listenAndRepeatBriefingTitle => '难句跟读';
+  String get listenAndRepeatBriefingTitle => '全文跟读';
 
   @override
   String get listenAndRepeatBriefingTip => '先听原句，在停顿期间跟读。';
@@ -1526,7 +1543,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retellBriefingTitle => '段落复述';
 
   @override
-  String get retellBriefingSubtitle => '先盲听一段，再用德语复述大意。';
+  String get retellBriefingSubtitle => '直接开始复述；想听原文点播放。';
 
   @override
   String get retellBriefingSentenceLevel => '逐句';
@@ -1550,7 +1567,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get retellPreListenHint => '先听再复述';
+  String get retellPreListenHint => '想听原文就点播放，直接开始复述';
 
   @override
   String get retellListeningPhase => '认真听...';
@@ -1673,13 +1690,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSessionOnly => '设置仅对本次会话生效';
 
   @override
-  String get reviewDifficultPracticeTitle => '难句补练';
+  String get reviewDifficultPracticeTitle => '全文补练';
 
   @override
   String get reviewBlindListenDesc => '再次盲听，感受理解力的变化';
 
   @override
-  String get reviewDifficultPracticeDesc => '重听难句，听不懂就跟读补练';
+  String get reviewDifficultPracticeDesc => '重听全文，听不懂就跟读补练';
 
   @override
   String get reviewRetellParagraphDesc => '再次复述，提升理解和表达能力';
@@ -1688,7 +1705,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reviewRetellSummaryDesc => '概述全文，梳理整体脉络，检验学习效果';
 
   @override
-  String get reviewBriefingTipDifficultPractice => '先盲听难句，听不懂再跟读加练。';
+  String get reviewBriefingTipDifficultPractice => '先盲听全文，听不懂再跟读加练。';
 
   @override
   String get reviewBriefingTipRetellSummary => '用 3-5 句话总结全文大意。';
@@ -2638,7 +2655,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stageRetell => '复述';
 
   @override
-  String get stageReviewDifficultPractice => '难句补练';
+  String get stageReviewDifficultPractice => '全文补练';
 
   @override
   String get stageBookmarkReview => '句子复习';

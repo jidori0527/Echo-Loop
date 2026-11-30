@@ -447,6 +447,7 @@ void main() {
         mediaItem: mediaItem(),
         allSentences: createTestSentences(count: 2),
         isFreePlay: false,
+        scope: ListenAndRepeatScope.difficultOnly,
       );
       expect(result, MediaLoadResult.ready);
       expect(mediaController.sentences, hasLength(1));

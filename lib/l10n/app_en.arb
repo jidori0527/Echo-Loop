@@ -520,8 +520,8 @@
   "stepBlindListeningDesc": "Listen to the entire audio/video without subtitles.Get the gist.",
   "stepIntensiveListening": "Listen sentence by sentence",
   "stepIntensiveListeningDesc": "Listen sentence by sentence with automatic pauses.For challenging sentences, tap \u201cUnclear\u201d to save them and view AI analysis.",
-  "stepShadowing": "Listen & Repeat",
-  "stepShadowingDesc": "Repeat your saved sentences.By default, each sentence is played three times.",
+  "stepShadowing": "Full-text shadowing",
+  "stepShadowingDesc": "Shadow the whole text sentence by sentence.",
   "stepRetelling": "Listen & Retell",
   "stepRetellingDesc": "Listen and Retell segment by segment. Follow the original transcript or retell it in your own words",
   "stepFullTextRetelling": "Full Text Retelling",
@@ -628,6 +628,16 @@
     }
   },
   "uploadTranscript": "Upload Subtitles",
+  "extractEmbeddedSubtitle": "Extract embedded subtitles",
+  "extractEmbeddedSubtitleSubtitle": "Read a subtitle track inside the video and use it for learning",
+  "extractEmbeddedSubtitleButton": "Extract subtitles",
+  "embeddedSubtitleNoTextTrack": "No convertible text subtitle track found (it may be image-based)",
+  "embeddedSubtitleExtractFailed": "Subtitle extraction failed: {error}",
+  "@embeddedSubtitleExtractFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
   "replaceTranscriptTitle": "Replace Subtitles",
   "replaceTranscriptMessage": "A subtitle file already exists. Do you want to replace it?",
   "replace": "Replace",
@@ -740,7 +750,7 @@
       }
     }
   },
-  "listenAndRepeatAppBarTitle": "Listen & Repeat",
+  "listenAndRepeatAppBarTitle": "Full-text shadowing",
   "listenAndRepeatProgress": "Sentence {current}/{total}",
   "@listenAndRepeatProgress": {
     "placeholders": {
@@ -764,7 +774,7 @@
   "listenAndRepeatCompleteTitle": "Listen & Repeat Complete",
   "exitListenAndRepeatTitle": "Exit Listen & Repeat?",
   "exitListenAndRepeatMessage": "Your progress will be saved. You can continue where you left off.",
-  "listenAndRepeatBriefingTitle": "Listen & Repeat",
+  "listenAndRepeatBriefingTitle": "Full-text shadowing",
   "listenAndRepeatBriefingTip": "Listen first, then repeat during the pause. By default, each saved sentence will be played three times.",
   "listenAndRepeatScopeLabel": "Repeat Scope",
   "listenAndRepeatScopeFullText": "Full Text",
@@ -822,7 +832,7 @@
   },
 
   "retellBriefingTitle": "Listen & Retell",
-  "retellBriefingSubtitle": "Listen and retell in German segment by segment. Follow the original transcript or use your own words. Visible words help you recall what you heard.",
+  "retellBriefingSubtitle": "Retell right away, or tap play to listen first.",
   "retellBriefingSentenceLevel": "Per Sentence",
 
   "retellTitle": "Listen & Retell",
@@ -846,7 +856,7 @@
       "seconds": { "type": "int" }
     }
   },
-  "retellPreListenHint": "Listen first, then retell",
+  "retellPreListenHint": "Tap play to listen, or retell right away",
   "retellListeningPhase": "Listen closely...",
   "retellCompleteFreePlay": "Practice Complete",
   "retellCompleteTitle": "Listen & Retell Complete",
@@ -894,12 +904,12 @@
   "pauseMultiplier": "Multiplier",
   "settingsSessionOnly": "Settings apply to current session only",
 
-  "reviewDifficultPracticeTitle": "Practice saved sentences",
+  "reviewDifficultPracticeTitle": "Full-text practice",
   "reviewBlindListenDesc": "Listen again to feel how your comprehension has improved",
-  "reviewDifficultPracticeDesc": "Relisten to saved sentences and repeat the ones you still struggle with",
+  "reviewDifficultPracticeDesc": "Relisten to the full text and shadow the parts you still struggle with",
   "reviewRetellParagraphDesc": "Retell again to improve comprehension and expression",
   "reviewRetellSummaryDesc": "Summarize the full text, grasp its overall flow, and check how well you have learned it.",
-  "reviewBriefingTipDifficultPractice": "Listen without subtitles first, then practice the sentences you still struggle with.",
+  "reviewBriefingTipDifficultPractice": "Listen to the full text without subtitles first, then shadow the sentences you still struggle with.",
   "reviewBriefingTipRetellSummary": "Summarize the full audio in 3-5 sentences.",
   "reviewDifficultPracticeProgress": "Sentence {current}/{total}",
   "@reviewDifficultPracticeProgress": {
@@ -1382,7 +1392,7 @@
   "stageIntensiveListen": "Listen sentence by sentence",
   "stageListenAndRepeat": "Listen & Repeat",
   "stageRetell": "Listen & Retell",
-  "stageReviewDifficultPractice": "Practice saved sentences",
+  "stageReviewDifficultPractice": "Full-text practice",
   "stageBookmarkReview": "Sentence Review",
   "stageFlashcard": "Vocabulary Review",
 

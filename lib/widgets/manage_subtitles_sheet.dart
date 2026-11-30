@@ -42,6 +42,7 @@ import '../router/app_router.dart';
 import '../services/app_logger.dart';
 import '../services/asr/asr_model_manager.dart';
 import '../services/asr/offline_asr_engine.dart';
+import '../services/embedded_subtitle_extractor.dart';
 import '../services/subtitle_parser.dart';
 import 'asr_download_prompt_dialog.dart';
 import '../theme/app_theme.dart';
@@ -53,6 +54,7 @@ import 'common/anchored_bubble.dart';
 /// 字幕操作选项
 enum _SubtitleAction {
   podcastDownload,
+  embeddedExtract,
   localUpload,
   aiTranscription,
   offlineTranscription,
@@ -109,6 +111,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
 
   /// 播客字幕下载进行中（防重复点击，并在按钮上显示加载态）。
   bool _isDownloadingSubtitle = false;
+  bool _isExtractingEmbeddedSubtitle = false;
 
   /// AI 转录「自动合并短句」开关，初值取自设置（记住上次选择），默认开启。
   bool _autoMergeShortSentences = true;
@@ -967,6 +970,20 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
             ),
             const SizedBox(height: AppSpacing.s),
           ],
+          // 视频内嵌字幕：直接从容器字幕轨转 SRT，视频导入后无需再找外挂字幕。
+          if (audioItem.isVideo) ...[
+            _buildOptionTile(
+              theme: theme,
+              icon: const Icon(Icons.subtitles_outlined),
+              title: l10n.extractEmbeddedSubtitle,
+              subtitle: l10n.extractEmbeddedSubtitleSubtitle,
+              selected: _selectedAction == _SubtitleAction.embeddedExtract,
+              onTap: () => setState(
+                () => _selectedAction = _SubtitleAction.embeddedExtract,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s),
+          ],
           // 排序：AI 转录（推荐默认）→ 本地转录（离线替代）→ 本地上传（进阶手动）。
           _buildOptionTile(
             theme: theme,
@@ -1068,11 +1085,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
                 ),
                 padding: EdgeInsets.zero,
                 itemBuilder: (context) => [
-                  _buildOfflineLanguageMenuItem(
-                    'de',
-                    'Deutsch',
-                    theme,
-                  ),
+                  _buildOfflineLanguageMenuItem('de', 'Deutsch', theme),
                 ],
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -1598,6 +1611,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   /// 操作按钮是否可用
   bool _getActionEnabled(AudioItem audioItem) {
     if (_selectedAction == _SubtitleAction.podcastDownload) return true;
+    if (_selectedAction == _SubtitleAction.embeddedExtract) return true;
     if (_selectedAction == _SubtitleAction.localUpload) return true;
     // 本地转录：始终可用（可重复转录/覆盖）。
     if (_selectedAction == _SubtitleAction.offlineTranscription) return true;
@@ -1620,6 +1634,8 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         ? l10n.retryTranscription
         : _selectedAction == _SubtitleAction.podcastDownload
         ? l10n.downloadSubtitle
+        : _selectedAction == _SubtitleAction.embeddedExtract
+        ? l10n.extractEmbeddedSubtitleButton
         : _selectedAction == _SubtitleAction.localUpload
         ? l10n.uploadTranscript
         : _selectedAction == _SubtitleAction.aiTranscription &&
@@ -1627,7 +1643,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         ? l10n.alreadyTranscribedWithOption
         : l10n.startTranscription;
 
-    final downloading = _isDownloadingSubtitle;
+    final downloading = _isDownloadingSubtitle || _isExtractingEmbeddedSubtitle;
     final button = FilledButton(
       onPressed: enabled && !downloading
           ? () => _handleAction(context, audioItem)
@@ -1649,6 +1665,8 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     switch (_selectedAction) {
       case _SubtitleAction.podcastDownload:
         await _handlePodcastDownload(context, audioItem);
+      case _SubtitleAction.embeddedExtract:
+        await _handleEmbeddedSubtitleExtract(context, audioItem);
       case _SubtitleAction.localUpload:
         await _handleLocalUpload(context, audioItem);
       case _SubtitleAction.aiTranscription:
@@ -1942,15 +1960,113 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     }
   }
 
+  /// 从视频内嵌字幕轨提取文本字幕：probe → ffmpeg 转 SRT → 走统一入库主干。
+  Future<void> _handleEmbeddedSubtitleExtract(
+    BuildContext context,
+    AudioItem audioItem,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+
+    if (audioItem.hasTranscript) {
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: this.context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.overwriteExistingSubtitle),
+          content: Text(l10n.overwriteExistingSubtitleMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.overwrite),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (confirmed != true) return;
+    }
+
+    final fullPath = await audioItem.getFullAudioPath();
+    if (fullPath == null) {
+      _showInlineError(
+        _InlineError(_UploadErrorKind.generic, l10n.audioFileNotFound),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _isExtractingEmbeddedSubtitle = true);
+    try {
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'start extract audioId=${audioItem.id} file=${audioItem.audioPath}',
+      );
+      final srt = await const EmbeddedSubtitleExtractor().extractTextTrack(
+        fullPath,
+        cacheKey: audioItem.id,
+      );
+      await importLocalSubtitle(ref, audioItem, text: srt, ext: 'srt');
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'saved & updated transcript audioId=${audioItem.id}',
+      );
+      ref
+          .read(usageTrackerProvider)
+          .record(
+            UsageEvent.subtitleUploaded,
+            analyticsParams: {
+              EventParams.audioId: audioItem.id,
+              EventParams.audioName: audioItem.name,
+            },
+          );
+      if (context.mounted) Navigator.pop(context);
+    } on EmbeddedSubtitleException catch (e) {
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'failed audioId=${audioItem.id} kind=${e.kind} detail=${e.detail}',
+      );
+      if (!mounted) return;
+      final message = (e.kind == 'no-track' || e.kind == 'no-text-track')
+          ? l10n.embeddedSubtitleNoTextTrack
+          : l10n.embeddedSubtitleExtractFailed(e.detail ?? e.kind);
+      _showInlineError(_InlineError(_UploadErrorKind.generic, message));
+    } on SubtitleParseException catch (e) {
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'parse failed audioId=${audioItem.id} kind=${e.kind} detail=${e.detail}',
+      );
+      if (!mounted) return;
+      _showInlineError(_inlineErrorFromParseException(l10n, e));
+    } catch (e, st) {
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'failed audioId=${audioItem.id} errorType=${e.runtimeType} error=$e',
+      );
+      AppLogger.log('SubtitleEmbedded', st.toString());
+      if (!mounted) return;
+      _showInlineError(
+        _InlineError(
+          _UploadErrorKind.generic,
+          l10n.embeddedSubtitleExtractFailed(e.toString()),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isExtractingEmbeddedSubtitle = false);
+    }
+  }
+
   /// 处理 AI 转录
   Future<void> _handleAiTranscription(
     BuildContext context,
     AudioItem audioItem,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    var accessToken = (await ref.read(
-      supabaseSessionProvider.future,
-    ))?.accessToken;
+    var accessToken = (await ref.read(supabaseSessionProvider.future))
+        ?.accessToken;
     if (!mounted || !context.mounted) return;
     if (accessToken == null || accessToken.isEmpty) {
       accessToken = 'self-hosted-token';

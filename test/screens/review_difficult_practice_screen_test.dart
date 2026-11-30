@@ -476,7 +476,7 @@ void main() {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
-      expect(find.text('Practice saved sentences'), findsOneWidget);
+      expect(find.text('Full-text practice'), findsOneWidget);
     });
 
     testWidgets('显示进度文本', (tester) async {

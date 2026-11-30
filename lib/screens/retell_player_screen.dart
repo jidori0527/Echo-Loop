@@ -209,7 +209,14 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
     if (!mounted || !_speechReady || _didStartPlaying) return;
     if (widget.mediaStartup == null || !_mediaStartupReady) return;
     _didStartPlaying = true;
-    ref.read(retellPlayerProvider.notifier).startPlaying();
+    final player = ref.read(retellPlayerProvider.notifier);
+    final settings = ref.read(retellPlayerProvider).settings;
+    if (settings.autoPlayOnEnter) {
+      player.startPlaying();
+    } else {
+      // 德语版默认：不自动播原文，直接停在复述状态；想听原文点播放。
+      player.enterWaitingForUser(stopImmediately: true);
+    }
     final playerState = _latestPlayerState;
     final recState = _latestRecordingState;
     if (playerState != null && recState != null) {

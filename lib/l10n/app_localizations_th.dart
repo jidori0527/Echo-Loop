@@ -1035,11 +1035,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'ฟังทีละประโยคพร้อมหยุดอัตโนมัติ สำหรับประโยคที่ยาก ให้แตะ “Unclear” เพื่อบันทึกและดูการวิเคราะห์จาก AI';
 
   @override
-  String get stepShadowing => 'ฟังและพูดตาม';
+  String get stepShadowing => 'อ่านตามทั้งบท';
 
   @override
-  String get stepShadowingDesc =>
-      'พูดตามประโยคที่บันทึกไว้ โดยค่าเริ่มต้นแต่ละประโยคจะเล่นสามครั้ง';
+  String get stepShadowingDesc => 'อ่านตามทุกประโยคจนคล่อง';
 
   @override
   String get stepRetelling => 'ฟังและเล่าใหม่';
@@ -1224,6 +1223,25 @@ class AppLocalizationsTh extends AppLocalizations {
   String get uploadTranscript => 'อัปโหลดคำบรรยาย';
 
   @override
+  String get extractEmbeddedSubtitle => 'แยกคำบรรยายจากวิดีโอ';
+
+  @override
+  String get extractEmbeddedSubtitleSubtitle =>
+      'อ่านแทร็กคำบรรยายที่ฝังในวิดีโอและใช้เพื่อการเรียน';
+
+  @override
+  String get extractEmbeddedSubtitleButton => 'แยกคำบรรยาย';
+
+  @override
+  String get embeddedSubtitleNoTextTrack =>
+      'ไม่พบแทร็กคำบรรยายแบบข้อความ (อาจเป็นคำบรรยายภาพ)';
+
+  @override
+  String embeddedSubtitleExtractFailed(String error) {
+    return 'แยกคำบรรยายไม่สำเร็จ: $error';
+  }
+
+  @override
   String get replaceTranscriptTitle => 'แทนที่คำบรรยาย';
 
   @override
@@ -1302,9 +1320,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get intensiveListenWordDictNotFound => 'ไม่พบคำในพจนานุกรม';
-
-  @override
-  String get intensiveListenReplayingWithSubtitle => 'ฟังอีกครั้งเพื่อให้จำได้';
 
   @override
   String get intensiveListenCompleteTitle => 'ฟังทีละประโยคเสร็จสิ้น';
@@ -1442,7 +1457,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get listenAndRepeatAppBarTitle => 'ฟังและพูดตาม';
+  String get listenAndRepeatAppBarTitle => 'อ่านตามทั้งบท';
 
   @override
   String listenAndRepeatProgress(int current, int total) {
@@ -1501,7 +1516,7 @@ class AppLocalizationsTh extends AppLocalizations {
       'ความคืบหน้าของคุณจะถูกบันทึกไว้ คุณสามารถทำต่อจากจุดที่ค้างไว้ได้';
 
   @override
-  String get listenAndRepeatBriefingTitle => 'ฟังและพูดตาม';
+  String get listenAndRepeatBriefingTitle => 'อ่านตามทั้งบท';
 
   @override
   String get listenAndRepeatBriefingTip =>
@@ -1587,7 +1602,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get retellBriefingSubtitle =>
-      'ฟังและเล่าใหม่ทีละช่วง ทำตามบทถอดเสียงต้นฉบับหรือใช้คำพูดของคุณเอง คำที่แสดงจะช่วยให้คุณจำสิ่งที่ได้ยิน';
+      'เริ่มเล่าได้เลย หรือแตะเล่นเพื่อฟังก่อน';
 
   @override
   String get retellBriefingSentenceLevel => 'ทีละประโยค';
@@ -1611,7 +1626,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get retellPreListenHint => 'ฟังก่อน แล้วเล่าใหม่';
+  String get retellPreListenHint => 'แตะเล่นเพื่อฟัง หรือเริ่มเล่าทันที';
 
   @override
   String get retellListeningPhase => 'ฟังอย่างตั้งใจ...';
@@ -1739,14 +1754,14 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsSessionOnly => 'การตั้งค่ามีผลเฉพาะเซสชันปัจจุบัน';
 
   @override
-  String get reviewDifficultPracticeTitle => 'ฝึกประโยคที่บันทึกไว้';
+  String get reviewDifficultPracticeTitle => 'ฝึกอ่านตามทั้งบท';
 
   @override
   String get reviewBlindListenDesc => 'ฟังซ้ำเพื่อดูว่าความเข้าใจดีขึ้นแค่ไหน';
 
   @override
   String get reviewDifficultPracticeDesc =>
-      'ฟังประโยคที่บันทึกไว้อีกครั้ง แล้วพูดซ้ำประโยคที่ยังติดขัด';
+      'ฟังทั้งบทอีกครั้ง แล้วอ่านตามประโยคที่ยังติดขัด';
 
   @override
   String get reviewRetellParagraphDesc =>
@@ -1758,7 +1773,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get reviewBriefingTipDifficultPractice =>
-      'ฟังโดยไม่เปิดคำบรรยายก่อน แล้วฝึกประโยคที่ยังติดขัด';
+      'ฟังทั้งบทโดยไม่เปิดคำบรรยายก่อน แล้วฝึกอ่านตามประโยคที่ยังติดขัด';
 
   @override
   String get reviewBriefingTipRetellSummary => 'สรุปเสียงทั้งหมดใน 3-5 ประโยค';
@@ -2761,7 +2776,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get stageRetell => 'ฟังและเล่าใหม่';
 
   @override
-  String get stageReviewDifficultPractice => 'ฝึกประโยคที่บันทึกไว้';
+  String get stageReviewDifficultPractice => 'ฝึกอ่านตามทั้งบท';
 
   @override
   String get stageBookmarkReview => 'ทบทวนประโยค';

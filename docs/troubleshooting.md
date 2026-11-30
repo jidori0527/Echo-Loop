@@ -830,7 +830,7 @@
 - 现象：字幕编辑页打开部分视频条目时整页报错「(-11828) 无法打开」，保存按钮不可用；同一版本里 mp4 视频正常。日志中这些条目都是 `videos/*.mkv`。
 - 根因：字幕编辑器的声音走 just_audio（全局 `AudioEngine`），iOS/macOS 上底层是 AVPlayer。AVFoundation 不解封装 matroska / avi，打开即报 `AVErrorFileFormatNotRecognized`（-11828）。视频白名单加入 mkv/webm/avi 时只有画面链路（media_kit）能处理，声音链路没跟上。macOS 同样用 AVFoundation，桌面上即可复现。
 - 解法：字幕编辑器改为独占一个 media_kit 播放器（`SubtitleEditorAudioPlayer`，与剪辑页同一模式：页面创建、离开释放，不接入全局引擎和系统媒体会话），只开音轨，画面仍由独立预览播放器负责。区间试听用 mpv 原生终点裁切句尾，会话隔离与原实现一致。字幕读取抽为 `loadTranscriptSentences`，两个 just_audio 引擎改为复用它；进入编辑页暂停其它播放改用共享的 `pauseOtherPlaybackProvider`（原剪辑页私有）。
-- 关联坑：mpv 播到原生终点（`end`）时 keep-open 立即暂停，输出缓冲里未播出的声音被丢弃。默认 `audio-buffer=0.2` 会把单词 / 句尾截掉约 200ms（日志：781ms 的单词实际只播 587ms，位置先停在句尾前 233ms 再跳到句尾）。编辑器播放器打开媒体前把输出缓冲设为 50ms（`MediaPlayerBackend.setAudioOutputBuffer`），实测播放时长与区间误差 ≤50ms。全局 `MediaEngine` 的区间播放用的是同一机制、默认缓冲，学习页句尾可能同样被截，尚未处理。
+- 关联坑：mpv 播到原生终点（`end`）时 keep-open 立即暂停，输出缓冲里未播出的声音被丢弃。默认 `audio-buffer=0.2` 会把单词 / 句尾截掉约 200ms（日志：781ms 的单词实际只播 587ms，位置先停在句尾前 233ms 再跳到句尾）。编辑器播放器打开媒体前把输出缓冲设为 50ms（`MediaPlayerBackend.setAudioOutputBuffer`），实测播放时长与区间误差 ≤50ms。全局 `MediaEngine` 的区间播放用的是同一机制、默认缓冲，学习页句尾同样被截；已在打开媒体前统一收紧到 50ms，见 7.64。
 - 关联坑 2：波形同样读不了。just_waveform 在 iOS/macOS 上用 ExtAudioFile 解码，打开 mkv/avi 报 `ExtAudioOpenURL error 1954115647`（`'typ?'`，不支持的文件类型），波形区显示「波形生成失败」。字幕编辑改用剪辑页的 `MediaTrimWaveformLoader`，两页共用 `waveforms/{id}.wave` 缓存；日志标签改为 `[MediaWaveform]`。随后波形生成整体改为 FFmpeg 解码 PCM + 自研峰值计算，见 7.61。
 - 规则：新增视频扩展名时，确认所有出声链路都走 media_kit、所有系统解码器读取（波形等）都先抽音轨；用原生终点做区间播放时，按 `区间播放 started/return … played=` 日志核对实际播放时长，而不是只看位置。
 - 验证：`integration_test/subtitle_editor_media_kit_audio_test.dart`（macOS 真实 media_kit，合成 mkv / avi：加载成功、不经 just_audio、句 / 词 / 2x 试听播放时长误差 ≤100ms、切句与停止按取消结束、视频画面加载、离开释放）；`test/features/subtitle_editor/subtitle_editor_audio_player_test.dart`；同一集成测试断言 mkv / avi 波形提取成功（修复前 macOS 上以 ExtAudioOpenURL 失败）。iOS 真机待验证：打开 mkv 条目的字幕编辑页，日志应出现 `[SubtitleEditorAudio] 打开媒体 complete file=*.mkv`。
@@ -864,3 +864,12 @@
 - 规则：新增升级迁移时必须同步更新 `currentAppUpdateMigrationVersion`。备份测试使用的是迁移链真实末尾版本，而不是常量本身，否则测试会和被测代码一起错误。版本一致性由 `test/services/app_update_migration_test.dart` 断言，恢复链路由 `test/services/backup/backup_service_test.dart` 的「同一应用导出的迁移进度可直接恢复」覆盖。
 - 相关代码：`lib/services/app_update_migration.dart`、`lib/services/backup/backup_service.dart`（`_validateAppUpdateMigrationVersion`、`_runRestoredAppUpdateMigrations`）。
 - 记录时间：2026-11-19。
+
+### 7.64 逐句精听句尾单词只读一半：学习页区间播放仍用 mpv 默认音频缓冲
+
+- 现象：逐句精听（学习页）里每句最后一个单词只读到一半，德语词尾 [ə] / [ɐ] / [n] 等弱读音被吞掉；同一素材在字幕编辑器里点句试听则完整。
+- 根因：区间播放用 mpv 原生 `end` 在解码层裁切，播到终点立即暂停，输出缓冲里尚未播出的声音随之丢弃。字幕编辑器打开媒体前把 `audio-buffer` 收紧到 50ms（见 7.60），学习页走全局 `MediaEngine.loadMedia`，一直沿用默认 200ms，于是每句固定丢掉约 200ms 句尾，听感就是「最后一个词读一半」。
+- 修复：`MediaEngine._loadMedia` 在 `backend.open` 之前调用 `setAudioOutputBuffer(50ms)`。mpv 的 `audio-buffer` 只在音频输出初始化（打开媒体）时生效，顺序必须排在 open 前。
+- 验证：`test/providers/media_engine/media_engine_provider_test.dart` 断言加载媒体时缓冲为 50ms、且调用顺序为 buffer→open；该文件 32 项测试全部通过，`flutter analyze` 无问题。真机听感与视频解码负载下的断音风险（50ms 比默认 200ms 更容易 underrun）待 iOS / Android 真机验证，若出现断音再上调缓冲。
+- 相关代码：`lib/providers/media_engine/media_engine_provider.dart`、`lib/services/media_kit_player_backend.dart`、`lib/features/subtitle_editor/subtitle_editor_audio_player.dart`。
+- 记录时间：2026-11-30。

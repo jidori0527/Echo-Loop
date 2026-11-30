@@ -45,6 +45,15 @@ class MediaEngine extends _$MediaEngine {
 
   /// 起播前等待 seek 落定的上限；超时后照常起播，避免位置事件缺失时卡死。
   static const _rangeStartGateTimeout = Duration(milliseconds: 500);
+
+  /// 区间播放的音频输出缓冲上限。
+  ///
+  /// mpv 播到原生终点时立即暂停，输出缓冲里尚未播出的声音随之丢弃：默认
+  /// 0.2 秒会把每个区间的结尾切掉约 200ms，精听时表现为句尾单词只读到一半
+  /// （德语词尾 [ə]/[ɐ] 等弱读音尤其明显）。字幕编辑器同一机制实测取 50ms
+  /// 时播放时长与区间误差 ≤50ms，学习页的区间播放也必须收紧到同一量级。
+  /// 缓冲越小越容易断音，不再继续下调。
+  static const _audioOutputBuffer = Duration(milliseconds: 50);
   int _activeRangeSessionId = 0;
   Future<void> _commandTail = Future<void>.value();
   int _resourceGeneration = 0;
@@ -326,6 +335,8 @@ class MediaEngine extends _$MediaEngine {
     if (!publishToSystemMediaSession) router?.deactivate(handler);
     try {
       handler.setNowPlaying(id: item.id, title: item.name);
+      // 学习页区间播放靠 mpv 原生终点裁切句尾，缓冲必须在 open 前设置才生效。
+      await backend.setAudioOutputBuffer(_audioOutputBuffer);
       await backend.open(path, initialPosition: initialPosition);
       await backend.setRate(speed);
       if (publishToSystemMediaSession) router?.activate(handler);

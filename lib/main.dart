@@ -101,7 +101,8 @@ void main() async {
   // 应用升级迁移由自身记录结构化日志，不包装成普通 StartupTrace 步骤，
   // 避免日志看起来像启动阶段重复执行了一次迁移。
   await runAppUpdateMigrations(prefs);
-  final isDemoMode = prefs.getBool('demo_mode') ?? false;
+  // 德语版关闭演示模式：上游 demo DB 是英文内容，德语版不再加载。
+  const isDemoMode = false;
 
   // 远程配置：启动期只同步读取本地缓存/默认值，不触发网络请求，避免网络慢阻塞首帧。
   // 下游 UI 只读取 provider 暴露的 resolved config；远端刷新由 MainShell 首帧后后台执行。

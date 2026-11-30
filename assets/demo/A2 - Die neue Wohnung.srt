@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:02,612
+Hallo Frau Meier, ich rufe wegen der Wohnung an.
+
+2
+00:00:02,962 --> 00:00:06,358
+Die Wohnung hat zwei Zimmer, eine Küche und einen Balkon.
+
+3
+00:00:06,708 --> 00:00:08,406
+Wie hoch ist die Miete?
+
+4
+00:00:08,756 --> 00:00:12,152
+Die Miete kostet 850 Euro warm.
+
+5
+00:00:12,502 --> 00:00:14,331
+Wann kann ich die Wohnung besichtigen?
+
+6
+00:00:14,681 --> 00:00:17,032
+Am Samstag um zehn Uhr passt es mir gut.

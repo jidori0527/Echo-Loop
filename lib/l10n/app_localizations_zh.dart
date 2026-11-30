@@ -742,6 +742,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get collection => '合集';
 
   @override
+  String get collectionNotFound => '合集不存在';
+
+  @override
   String get createCollection => '创建合集';
 
   @override

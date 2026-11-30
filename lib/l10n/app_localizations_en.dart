@@ -771,6 +771,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collection => 'Collection';
 
   @override
+  String get collectionNotFound => 'Collection not found';
+
+  @override
   String get createCollection => 'Create Collection';
 
   @override

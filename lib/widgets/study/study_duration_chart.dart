@@ -113,7 +113,7 @@ class _ErrorState extends StatelessWidget {
       child: TextButton.icon(
         onPressed: onRetry,
         icon: const SvgActionIcon(assetName: 'assets/icon/refresh.svg'),
-        label: const Text('Retry'),
+        label: Text(AppLocalizations.of(context)!.retry),
       ),
     ),
   );

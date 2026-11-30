@@ -371,6 +371,7 @@
   },
   "collections": "Collections",
   "collection": "Collection",
+  "collectionNotFound": "Collection not found",
   "createCollection": "Create Collection",
   "newCollectionOptionTitle": "New Collection",
   "newCollectionOptionDescription": "Add audio or video",

@@ -770,6 +770,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get collection => 'คอลเลกชัน';
 
   @override
+  String get collectionNotFound => 'Collection not found';
+
+  @override
   String get createCollection => 'สร้างคอลเลกชัน';
 
   @override

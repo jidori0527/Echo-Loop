@@ -67,18 +67,37 @@ class GermanTtsVoice {
   final String id;
   final String name;
   final String description;
-  const GermanTtsVoice({required this.id, required this.name, required this.description});
+  const GermanTtsVoice({
+    required this.id,
+    required this.name,
+    required this.description,
+  });
 }
 
 const kGermanVoices = [
-  GermanTtsVoice(id: 'de1', name: '男声 · 清晰朗读 (Vorlesen)', description: '推荐：字正腔圆，最接近教材标准录音'),
-  GermanTtsVoice(id: 'de2', name: '女声 · 清亮播读 (Christa)', description: '年轻清亮女声，自然流畅'),
-  GermanTtsVoice(id: 'de3', name: '男声 · 专业平稳 (German)', description: '成熟稳重男中音，纪录片风格'),
-  GermanTtsVoice(id: 'de4', name: '女声 · 播报清晰 (Ansagestimme)', description: '德国电台新闻播报腔'),
+  GermanTtsVoice(
+    id: 'de1',
+    name: '男声 · 清晰朗读 (Vorlesen)',
+    description: '推荐：字正腔圆，最接近教材标准录音',
+  ),
+  GermanTtsVoice(
+    id: 'de2',
+    name: '女声 · 清亮播读 (Christa)',
+    description: '年轻清亮女声，自然流畅',
+  ),
+  GermanTtsVoice(
+    id: 'de3',
+    name: '男声 · 专业平稳 (German)',
+    description: '成熟稳重男中音，纪录片风格',
+  ),
+  GermanTtsVoice(
+    id: 'de4',
+    name: '女声 · 播报清晰 (Ansagestimme)',
+    description: '德国电台新闻播报腔',
+  ),
   GermanTtsVoice(id: 'de5', name: '中性 · Catrinja', description: '现代德语口语声线'),
   GermanTtsVoice(id: 'de6', name: '女声 · C13', description: '自然德语女声'),
 ];
-
 
 /// 升级后将所有用户的默认引擎统一切换为 Edge 在线 TTS（含已下载本地模型的老用户）。
 ///
@@ -106,12 +125,12 @@ Future<void> restoreGermanPlatformEngine(SharedPreferences prefs) async {
   const doneKey = 'tts_engine_de_restored';
   if (prefs.getBool(doneKey) ?? false) return;
   final stored = prefs.getString(TtsSettingsKeys.engine);
-  if (stored == TtsEngineKind.edge.name) {
+  // 德语版所有非平台引擎都无效：Edge/Kokoro/Piper 没有德语模型，
+  // effectiveTtsEngine 也会强制回 platform。这里一次性收敛，避免设置页
+  // 选中一个实际不生效的引擎。
+  if (stored != null && stored != TtsEngineKind.platform.name) {
     await prefs.setString(TtsSettingsKeys.engine, TtsEngineKind.platform.name);
-    AppLogger.log(
-      'TtsSettings',
-      '德语版还原默认引擎：edge → platform（自建 Fish 网关）',
-    );
+    AppLogger.log('TtsSettings', '德语版还原默认引擎：$stored → platform（自建 Fish 网关）');
   }
   await prefs.setBool(doneKey, true);
 }
@@ -222,7 +241,9 @@ class TtsSettings {
   /// 平台引擎不带 voiceName/modelTag（用语言标签选系统音色）。语速本期固定 0.45。
   TtsSpeechConfig toSpeechConfig() => TtsSpeechConfig(
     languageTag: languageTag,
-    voiceName: engine == TtsEngineKind.platform ? fishTtsVoice : activeVoiceName,
+    voiceName: engine == TtsEngineKind.platform
+        ? fishTtsVoice
+        : activeVoiceName,
     modelTag: engine == TtsEngineKind.kokoro ? kokoroVariant.name : null,
   );
 

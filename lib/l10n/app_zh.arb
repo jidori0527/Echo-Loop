@@ -329,6 +329,7 @@
   "updatedOn": "更新于 {date}",
   "collections": "合集",
   "collection": "合集",
+  "collectionNotFound": "合集不存在",
   "createCollection": "创建合集",
   "newCollectionOptionTitle": "新建合集",
   "newCollectionOptionDescription": "添加音频或视频",

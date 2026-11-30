@@ -966,6 +966,7 @@ class _FavoriteSourceSentenceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final number = displayNumber;
     final canOpenDetail = onOpenDetail != null;
     final leftPadding = number == null ? 0.0 : AppSpacing.s;
@@ -1024,7 +1025,7 @@ class _FavoriteSourceSentenceTile extends StatelessWidget {
                   color: Colors.transparent,
                   child: Semantics(
                     button: true,
-                    label: 'Open sentence explanation',
+                    label: l10n.viewSentenceExplanation,
                     child: InkWell(
                       onTap: onOpenDetail,
                       child: Center(

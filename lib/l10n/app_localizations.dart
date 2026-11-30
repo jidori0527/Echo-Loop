@@ -1456,6 +1456,12 @@ abstract class AppLocalizations {
   /// **'Collection'**
   String get collection;
 
+  /// No description provided for @collectionNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection not found'**
+  String get collectionNotFound;
+
   /// No description provided for @createCollection.
   ///
   /// In en, this message translates to:

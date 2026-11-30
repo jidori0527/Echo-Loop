@@ -38,7 +38,12 @@ class TtsSettingsScreen extends ConsumerStatefulWidget {
 }
 
 /// Android 固定使用本地 TTS，设置页不提供系统语音入口。
-bool showPlatformTtsEngine(bool isAndroid) => !isAndroid;
+/// 德语版只保留实际生效的平台引擎（Fish Audio 网关）；上游 Edge / Kokoro / Piper
+/// 选项在本 fork 中要么没有德语模型，要么会被 effectiveTtsEngine 强制改写，
+/// 继续显示只会让用户选中一个不生效的引擎。
+const bool _showLegacyTtsEngines = false;
+
+bool showPlatformTtsEngine(bool isAndroid) => true;
 
 class _TtsSettingsScreenState extends ConsumerState<TtsSettingsScreen> {
   /// 缓存的 TTS 控制器（供 dispose 时取消预热——dispose 中不可用 ref）。
@@ -188,32 +193,34 @@ class _TtsSettingsScreenState extends ConsumerState<TtsSettingsScreen> {
             Card(
               child: Column(
                 children: [
-                  ListTile(
-                    title: Row(
-                      children: [
-                        Flexible(child: Text(l10n.ttsEngineEdge)),
-                        const SizedBox(width: 8),
-                        _RecommendedBadge(
-                          text: l10n.ttsModelRecommended,
-                          theme: theme,
-                        ),
-                      ],
-                    ),
-                    subtitle: Text(
-                      l10n.ttsEngineEdgeDescription,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.6,
+                  if (_showLegacyTtsEngines) ...[
+                    ListTile(
+                      title: Row(
+                        children: [
+                          Flexible(child: Text(l10n.ttsEngineEdge)),
+                          const SizedBox(width: 8),
+                          _RecommendedBadge(
+                            text: l10n.ttsModelRecommended,
+                            theme: theme,
+                          ),
+                        ],
+                      ),
+                      subtitle: Text(
+                        l10n.ttsEngineEdgeDescription,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
+                      trailing: _EngineCheck(
+                        selected: settings.engine == TtsEngineKind.edge,
+                        theme: theme,
+                      ),
+                      onTap: () => _onEngineChanged(TtsEngineKind.edge),
                     ),
-                    trailing: _EngineCheck(
-                      selected: settings.engine == TtsEngineKind.edge,
-                      theme: theme,
-                    ),
-                    onTap: () => _onEngineChanged(TtsEngineKind.edge),
-                  ),
-                  const Divider(height: 1, indent: 16, endIndent: 16),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                  ],
                   if (showPlatformEngine) ...[
                     ListTile(
                       title: Text(platformSpeechEngineName(l10n)),
@@ -231,7 +238,8 @@ class _TtsSettingsScreenState extends ConsumerState<TtsSettingsScreen> {
                       ),
                       onTap: () => _onEngineChanged(TtsEngineKind.platform),
                     ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    if (_showLegacyTtsEngines)
+                      const Divider(height: 1, indent: 16, endIndent: 16),
                   ],
                   if (kPiperEngineEnabled) ...[
                     ListTile(
@@ -252,22 +260,23 @@ class _TtsSettingsScreenState extends ConsumerState<TtsSettingsScreen> {
                     ),
                     const Divider(height: 1, indent: 16, endIndent: 16),
                   ],
-                  ListTile(
-                    title: Text(l10n.ttsEngineEchoLoop),
-                    subtitle: Text(
-                      l10n.ttsEngineEchoLoopDescription,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.6,
+                  if (_showLegacyTtsEngines)
+                    ListTile(
+                      title: Text(l10n.ttsEngineEchoLoop),
+                      subtitle: Text(
+                        l10n.ttsEngineEchoLoopDescription,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant.withValues(
+                            alpha: 0.6,
+                          ),
                         ),
                       ),
+                      trailing: _EngineCheck(
+                        selected: settings.engine == TtsEngineKind.kokoro,
+                        theme: theme,
+                      ),
+                      onTap: () => _onEngineChanged(TtsEngineKind.kokoro),
                     ),
-                    trailing: _EngineCheck(
-                      selected: settings.engine == TtsEngineKind.kokoro,
-                      theme: theme,
-                    ),
-                    onTap: () => _onEngineChanged(TtsEngineKind.kokoro),
-                  ),
                 ],
               ),
             ),

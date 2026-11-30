@@ -439,7 +439,7 @@ class DefaultBaiduNetdiskImportService implements BaiduNetdiskImportService {
     if (link == null) {
       throw const BaiduNetdiskFileException(
         kind: BaiduNetdiskFileErrorKind.notFound,
-        message: 'Baidu download link is unavailable.',
+        message: '百度网盘下载链接不可用。',
       );
     }
     return link;
@@ -499,7 +499,7 @@ class DefaultBaiduNetdiskImportService implements BaiduNetdiskImportService {
     return links[fsId] ??
         (throw const BaiduNetdiskFileException(
           kind: BaiduNetdiskFileErrorKind.notFound,
-          message: 'Baidu download link is unavailable.',
+          message: '百度网盘下载链接不可用。',
         ));
   }
 

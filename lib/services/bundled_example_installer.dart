@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../utils/app_data_dir.dart';
 
 import '../database/app_database.dart';
@@ -12,7 +13,7 @@ import 'app_logger.dart';
 /// 内置示例内容安装器
 ///
 /// 首次启动时将 assets/demo/ 中的示例音频复制到 Documents 目录，
-/// 并在数据库中创建带有句子级、词级预置字幕的 "Examples" 合集。
+/// 并在数据库中创建带有句子级、词级预置字幕的「德语示例」合集。
 /// 通过持久化标记确保每位用户最多安装一次，避免恢复用户主动删除的示例。
 class BundledExampleInstaller {
   static const _installedKey = 'bundled_example_installed';
@@ -23,57 +24,39 @@ class BundledExampleInstaller {
   static const _examples = <_BundledExample>[
     _BundledExample(
       id: 'bundled-example-audio-a1',
-      title: 'A1 - Class Information',
-      assetPath: 'assets/demo/A1 - Class Information.m4a',
-      audioRelPath: 'audios/A1 - Class Information.m4a',
-      durationSeconds: 32,
-      sentenceCount: 7,
-      wordCount: 56,
+      title: 'A1 - Im Café',
+      assetPath: 'assets/demo/A1 - Im Café.m4a',
+      audioRelPath: 'audios/A1 - Im Café.m4a',
+      durationSeconds: 18,
+      sentenceCount: 6,
+      wordCount: 45,
     ),
     _BundledExample(
       id: 'bundled-example-audio-a2',
-      title: 'A2 - Change a meeting time',
-      assetPath: 'assets/demo/A2 - Change a meeting time.m4a',
-      audioRelPath: 'audios/A2 - Change a meeting time.m4a',
-      durationSeconds: 36,
-      sentenceCount: 11,
-      wordCount: 91,
+      title: 'A2 - Die neue Wohnung',
+      assetPath: 'assets/demo/A2 - Die neue Wohnung.m4a',
+      audioRelPath: 'audios/A2 - Die neue Wohnung.m4a',
+      durationSeconds: 17,
+      sentenceCount: 6,
+      wordCount: 44,
     ),
     _BundledExample(
       id: 'bundled-example-audio-b1',
-      title: 'B1 - Work-life balance',
-      assetPath: 'assets/demo/B1 - Work-life balance.m4a',
-      audioRelPath: 'audios/B1 - Work-life balance.m4a',
-      durationSeconds: 37,
+      title: 'B1 - Beim Arzt',
+      assetPath: 'assets/demo/B1 - Beim Arzt.m4a',
+      audioRelPath: 'audios/B1 - Beim Arzt.m4a',
+      durationSeconds: 17,
       sentenceCount: 6,
-      wordCount: 84,
+      wordCount: 47,
     ),
     _BundledExample(
       id: 'bundled-example-audio-b2',
-      title: 'B2 - Incentives',
-      assetPath: 'assets/demo/B2 - Incentives.m4a',
-      audioRelPath: 'audios/B2 - Incentives.m4a',
-      durationSeconds: 38,
-      sentenceCount: 5,
-      wordCount: 83,
-    ),
-    _BundledExample(
-      id: 'bundled-example-audio-c1',
-      title: 'C1 - Rent a house',
-      assetPath: 'assets/demo/C1 - Rent a house.m4a',
-      audioRelPath: 'audios/C1 - Rent a house.m4a',
-      durationSeconds: 37,
-      sentenceCount: 5,
-      wordCount: 110,
-    ),
-    _BundledExample(
-      id: 'bundled-example-audio-c2',
-      title: 'C2 - Conducting yourself',
-      assetPath: 'assets/demo/C2 - Conducting yourself.m4a',
-      audioRelPath: 'audios/C2 - Conducting yourself.m4a',
-      durationSeconds: 42,
-      sentenceCount: 6,
-      wordCount: 125,
+      title: 'B2 - Das Bewerbungsgespräch',
+      assetPath: 'assets/demo/B2 - Das Bewerbungsgespräch.m4a',
+      audioRelPath: 'audios/B2 - Das Bewerbungsgespräch.m4a',
+      durationSeconds: 26,
+      sentenceCount: 7,
+      wordCount: 55,
     ),
   ];
 
@@ -153,13 +136,13 @@ class BundledExampleInstaller {
   ) async {
     final now = DateTime.now();
 
-    // 创建或恢复 "Examples" 合集
+    // 创建或恢复「德语示例」合集
     await db
         .into(db.collections)
         .insertOnConflictUpdate(
           CollectionsCompanion.insert(
             id: collectionId,
-            name: 'Examples',
+            name: '德语示例',
             createdDate: now,
             updatedAt: now,
             deletedAt: const Value(null),
@@ -185,7 +168,7 @@ class BundledExampleInstaller {
               sentenceCount: Value(example.sentenceCount),
               wordCount: Value(example.wordCount),
               transcriptSource: const Value(1),
-              transcriptLanguage: const Value('en'),
+              transcriptLanguage: const Value('de'),
               transcriptSrt: Value(transcriptContent.srt),
               wordTimestampsJson: Value(transcriptContent.wordTimestampsJson),
               updatedAt: now,

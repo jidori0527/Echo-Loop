@@ -103,6 +103,10 @@ bool showsRatingEntry(
   };
 }
 
+/// 德语版关闭演示模式：上游 demo 库是英文内容，且只用于截图/调试；
+/// 入口隐藏后普通用户不会再看到英文 Demo Content。
+const bool _kEnableDemoMode = false;
+
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -884,21 +888,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: Text(l10n.resetOnboarding),
           onTap: () => _resetOnboarding(context, ref, l10n),
         ),
-        ListTile(
-          leading: _emojiIcon('🎭'),
-          title: Text(l10n.demoMode),
-          trailing: settings.isDemoModeLoading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Switch(
-                  value: settings.isDemoMode,
-                  onChanged: (value) =>
-                      _toggleDemoMode(context, ref, controller, value),
-                ),
-        ),
+        if (_kEnableDemoMode)
+          ListTile(
+            leading: _emojiIcon('🎭'),
+            title: Text(l10n.demoMode),
+            trailing: settings.isDemoModeLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Switch(
+                    value: settings.isDemoMode,
+                    onChanged: (value) =>
+                        _toggleDemoMode(context, ref, controller, value),
+                  ),
+          ),
         ListTile(
           leading: _emojiIcon('📖'),
           title: const Text('词典查询'),
@@ -1386,9 +1391,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       title: Text(l10n.displaySettings),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const DisplaySettingsScreen(),
-        ),
+        MaterialPageRoute<void>(builder: (_) => const DisplaySettingsScreen()),
       ),
     );
   }
@@ -1859,10 +1862,7 @@ class _DictionaryLookupDialogState extends State<_DictionaryLookupDialog> {
             if (entry.collins > 0)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  '',
-                  style: TextStyle(color: Colors.orange[700]),
-                ),
+                child: Text('', style: TextStyle(color: Colors.orange[700])),
               ),
 
             // 考试标签

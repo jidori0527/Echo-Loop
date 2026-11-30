@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:02,482
+Guten Tag! Was möchten Sie bestellen?
+
+2
+00:00:02,832 --> 00:00:05,444
+Ich hätte gern einen Kaffee und ein Stück Kuchen.
+
+3
+00:00:05,794 --> 00:00:07,805
+Möchten Sie Milch oder Zucker?
+
+4
+00:00:08,155 --> 00:00:10,820
+Nur ein wenig Milch, bitte. Ohne Zucker.
+
+5
+00:00:11,170 --> 00:00:14,801
+Der Kuchen ist heute frisch. Er kostet vier Euro fünfzig.
+
+6
+00:00:15,151 --> 00:00:18,233
+Das klingt gut. Ich nehme ein Stück Apfelkuchen.

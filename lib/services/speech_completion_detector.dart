@@ -487,10 +487,13 @@ Duration computeRetellDynamicFallback({
 
 // ========== 内部工具函数 ==========
 
-final RegExp _englishWordPattern = RegExp(r"[A-Za-z]+(?:'[A-Za-z]+)?");
+// 德语版：\p{L} 覆盖 ä/ö/ü/Ä/Ö/Ü/ß；[A-Za-z] 会把 für/schön/Straße 切成
+// f+r/sch+n/Stra+e，影响尾部匹配与剩余词估算。
+// 连字符按分词边界处理，与 SpeechTranscriptMatcher 的 token 规则一致。
+final RegExp _wordPattern = RegExp(r"[\p{L}]+(?:['’][\p{L}]+)*", unicode: true);
 
 List<String> _tokenize(String text) {
-  return _englishWordPattern
+  return _wordPattern
       .allMatches(text.toLowerCase())
       .map((match) => match.group(0) ?? '')
       .where((token) => token.isNotEmpty)

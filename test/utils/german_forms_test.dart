@@ -54,6 +54,19 @@ void main() {
       expect(hint, 'der Baum · Plural: die Bäume');
     });
 
+    test('模型不确定给出 der/die/das 占位时不加冠词，只保留复数', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'Tasche',
+          forms: const [
+            WordForm(label: 'Artikel', form: 'der/die/das'),
+            WordForm(label: 'Plural', form: 'die Taschen'),
+          ],
+        ),
+      );
+      expect(hint, 'Tasche · Plural: die Taschen');
+    });
+
     test('无 forms / 非词典条目时返回 null', () {
       expect(germanFormsHint(_entry(headword: 'laufen')), isNull);
       expect(germanFormsHint(null), isNull);

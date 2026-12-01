@@ -29,13 +29,12 @@ String? germanFormsHint(AiDictionaryEntry? entry) {
   final headword = entry.headword.trim();
   final parts = <String>[];
   if (artikel != null) {
-    final first = artikel.split(RegExp(r'[\s/]')).first.toLowerCase();
+    // 只接受单一冠词（der / die / das）；"der/die/das" 这类模型不确定时的
+    // 占位写法直接忽略，避免在卡片上印出病句。
+    final value = artikel.trim().toLowerCase();
     final headFirst = headword.split(' ').first.toLowerCase();
-    if (_articles.contains(first) && !_articles.contains(headFirst)) {
-      final normalized = artikel.toLowerCase().startsWith('der/')
-          ? artikel.toLowerCase()
-          : first;
-      parts.add('$normalized $headword');
+    if (_articles.contains(value) && !_articles.contains(headFirst)) {
+      parts.add('$value $headword');
     }
   }
   if (parts.isEmpty) {

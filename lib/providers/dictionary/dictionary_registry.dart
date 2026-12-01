@@ -40,7 +40,8 @@ DictionaryService dictionaryService(Ref ref) {
   return DictionaryService(
     cacheDao: ref.watch(dictionaryCacheDaoProvider),
     dio: dio,
-    dictId: 'en_$nativeLanguage',
+    // 德语版：基础词典走 de_ 前缀，网关按 path 末段取词、前缀仅作缓存键。
+    dictId: 'de_$nativeLanguage',
   );
 }
 

@@ -165,6 +165,9 @@ dev_dependencies:
 dependency_overrides:
   charset_converter:
     path: third_party/charset_converter
+  # 7.3.x 的 iOS 实现用了 iOS 26 SDK 才有的 NWPath.isUltraConstrained，
+  # Xcode 16（macos-15 runner）编译不过；本 App 不用 satellite 枚举，钉回 7.2.1。
+  connectivity_plus: 7.2.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -19,7 +19,9 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    # arm64 macOS 池当前对本仓库不可用（macos-14/15 的 job 会被秒取消），
+    # 改用 Intel 池：iOS 产物架构由交叉编译决定，与 runner 架构无关。
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 

@@ -1508,6 +1508,29 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
     await showRetellSettingsSheet(context);
   }
 
+  /// 底部可见性控件里点「译文」：校验登录后切到看译文模式，
+  /// 并落到提示档（keywordsOnly）直接把译文显示出来。
+  ///
+  /// 复习轮次的槽位默认是看英文，这个入口省掉了「翻设置面板改复述模式」这一步。
+  Future<void> _switchToTranslationPrompt() async {
+    final l10n = AppLocalizations.of(context)!;
+    final signedIn = await ensureSignedInForAction(
+      context: context,
+      ref: ref,
+      title: l10n.senseGroupSignInRequiredTitle,
+      message: l10n.senseGroupSignInRequiredMessage,
+    );
+    if (!signedIn || !mounted) return;
+    final notifier = ref.read(retellPlayerProvider.notifier);
+    final settings = ref.read(retellPlayerProvider).settings;
+    if (settings.promptLanguage != RetellPromptLanguage.translation) {
+      notifier.updateSettings(
+        settings.copyWith(promptLanguage: RetellPromptLanguage.translation),
+      );
+    }
+    notifier.setDisplayMode(RetellDisplayMode.keywordsOnly);
+  }
+
   /// 点击句子正文 → 从该句开始播放
   ///
   /// 分场景处理：
@@ -1866,6 +1889,7 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
                     onChanged: player.setDisplayMode,
                     isTranslationPrompt: isTranslationPrompt,
                     showKeywordsOption: hasKeywordsOption,
+                    onTranslationSelected: _switchToTranslationPrompt,
                   ),
                   practiceControls: RepeatPracticePanel(
                     l10n: l10n,

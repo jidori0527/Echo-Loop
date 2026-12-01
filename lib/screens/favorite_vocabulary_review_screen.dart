@@ -371,6 +371,7 @@ class _FavoriteVocabularyReviewScreenState
                                       FavoriteVocabularyReviewFace.front
                                   ? _VocabularyFront(
                                       vocabulary: card.displayText,
+                                      germanHint: card.germanHint,
                                       showVocabulary: ref.watch(
                                         favoriteReviewSettingsProvider.select(
                                           (settings) =>
@@ -484,6 +485,7 @@ bool _isSingleWordCard(FlashcardItem card) =>
 class _VocabularyFront extends StatelessWidget {
   const _VocabularyFront({
     required this.vocabulary,
+    this.germanHint,
     required this.showVocabulary,
     required this.showWordDefinition,
     required this.playbackState,
@@ -493,6 +495,7 @@ class _VocabularyFront extends StatelessWidget {
   });
 
   final String vocabulary;
+  final String? germanHint;
   final bool showVocabulary;
   final bool showWordDefinition;
   final FavoriteVocabularyReviewPlaybackState playbackState;
@@ -538,6 +541,18 @@ class _VocabularyFront extends StatelessWidget {
                 color: theme.colorScheme.onSurface,
               ),
             ),
+            if (germanHint != null && germanHint!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(
+                  germanHint!,
+                  key: const Key('favorite-vocabulary-review-front-hint'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.85),
+                  ),
+                ),
+              ),
             const SizedBox(height: AppSpacing.s),
           ],
           if (showWordDefinition)

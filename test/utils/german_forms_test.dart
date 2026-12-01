@@ -1,0 +1,75 @@
+import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
+import 'package:echo_loop/utils/german_forms.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+DictionaryEntry _entry({
+  required String headword,
+  List<WordForm> forms = const [],
+}) => DictionaryEntry(
+  headword: headword,
+  pronunciation: const Pronunciation(uk: '', us: ''),
+  meanings: const [],
+  commonExpressions: const [],
+  wordFamily: const [],
+  forms: forms,
+  etymology: '',
+  learnerTips: const [],
+);
+
+void main() {
+  group('germanFormsHint', () {
+    test('名词带冠词与复数：拼成「冠词 + 词头 · Plural」', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'Tasche',
+          forms: const [
+            WordForm(label: 'Artikel', form: 'die'),
+            WordForm(label: 'Plural', form: 'die Taschen'),
+          ],
+        ),
+      );
+      expect(hint, 'die Tasche · Plural: die Taschen');
+    });
+
+    test('只有冠词时只输出冠词 + 词头', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'Haus',
+          forms: const [WordForm(label: 'Artikel', form: 'das')],
+        ),
+      );
+      expect(hint, 'das Haus');
+    });
+
+    test('词头已带冠词时不重复', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'der Baum',
+          forms: const [
+            WordForm(label: 'Artikel', form: 'der'),
+            WordForm(label: 'Plural', form: 'die Bäume'),
+          ],
+        ),
+      );
+      expect(hint, 'der Baum · Plural: die Bäume');
+    });
+
+    test('无 forms / 非词典条目时返回 null', () {
+      expect(germanFormsHint(_entry(headword: 'laufen')), isNull);
+      expect(germanFormsHint(null), isNull);
+    });
+
+    test('复数里已带冠词时按原样保留', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'Kind',
+          forms: const [
+            WordForm(label: 'Artikel', form: 'das'),
+            WordForm(label: 'Plural', form: 'die Kinder'),
+          ],
+        ),
+      );
+      expect(hint, 'das Kind · Plural: die Kinder');
+    });
+  });
+}

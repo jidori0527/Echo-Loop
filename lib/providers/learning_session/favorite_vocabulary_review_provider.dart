@@ -30,6 +30,9 @@ import '../../services/app_logger.dart';
 import '../../services/pronunciation/local_audio_clip_player.dart';
 import '../../services/study_session_timer.dart';
 import '../favorite_review_settings_provider.dart';
+import '../dictionary/dictionary_registry.dart';
+import '../settings_provider.dart';
+import '../../utils/german_forms.dart';
 import '../favorite_vocabulary_lifecycle_provider.dart';
 import '../pronunciation/pronunciation_providers.dart';
 import '../short_audio_player_provider.dart';
@@ -167,6 +170,28 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
     return const FavoriteVocabularyReviewState();
   }
 
+  /// 从本地 AI 词典缓存批量提取「冠词 / 复数」提示。
+  ///
+  /// 只读缓存、不发请求；任何异常都退化为空映射，提示属于增强项。
+  Future<Map<String, String>> _loadGermanHints(List<String> words) async {
+    final source = ref.read(aiDictionarySourceProvider);
+    final targetLanguage = ref.read(appSettingsProvider).nativeLanguage;
+    final hints = <String, String>{};
+    for (final word in words) {
+      try {
+        final entry = await source.readCachedEntry(
+          word,
+          targetLanguage: targetLanguage,
+        );
+        final hint = germanFormsHint(entry);
+        if (hint != null) hints[word] = hint;
+      } catch (_) {
+        // 单条失败忽略，不影响其余词卡。
+      }
+    }
+    return hints;
+  }
+
   /// 建立只含 FSRS 到期收藏词汇（单词 + 意群）的本次复习快照。
   Future<void> initialize() async {
     await _studySessionTimer?.dispose();
@@ -184,6 +209,7 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
         favoriteReviewDao: ref.read(favoriteReviewDaoProvider),
         scheduler: scheduler,
         settings: ref.read(favoriteReviewSettingsProvider),
+        loadGermanHints: _loadGermanHints,
       ),
       ratingPort: MemorySchedulerFlashcardRatingPort(scheduler),
       operationIdGenerator: ref.read(memoryIdGeneratorProvider),
@@ -234,6 +260,7 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
         favoriteReviewDao: ref.read(favoriteReviewDaoProvider),
         scheduler: scheduler,
         settings: settings,
+        loadGermanHints: _loadGermanHints,
       ).loadForReordering();
       if (generation != _orderGeneration ||
           !identical(_controller, controller)) {

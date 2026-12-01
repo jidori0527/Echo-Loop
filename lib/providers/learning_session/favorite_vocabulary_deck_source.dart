@@ -18,15 +18,21 @@ final class FavoriteVocabularyDeckSource
     required MemoryScheduler scheduler,
     required FavoriteReviewSettings settings,
     DateTime Function()? now,
+    Future<Map<String, String>> Function(List<String> words)? loadGermanHints,
   }) : _favoriteReviewDao = favoriteReviewDao,
        _scheduler = scheduler,
        _settings = settings,
-       _now = now;
+       _now = now,
+       _loadGermanHints = loadGermanHints;
 
   final FavoriteReviewDao _favoriteReviewDao;
   final MemoryScheduler _scheduler;
   final FavoriteReviewSettings _settings;
   final DateTime Function()? _now;
+
+  /// 读取本地 AI 词典缓存里的德语提示（冠词 / 复数），未命中返回空映射。
+  final Future<Map<String, String>> Function(List<String> words)?
+  _loadGermanHints;
   final MemoryScheduleMapper _scheduleMapper = MemoryScheduleMapper();
 
   @override
@@ -40,13 +46,32 @@ final class FavoriteVocabularyDeckSource
   Future<FavoriteReviewDeckSource<FlashcardItem>> _source() async {
     final now = (_now ?? DateTime.now)().toUtc();
     final rows = await _favoriteReviewDao.getDueVocabulary(now);
+    // 先收集单词，一次性读本地 AI 词典缓存；未命中不影响复习流程。
+    final hints = <String, String>{};
+    final loader = _loadGermanHints;
+    if (loader != null) {
+      final words = <String>{
+        for (final row in rows)
+          if (row.word != null) row.word!.word,
+      }.toList(growable: false);
+      if (words.isNotEmpty) {
+        try {
+          hints.addAll(await loader(words));
+        } catch (_) {
+          // 提示属于增强项，读取失败不阻塞复习。
+        }
+      }
+    }
     final items = <FavoriteReviewDeckItem<FlashcardItem>>[];
     for (final row in rows) {
       final schedule = _scheduleMapper.scheduleFromRow(row.schedule);
       final word = row.word;
       final senseGroup = row.senseGroup;
       final content = switch ((word, senseGroup)) {
-        (final SavedWord word, null) => FlashcardWordItem(savedWord: word),
+        (final SavedWord word, null) => FlashcardWordItem(
+          savedWord: word,
+          germanHint: hints[word.word],
+        ),
         (null, final SavedSenseGroup group) => FlashcardPhraseItem(
           savedPhrase: group,
         ),

@@ -13,6 +13,9 @@ sealed class FlashcardItem {
   /// 正面展示文本
   String get displayText;
 
+  /// 德语辅助提示（冠词 / 复数），无数据时为 null。
+  String? get germanHint => null;
+
   /// 来源音频 ID
   String? get audioItemId;
 
@@ -60,16 +63,31 @@ class FlashcardWordItem extends FlashcardItem {
 
   final DictEntry? _dictEntry;
   final bool _dictLoaded;
+  final String? _germanHint;
 
   FlashcardWordItem({
     required this.savedWord,
     DictEntry? dictEntry,
     bool dictLoaded = false,
+    String? germanHint,
   }) : _dictEntry = dictEntry,
-       _dictLoaded = dictLoaded;
+       _dictLoaded = dictLoaded,
+       _germanHint = germanHint;
 
   @override
   String get displayText => savedWord.word;
+
+  /// 德语提示（冠词 / 复数），来自 AI 词典缓存；无缓存时为 null。
+  @override
+  String? get germanHint => _germanHint;
+
+  /// 附加德语提示，返回新实例（原实例不可变）。
+  FlashcardWordItem withGermanHint(String? hint) => FlashcardWordItem(
+    savedWord: savedWord,
+    dictEntry: _dictEntry,
+    dictLoaded: _dictLoaded,
+    germanHint: hint,
+  );
 
   @override
   String? get audioItemId => savedWord.audioItemId;
@@ -112,6 +130,7 @@ class FlashcardWordItem extends FlashcardItem {
     savedWord: savedWord,
     dictEntry: entry,
     dictLoaded: true,
+    germanHint: _germanHint,
   );
 }
 

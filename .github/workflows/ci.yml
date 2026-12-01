@@ -149,7 +149,7 @@ jobs:
         platform: [ios]
         include:
           - platform: ios
-            runner: macos-latest
+            runner: macos-15
 
     runs-on: ${{ matrix.runner }}
 

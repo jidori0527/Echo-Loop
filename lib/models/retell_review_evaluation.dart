@@ -132,6 +132,18 @@ enum RetellReviewCorrectionType {
 
   /// 缺少或用错连接词，逻辑关系不清。
   cohesion,
+
+  /// 德语专有：名词冠词性别用错（der / die / das）。
+  gender,
+
+  /// 德语专有：格用错（Nominativ / Akkusativ / Dativ / Genitiv）。
+  nounCase,
+
+  /// 德语专有：语序错误（动词第二位、框型结构、可分动词、从句动词末位）。
+  wordOrder,
+
+  /// 德语专有：介词选择或介词支配的格出错。
+  preposition,
 }
 
 /// null 表示类别尚未到达或无法识别。
@@ -142,6 +154,11 @@ RetellReviewCorrectionType? _correctionTypeValue(Object? value) =>
       'redundancy' => RetellReviewCorrectionType.redundancy,
       'phrasing' => RetellReviewCorrectionType.phrasing,
       'cohesion' => RetellReviewCorrectionType.cohesion,
+      'gender' => RetellReviewCorrectionType.gender,
+      'nounCase' || 'case' => RetellReviewCorrectionType.nounCase,
+      'wordOrder' || 'word_order' || 'wordorder' =>
+        RetellReviewCorrectionType.wordOrder,
+      'preposition' => RetellReviewCorrectionType.preposition,
       _ => null,
     };
 

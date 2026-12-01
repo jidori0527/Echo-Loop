@@ -5052,6 +5052,18 @@ class AppLocalizationsTh extends AppLocalizations {
   String get retellAiReviewCorrectionTypeCohesion => 'ความเชื่อมโยง';
 
   @override
+  String get retellAiReviewCorrectionTypeGender => 'เพศของคำนาม';
+
+  @override
+  String get retellAiReviewCorrectionTypeCase => 'การก';
+
+  @override
+  String get retellAiReviewCorrectionTypeWordOrder => 'ลำดับคำ';
+
+  @override
+  String get retellAiReviewCorrectionTypePreposition => 'คำบุพบท';
+
+  @override
   String get retellAiReviewEvaluating => 'กำลังประเมิน…';
 
   @override

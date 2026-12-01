@@ -8980,6 +8980,30 @@ abstract class AppLocalizations {
   /// **'Cohesion'**
   String get retellAiReviewCorrectionTypeCohesion;
 
+  /// No description provided for @retellAiReviewCorrectionTypeGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get retellAiReviewCorrectionTypeGender;
+
+  /// No description provided for @retellAiReviewCorrectionTypeCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Case'**
+  String get retellAiReviewCorrectionTypeCase;
+
+  /// No description provided for @retellAiReviewCorrectionTypeWordOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Word order'**
+  String get retellAiReviewCorrectionTypeWordOrder;
+
+  /// No description provided for @retellAiReviewCorrectionTypePreposition.
+  ///
+  /// In en, this message translates to:
+  /// **'Preposition'**
+  String get retellAiReviewCorrectionTypePreposition;
+
   /// No description provided for @retellAiReviewEvaluating.
   ///
   /// In en, this message translates to:

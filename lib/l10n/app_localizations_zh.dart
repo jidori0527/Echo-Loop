@@ -4823,6 +4823,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retellAiReviewCorrectionTypeCohesion => '衔接';
 
   @override
+  String get retellAiReviewCorrectionTypeGender => '冠词性别';
+
+  @override
+  String get retellAiReviewCorrectionTypeCase => '格';
+
+  @override
+  String get retellAiReviewCorrectionTypeWordOrder => '语序';
+
+  @override
+  String get retellAiReviewCorrectionTypePreposition => '介词';
+
+  @override
   String get retellAiReviewEvaluating => '正在评估…';
 
   @override

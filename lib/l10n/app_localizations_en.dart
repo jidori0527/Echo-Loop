@@ -5068,6 +5068,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retellAiReviewCorrectionTypeCohesion => 'Cohesion';
 
   @override
+  String get retellAiReviewCorrectionTypeGender => 'Gender';
+
+  @override
+  String get retellAiReviewCorrectionTypeCase => 'Case';
+
+  @override
+  String get retellAiReviewCorrectionTypeWordOrder => 'Word order';
+
+  @override
+  String get retellAiReviewCorrectionTypePreposition => 'Preposition';
+
+  @override
   String get retellAiReviewEvaluating => 'Evaluating…';
 
   @override

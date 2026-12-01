@@ -1,0 +1,13 @@
+name: Runner Probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: macos-14
+    timeout-minutes: 5
+    steps:
+      - name: Probe
+        run: |
+          sw_vers
+          uname -m
+          echo "probe ok"

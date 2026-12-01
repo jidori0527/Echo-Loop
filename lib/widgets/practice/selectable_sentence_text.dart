@@ -423,14 +423,13 @@ class _SelectableSentenceTextState
   static const Color _genderFeminine = Color(0xFFD14343);
   static const Color _genderNeuter = Color(0xFF2E9B51);
   static const Color _indefiniteColor = Color(0xFF8A8F98);
-  static const Color _nounFallback = Color(0xFF7B4FD1);
 
   /// 逐 token 计算语法颜色。
   ///
   /// 规则：
   /// - 定冠词按性别上色，并把该颜色传给紧随其后的名词（跳过形容词等小写词）；
   /// - 不定/否定/物主冠词灰色（性别有歧义），不传色；
-  /// - 其余大写名词用最近一个定冠词的颜色，没有则用紫色；
+  /// - 其余大写名词用最近一个定冠词的颜色；拿不到性别就不上色，
   /// - 句首词不上色（分不清是名词还是句首大写）；
   /// - 逗号、句号、分号等断句标点清空待继承颜色。
   List<Color?> _buildGrammarColors(String text) {
@@ -463,7 +462,8 @@ class _SelectableSentenceTextState
       final isUpper =
           (first >= 0x41 && first <= 0x5A) || (first >= 0xC0 && first <= 0xDE);
       if (isUpper && !isSentenceStart) {
-        colors[i] = (pendingNounColor ?? _nounFallback).withValues(alpha: 0.9);
+        // 性别未知就保持默认字色：涂色会把「不知道」包装成第四类信息。
+        colors[i] = pendingNounColor?.withValues(alpha: 0.9);
         pendingNounColor = null;
       }
     }

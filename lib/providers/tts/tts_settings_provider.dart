@@ -312,16 +312,6 @@ class TtsSettings {
     return defaultVoice(accent).id;
   }
 
-  static TtsEngineKind _engineFromName(String? name) {
-    if (name == TtsSettingsKeys.legacyEchoLoopEngineValue) {
-      return TtsEngineKind.kokoro;
-    }
-    return TtsEngineKind.values.firstWhere(
-      (e) => e.name == name,
-      orElse: () => TtsEngineKind.platform,
-    );
-  }
-
   static TtsAccent _accentFromName(String? name) {
     return TtsAccent.values.firstWhere(
       (a) => a.name == name,

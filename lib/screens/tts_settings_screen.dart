@@ -909,50 +909,6 @@ class _VoicePreviewRow extends ConsumerWidget {
   }
 }
 
-/// 平台 TTS 口音行：单选指示 + 名称（美音 / 英音），点击即选中该口音并试听。
-///
-/// 自管理响应式状态：选中态读 [ttsSettingsProvider]（点击实时更新），播放态读
-/// [ttsControllerProvider]（试听该口音时显播放图标）。点击始终触发，故当前选中口音
-/// 再次点击也会重播（不同于 RadioGroup 选中项点击不回调）。
-class _AccentPreviewRow extends ConsumerWidget {
-  const _AccentPreviewRow({required this.accent, required this.l10n});
-
-  final TtsAccent accent;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final selected = ref.watch(ttsSettingsProvider.select((s) => s.accent));
-    final isPlaying =
-        ref.watch(ttsControllerProvider.select((s) => s.speakingKey)) ==
-        ttsAccentPreviewKey(accent);
-    final name = accent == TtsAccent.uk ? l10n.ttsAccentUk : l10n.ttsAccentUs;
-
-    return ListTile(
-      leading: Radio<TtsAccent>(
-        value: accent,
-        // ignore: deprecated_member_use
-        groupValue: selected,
-        // ignore: deprecated_member_use
-        onChanged: (_) => _onTap(ref),
-      ),
-      title: Text(name),
-      // 试听播放中显喇叭图标（品牌色）；空闲不占位。
-      trailing: isPlaying
-          ? Icon(Icons.volume_up, size: 18, color: theme.colorScheme.primary)
-          : null,
-      onTap: () => _onTap(ref),
-    );
-  }
-
-  /// 点击：选中该口音并试听。
-  void _onTap(WidgetRef ref) {
-    ref.read(ttsSettingsProvider.notifier).setAccent(accent);
-    ref.read(ttsControllerProvider.notifier).previewAccent(accent);
-  }
-}
-
 /// Edge 音色列表：按「美音 / 英音」分组列出精选音色，行内直接选择 + 试听。
 ///
 /// 在线音色无需下载，故不收进底部弹层，也无下载状态列。
@@ -1357,12 +1313,9 @@ class _PiperVoiceRow extends ConsumerWidget {
 /// 与全局设置页（`settings_screen.dart` 的 `_buildSection`）保持一致：titleSmall +
 /// 品牌色 + 加粗。也用作「Echo Loop TTS」归属标题——点名其下子设置的所属引擎。
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.text, this.hint});
+  const _SectionLabel({required this.text});
 
   final String text;
-
-  /// 可选弱化提示，显示在标题右侧（小字、次要色），用于补充说明而不喧宾夺主。
-  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -1381,24 +1334,7 @@ class _SectionLabel extends StatelessWidget {
         AppSpacing.m,
         AppSpacing.s,
       ),
-      child: hint == null
-          ? label
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                label,
-                const SizedBox(width: AppSpacing.s),
-                Expanded(
-                  child: Text(
-                    hint!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+      child: label,
     );
   }
 }

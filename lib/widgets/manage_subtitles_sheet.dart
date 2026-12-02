@@ -12,11 +12,9 @@ import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 
 import '../analytics/models/event_names.dart';
 import '../features/auth/providers/auth_providers.dart';
-import '../features/auth/sign_in_required_dialog.dart';
 import '../features/subscription/models/ai_quota_rejection.dart';
 import '../features/subscription/models/premium_feature.dart';
 import '../features/subscription/providers/ai_trial_usage_provider.dart';
-import '../features/subscription/providers/feature_access_provider.dart';
 import '../features/podcast/podcast_transcript_downloader.dart';
 import '../features/subscription/providers/subscription_controller.dart';
 import '../features/subscription/widgets/ai_quota_exceeded_dialog.dart';
@@ -2255,22 +2253,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     } catch (_) {
       return l10n.transcriptionAudioUnknown;
     }
-  }
-
-  /// 展示 AI 转录登录引导弹窗。
-  ///
-  /// AI 转录会上传音频并访问云端转录服务，因此只允许登录用户发起；
-  /// 本地上传字幕和已有本地字幕不受影响。
-  Future<void> _showTranscriptionSignInDialog(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    await ensureSignedInForAction(
-      context: context,
-      ref: ref,
-      title:
-          l10n?.transcriptionSignInRequiredTitle ??
-          'Sign in to use AI transcription',
-      message: l10n?.transcriptionSignInRequiredMessage ?? 'AI transcription uses the cloud transcription service. Sign in to transcribe audio with AI.',
-    );
   }
 
   /// 处理删除字幕

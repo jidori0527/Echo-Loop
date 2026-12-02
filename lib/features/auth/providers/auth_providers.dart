@@ -9,7 +9,6 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../analytics/analytics_providers.dart';
-import '../../../providers/startup_bootstrap_provider.dart';
 import '../../../services/app_logger.dart';
 import '../../../services/supabase_token_coordinator.dart';
 import '../../../services/user_id_service.dart';
@@ -394,68 +393,6 @@ startSupabaseSessionTracking(
     subscription: subscription,
     initialSession: container.read(supabaseSessionProvider.future),
   );
-}
-
-Stream<Session?> _sessionAfterStartup(
-  Ref ref,
-  Future<bool> authConfiguration,
-) async* {
-  bool isConfigured;
-  try {
-    isConfigured = await authConfiguration;
-  } catch (error) {
-    AppLogger.log(
-      'AuthSession',
-      'Supabase config resolution failed; use anonymous fallback '
-          'errorType=${error.runtimeType}',
-    );
-    yield null;
-    return;
-  }
-  if (!isConfigured) {
-    yield null;
-    return;
-  }
-
-  // SDK 尚未完成第三方启动时，不能把「尚未解析」误当成「确认匿名」。
-  // 否则订阅控制器会提前以匿名身份对账，登录用户随后会出现 free 闪烁。
-  ThirdPartyStartupReport startup;
-  try {
-    startup = await ref.read(thirdPartyStartupProvider.future);
-  } catch (error) {
-    AppLogger.log(
-      'AuthSession',
-      'Supabase startup failed; use anonymous fallback '
-          'errorType=${error.runtimeType}',
-    );
-    yield null;
-    return;
-  }
-  if (!startup.isSupabaseReady) {
-    yield null;
-    return;
-  }
-
-  final auth = ref.read(supabaseAuthClientProvider);
-  final initialSession = auth.currentSession;
-  AppLogger.log(
-    'AuthSession',
-    'provider_created currentSession=${initialSession == null ? "unresolved_or_anonymous" : "signedIn"} '
-        'userId=${initialSession?.user.id ?? "none"}',
-  );
-
-  // currentSession 可能在 Supabase.initialize() 返回时仍为空；必须先监听
-  // onAuthStateChange，等待 initialSession 事件作为首次认证结果。
-  yield* auth.onAuthStateChange.map((event) {
-    final session = event.session;
-    AppLogger.log(
-      'AuthSession',
-      'auth_state_changed event=${event.event.name} '
-          'session=${session == null ? "anonymous" : "signedIn"} '
-          'userId=${session?.user.id ?? "none"}',
-    );
-    return session;
-  });
 }
 
 /// 自建后端鉴权请求共享的 Token Gate。

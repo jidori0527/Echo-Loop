@@ -46,13 +46,13 @@ class DictEntry {
     }
 
     final phonetic = json['phonetic'];
-    final collins = json['collins'];
 
     return DictEntry(
       word: headword,
       phonetic: phonetic is String ? phonetic : '',
       translation: lines.join('\n'),
-      // 柯林斯是英语词典的星级体系，德语版不用：恒 0，UI 自动跳过该区块
+      // 上游 API 返回的 collins 是英语词典星级体系，德语版刻意不读取：
+      // 恒 0，UI 自动跳过该区块（字段本身保留供上游合并时对齐）。
       collins: 0,
       examTags: _examTags(json['tags']),
     );

@@ -147,8 +147,6 @@ class SpeechTranscriptMatcher {
   String _lemmatize(String token) =>
       token.toLowerCase().replaceAll('ß', 'ss');
 
-  static final RegExp _numberPattern = RegExp(r'\d+(?:[.,]\d+)?');
-
   static const List<String> _belowTwenty = [
     'null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben',
     'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn',

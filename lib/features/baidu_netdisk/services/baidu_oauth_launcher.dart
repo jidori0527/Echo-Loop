@@ -49,9 +49,10 @@ class UrlLauncherBaiduOAuthLauncher implements BaiduOAuthLauncher {
     try {
       final launch = _launch;
       if (launch != null) {
-        return launch(uri, mode);
+        // 必须 await：否则 try 只包住 Future 的创建，异步抛出的异常会逃过 catch。
+        return await launch(uri, mode);
       }
-      return launchUrl(uri, mode: mode);
+      return await launchUrl(uri, mode: mode);
     } catch (_) {
       return false;
     }

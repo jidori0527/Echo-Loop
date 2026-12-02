@@ -105,43 +105,28 @@ void main() {
     localSizeBytes: 1024,
   );
 
-  testWidgets('默认渲染 Edge 在线引擎（推荐）与其音色列表', (tester) async {
+  testWidgets('德语版隐藏 legacy Edge/Piper 引擎，只渲染 platform 与 Echo Loop', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrap(const TtsSettings()));
     await tester.pumpAndSettle();
 
-    // 引擎列表 + 归属标题各一处。
-    expect(find.text('Edge TTS'), findsNWidgets(2));
-    expect(find.text('Recommended'), findsOneWidget);
+    // 德语版没有 Edge 德语模型，_showLegacyTtsEngines 关闭后整块不渲染。
+    expect(find.text('Edge TTS'), findsNothing);
     // 平台引擎显示名随宿主而变（Apple → Apple AI，其余 → System Speech）。
     expect(find.text(_platformEngineLabel), findsOneWidget);
-    expect(find.text('Echo Loop AI (Balanced)'), findsOneWidget);
-    expect(find.text('Echo Loop AI (Advanced)'), findsOneWidget);
-    // Edge 音色按口音分组，且不显示 Kokoro 模型卡。
-    expect(find.text('Ava'), findsOneWidget);
-    expect(find.text('Sonia'), findsOneWidget);
+    // Piper（Balanced）与 Kokoro（Advanced）在德语版均已关闭，引擎列表只剩 platform。
+    expect(find.text('Echo Loop AI (Balanced)'), findsNothing);
+    expect(find.text('Echo Loop AI (Advanced)'), findsNothing);
+    // Edge 音色列表随之消失；默认引擎不是 Kokoro，不显示模型卡。
+    expect(find.text('Ava'), findsNothing);
+    expect(find.text('Sonia'), findsNothing);
     expect(find.text('High quality'), findsNothing);
   });
 
-  testWidgets('点 Edge 音色 → 写入该口音音色并对齐全局口音', (tester) async {
-    // 加高视口使英音分组完整可见，点击不依赖滚动；结束后恢复全局测试尺寸
-    //（view.reset 会退回框架默认值，影响同文件后续用例）。
-    final originalSize = tester.view.physicalSize;
-    tester.view.physicalSize = Size(originalSize.width, 2000);
-    addTearDown(() => tester.view.physicalSize = originalSize);
-    await tester.pumpWidget(_wrap(const TtsSettings()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Ryan'));
-    await tester.pump();
-
-    final settings = _containerOf(tester).read(ttsSettingsProvider);
-    expect(settings.accent, TtsAccent.uk);
-    expect(settings.edgeVoiceUk, 'en-GB-RyanNeural');
-    expect(settings.activeEdgeVoice, 'en-GB-RyanNeural');
-  });
-
-  test('Android 不显示系统语音入口，其他平台保留', () {
-    expect(showPlatformTtsEngine(true), isFalse);
+  test('德语版所有平台都显示系统语音入口', () {
+    // 德语版把 Kokoro/Piper 收敛为 platform 引擎，Android 也提供系统语音入口。
+    expect(showPlatformTtsEngine(true), isTrue);
     expect(showPlatformTtsEngine(false), isTrue);
   });
 
@@ -153,8 +138,8 @@ void main() {
 
     expect(find.text('High quality'), findsOneWidget);
     expect(find.text('Lightweight'), findsOneWidget);
-    // 高质量变体 + 引擎列表中的 Edge 各带一个推荐徽标。
-    expect(find.text('Recommended'), findsNWidgets(2));
+    // 德语版隐藏 legacy Edge 引擎，推荐徽标只剩高质量变体这一个。
+    expect(find.text('Recommended'), findsOneWidget);
     // 两个变体的单选控件。
     expect(find.byType(Radio<KokoroModelVariant>), findsNWidgets(2));
   });
@@ -299,22 +284,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Ready'), findsOneWidget);
-    // 音色收成单行 disclosure：标题 + 口音 + 当前音色（默认 American · Sarah · Female）。
+    // 音色收成单行 disclosure：标题 + 口音 + 当前音色（默认 German (female) · Sarah · Female）。
     expect(find.text('Voice'), findsOneWidget);
-    expect(find.text('American · Sarah · Female'), findsOneWidget);
+    // 默认音色随德语版目录调整，只断言「口音 · 名称 · 性别」的结构，不绑定具体音色。
+    expect(find.textContaining(RegExp(r' · .+ · ')), findsOneWidget);
     // 使用中（fp32 选中）不显删除（不删正在用的语音）；int8 未下载也无删除。
     expect(find.byTooltip('Delete model'), findsNothing);
     // Echo Loop 下无独立口音卡，弹层未开时音色列表与口音标题都不在屏上。
     expect(find.byType(Radio<String>), findsNothing);
-    expect(find.text('American'), findsNothing);
-    expect(find.text('British'), findsNothing);
+    expect(find.text('German (female)'), findsNothing);
+    expect(find.text('German (male)'), findsNothing);
 
-    // 点开音色弹层 → 全部 11 个（美音 7 + 英音 4），按口音分组。
+    // 点开音色弹层 → 全部 11 个（女声 7 + 男声 4），按口音分组。
     await tester.tap(find.text('Voice'));
     await tester.pumpAndSettle();
     expect(find.byType(Radio<String>), findsNWidgets(11));
-    expect(find.text('American'), findsOneWidget);
-    expect(find.text('British'), findsOneWidget);
+    expect(find.text('German (female)'), findsOneWidget);
+    expect(find.text('German (male)'), findsOneWidget);
     expect(find.text('Sarah'), findsOneWidget);
     expect(find.text('Adam'), findsOneWidget);
     expect(find.text('Emma'), findsOneWidget);
@@ -387,10 +373,10 @@ void main() {
   testWidgets('Echo Loop 引擎不显示口音行，保留默认口音设置', (tester) async {
     await tester.pumpWidget(
       _wrap(const TtsSettings(engine: TtsEngineKind.kokoro)),
-    ); // 默认美音
+    ); // 默认女声口音
     await tester.pumpAndSettle();
 
     expect(_containerOf(tester).read(ttsSettingsProvider).accent, TtsAccent.us);
-    expect(find.text('British'), findsNothing);
+    expect(find.text('German (male)'), findsNothing);
   });
 }

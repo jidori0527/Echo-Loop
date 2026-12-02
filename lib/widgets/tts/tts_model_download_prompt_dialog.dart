@@ -14,7 +14,6 @@ import '../../providers/tts/kokoro_model_provider.dart';
 import '../../providers/tts/piper_model_provider.dart';
 import '../../providers/tts/tts_settings_provider.dart';
 import '../../providers/tts/tts_model_installation_provider.dart';
-import '../../router/app_router.dart';
 import '../../services/app_logger.dart';
 import '../../services/download/download_failure.dart';
 import '../../services/tts/kokoro_model_catalog.dart';

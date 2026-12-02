@@ -153,8 +153,8 @@ void main() async {
   final initialAiTranscriptionAutoMergeEnabled =
       readInitialAiTranscriptionAutoMergeEnabledSync(prefs);
 
-  // 初始化数据库（演示模式使用独立数据库文件）
-  final dbFileName = isDemoMode ? 'echo_loop_demo.db' : 'echo_loop.db';
+  // 初始化数据库（演示库命名策略已废弃：isDemoMode 恒为 false，直接固定正式库名）
+  const dbFileName = 'echo_loop.db';
   final database = AppDatabase(openConnectionWithName(dbFileName));
   initAppDatabase(database);
   startupTrace.mark(

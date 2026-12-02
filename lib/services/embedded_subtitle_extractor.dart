@@ -13,6 +13,8 @@ class EmbeddedSubtitleTrack {
     required this.streamIndex,
     required this.subtitleOrdinal,
     required this.codec,
+    this.language,
+    this.title,
   });
 
   /// ffprobe 的全局 stream index，`-map 0:<index>` 用它。
@@ -22,6 +24,12 @@ class EmbeddedSubtitleTrack {
   final int subtitleOrdinal;
 
   final String codec;
+
+  /// 流标签里的语言代码，原样保留（ISO 639-1/2，如 `ger`/`deu`/`de`/`eng`）。
+  final String? language;
+
+  /// 流标签里的标题（如 `German SDH`），可能为 null。
+  final String? title;
 
   bool get isText => isTextSubtitleCodec(codec);
 }
@@ -50,6 +58,42 @@ const Set<String> _textSubtitleCodecs = {
 /// 判断字幕编码是否属于文本字幕（可无损转 SRT）。
 bool isTextSubtitleCodec(String codec) =>
     _textSubtitleCodecs.contains(codec.trim().toLowerCase());
+
+/// 德语语言标记（ISO 639-2/B `ger`、639-2/T `deu`、639-1 `de`）。
+const Set<String> _germanLanguageCodes = {'de', 'deu', 'ger'};
+
+/// 判断流标签里的语言代码是否为德语（大小写不敏感，兼容 `de-DE`/`de_DE`）。
+bool isGermanLanguageCode(String? language) {
+  final normalized = language?.trim().toLowerCase();
+  if (normalized == null || normalized.isEmpty) return false;
+  if (_germanLanguageCodes.contains(normalized)) return true;
+  final primary = normalized.split(RegExp(r'[-_]')).first;
+  return _germanLanguageCodes.contains(primary);
+}
+
+/// 选择优先提取的文本字幕轨。
+///
+/// 降级顺序：德语文本轨 > 第一条文本轨 > null（无可用文本轨）。
+/// 图片字幕（PGS/DVD/DVB）始终跳过。
+EmbeddedSubtitleTrack? selectPreferredTextTrack(
+  List<EmbeddedSubtitleTrack> tracks,
+) {
+  EmbeddedSubtitleTrack? firstText;
+  for (final track in tracks) {
+    if (!track.isText) continue;
+    firstText ??= track;
+    if (isGermanLanguageCode(track.language)) return track;
+  }
+  return firstText;
+}
+
+/// 读取流标签字段，trim 后为空视为未标注。
+String? _normalizeTagValue(dynamic value) {
+  final text = value?.toString();
+  if (text == null) return null;
+  final trimmed = text.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
 
 /// 内嵌字幕提取失败。
 class EmbeddedSubtitleException implements Exception {
@@ -87,11 +131,14 @@ class EmbeddedSubtitleExtractor {
       if (stream.getType() != 'subtitle') continue;
       final index = stream.getIndex();
       if (index == null || index < 0) continue;
+      final tags = stream.getTags();
       tracks.add(
         EmbeddedSubtitleTrack(
           streamIndex: index,
           subtitleOrdinal: subtitleOrdinal,
           codec: (stream.getCodec() ?? '').toLowerCase(),
+          language: _normalizeTagValue(tags?['language']),
+          title: _normalizeTagValue(tags?['title']),
         ),
       );
       subtitleOrdinal += 1;
@@ -99,7 +146,7 @@ class EmbeddedSubtitleExtractor {
     return tracks;
   }
 
-  /// 提取第一条文本字幕轨并返回 SRT 文本。
+  /// 提取优先文本字幕轨（德语优先）并返回 SRT 文本。
   ///
   /// [cacheKey] 用于临时文件名（音频 id），提取完成后临时文件即删除。
   Future<String> extractTextTrack(String mediaPath, {String? cacheKey}) async {
@@ -107,13 +154,7 @@ class EmbeddedSubtitleExtractor {
     if (tracks.isEmpty) {
       throw const EmbeddedSubtitleException('no-track');
     }
-    EmbeddedSubtitleTrack? textTrack;
-    for (final track in tracks) {
-      if (track.isText) {
-        textTrack = track;
-        break;
-      }
-    }
+    final textTrack = selectPreferredTextTrack(tracks);
     if (textTrack == null) {
       throw EmbeddedSubtitleException(
         'no-text-track',

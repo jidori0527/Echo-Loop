@@ -796,6 +796,12 @@ abstract class AppLocalizations {
   /// **'Select Audio File'**
   String get selectAudioFile;
 
+  /// No description provided for @selectAudioFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Select folder'**
+  String get selectAudioFolder;
+
   /// No description provided for @subtitlePairedBadge.
   ///
   /// In en, this message translates to:
@@ -1365,6 +1371,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to add audio'**
   String get audioErrorGenericTitle;
+
+  /// No description provided for @audioErrorFolderEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio in folder'**
+  String get audioErrorFolderEmptyTitle;
+
+  /// No description provided for @audioFolderNoAudioFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder can\'t be read or contains no importable audio files.'**
+  String get audioFolderNoAudioFiles;
+
+  /// No description provided for @audioFolderTooManyFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder has {count} audio files, over the {limit}-file limit per import. Import them in smaller batches.'**
+  String audioFolderTooManyFiles(int count, int limit);
 
   /// No description provided for @pickTranscriptFileFailed.
   ///
@@ -9481,7 +9505,7 @@ abstract class AppLocalizations {
   /// Favorites tab overflow menu item that opens the export dialog
   ///
   /// In en, this message translates to:
-  /// **'Export PDF'**
+  /// **'Export'**
   String get favoritesExportMenu;
 
   /// Title of the favorites export options dialog
@@ -9531,6 +9555,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown source'**
   String get favoritesExportUnknownSource;
+
+  /// Label above the format selector in the favorites export dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Export format'**
+  String get favoritesExportFormatLabel;
+
+  /// PDF format option in the favorites export dialog
+  ///
+  /// In en, this message translates to:
+  /// **'PDF document'**
+  String get favoritesExportFormatPdf;
+
+  /// Anki TSV format option in the favorites export dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Anki cards'**
+  String get favoritesExportFormatAnki;
+
+  /// Title of the Anki TSV export preview screen
+  ///
+  /// In en, this message translates to:
+  /// **'Anki cards'**
+  String get favoritesExportAnkiPreviewTitle;
+
+  /// Card count summary on the Anki TSV export preview screen
+  ///
+  /// In en, this message translates to:
+  /// **'{sentences} sentence cards · {words} vocabulary cards'**
+  String favoritesExportAnkiSummary(int sentences, int words);
+
+  /// Import hint on the Anki TSV export preview screen
+  ///
+  /// In en, this message translates to:
+  /// **'UTF-8, tab-separated text file. In Anki choose Import → Text file and map the three columns.'**
+  String get favoritesExportAnkiImportHint;
+
+  /// Save action and save-dialog title for the Anki TSV export
+  ///
+  /// In en, this message translates to:
+  /// **'Save .txt'**
+  String get favoritesExportAnkiSave;
+
+  /// Share action for the Anki TSV export
+  ///
+  /// In en, this message translates to:
+  /// **'Share .txt'**
+  String get favoritesExportAnkiShare;
 
   /// No description provided for @mediaTrimMenu.
   ///

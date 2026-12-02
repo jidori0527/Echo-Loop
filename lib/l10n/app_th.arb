@@ -121,6 +121,7 @@
   "add": "เพิ่ม",
   "importAction": "นำเข้า",
   "selectAudioFile": "เลือกไฟล์เสียง",
+  "selectAudioFolder": "เลือกโฟลเดอร์",
   "subtitlePairedBadge": "คำบรรยายตรงกัน นำเข้าพร้อมกัน",
   "audioFilePickerCloudDriveHint": "ก่อนเลือกไฟล์จากพื้นที่จัดเก็บคลาวด์ โปรดติดตั้งและลงชื่อเข้าใช้แอปพื้นที่จัดเก็บคลาวด์ก่อน แอปบางแอปอาจไม่รองรับการเลือกไฟล์โดยตรงจากตัวเลือกไฟล์",
   "selectTranscript": "เลือกคำบรรยาย (ไม่บังคับ)",
@@ -230,6 +231,9 @@
   "audioErrorNoAudioTitle": "ยังไม่ได้เลือกไฟล์เสียง",
   "audioNoAudioSelected": "คำบรรยายจะถูกนำเข้าพร้อมกับไฟล์เสียง โปรดเลือกไฟล์เสียงด้วย — MP3, WAV, M4A, AAC, FLAC",
   "audioErrorGenericTitle": "เพิ่มเสียงไม่สำเร็จ",
+  "audioErrorFolderEmptyTitle": "ไม่พบไฟล์เสียงในโฟลเดอร์",
+  "audioFolderNoAudioFiles": "ไม่สามารถอ่านโฟลเดอร์นี้ หรือไม่มีไฟล์เสียงที่นำเข้าได้",
+  "audioFolderTooManyFiles": "โฟลเดอร์นี้มีไฟล์เสียง {count} ไฟล์ เกินขีดจำกัด {limit} ไฟล์ต่อครั้ง กรุณาแบ่งนำเข้า",
   "pickTranscriptFileFailed": "เลือกไฟล์คำบรรยายไม่สำเร็จ",
   "subtitleUnsupportedFormat": "รูปแบบคำบรรยายไม่รองรับ: .{ext} รองรับเฉพาะไฟล์ SRT และ VTT",
   "subtitleFormatInvalid": "รูปแบบคำบรรยายไม่ถูกต้อง รองรับเฉพาะไฟล์ SRT และ VTT มาตรฐาน",
@@ -1733,5 +1737,13 @@
   "shareCardSaved": "บันทึกรูปภาพแล้ว",
   "shareCardActionFailed": "ดำเนินการไม่สำเร็จ โปรดลองอีกครั้ง",
   "shareCardPermissionDenied": "อนุญาตการเข้าถึงรูปภาพในการตั้งค่าระบบเพื่อบันทึกการ์ดของคุณ",
-  "shareCardNotSignedIn": "เข้าสู่ระบบเพื่อแชร์การ์ดของคุณ"
+  "shareCardNotSignedIn": "เข้าสู่ระบบเพื่อแชร์การ์ดของคุณ",
+  "favoritesExportFormatLabel": "รูปแบบการส่งออก",
+  "favoritesExportFormatPdf": "เอกสาร PDF",
+  "favoritesExportFormatAnki": "การ์ด Anki",
+  "favoritesExportAnkiPreviewTitle": "การ์ด Anki",
+  "favoritesExportAnkiSummary": "{sentences} การ์ดประโยค · {words} การ์ดคำศัพท์",
+  "favoritesExportAnkiImportHint": "ไฟล์ข้อความ UTF-8 คั่นด้วยแท็บ ใน Anki เลือก Import → Text file แล้วจับคู่สามคอลัมน์",
+  "favoritesExportAnkiSave": "บันทึก .txt",
+  "favoritesExportAnkiShare": "แชร์ .txt"
 }

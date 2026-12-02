@@ -393,6 +393,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get selectAudioFile => '选择音频文件';
 
   @override
+  String get selectAudioFolder => '选择文件夹';
+
+  @override
   String get subtitlePairedBadge => '已匹配字幕，将一并导入';
 
   @override
@@ -689,6 +692,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get audioErrorGenericTitle => '添加音频失败';
+
+  @override
+  String get audioErrorFolderEmptyTitle => '文件夹中没有音频';
+
+  @override
+  String get audioFolderNoAudioFiles => '无法读取该文件夹，或其中没有可导入的音频文件。';
+
+  @override
+  String audioFolderTooManyFiles(int count, int limit) {
+    return '文件夹内有 $count 个音频文件，超过单次 $limit 个的上限，请分批导入。';
+  }
 
   @override
   String get pickTranscriptFileFailed => '选择字幕文件失败';
@@ -5081,7 +5095,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shareCardNotSignedIn => '请先登录后分享';
 
   @override
-  String get favoritesExportMenu => '导出 PDF';
+  String get favoritesExportMenu => '导出';
 
   @override
   String get favoritesExportDialogTitle => '导出收藏';
@@ -5110,6 +5124,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get favoritesExportUnknownSource => '未知来源';
+
+  @override
+  String get favoritesExportFormatLabel => '导出格式';
+
+  @override
+  String get favoritesExportFormatPdf => 'PDF 文档';
+
+  @override
+  String get favoritesExportFormatAnki => 'Anki 卡片';
+
+  @override
+  String get favoritesExportAnkiPreviewTitle => 'Anki 卡片';
+
+  @override
+  String favoritesExportAnkiSummary(int sentences, int words) {
+    return '$sentences 张句子卡 · $words 张词汇卡';
+  }
+
+  @override
+  String get favoritesExportAnkiImportHint =>
+      'UTF-8 制表符分隔文本。Anki 导入时选「文本文件」，按提示对应三列。';
+
+  @override
+  String get favoritesExportAnkiSave => '保存 .txt';
+
+  @override
+  String get favoritesExportAnkiShare => '分享 .txt';
 
   @override
   String get mediaTrimMenu => '剪辑';

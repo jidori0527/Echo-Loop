@@ -411,6 +411,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get selectAudioFile => 'เลือกไฟล์เสียง';
 
   @override
+  String get selectAudioFolder => 'เลือกโฟลเดอร์';
+
+  @override
   String get subtitlePairedBadge => 'คำบรรยายตรงกัน นำเข้าพร้อมกัน';
 
   @override
@@ -715,6 +718,18 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get audioErrorGenericTitle => 'เพิ่มเสียงไม่สำเร็จ';
+
+  @override
+  String get audioErrorFolderEmptyTitle => 'ไม่พบไฟล์เสียงในโฟลเดอร์';
+
+  @override
+  String get audioFolderNoAudioFiles =>
+      'ไม่สามารถอ่านโฟลเดอร์นี้ หรือไม่มีไฟล์เสียงที่นำเข้าได้';
+
+  @override
+  String audioFolderTooManyFiles(int count, int limit) {
+    return 'โฟลเดอร์นี้มีไฟล์เสียง $count ไฟล์ เกินขีดจำกัด $limit ไฟล์ต่อครั้ง กรุณาแบ่งนำเข้า';
+  }
 
   @override
   String get pickTranscriptFileFailed => 'เลือกไฟล์คำบรรยายไม่สำเร็จ';
@@ -5322,7 +5337,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get shareCardNotSignedIn => 'เข้าสู่ระบบเพื่อแชร์การ์ดของคุณ';
 
   @override
-  String get favoritesExportMenu => 'Export PDF';
+  String get favoritesExportMenu => 'Export';
 
   @override
   String get favoritesExportDialogTitle => 'Export saved items';
@@ -5351,6 +5366,33 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get favoritesExportUnknownSource => 'Unknown source';
+
+  @override
+  String get favoritesExportFormatLabel => 'รูปแบบการส่งออก';
+
+  @override
+  String get favoritesExportFormatPdf => 'เอกสาร PDF';
+
+  @override
+  String get favoritesExportFormatAnki => 'การ์ด Anki';
+
+  @override
+  String get favoritesExportAnkiPreviewTitle => 'การ์ด Anki';
+
+  @override
+  String favoritesExportAnkiSummary(int sentences, int words) {
+    return '$sentences การ์ดประโยค · $words การ์ดคำศัพท์';
+  }
+
+  @override
+  String get favoritesExportAnkiImportHint =>
+      'ไฟล์ข้อความ UTF-8 คั่นด้วยแท็บ ใน Anki เลือก Import → Text file แล้วจับคู่สามคอลัมน์';
+
+  @override
+  String get favoritesExportAnkiSave => 'บันทึก .txt';
+
+  @override
+  String get favoritesExportAnkiShare => 'แชร์ .txt';
 
   @override
   String get mediaTrimMenu => 'Trim';

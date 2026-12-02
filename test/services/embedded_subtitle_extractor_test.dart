@@ -27,4 +27,123 @@ void main() {
       expect(isTextSubtitleCodec(codec), isFalse, reason: codec);
     }
   });
+
+  group('selectPreferredTextTrack', () {
+    test('多轨中德语轨被选中（即使不是第一条）', () {
+      const tracks = [
+        EmbeddedSubtitleTrack(
+          streamIndex: 2,
+          subtitleOrdinal: 0,
+          codec: 'subrip',
+          language: 'eng',
+          title: 'English',
+        ),
+        EmbeddedSubtitleTrack(
+          streamIndex: 3,
+          subtitleOrdinal: 1,
+          codec: 'ass',
+          language: 'ger',
+          title: 'German',
+        ),
+        EmbeddedSubtitleTrack(
+          streamIndex: 4,
+          subtitleOrdinal: 2,
+          codec: 'subrip',
+          language: 'fra',
+        ),
+      ];
+
+      final selected = selectPreferredTextTrack(tracks);
+
+      expect(selected?.streamIndex, 3);
+      expect(selected?.title, 'German');
+    });
+
+    test('无德语轨时退化为第一条文本轨', () {
+      const tracks = [
+        EmbeddedSubtitleTrack(
+          streamIndex: 2,
+          subtitleOrdinal: 0,
+          codec: 'subrip',
+          language: 'eng',
+        ),
+        EmbeddedSubtitleTrack(
+          streamIndex: 3,
+          subtitleOrdinal: 1,
+          codec: 'ass',
+          language: 'fra',
+        ),
+      ];
+
+      expect(selectPreferredTextTrack(tracks)?.streamIndex, 2);
+    });
+
+    test('图片字幕轨（pgs）被跳过', () {
+      const tracks = [
+        EmbeddedSubtitleTrack(
+          streamIndex: 2,
+          subtitleOrdinal: 0,
+          codec: 'hdmv_pgs_subtitle',
+          language: 'ger',
+        ),
+        EmbeddedSubtitleTrack(
+          streamIndex: 3,
+          subtitleOrdinal: 1,
+          codec: 'subrip',
+          language: 'eng',
+        ),
+      ];
+
+      // 德语 PGS 是图片轨，不能因为语言标记而抢占文本轨。
+      expect(selectPreferredTextTrack(tracks)?.streamIndex, 3);
+    });
+
+    test('语言标记大小写混写也能识别', () {
+      for (final language in const ['DE', 'Ger', 'DEU', 'de-DE', 'DE_at']) {
+        final tracks = [
+          const EmbeddedSubtitleTrack(
+            streamIndex: 2,
+            subtitleOrdinal: 0,
+            codec: 'subrip',
+            language: 'eng',
+          ),
+          EmbeddedSubtitleTrack(
+            streamIndex: 3,
+            subtitleOrdinal: 1,
+            codec: 'subrip',
+            language: language,
+          ),
+        ];
+
+        expect(
+          selectPreferredTextTrack(tracks)?.streamIndex,
+          3,
+          reason: language,
+        );
+      }
+    });
+
+    test('无文本轨返回 null', () {
+      const tracks = [
+        EmbeddedSubtitleTrack(
+          streamIndex: 2,
+          subtitleOrdinal: 0,
+          codec: 'hdmv_pgs_subtitle',
+          language: 'ger',
+        ),
+        EmbeddedSubtitleTrack(
+          streamIndex: 3,
+          subtitleOrdinal: 1,
+          codec: 'dvd_subtitle',
+          language: 'eng',
+        ),
+      ];
+
+      expect(selectPreferredTextTrack(tracks), isNull);
+    });
+
+    test('空轨列表返回 null', () {
+      expect(selectPreferredTextTrack(const []), isNull);
+    });
+  });
 }

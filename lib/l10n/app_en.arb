@@ -205,6 +205,7 @@
   "cancel": "Cancel",
   "add": "Add",
   "selectAudioFile": "Select Audio File",
+  "selectAudioFolder": "Select folder",
   "subtitlePairedBadge": "Subtitle matched, imported together",
   "selectTranscript": "Select Subtitles (Optional)",
   "noTranscript": "No subtitles available",
@@ -335,6 +336,19 @@
   "audioErrorNoAudioTitle": "No audio file selected",
   "audioNoAudioSelected": "Subtitles are imported together with their audio. Select the audio file too — MP3, WAV, M4A, AAC, FLAC, OPUS, OGG.",
   "audioErrorGenericTitle": "Failed to add audio",
+  "audioErrorFolderEmptyTitle": "No audio in folder",
+  "audioFolderNoAudioFiles": "This folder can't be read or contains no importable audio files.",
+  "audioFolderTooManyFiles": "This folder has {count} audio files, over the {limit}-file limit per import. Import them in smaller batches.",
+  "@audioFolderTooManyFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "pickTranscriptFileFailed": "Failed to select subtitle file",
   "subtitleUnsupportedFormat": "Unsupported subtitle format: .{ext}. Only SRT and VTT files are supported.",
   "@subtitleUnsupportedFormat": {
@@ -2446,7 +2460,7 @@
   "shareCardActionFailed": "Could not complete the action. Please try again.",
   "shareCardPermissionDenied": "Allow photo access in system settings to save your card.",
   "shareCardNotSignedIn": "Sign in to share your card.",
-  "favoritesExportMenu": "Export PDF",
+  "favoritesExportMenu": "Export",
   "@favoritesExportMenu": {
     "description": "Favorites tab overflow menu item that opens the export dialog"
   },
@@ -2487,6 +2501,42 @@
   "favoritesExportUnknownSource": "Unknown source",
   "@favoritesExportUnknownSource": {
     "description": "Placeholder for a favorite whose source material was deleted"
+  },
+  "favoritesExportFormatLabel": "Export format",
+  "@favoritesExportFormatLabel": {
+    "description": "Label above the format selector in the favorites export dialog"
+  },
+  "favoritesExportFormatPdf": "PDF document",
+  "@favoritesExportFormatPdf": {
+    "description": "PDF format option in the favorites export dialog"
+  },
+  "favoritesExportFormatAnki": "Anki cards",
+  "@favoritesExportFormatAnki": {
+    "description": "Anki TSV format option in the favorites export dialog"
+  },
+  "favoritesExportAnkiPreviewTitle": "Anki cards",
+  "@favoritesExportAnkiPreviewTitle": {
+    "description": "Title of the Anki TSV export preview screen"
+  },
+  "favoritesExportAnkiSummary": "{sentences} sentence cards · {words} vocabulary cards",
+  "@favoritesExportAnkiSummary": {
+    "description": "Card count summary on the Anki TSV export preview screen",
+    "placeholders": {
+      "sentences": {"type": "int"},
+      "words": {"type": "int"}
+    }
+  },
+  "favoritesExportAnkiImportHint": "UTF-8, tab-separated text file. In Anki choose Import → Text file and map the three columns.",
+  "@favoritesExportAnkiImportHint": {
+    "description": "Import hint on the Anki TSV export preview screen"
+  },
+  "favoritesExportAnkiSave": "Save .txt",
+  "@favoritesExportAnkiSave": {
+    "description": "Save action and save-dialog title for the Anki TSV export"
+  },
+  "favoritesExportAnkiShare": "Share .txt",
+  "@favoritesExportAnkiShare": {
+    "description": "Share action for the Anki TSV export"
   },
   "mediaTrimMenu": "Trim",
   "mediaTrimTitle": "Trim",

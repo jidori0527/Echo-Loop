@@ -2,8 +2,12 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/onboarding_survey/providers/onboarding_survey_provider.dart'
+    show sharedPreferencesProvider;
 import '../../models/audio_item.dart';
 import '../../models/media_engine_state.dart';
 import '../../models/sentence_playback_result.dart';
@@ -15,6 +19,7 @@ import '../../services/media_kit_player_backend.dart';
 import '../../services/media_kit_debug_initializer.dart';
 import '../../services/media_player_backend.dart';
 import '../../services/media_session_router.dart';
+import '../../services/player/audio_buffer_policy.dart';
 import '../../services/word_highlight_playback_status_tracker.dart';
 
 part 'media_engine_provider.g.dart';
@@ -28,6 +33,18 @@ MediaPlayerBackend Function() mediaBackendFactory(Ref ref) {
 /// 测试缝：默认读全局 router，测试 override 成纯 Dart router。
 @Riverpod(keepAlive: true)
 MediaSessionRouter mediaSessionRouter(Ref ref) => echoLoopMediaSessionRouter;
+
+/// 测试缝：音频缓冲的断音历史读取。
+///
+/// 生产环境由 main() 注入的全局 SharedPreferences 提供；测试可以不 override，
+/// 此时按「无历史」处理，保证默认 50ms 行为不依赖运行环境。
+final audioBufferPreferencesProvider = Provider<SharedPreferences?>((ref) {
+  try {
+    return ref.read(sharedPreferencesProvider);
+  } catch (_) {
+    return null;
+  }
+});
 
 @Riverpod(keepAlive: true)
 class MediaEngine extends _$MediaEngine {
@@ -46,14 +63,17 @@ class MediaEngine extends _$MediaEngine {
   /// 起播前等待 seek 落定的上限；超时后照常起播，避免位置事件缺失时卡死。
   static const _rangeStartGateTimeout = Duration(milliseconds: 500);
 
-  /// 区间播放的音频输出缓冲上限。
+  /// 断音检测器与位置流订阅。
   ///
-  /// mpv 播到原生终点时立即暂停，输出缓冲里尚未播出的声音随之丢弃：默认
-  /// 0.2 秒会把每个区间的结尾切掉约 200ms，精听时表现为句尾单词只读到一半
-  /// （德语词尾 [ə]/[ɐ] 等弱读音尤其明显）。字幕编辑器同一机制实测取 50ms
-  /// 时播放时长与区间误差 ≤50ms，学习页的区间播放也必须收紧到同一量级。
-  /// 缓冲越小越容易断音，不再继续下调。
-  static const _audioOutputBuffer = Duration(milliseconds: 50);
+  /// 订阅只在成功起播后挂上：媒体链路跨页面共享，区间起播失败等路径必须
+  /// 保证位置流上没有残留监听（既有用例依赖 backend 的 positionStream 能被
+  /// 完全取消）。检测器只在播放中累计，暂停时 isPlaying=false 会自行重置。
+  AudioUnderrunDetector? _audioUnderrunDetector;
+  StreamSubscription<Duration>? _audioUnderrunSubscription;
+
+  /// 断音历史写入的重入保护，避免同一次冻结被并发写两次。
+  bool _recordingAudioUnderrun = false;
+
   int _activeRangeSessionId = 0;
   Future<void> _commandTail = Future<void>.value();
   int _resourceGeneration = 0;
@@ -147,6 +167,97 @@ class MediaEngine extends _$MediaEngine {
         AppLogger.log('MediaEngine', '逐词高亮自然结束流失败: $error\n$stackTrace');
       },
     );
+  }
+
+  /// 成功起播后订阅位置流，把采样喂给断音检测器。
+  ///
+  /// 不放在 ensureChain 里常驻订阅：媒体链路跨页面共享，区间起播失败时必须
+  /// 保证位置流上没有残留监听（既有用例依赖 backend 的 positionStream 能被
+  /// 完全取消）。检测器只在 isPlaying 时累计，暂停期间会自行重置。
+  void _startAudioUnderrunWatch(MediaPlayerBackend backend) {
+    if (_audioUnderrunSubscription != null) return;
+    final detector = _audioUnderrunDetector ??= AudioUnderrunDetector();
+    _audioUnderrunSubscription = backend.positionStream.listen(
+      (position) {
+        if (!identical(_backend, backend) || !ref.mounted) return;
+        final underrun = detector.onPositionSample(
+          position,
+          isPlaying: backend.playing,
+        );
+        if (!underrun) return;
+        AppLogger.log(
+          'MediaEngine',
+          'audio-underrun: 位置冻结在 ${position.inMilliseconds}ms',
+        );
+        unawaited(_recordAudioUnderrun());
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.log(
+          'MediaEngine',
+          'audio-underrun: 位置流失败 $error\n$stackTrace',
+        );
+      },
+    );
+  }
+
+  Future<void> _stopAudioUnderrunWatch() async {
+    final subscription = _audioUnderrunSubscription;
+    _audioUnderrunSubscription = null;
+    await subscription?.cancel();
+  }
+
+  /// 把一次断音写回历史计数；本次会话不重开音频。
+  ///
+  /// mpv 的 audio-buffer 只在 open 时生效，所以这里只影响下一次 open / 下一集；
+  /// 所有异常都吞掉，prefs 读写失败绝不能影响播放。
+  Future<void> _recordAudioUnderrun() async {
+    if (_recordingAudioUnderrun) return;
+    _recordingAudioUnderrun = true;
+    try {
+      final preferences = ref.read(audioBufferPreferencesProvider);
+      if (preferences == null) return;
+      final previous = preferences.getInt(audioBufferUnderrunsStorageKey) ?? 0;
+      if (previous >= maxAudioBufferUnderruns) {
+        AppLogger.log(
+          'MediaEngine',
+          'audio-underrun: count=$previous 已达上限，下次 open 保持 '
+              '${bufferForUnderruns(previous).inMilliseconds}ms',
+        );
+        return;
+      }
+      final next = previous + 1;
+      final saved = await preferences.setInt(
+        audioBufferUnderrunsStorageKey,
+        next,
+      );
+      AppLogger.log(
+        'MediaEngine',
+        'audio-underrun: count $previous->$next saved=$saved '
+            'nextOpenBuffer=${bufferForUnderruns(next).inMilliseconds}ms',
+      );
+    } catch (error) {
+      AppLogger.log('MediaEngine', 'audio-underrun: 写入断音历史失败（忽略）: $error');
+    } finally {
+      _recordingAudioUnderrun = false;
+    }
+  }
+
+  /// 读取历史断音次数；读不到按 0（默认 50ms），绝不影响播放。
+  int _readAudioBufferUnderruns() {
+    try {
+      final preferences = ref.read(audioBufferPreferencesProvider);
+      final value = preferences?.getInt(audioBufferUnderrunsStorageKey) ?? 0;
+      if (value <= 0) return 0;
+      return value > maxAudioBufferUnderruns
+          ? maxAudioBufferUnderruns
+          : value;
+    } catch (error) {
+      AppLogger.log(
+        'MediaEngine',
+        'audio-buffer: 读取断音历史失败，按 0 处理: $error',
+      );
+      return 0;
+    }
   }
 
   Future<void> disposeChain() async {
@@ -243,6 +354,8 @@ class MediaEngine extends _$MediaEngine {
       _wordHighlightPlayingSubscription = null;
       await _wordHighlightCompletedSubscription?.cancel();
       _wordHighlightCompletedSubscription = null;
+      await _stopAudioUnderrunWatch();
+      _audioUnderrunDetector = null;
       // 只有整条释放链成功后才清空引用。失败时保留唯一 owner，允许后续
       // 显式重试，而不是把仍可能存活的 native 资源变成不可达泄漏。
       _handler = null;
@@ -336,8 +449,20 @@ class MediaEngine extends _$MediaEngine {
     try {
       handler.setNowPlaying(id: item.id, title: item.name);
       // 学习页区间播放靠 mpv 原生终点裁切句尾，缓冲必须在 open 前设置才生效。
-      await backend.setAudioOutputBuffer(_audioOutputBuffer);
+      // 具体数值由历史断音次数决定：0 次仍是 50ms（默认句尾精度），断音越多
+      // 下一次 open 的缓冲越大，避免 50ms 在慢设备/蓝牙耳机上持续断音。
+      final audioUnderruns = _readAudioBufferUnderruns();
+      final audioOutputBuffer = bufferForUnderruns(audioUnderruns);
+      AppLogger.log(
+        'MediaEngine',
+        'loadMedia: audio-buffer=${audioOutputBuffer.inMilliseconds}ms '
+            'underruns=$audioUnderruns id=${item.id}',
+      );
+      await backend.setAudioOutputBuffer(audioOutputBuffer);
       await backend.open(path, initialPosition: initialPosition);
+      // 宽限期从 open 之后算起：起播瞬间位置流可能还没真正起步。
+      _audioUnderrunDetector ??= AudioUnderrunDetector();
+      _audioUnderrunDetector?.onOpen();
       await backend.setRate(speed);
       if (publishToSystemMediaSession) router?.activate(handler);
       if (publishToSystemMediaSession && router != null) {
@@ -460,6 +585,8 @@ class MediaEngine extends _$MediaEngine {
     try {
       await _disarmRangeEnd('play');
       await handler.playBackend();
+      final backend = _backend;
+      if (backend != null) _startAudioUnderrunWatch(backend);
     } catch (_) {
       if (_wordHighlightCompletionSessionId == sessionId) {
         _wordHighlightCompletionSessionId = null;
@@ -475,6 +602,7 @@ class MediaEngine extends _$MediaEngine {
     state = state.copyWith(sessionId: state.sessionId + 1);
     await _enqueueLifecycle('pause', () async {
       await _handler?.pauseBackend();
+      _audioUnderrunDetector?.onPause();
       _wordHighlightPlaybackStatus.markPaused();
       await _disarmRangeEnd('pause');
     });
@@ -484,6 +612,7 @@ class MediaEngine extends _$MediaEngine {
     _wordHighlightCompletionSessionId = null;
     return _enqueueLifecycle('pause-keep-session', () async {
       await _handler?.pauseBackend();
+      _audioUnderrunDetector?.onPause();
       _wordHighlightPlaybackStatus.markPaused();
     });
   }
@@ -494,6 +623,7 @@ class MediaEngine extends _$MediaEngine {
     state = state.copyWith(sessionId: state.sessionId + 1);
     await _enqueueLifecycle('stop', () async {
       await _handler?.stop();
+      _audioUnderrunDetector?.onPause();
       _wordHighlightPlaybackStatus.reset();
       await _disarmRangeEnd('stop');
     });
@@ -559,6 +689,7 @@ class MediaEngine extends _$MediaEngine {
       // 自由定位可能越过上一个区间的终点，先撤销以免立即触发 EOF。
       await _disarmRangeEnd('seek');
       await _handler?.seek(pos);
+      _audioUnderrunDetector?.onSeek();
       AppLogger.log(
         'MediaEngine',
         'seek complete target=${pos.inMilliseconds}ms '
@@ -583,6 +714,7 @@ class MediaEngine extends _$MediaEngine {
         if (_backend?.playing ?? false) return;
         await _disarmRangeEnd('seek-preview');
         await _handler?.seek(pos);
+        _audioUnderrunDetector?.onSeek();
         _wordHighlightPlaybackStatus.prepareForPlayback();
       });
 
@@ -772,6 +904,7 @@ class MediaEngine extends _$MediaEngine {
             requestId,
           );
           await handler.seek(start);
+          _audioUnderrunDetector?.onSeek();
           if (!_isActiveRangeRequest(requestId)) {
             await startWaiter.cancel();
             return (
@@ -833,6 +966,10 @@ class MediaEngine extends _$MediaEngine {
           // 先让调用方订阅位置流；高亮等 seek 对应的新时间轴事件到达后再开启。
           onRangeReady?.call();
           await handler.playBackend();
+          final activeBackend = _backend;
+          if (activeBackend != null) {
+            _startAudioUnderrunWatch(activeBackend);
+          }
           return _isActiveRangeRequest(requestId)
               ? SentencePlaybackResult.completed
               : SentencePlaybackResult.cancelled;
@@ -1224,6 +1361,7 @@ class MediaEngine extends _$MediaEngine {
         _wordHighlightPlaybackStatus.markPlaying();
         await _disarmRangeEnd('play-to-end-$sessionId');
         await handler.playBackend();
+        _startAudioUnderrunWatch(backend);
         return true;
       } catch (error, stackTrace) {
         if (_wordHighlightCompletionSessionId == sessionId) {

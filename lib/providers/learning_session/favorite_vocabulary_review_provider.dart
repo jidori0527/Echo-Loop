@@ -30,14 +30,12 @@ import '../../services/app_logger.dart';
 import '../../services/pronunciation/local_audio_clip_player.dart';
 import '../../services/study_session_timer.dart';
 import '../favorite_review_settings_provider.dart';
-import '../dictionary/dictionary_registry.dart';
-import '../settings_provider.dart';
-import '../../utils/german_forms.dart';
 import '../favorite_vocabulary_lifecycle_provider.dart';
 import '../pronunciation/pronunciation_providers.dart';
 import '../short_audio_player_provider.dart';
 import '../tts/tts_controller_provider.dart';
 import 'favorite_vocabulary_deck_source.dart';
+import 'german_hint_prefetch.dart';
 import '../../services/pronunciation/source_sentence_player.dart';
 
 part 'favorite_vocabulary_review_provider.g.dart';
@@ -170,26 +168,23 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
     return const FavoriteVocabularyReviewState();
   }
 
-  /// 从本地 AI 词典缓存批量提取「冠词 / 复数」提示。
+  /// 批量提取「冠词 / 复数」提示：缓存优先，未命中在预算内按需补查 AI。
   ///
-  /// 只读缓存、不发请求；任何异常都退化为空映射，提示属于增强项。
+  /// 补查受 [kGermanHintPrefetchBudget]、[kGermanHintPrefetchConcurrency]、
+  /// [kGermanHintPrefetchMaxWords] 约束；任何异常/超时/离线都只退化为
+  /// 已拿到的部分，提示属于增强项，不能影响复习开始。
   Future<Map<String, String>> _loadGermanHints(List<String> words) async {
-    final source = ref.read(aiDictionarySourceProvider);
-    final targetLanguage = ref.read(appSettingsProvider).nativeLanguage;
-    final hints = <String, String>{};
-    for (final word in words) {
-      try {
-        final entry = await source.readCachedEntry(
-          word,
-          targetLanguage: targetLanguage,
-        );
-        final hint = germanFormsHint(entry);
-        if (hint != null) hints[word] = hint;
-      } catch (_) {
-        // 单条失败忽略，不影响其余词卡。
-      }
+    if (words.isEmpty) return const <String, String>{};
+    try {
+      return await ref.read(germanHintPrefetcherProvider).load(words);
+    } catch (error, stackTrace) {
+      // 预取器本应自吞异常，这里只防未来改动把复习入口拖垮。
+      AppLogger.log(
+        'AI-Dict',
+        '复习提示预取异常 词数=${words.length} error=$error\n$stackTrace',
+      );
+      return const <String, String>{};
     }
-    return hints;
   }
 
   /// 建立只含 FSRS 到期收藏词汇（单词 + 意群）的本次复习快照。

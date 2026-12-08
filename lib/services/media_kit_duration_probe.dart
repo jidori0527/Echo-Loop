@@ -42,11 +42,10 @@ class _ProbeOutcome {
 /// 用 media_kit 读取媒体文件时长，不开始播放；异常和超时以 null 返回。
 class MediaKitDurationProbe {
   MediaKitDurationProbe({
-    Duration timeout = const Duration(seconds: 10),
+    this._timeout = const Duration(seconds: 10),
     DurationProbePlayerFactory? playerFactory,
     void Function()? ensureInitialized,
-  }) : _timeout = timeout,
-       _playerFactory = playerFactory ?? _createPlayer,
+  }) : _playerFactory = playerFactory ?? _createPlayer,
        _ensureInitialized = ensureInitialized ?? ensureMediaKitInitialized;
 
   final Duration _timeout;

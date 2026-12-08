@@ -14,16 +14,12 @@ import 'favorite_review_deck_source.dart';
 final class FavoriteVocabularyDeckSource
     implements FlashcardDeckSource<FlashcardItem> {
   FavoriteVocabularyDeckSource({
-    required FavoriteReviewDao favoriteReviewDao,
-    required MemoryScheduler scheduler,
-    required FavoriteReviewSettings settings,
-    DateTime Function()? now,
-    Future<Map<String, String>> Function(List<String> words)? loadGermanHints,
-  }) : _favoriteReviewDao = favoriteReviewDao,
-       _scheduler = scheduler,
-       _settings = settings,
-       _now = now,
-       _loadGermanHints = loadGermanHints;
+    required this._favoriteReviewDao,
+    required this._scheduler,
+    required this._settings,
+    this._now,
+    this._loadGermanHints,
+  });
 
   final FavoriteReviewDao _favoriteReviewDao;
   final MemoryScheduler _scheduler;

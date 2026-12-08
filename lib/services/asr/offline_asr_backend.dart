@@ -34,10 +34,9 @@ class OfflineAsrBackend implements SpeechPracticeBackend {
   StreamSubscription<SpeechPracticeEvent>? _platformSubscription;
 
   OfflineAsrBackend({
-    required SpeechPracticePlatform platform,
-    required OfflineAsrEngine engine,
-  }) : _platform = platform,
-       _engine = engine;
+    required this._platform,
+    required this._engine,
+  });
 
   @override
   bool get isSupported => _platform.isSupported;

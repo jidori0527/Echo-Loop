@@ -194,14 +194,11 @@ abstract class StartupBootstrapper {
 /// 生产启动副作用编排器。关键本地步骤抛错，可降级步骤收集为报告。
 class DefaultStartupBootstrapper implements StartupBootstrapper {
   DefaultStartupBootstrapper({
-    required AppDatabase database,
-    required SharedPreferences prefs,
-    required bool isDemoMode,
-    required AnalyticsService analyticsService,
-  }) : _database = database,
-       _prefs = prefs,
-       _isDemoMode = isDemoMode,
-       _analyticsService = analyticsService;
+    required this._database,
+    required this._prefs,
+    required this._isDemoMode,
+    required this._analyticsService,
+  });
 
   final AppDatabase _database;
   final SharedPreferences _prefs;

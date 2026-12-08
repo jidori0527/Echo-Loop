@@ -31,10 +31,9 @@ class TtsCachePolicy {
 /// TTS 缓存仓库。
 class TtsCacheStore {
   TtsCacheStore({
-    required TtsCacheDao Function() resolveDao,
-    required Future<Directory> Function() resolveCacheDir,
-  }) : _resolveDao = resolveDao,
-       _resolveCacheDir = resolveCacheDir;
+    required this._resolveDao,
+    required this._resolveCacheDir,
+  });
 
   /// 惰性解析 DAO：只在真正读写缓存时才触碰数据库，渲染发音按钮不连库。
   final TtsCacheDao Function() _resolveDao;

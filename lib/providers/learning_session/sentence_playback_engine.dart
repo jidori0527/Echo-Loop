@@ -36,8 +36,7 @@ class SentencePlaybackEngine {
   /// 当前播放循环的 sessionId
   int _currentSessionId = -1;
 
-  SentencePlaybackEngine({required ForegroundAudioEngine Function() getEngine})
-    : _getEngine = getEngine;
+  SentencePlaybackEngine({required this._getEngine});
 
   /// 当前 sessionId（供外部查询）
   int get currentSessionId => _currentSessionId;

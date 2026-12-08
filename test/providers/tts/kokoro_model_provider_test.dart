@@ -21,10 +21,9 @@ class _FakeManager extends KokoroModelManager {
     this.shouldFail = false,
     this.shouldCancel = false,
     this.failError,
-    bool downloaded = false,
+    this._downloaded = false,
     this.installMarker = false,
-  }) : _downloaded = downloaded,
-       super(modelsRootResolver: () async => '/tmp/none');
+  }) : super(modelsRootResolver: () async => '/tmp/none');
 
   bool shouldFail;
   bool shouldCancel;

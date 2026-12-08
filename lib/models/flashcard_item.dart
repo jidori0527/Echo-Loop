@@ -67,12 +67,10 @@ class FlashcardWordItem extends FlashcardItem {
 
   FlashcardWordItem({
     required this.savedWord,
-    DictEntry? dictEntry,
-    bool dictLoaded = false,
-    String? germanHint,
-  }) : _dictEntry = dictEntry,
-       _dictLoaded = dictLoaded,
-       _germanHint = germanHint;
+    this._dictEntry,
+    this._dictLoaded = false,
+    this._germanHint,
+  });
 
   @override
   String get displayText => savedWord.word;
@@ -144,10 +142,9 @@ class FlashcardPhraseItem extends FlashcardItem {
 
   FlashcardPhraseItem({
     required this.savedPhrase,
-    DictEntry? dictEntry,
-    bool dictLoaded = false,
-  }) : _dictEntry = dictEntry,
-       _dictLoaded = dictLoaded;
+    this._dictEntry,
+    this._dictLoaded = false,
+  });
 
   @override
   String get displayText => savedPhrase.displayText;

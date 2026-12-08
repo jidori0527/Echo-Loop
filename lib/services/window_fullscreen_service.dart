@@ -15,8 +15,7 @@ abstract class WindowFullscreenController {
 }
 
 class WindowFullscreenService implements WindowFullscreenController {
-  WindowFullscreenService({MethodChannel channel = _defaultChannel})
-    : _channel = channel {
+  WindowFullscreenService({this._channel = _defaultChannel}) {
     _channel.setMethodCallHandler(_handlePlatformCall);
   }
 

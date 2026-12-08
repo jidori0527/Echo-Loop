@@ -639,20 +639,18 @@ typedef DownloadProxyResolver = Future<SystemProxyEndpoint?> Function();
 class PluginBackgroundDownloadRunner
     implements BackgroundDownloadRunner, BackgroundDownloadBatchRunner {
   PluginBackgroundDownloadRunner({
-    required Future<Directory> Function() resolveDataDir,
+    required this._resolveDataDir,
     FileDownloader? downloader,
     Uuid? uuid,
     BackgroundFileDownloadNotificationLabelResolver? resolveNotificationLabels,
     DownloadProxyResolver? resolveDownloadProxy,
-    DownloadCompletionNotifier? completionNotifier,
-  }) : _resolveDataDir = resolveDataDir,
-       _downloader = downloader ?? FileDownloader(),
+    this._completionNotifier,
+  }) : _downloader = downloader ?? FileDownloader(),
        _uuid = uuid ?? const Uuid(),
        _resolveNotificationLabels = _guardNotificationLabels(
          resolveNotificationLabels ?? _englishNotificationLabels,
        ),
-       _resolveDownloadProxy = resolveDownloadProxy ?? _noDownloadProxy,
-       _completionNotifier = completionNotifier;
+       _resolveDownloadProxy = resolveDownloadProxy ?? _noDownloadProxy;
 
   final Future<Directory> Function() _resolveDataDir;
   final FileDownloader _downloader;

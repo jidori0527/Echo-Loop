@@ -17,10 +17,9 @@ abstract interface class BaiduOAuthLauncher {
 class UrlLauncherBaiduOAuthLauncher implements BaiduOAuthLauncher {
   /// 构造浏览器启动器。
   const UrlLauncherBaiduOAuthLauncher({
-    TargetPlatform? platform,
-    Future<bool> Function(Uri uri, LaunchMode mode)? launch,
-  }) : _platform = platform,
-       _launch = launch;
+    this._platform,
+    this._launch,
+  });
 
   final TargetPlatform? _platform;
   final Future<bool> Function(Uri uri, LaunchMode mode)? _launch;

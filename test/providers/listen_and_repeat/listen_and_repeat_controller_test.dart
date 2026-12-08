@@ -231,8 +231,7 @@ class _ControlledAudioEngine extends TestForegroundAudioEngine {
 }
 
 class _PauseResumeAudioEngine extends TestForegroundAudioEngine {
-  _PauseResumeAudioEngine({bool holdNextPlayback = true})
-    : _holdNextPlayback = holdNextPlayback;
+  _PauseResumeAudioEngine({this._holdNextPlayback = true});
 
   int _sessionId = 0;
   Duration position = Duration.zero;

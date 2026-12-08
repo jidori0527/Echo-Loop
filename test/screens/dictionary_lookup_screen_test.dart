@@ -19,7 +19,6 @@ import 'package:echo_loop/providers/saved_word_provider.dart';
 import 'package:echo_loop/screens/dictionary_lookup_screen.dart';
 import 'package:echo_loop/widgets/dictionary/lookup_detail_view.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -183,8 +182,9 @@ Widget _buildScreen({
       sharedPreferencesProvider.overrideWithValue(_sharedPreferences),
       lookupHistoryProvider.overrideWith((ref) => Stream.value(history)),
       if (!useRealLookup)
-        dictionaryLookupControllerProvider.overrideWith(
-          lookupController ?? _SilentLookupController.new,
+        // Riverpod 3：类 family 覆盖改用 overrideWith2，回调按参数逐个建实例。
+        dictionaryLookupControllerProvider.overrideWith2(
+          (_) => lookupController?.call() ?? _SilentLookupController(),
         ),
       if (dictionaryService != null)
         dictionaryServiceProvider.overrideWithValue(dictionaryService),

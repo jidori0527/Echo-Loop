@@ -226,12 +226,10 @@ class _EngineKey {
 
 class TtsCoordinator {
   TtsCoordinator({
-    required TtsEngineFactory factory,
-    required TtsCacheStore cacheStore,
-    required LocalAudioClipPlayer player,
-  }) : _factory = factory,
-       _cacheStore = cacheStore,
-       _player = player;
+    required this._factory,
+    required this._cacheStore,
+    required this._player,
+  });
 
   final TtsEngineFactory _factory;
   final TtsCacheStore _cacheStore;

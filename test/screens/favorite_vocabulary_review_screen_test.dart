@@ -5,7 +5,6 @@ import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 
 import 'package:echo_loop/features/rating_prompt/data/rating_prompt_task_completion_store.dart';
 import 'package:echo_loop/features/rating_prompt/rating_prompt_providers.dart';
-import 'package:echo_loop/database/app_database.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_rating.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_model_adapter.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_scheduler_results.dart';
@@ -485,8 +484,8 @@ Widget _app({
         _TestLocalDictionarySource(),
       ),
       if (wordDefinition != null) ...[
-        dictionaryLookupControllerProvider.overrideWith(
-          () => _FakeBasicLookup(wordDefinition),
+        dictionaryLookupControllerProvider.overrideWith2(
+          (_) => _FakeBasicLookup(wordDefinition),
         ),
         aiDictionarySourceProvider.overrideWithValue(
           _FakeAiDictionarySource(

@@ -46,11 +46,10 @@ abstract class AuthRepository {
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository(
     this._auth, {
-    AppleSignInCredentialsProvider appleCredentialsProvider =
+    this._appleCredentialsProvider =
         const NativeAppleSignInCredentialsProvider(),
     GoogleSignInCredentialsProvider? googleCredentialsProvider,
-  }) : _appleCredentialsProvider = appleCredentialsProvider,
-       _googleCredentialsProvider =
+  }) : _googleCredentialsProvider =
            googleCredentialsProvider ?? NativeGoogleSignInCredentialsProvider();
 
   final GoTrueClient _auth;

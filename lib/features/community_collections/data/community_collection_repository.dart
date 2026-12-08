@@ -52,10 +52,9 @@ class CommunityCollectionRepository {
 
   CommunityCollectionRepository({
     required db.AppDatabase database,
-    required CommunityCollectionApi api,
+    required this._api,
     Future<Directory> Function()? docsDir,
   }) : _db = database,
-       _api = api,
        _docsDir = docsDir ?? getAppDataDirectory;
 
   /// 拉取 v2 合集及其全部文件后，以事务方式创建本地占位数据。

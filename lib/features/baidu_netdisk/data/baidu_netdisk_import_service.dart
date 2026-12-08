@@ -69,18 +69,15 @@ abstract interface class BaiduNetdiskImportService {
 class DefaultBaiduNetdiskImportService implements BaiduNetdiskImportService {
   /// 构造默认实现。
   DefaultBaiduNetdiskImportService({
-    required BaiduCredentialRepository credentialRepository,
-    required BaiduNetdiskApi api,
+    required this._credentialRepository,
+    required this._api,
     Future<Directory> Function()? resolveDataDir,
     AudioFinalizationService? finalizationService,
     AudioRegistrationService? registrationService,
-    BaiduNetdiskSubtitleImporter? subtitleImporter,
-  }) : _credentialRepository = credentialRepository,
-       _api = api,
-       _resolveDataDir = resolveDataDir ?? getAppDataDirectory,
+    this._subtitleImporter,
+  }) : _resolveDataDir = resolveDataDir ?? getAppDataDirectory,
        _finalizationService = finalizationService ?? AudioFinalizationService(),
-       _registrationService = registrationService ?? AudioRegistrationService(),
-       _subtitleImporter = subtitleImporter;
+       _registrationService = registrationService ?? AudioRegistrationService();
 
   final BaiduCredentialRepository _credentialRepository;
   final BaiduNetdiskApi _api;

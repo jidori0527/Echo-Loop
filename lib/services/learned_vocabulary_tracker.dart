@@ -20,14 +20,11 @@ class LearnedVocabularyTracker {
   Future<void>? _flushInFlight;
 
   LearnedVocabularyTracker({
-    required PersistLearnedWordForms persistWordForms,
-    required void Function() onStatsUpdated,
-    Duration flushDelay = const Duration(milliseconds: 400),
-    void Function(Object error, StackTrace stackTrace)? onError,
-  }) : _persistWordForms = persistWordForms,
-       _onStatsUpdated = onStatsUpdated,
-       _flushDelay = flushDelay,
-       _onError = onError;
+    required this._persistWordForms,
+    required this._onStatsUpdated,
+    this._flushDelay = const Duration(milliseconds: 400),
+    this._onError,
+  });
 
   /// 异步记录单句中首次听到的词形。
   Future<void> recordSentence(String text, {DateTime? learnedAt}) async {

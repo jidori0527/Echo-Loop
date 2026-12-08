@@ -3,8 +3,6 @@ import 'package:echo_loop/features/community_collections/download/download_progr
 import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/audio_import/podcast_audio_uri.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness_resolver.dart';
-import 'package:echo_loop/features/community_collections/download/download_progress.dart'
-    show communityResourceKey;
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 

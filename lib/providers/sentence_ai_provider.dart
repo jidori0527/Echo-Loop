@@ -261,27 +261,15 @@ class SentenceAiNotifier {
   final Map<String, _PendingSenseGroupStream> _pendingSenseGroups = {};
 
   SentenceAiNotifier({
-    required SentenceAiCacheDao cacheDao,
-    required SentenceAiApiClient apiClient,
-    void Function(PremiumFeature feature)? guardFeature,
-    void Function(PremiumFeature feature)? onConsumeTrial,
-    Future<void> Function(
-      PremiumFeature feature, {
-      required bool respectLocalQuotaReset,
-    })?
-    beforeApiRequest,
-    Future<void> Function(PremiumFeature feature, AiQuotaRejection rejection)?
-    onQuotaExceeded,
-    void Function(PremiumFeature feature)? onBackendQuotaRejected,
-    Future<void> Function(PremiumFeature feature)? onApiSucceeded,
-  }) : _cacheDao = cacheDao,
-       _apiClient = apiClient,
-       _guardFeature = guardFeature,
-       _onConsumeTrial = onConsumeTrial,
-       _beforeApiRequest = beforeApiRequest,
-       _onQuotaExceeded = onQuotaExceeded,
-       _onBackendQuotaRejected = onBackendQuotaRejected,
-       _onApiSucceeded = onApiSucceeded;
+    required this._cacheDao,
+    required this._apiClient,
+    this._guardFeature,
+    this._onConsumeTrial,
+    this._beforeApiRequest,
+    this._onQuotaExceeded,
+    this._onBackendQuotaRejected,
+    this._onApiSucceeded,
+  });
 
   /// 获取翻译（流式，三级缓存查找，带前后句上下文）
   ///

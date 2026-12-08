@@ -23,10 +23,9 @@ class _FakeManager extends PiperModelManager {
     this.shouldFail = false,
     this.shouldCancel = false,
     this.sizeAfterDownload = 1024,
-    bool downloaded = false,
+    this._downloaded = false,
     this.installMarker = false,
-  }) : _downloaded = downloaded,
-       super(
+  }) : super(
          voice: piperVoices.first,
          modelsRootResolver: () async => '/tmp/none',
        );

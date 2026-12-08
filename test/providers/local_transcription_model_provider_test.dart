@@ -6,7 +6,6 @@ import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey
 import 'package:echo_loop/providers/local_transcription_model_provider.dart';
 import 'package:echo_loop/providers/offline_asr_settings_provider.dart';
 import 'package:echo_loop/services/asr/asr_model_manager.dart';
-import 'package:echo_loop/services/asr/offline_asr_engine.dart';
 import '../helpers/mock_providers.dart';
 
 /// 构建带 override 的容器。

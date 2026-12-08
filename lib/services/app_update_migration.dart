@@ -83,11 +83,10 @@ class AppUpdateMigration {
 /// 当前版本重试。因此每个动作都必须设计为可安全重复执行。
 class AppUpdateMigrationRunner {
   AppUpdateMigrationRunner({
-    required SharedPreferences prefs,
+    required this._prefs,
     required List<AppUpdateMigration> migrations,
     this.onMigration,
-  }) : _prefs = prefs,
-       _migrations = List.unmodifiable(migrations);
+  }) : _migrations = List.unmodifiable(migrations);
 
   final SharedPreferences _prefs;
   final List<AppUpdateMigration> _migrations;

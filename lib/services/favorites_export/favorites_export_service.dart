@@ -20,8 +20,7 @@ import 'favorites_pdf_builder.dart';
 class FavoritesExportService {
   final FavoritesExportLoader _loader;
 
-  FavoritesExportService({required FavoritesExportLoader loader})
-    : _loader = loader;
+  FavoritesExportService({required this._loader});
 
   /// 生成导出字节
   ///

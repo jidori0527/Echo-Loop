@@ -24,11 +24,9 @@ class ServerAsrBackend implements SpeechPracticeBackend {
   StreamSubscription<SpeechPracticeEvent>? _platformSubscription;
 
   ServerAsrBackend({
-    required SpeechPracticePlatform platform,
-    String serverUrl = 'https://echoloop.1122275.xyz/api/v2/speech/transcribe',
-  })  : _platform = platform,
-        _serverUrl = serverUrl,
-        _dio = Dio(
+    required this._platform,
+    this._serverUrl = 'https://echoloop.1122275.xyz/api/v2/speech/transcribe',
+  })  : _dio = Dio(
           BaseOptions(
             connectTimeout: const Duration(seconds: 5),
             receiveTimeout: const Duration(seconds: 15),

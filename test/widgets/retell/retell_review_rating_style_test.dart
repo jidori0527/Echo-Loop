@@ -7,7 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Future<(BuildContext, AppLocalizations)> _context(WidgetTester tester) async {
+  Future<(BuildContext, AppLocalizations)> context(WidgetTester tester) async {
     late BuildContext ctx;
     late AppLocalizations l10n;
     await tester.pumpWidget(
@@ -34,7 +34,7 @@ void main() {
   }
 
   testWidgets('九类纠错都有非空标签', (tester) async {
-    final (ctx, l10n) = await _context(tester);
+    final (ctx, l10n) = await context(tester);
     for (final type in RetellReviewCorrectionType.values) {
       final visual = retellCorrectionTypeVisual(ctx, l10n, type);
       expect(visual.label, isNotEmpty, reason: '类别 $type 缺少标签');
@@ -42,7 +42,7 @@ void main() {
   });
 
   testWidgets('德语四类按「说错了」处理，软色三类不划线', (tester) async {
-    final (ctx, l10n) = await _context(tester);
+    final (ctx, l10n) = await context(tester);
     const hard = {
       RetellReviewCorrectionType.grammar,
       RetellReviewCorrectionType.wordChoice,
@@ -62,7 +62,7 @@ void main() {
   });
 
   testWidgets('类别未到达时返回空标签且不划线', (tester) async {
-    final (ctx, l10n) = await _context(tester);
+    final (ctx, l10n) = await context(tester);
     final visual = retellCorrectionTypeVisual(ctx, l10n, null);
     expect(visual.label, isEmpty);
     expect(visual.strikeThrough, isFalse);

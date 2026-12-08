@@ -1595,7 +1595,12 @@ void main() {
         container
             .read(subscriptionControllerProvider.notifier)
             .purchase('pro_yearly')
-            .then((_) => completed = true, onError: (Object e) => thrown = e);
+            .then(
+              (_) => completed = true,
+              onError: (Object e) {
+                thrown = e;
+              },
+            );
         async.flushMicrotasks();
         async.elapse(const Duration(seconds: 5));
         async.flushMicrotasks();

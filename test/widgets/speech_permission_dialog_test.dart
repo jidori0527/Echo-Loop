@@ -13,7 +13,6 @@ import 'package:echo_loop/providers/asr_model_installation_gate.dart';
 import 'package:echo_loop/providers/asr_model_installation_provider.dart';
 import 'package:echo_loop/providers/offline_asr_settings_provider.dart';
 import 'package:echo_loop/services/asr/asr_model_manager.dart';
-import 'package:echo_loop/services/asr/offline_asr_engine.dart';
 import 'package:echo_loop/services/speech_permission_service.dart';
 import 'package:echo_loop/widgets/speech_permission_dialog.dart';
 import '../helpers/mock_providers.dart';

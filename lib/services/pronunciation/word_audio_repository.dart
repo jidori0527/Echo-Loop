@@ -23,12 +23,10 @@ const _cdnDirectory = 'words/de-DE';
 
 class WordAudioRepository {
   WordAudioRepository({
-    required ReliableHttpDownloader downloader,
-    required Future<Directory> Function() resolveCacheDir,
-    required RuntimeEndpointRouter endpointRouter,
-  }) : _downloader = downloader,
-       _resolveCacheDir = resolveCacheDir,
-       _endpointRouter = endpointRouter;
+    required this._downloader,
+    required this._resolveCacheDir,
+    required this._endpointRouter,
+  });
 
   final ReliableHttpDownloader _downloader;
   final Future<Directory> Function() _resolveCacheDir;

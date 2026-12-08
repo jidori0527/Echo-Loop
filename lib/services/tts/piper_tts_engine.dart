@@ -48,11 +48,10 @@ class PiperTtsEngine implements TtsEngine {
   bool _initialized = false;
 
   PiperTtsEngine({
-    required Future<PiperModelPaths> Function(String voiceId) resolvePaths,
+    required this._resolvePaths,
     PiperNativeSynthesizer Function()? synthesizerFactory,
     int? numThreads,
-  }) : _resolvePaths = resolvePaths,
-       _synthesizerFactory =
+  }) : _synthesizerFactory =
            synthesizerFactory ?? (() => IsolatePiperSynthesizer()),
        _numThreads = numThreads ?? _defaultPiperNumThreads();
 

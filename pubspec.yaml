@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.53
+version: 1.0.54
 
 environment:
   sdk: ^3.13.0
@@ -135,6 +135,10 @@ dependencies:
   # 注意：其 lib/src/utils/edge_tts_utils.dart 为 LGPL-3.0-or-later（其余 MIT）。
   flutter_edge_tts: 0.0.3
   toastification: ^3.2.2
+
+  # 直接使用 flutter_cache_manager 的 emptyCache（网络图片磁盘清理），
+  # 原为传递依赖，dart fix 提示 depend_on_referenced_packages，显式钉住版本。
+  flutter_cache_manager: ^3.4.1
 
 dev_dependencies:
   flutter_test:

@@ -51,10 +51,9 @@ typedef EdgeSynthesize = Future<Uint8List> Function({
 
 class EdgeTtsEngine implements TtsEngine {
   EdgeTtsEngine({
-    EdgeTtsFailureRecorder? failureRecorder,
-    EdgeSynthesize? synthesizer,
-  }) : _failureRecorder = failureRecorder,
-       _synthesizer = synthesizer;
+    this._failureRecorder,
+    this._synthesizer,
+  });
 
   /// 建连超时。库默认 20s；协调器总超时有限，这里收紧以便失败后还有余量重试一次。
   static const Duration _connectionTimeout = Duration(seconds: 8);

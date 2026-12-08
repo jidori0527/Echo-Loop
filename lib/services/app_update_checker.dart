@@ -44,8 +44,8 @@ class AppUpdateChecker {
 
   /// 使用默认配置创建检查器
   ///
-  /// [bundleId] 用于 iOS App Store Lookup（其他平台忽略此参数）。
-  AppUpdateChecker({String? bundleId, RuntimeEndpointRouter? endpointRouter})
+  /// [_bundleId] 用于 iOS App Store Lookup（其他平台忽略此参数）。
+  AppUpdateChecker({this._bundleId, this._endpointRouter})
     : _dio = Dio(
         BaseOptions(
           connectTimeout: const Duration(seconds: 15),
@@ -53,8 +53,6 @@ class AppUpdateChecker {
         ),
       ),
       _url = '$apiBaseUrl/version.json',
-      _bundleId = bundleId,
-      _endpointRouter = endpointRouter,
       _platform = _currentPlatform(),
       _androidBridge = const MethodChannelAndroidUpdateBridge();
 
@@ -64,22 +62,18 @@ class AppUpdateChecker {
   /// 测试时需显式开启）。
   AppUpdateChecker.withDio(
     this._dio, {
-    String url = '',
-    String? bundleId,
+    this._url = '',
+    this._bundleId,
     bool useIosLookup = false,
     AppUpdateRuntimePlatform? platform,
-    RuntimeEndpointRouter? endpointRouter,
-    AndroidUpdateBridge androidBridge =
+    this._endpointRouter,
+    this._androidBridge =
         const MethodChannelAndroidUpdateBridge(),
-  }) : _url = url,
-       _bundleId = bundleId,
-       _endpointRouter = endpointRouter,
-       _platform =
+  }) : _platform =
            platform ??
            (useIosLookup
                ? AppUpdateRuntimePlatform.ios
-               : AppUpdateRuntimePlatform.other),
-       _androidBridge = androidBridge;
+               : AppUpdateRuntimePlatform.other);
 
   /// 检查远程版本信息
   ///

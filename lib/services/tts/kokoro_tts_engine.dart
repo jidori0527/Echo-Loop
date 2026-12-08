@@ -49,11 +49,10 @@ class KokoroTtsEngine implements TtsEngine {
   bool _initialized = false;
 
   KokoroTtsEngine({
-    required Future<KokoroModelPaths> Function() resolvePaths,
+    required this._resolvePaths,
     KokoroNativeSynthesizer Function()? synthesizerFactory,
     int? numThreads,
-  }) : _resolvePaths = resolvePaths,
-       _synthesizerFactory =
+  }) : _synthesizerFactory =
            synthesizerFactory ?? (() => IsolateKokoroSynthesizer()),
        _numThreads = numThreads ?? _defaultKokoroNumThreads();
 

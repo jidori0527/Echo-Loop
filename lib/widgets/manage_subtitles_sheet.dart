@@ -12,9 +12,11 @@ import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 
 import '../analytics/models/event_names.dart';
 import '../features/auth/providers/auth_providers.dart';
+import '../features/auth/sign_in_required_dialog.dart';
 import '../features/subscription/models/ai_quota_rejection.dart';
 import '../features/subscription/models/premium_feature.dart';
 import '../features/subscription/providers/ai_trial_usage_provider.dart';
+import '../features/subscription/providers/feature_access_provider.dart';
 import '../features/podcast/podcast_transcript_downloader.dart';
 import '../features/subscription/providers/subscription_controller.dart';
 import '../features/subscription/widgets/ai_quota_exceeded_dialog.dart';
@@ -31,32 +33,18 @@ import '../providers/learning_settings_provider.dart';
 import '../providers/listening_practice/listening_practice_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/transcription_task_provider.dart';
-import '../providers/local_transcription_task_provider.dart';
-import '../providers/local_transcription_model_provider.dart';
-import '../providers/offline_asr_settings_provider.dart';
 import 'dialogs/podcast_transcript_reminder_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../router/app_router.dart';
 import '../services/app_logger.dart';
-import '../services/asr/asr_model_manager.dart';
-import '../services/asr/offline_asr_engine.dart';
-import '../services/embedded_subtitle_extractor.dart';
 import '../services/subtitle_parser.dart';
-import 'asr_download_prompt_dialog.dart';
 import '../theme/app_theme.dart';
 import '../utils/media_duration.dart';
 import '../utils/file_size.dart';
 import '../utils/transcript_picker.dart';
-import 'common/anchored_bubble.dart';
 
 /// 字幕操作选项
-enum _SubtitleAction {
-  podcastDownload,
-  embeddedExtract,
-  localUpload,
-  aiTranscription,
-  offlineTranscription,
-}
+enum _SubtitleAction { podcastDownload, localUpload, aiTranscription }
 
 /// 内联错误提示的种类（决定图标和标题，文案外部传入）。
 enum _UploadErrorKind { unsupportedFormat, formatInvalid, empty, generic }
@@ -105,11 +93,10 @@ class ManageSubtitlesSheet extends ConsumerStatefulWidget {
 class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   /// 默认选中首位「AI 转录」（与选项排序一致，避免高亮落在末尾）。
   _SubtitleAction _selectedAction = _SubtitleAction.aiTranscription;
-  String _selectedLanguage = 'de';
+  String _selectedLanguage = 'en';
 
   /// 播客字幕下载进行中（防重复点击，并在按钮上显示加载态）。
   bool _isDownloadingSubtitle = false;
-  bool _isExtractingEmbeddedSubtitle = false;
 
   /// AI 转录「自动合并短句」开关，初值取自设置（记住上次选择），默认开启。
   bool _autoMergeShortSentences = true;
@@ -124,15 +111,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
 
   /// 防止本地门禁与后端 402 同时抵达时叠加额度提示。
   bool _isShowingAiQuotaDialog = false;
-
-  /// 识别模型档位选择气泡浮层控制器。
-  final OverlayPortalController _modelMenuController =
-      OverlayPortalController();
-
-  /// 是否展示本地离线转录入口。
-  ///
-  /// 当前本地转录效果不稳定，先隐藏入口；保留实现和状态处理，便于后续恢复。
-  bool get _showOfflineTranscriptionEntry => false;
 
   @override
   void initState() {
@@ -156,20 +134,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       });
     } else {
       _initialClear = false;
-    }
-
-    // 同样清除本地转录残留的终态（失败/空结果），避免重开闪现旧状态。
-    final localTaskState = ref.read(
-      localTranscriptionTaskManagerProvider,
-    )[widget.audioItem.id];
-    if (localTaskState is LocalTranscriptionFailed ||
-        localTaskState is LocalTranscriptionEmptyResult) {
-      Future(() {
-        if (!mounted) return;
-        ref
-            .read(localTranscriptionTaskManagerProvider.notifier)
-            .clearState(widget.audioItem.id);
-      });
     }
   }
 
@@ -227,23 +191,12 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       taskState = const TranscriptionIdle();
     }
 
-    // 监听本地（离线）转录任务状态
-    final localTaskState = ref.watch(
-      localTranscriptionTaskManagerProvider.select((m) => m[audioItem.id]),
-    );
-    final isLocalTaskActive =
-        localTaskState is LocalTranscriptionDecoding ||
-        localTaskState is LocalTranscriptionTranscribing;
-    final hasLocalTask =
-        localTaskState != null && localTaskState is! LocalTranscriptionIdle;
-
     // 是否有进行中的任务
     final isTaskActive =
         taskState is TranscriptionHashing ||
         taskState is TranscriptionCompressing ||
         taskState is TranscriptionUploading ||
-        taskState is TranscriptionProcessing ||
-        isLocalTaskActive;
+        taskState is TranscriptionProcessing;
 
     // 转录完成后自动关闭弹窗
     ref.listen(
@@ -264,24 +217,13 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
               .read(transcriptionTaskManagerProvider.notifier)
               .clearState(audioItem.id);
           if (mounted && context.mounted) {
-            unawaited(_showAiTranscriptionQuotaDialog(reason: next.reason));
+            unawaited(
+              _showAiTranscriptionQuotaDialog(
+                reason: next.reason,
+                rejection: next.rejection,
+              ),
+            );
           }
-        }
-      },
-    );
-
-    // 本地转录完成后自动关闭弹窗
-    ref.listen(
-      localTranscriptionTaskManagerProvider.select((map) => map[audioItem.id]),
-      (prev, next) {
-        if (next is LocalTranscriptionCompleted) {
-          Future.delayed(const Duration(milliseconds: 800), () {
-            if (!mounted || !context.mounted) return;
-            ref
-                .read(localTranscriptionTaskManagerProvider.notifier)
-                .clearState(audioItem.id);
-            Navigator.pop(context);
-          });
         }
       },
     );
@@ -319,20 +261,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
                         ),
                       ),
                     ),
-                    // 本地转录进行中：右上角红色取消按钮（立即打断并清理临时文件）。
-                    if (isLocalTaskActive)
-                      TextButton(
-                        onPressed: () => ref
-                            .read(
-                              localTranscriptionTaskManagerProvider.notifier,
-                            )
-                            .cancelTranscription(audioItem.id),
-                        style: TextButton.styleFrom(
-                          foregroundColor: theme.colorScheme.error,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        child: Text(l10n.cancel),
-                      ),
                     // 编辑与删除仅在已有字幕且没有进行中的转录任务时显示。
                     if (audioItem.hasTranscript && !isTaskActive) ...[
                       TextButton.icon(
@@ -405,9 +333,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
               // 进度模式 或 选择模式
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
-                child: hasLocalTask
-                    ? _buildLocalBody(l10n, theme, localTaskState)
-                    : isTaskActive || taskState is TranscriptionCompleted
+                child: isTaskActive || taskState is TranscriptionCompleted
                     ? _buildProgressView(l10n, theme, taskState)
                     : taskState is TranscriptionFailed
                     ? _buildErrorView(l10n, theme, taskState, audioItem)
@@ -417,9 +343,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
               ),
               const SizedBox(height: AppSpacing.m),
               // 操作按钮（进度模式下隐藏）
-              if (!isTaskActive &&
-                  taskState is! TranscriptionCompleted &&
-                  localTaskState is! LocalTranscriptionCompleted)
+              if (!isTaskActive && taskState is! TranscriptionCompleted)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
                   child: SizedBox(
@@ -751,195 +675,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     );
   }
 
-  /// 路由本地转录任务状态到对应视图。
-  Widget _buildLocalBody(
-    AppLocalizations l10n,
-    ThemeData theme,
-    LocalTranscriptionState st,
-  ) {
-    if (st is LocalTranscriptionFailed) {
-      return _buildLocalFailedView(l10n, theme);
-    }
-    if (st is LocalTranscriptionEmptyResult) {
-      return _buildEmptyResultView(l10n, theme);
-    }
-    return _buildLocalProgressView(l10n, theme, st);
-  }
-
-  /// 本地转录进度视图（解码=不定态，转录=determinate，完成=对勾）。
-  Widget _buildLocalProgressView(
-    AppLocalizations l10n,
-    ThemeData theme,
-    LocalTranscriptionState st,
-  ) {
-    final Widget icon;
-    final String text;
-    final Color iconColor;
-    double? progress;
-    final isCompleted = st is LocalTranscriptionCompleted;
-
-    if (isCompleted) {
-      icon = const SvgActionIcon(
-        assetName: 'assets/icon/check-circle-3.svg',
-        size: 28,
-      );
-      text = l10n.transcriptionComplete;
-      iconColor = Colors.green;
-    } else if (st is LocalTranscriptionDecoding) {
-      icon = const Icon(Icons.graphic_eq, size: 28);
-      text = l10n.localTranscriptionDecoding;
-      iconColor = theme.colorScheme.primary;
-      progress = null;
-    } else {
-      icon = const Icon(Icons.auto_awesome, size: 28);
-      text = l10n.transcriptionProcessing;
-      iconColor = theme.colorScheme.primary;
-      progress = st is LocalTranscriptionTranscribing ? st.progress : null;
-    }
-
-    return Padding(
-      key: const ValueKey('local-progress'),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
-        decoration: BoxDecoration(
-          color: isCompleted
-              ? Colors.green.withValues(alpha: 0.08)
-              : theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: IconTheme(
-                data: IconThemeData(size: 28, color: iconColor),
-                child: icon,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              text,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: iconColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (!isCompleted) ...[
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.l),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(value: progress, minHeight: 4),
-                ),
-              ),
-              // 数字进度：仅转录态（有确定进度）显示，解码不定态不显示。
-              if (progress != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  l10n.localTranscriptionProgressPercent(
-                    (progress.clamp(0.0, 1.0) * 100).round(),
-                  ),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: iconColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              // 提醒保持前台：本地转录纯靠 Dart isolate 推理，切后台/锁屏
-              // 进程被挂起会中断，故显式提示用户别切走。
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.l),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 15,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        l10n.localTranscriptionForegroundHint,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 本地转录失败视图。
-  Widget _buildLocalFailedView(AppLocalizations l10n, ThemeData theme) {
-    return Padding(
-      key: const ValueKey('local-error'),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.errorContainer.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.error.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.error_outline,
-                size: 28,
-                color: theme.colorScheme.error,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              l10n.transcriptionFailed,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.error,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-              child: Text(
-                l10n.transcriptionErrorUnknown,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 构建选项卡片列表（替代 RadioListTile）
   Widget _buildRadioOptions(
     AppLocalizations l10n,
     ThemeData theme,
@@ -968,21 +703,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
             ),
             const SizedBox(height: AppSpacing.s),
           ],
-          // 视频内嵌字幕：直接从容器字幕轨转 SRT，视频导入后无需再找外挂字幕。
-          if (audioItem.isVideo) ...[
-            _buildOptionTile(
-              theme: theme,
-              icon: const Icon(Icons.subtitles_outlined),
-              title: l10n.extractEmbeddedSubtitle,
-              subtitle: l10n.extractEmbeddedSubtitleSubtitle,
-              selected: _selectedAction == _SubtitleAction.embeddedExtract,
-              onTap: () => setState(
-                () => _selectedAction = _SubtitleAction.embeddedExtract,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s),
-          ],
-          // 排序：AI 转录（推荐默认）→ 本地转录（离线替代）→ 本地上传（进阶手动）。
+          // 排序：AI 转录（推荐默认）→ 本地上传（进阶手动）。
           _buildOptionTile(
             theme: theme,
             icon: const Icon(Icons.auto_awesome_outlined),
@@ -1003,29 +724,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
                 : const SizedBox(width: double.infinity, height: 0),
           ),
           const SizedBox(height: AppSpacing.s),
-          // 本地（离线）转录入口暂时隐藏：当前识别效果不稳定，保留代码便于后续恢复。
-          if (_showOfflineTranscriptionEntry) ...[
-            _buildOptionTile(
-              theme: theme,
-              icon: const Icon(Icons.offline_bolt_outlined),
-              title: l10n.offlineTranscription,
-              subtitle: l10n.offlineTranscriptionSubtitle,
-              selected: _selectedAction == _SubtitleAction.offlineTranscription,
-              onTap: () => setState(
-                () => _selectedAction = _SubtitleAction.offlineTranscription,
-              ),
-            ),
-            // 本地转录选项（语言 + 模型档位，动画展开/收起）
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              alignment: Alignment.topCenter,
-              child: _selectedAction == _SubtitleAction.offlineTranscription
-                  ? _buildOfflineOptions(l10n, theme)
-                  : const SizedBox(width: double.infinity, height: 0),
-            ),
-            const SizedBox(height: AppSpacing.s),
-          ],
+
           // 本地上传（手动导入已有字幕文件）
           _buildOptionTile(
             theme: theme,
@@ -1040,271 +739,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     );
   }
 
-  /// 构建本地转录选项区（语言：仅英文可选；识别模型档位选择）。
-  Widget _buildOfflineOptions(AppLocalizations l10n, ThemeData theme) {
-    final colorScheme = theme.colorScheme;
-    final selectedModel = ref.watch(localTranscriptionModelProvider);
-    final asrState = ref.watch(offlineAsrSettingsProvider);
-
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.s, left: 4, right: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 语言行：当前仅英文可选（选择器可见，不隐含只支持英文）。
-          Row(
-            children: [
-              Icon(
-                Icons.translate_rounded,
-                size: 18,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppSpacing.s),
-              Expanded(
-                child: Text(
-                  l10n.selectLanguage,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s),
-              // 语言胶囊：当前仅英文一个选项，但仍做成可点菜单，避免与下方
-              // 可点的「识别模型」胶囊外观一致却点不动造成困惑。
-              PopupMenuButton<String>(
-                initialValue: 'de',
-                tooltip: '',
-                position: PopupMenuPosition.under,
-                offset: const Offset(0, 4),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: EdgeInsets.zero,
-                itemBuilder: (context) => [
-                  _buildOfflineLanguageMenuItem('de', 'Deutsch', theme),
-                ],
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Deutsch',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.unfold_more_rounded,
-                        size: 18,
-                        color: colorScheme.primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s),
-          // 「自动合并短句」开关（与 AI 转录共用）：开启时客户端把 VAD 相邻短段
-          // 合并到目标时长，关闭时保留 VAD 原始切分。
-          _buildAutoMergeToggle(l10n, theme),
-          const SizedBox(height: AppSpacing.s),
-          // 识别模型档位选择。
-          Row(
-            children: [
-              Icon(
-                Icons.tune_rounded,
-                size: 18,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppSpacing.s),
-              Expanded(
-                child: Text(
-                  l10n.transcriptionModelTier,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s),
-              AnchoredBubble(
-                controller: _modelMenuController,
-                direction: BubbleDirection.up,
-                width: 320,
-                contentBuilder: (_) =>
-                    _buildModelMenu(l10n, asrState, selectedModel.id, theme),
-                child: Semantics(
-                  button: true,
-                  label: selectedModel.displayName,
-                  onTap: _modelMenuController.toggle,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _modelMenuController.toggle,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer.withValues(
-                          alpha: 0.45,
-                        ),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            selectedModel.displayName,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.unfold_more_rounded,
-                            size: 18,
-                            color: colorScheme.primary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 本地转录语言下拉菜单项（当前仅英文，恒为选中态）。
-  PopupMenuItem<String> _buildOfflineLanguageMenuItem(
-    String value,
-    String label,
-    ThemeData theme,
-  ) {
-    return PopupMenuItem<String>(
-      value: value,
-      // 仅英文可选，选择不改变任何状态；菜单仅用于消除「看似可点却点不动」的困惑。
-      child: Row(
-        children: [
-          SizedBox(
-            width: 24,
-            child: Icon(
-              Icons.check_rounded,
-              size: 18,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          Text(
-            label,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 识别模型档位气泡菜单内容：每档一行，选中打勾 + 下载状态 badge。
-  Widget _buildModelMenu(
-    AppLocalizations l10n,
-    OfflineAsrSettingsState asrState,
-    String selectedId,
-    ThemeData theme,
-  ) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final model in availableModels)
-          _buildModelMenuRow(l10n, model, asrState, selectedId, theme),
-      ],
-    );
-  }
-
-  /// 模型档位气泡行：行首打勾（选中）+ 显示名称 + 行尾下载状态 badge。
-  ///
-  /// badge 仅展示状态（就绪 / 需下载），具体体积在设置页查看。名称单行不换行。
-  Widget _buildModelMenuRow(
-    AppLocalizations l10n,
-    AsrModelInfo model,
-    OfflineAsrSettingsState asrState,
-    String selectedId,
-    ThemeData theme,
-  ) {
-    final selected = model.id == selectedId;
-    final ready = asrState.modelStateOf(model.id).isReady;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        onTap: () {
-          _modelMenuController.hide();
-          ref.read(localTranscriptionModelProvider.notifier).select(model);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.m,
-            vertical: 10,
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 24,
-                child: selected
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: 18,
-                        color: theme.colorScheme.primary,
-                      )
-                    : null,
-              ),
-              Expanded(
-                child: Text(
-                  model.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s),
-              _ModelStatusBadge(
-                label: ready
-                    ? l10n.speechModelStatusReady
-                    : l10n.speechModelStatusNeedsDownload,
-                ready: ready,
-                theme: theme,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   /// 构建语言选择区域（浅色背景圆角容器）
   Widget _buildLanguageSelector(
     AppLocalizations l10n,
@@ -1312,11 +746,9 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     AudioItem audioItem,
   ) {
     final colorScheme = theme.colorScheme;
-    final currentLabel = switch (_selectedLanguage) {
-      'de' => 'Deutsch',
-      'auto' => l10n.languageAutoDetect,
-      _ => 'Deutsch',
-    };
+    final currentLabel = _selectedLanguage == 'auto'
+        ? l10n.languageAutoDetect
+        : l10n.languageEnglish;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s, left: 4, right: 4),
       child: Column(
@@ -1355,7 +787,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
                     setState(() => _selectedLanguage = value),
                 padding: EdgeInsets.zero,
                 itemBuilder: (context) => [
-                  _buildLanguageMenuItem('de', 'Deutsch (德语)', theme),
+                  _buildLanguageMenuItem('en', l10n.languageEnglish, theme),
                   _buildLanguageMenuItem(
                     'auto',
                     l10n.languageAutoDetect,
@@ -1411,10 +843,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     );
   }
 
-  /// 「自动合并短句」开关行（AI 转录与本地转录共用）。
-  ///
-  /// AI 转录：透传给后端返回合并/未合并基线；本地转录：控制客户端把 VAD
-  /// 相邻短段合并到目标时长。二者共用同一持久化偏好（记住上次选择，默认开启）。
+  /// 「自动合并短句」开关行，透传给后端作为转录合并选项。
   Widget _buildAutoMergeToggle(AppLocalizations l10n, ThemeData theme) {
     final colorScheme = theme.colorScheme;
     return Row(
@@ -1609,11 +1038,8 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   /// 操作按钮是否可用
   bool _getActionEnabled(AudioItem audioItem) {
     if (_selectedAction == _SubtitleAction.podcastDownload) return true;
-    if (_selectedAction == _SubtitleAction.embeddedExtract) return true;
     if (_selectedAction == _SubtitleAction.localUpload) return true;
-    // 本地转录：始终可用（可重复转录/覆盖）。
-    if (_selectedAction == _SubtitleAction.offlineTranscription) return true;
-    // AI 转录：同语言已转录时禁用
+    // 同语言已完成 AI 转录时禁用。
     return !_isAiDisabled(audioItem);
   }
 
@@ -1632,8 +1058,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         ? l10n.retryTranscription
         : _selectedAction == _SubtitleAction.podcastDownload
         ? l10n.downloadSubtitle
-        : _selectedAction == _SubtitleAction.embeddedExtract
-        ? l10n.extractEmbeddedSubtitleButton
         : _selectedAction == _SubtitleAction.localUpload
         ? l10n.uploadTranscript
         : _selectedAction == _SubtitleAction.aiTranscription &&
@@ -1641,7 +1065,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         ? l10n.alreadyTranscribedWithOption
         : l10n.startTranscription;
 
-    final downloading = _isDownloadingSubtitle || _isExtractingEmbeddedSubtitle;
+    final downloading = _isDownloadingSubtitle;
     final button = FilledButton(
       onPressed: enabled && !downloading
           ? () => _handleAction(context, audioItem)
@@ -1663,76 +1087,11 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     switch (_selectedAction) {
       case _SubtitleAction.podcastDownload:
         await _handlePodcastDownload(context, audioItem);
-      case _SubtitleAction.embeddedExtract:
-        await _handleEmbeddedSubtitleExtract(context, audioItem);
       case _SubtitleAction.localUpload:
         await _handleLocalUpload(context, audioItem);
       case _SubtitleAction.aiTranscription:
         await _handleAiTranscription(context, audioItem);
-      case _SubtitleAction.offlineTranscription:
-        await _handleOfflineTranscription(context, audioItem);
     }
-  }
-
-  /// 处理本地（离线）转录：确认覆盖/异常音频 → 门控下载模型 → 启动后台任务。
-  ///
-  /// 无需登录、无云端大小/时长限制。
-  Future<void> _handleOfflineTranscription(
-    BuildContext context,
-    AudioItem audioItem,
-  ) async {
-    final l10n = AppLocalizations.of(context)!;
-
-    // 内容异常确认（与 AI 转录一致，用确认而非硬拦截）。
-    if (audioItem.contentStatus case final status?
-        when status != AudioContentStatus.ok) {
-      final proceed = await _showContentStatusConfirmDialog(
-        context,
-        audioItem,
-        status,
-      );
-      if (!proceed || !context.mounted) return;
-    }
-
-    // 已有字幕时弹出覆盖确认。
-    if (audioItem.hasTranscript) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.overwriteExistingSubtitle),
-          content: Text(l10n.overwriteExistingSubtitleMessage),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l10n.overwrite),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !context.mounted) return;
-    }
-
-    // 门控：确保所选档位模型已下载（无视评分后端，不改评分设置）。
-    final model = ref.read(localTranscriptionModelProvider);
-    final ready = await ensureAsrModelReadyForTranscription(
-      context,
-      ref,
-      model: model,
-    );
-    if (!ready || !context.mounted) return;
-
-    // 启动后台本地转录任务。
-    ref
-        .read(localTranscriptionTaskManagerProvider.notifier)
-        .startLocalTranscription(
-          audioItem,
-          model: model,
-          autoMergeShortSentences: _autoMergeShortSentences,
-        );
   }
 
   /// 下载播客 RSS 提供的字幕，并以本地字幕主干入库。
@@ -1958,116 +1317,23 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     }
   }
 
-  /// 从视频内嵌字幕轨提取文本字幕：probe → ffmpeg 转 SRT → 走统一入库主干。
-  Future<void> _handleEmbeddedSubtitleExtract(
-    BuildContext context,
-    AudioItem audioItem,
-  ) async {
-    final l10n = AppLocalizations.of(context)!;
-
-    if (audioItem.hasTranscript) {
-      if (!mounted) return;
-      final confirmed = await showDialog<bool>(
-        context: this.context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.overwriteExistingSubtitle),
-          content: Text(l10n.overwriteExistingSubtitleMessage),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(l10n.overwrite),
-            ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      if (confirmed != true) return;
-    }
-
-    final fullPath = await audioItem.getFullAudioPath();
-    if (fullPath == null) {
-      _showInlineError(
-        _InlineError(_UploadErrorKind.generic, l10n.audioFileNotFound),
-      );
-      return;
-    }
-
-    if (!mounted) return;
-    setState(() => _isExtractingEmbeddedSubtitle = true);
-    try {
-      AppLogger.log(
-        'SubtitleEmbedded',
-        'start extract audioId=${audioItem.id} file=${audioItem.audioPath}',
-      );
-      final srt = await const EmbeddedSubtitleExtractor().extractTextTrack(
-        fullPath,
-        cacheKey: audioItem.id,
-      );
-      await importLocalSubtitle(ref, audioItem, text: srt, ext: 'srt');
-      AppLogger.log(
-        'SubtitleEmbedded',
-        'saved & updated transcript audioId=${audioItem.id}',
-      );
-      ref
-          .read(usageTrackerProvider)
-          .record(
-            UsageEvent.subtitleUploaded,
-            analyticsParams: {
-              EventParams.audioId: audioItem.id,
-              EventParams.audioName: audioItem.name,
-            },
-          );
-      if (context.mounted) Navigator.pop(context);
-    } on EmbeddedSubtitleException catch (e) {
-      AppLogger.log(
-        'SubtitleEmbedded',
-        'failed audioId=${audioItem.id} kind=${e.kind} detail=${e.detail}',
-      );
-      if (!mounted) return;
-      final message = (e.kind == 'no-track' || e.kind == 'no-text-track')
-          ? l10n.embeddedSubtitleNoTextTrack
-          : l10n.embeddedSubtitleExtractFailed(e.detail ?? e.kind);
-      _showInlineError(_InlineError(_UploadErrorKind.generic, message));
-    } on SubtitleParseException catch (e) {
-      AppLogger.log(
-        'SubtitleEmbedded',
-        'parse failed audioId=${audioItem.id} kind=${e.kind} detail=${e.detail}',
-      );
-      if (!mounted) return;
-      _showInlineError(_inlineErrorFromParseException(l10n, e));
-    } catch (e, st) {
-      AppLogger.log(
-        'SubtitleEmbedded',
-        'failed audioId=${audioItem.id} errorType=${e.runtimeType} error=$e',
-      );
-      AppLogger.log('SubtitleEmbedded', st.toString());
-      if (!mounted) return;
-      _showInlineError(
-        _InlineError(
-          _UploadErrorKind.generic,
-          l10n.embeddedSubtitleExtractFailed(e.toString()),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isExtractingEmbeddedSubtitle = false);
-    }
-  }
-
   /// 处理 AI 转录
   Future<void> _handleAiTranscription(
     BuildContext context,
     AudioItem audioItem,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    var accessToken = (await ref.read(supabaseSessionProvider.future))
+    final accessToken = (await ref.read(supabaseSessionProvider.future))
         ?.accessToken;
     if (!mounted || !context.mounted) return;
     if (accessToken == null || accessToken.isEmpty) {
-      accessToken = 'self-hosted-token';
+      await _showTranscriptionSignInDialog(context);
+      return;
+    }
+    // 已登录但未解锁（非会员且 AI 转录试用用尽）→ 先明确提示额度。
+    if (!ref.read(featureAccessProvider(PremiumFeature.aiTranscription))) {
+      await _showAiTranscriptionQuotaDialog();
+      return;
     }
 
     final limits = ref.read(remoteTranscriptionLimitsProvider);
@@ -2127,7 +1393,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       if (confirmed != true) return;
     }
 
-    // 消耗一次免费试用（会员无限不计数）。转录为后台任务，于发起时计数。
+    // 消耗一次免费试用（会员请求不消耗本地试用次数）。转录为后台任务，于发起时计数。
     if (!ref.read(subscriptionControllerProvider).isActive) {
       ref
           .read(aiTrialUsageProvider.notifier)
@@ -2157,6 +1423,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   /// AI 转录额度用尽提示；同一时间只允许一个弹窗存在。
   Future<void> _showAiTranscriptionQuotaDialog({
     AiQuotaRejectionReason reason = AiQuotaRejectionReason.exhausted,
+    AiQuotaRejection? rejection,
   }) async {
     if (_isShowingAiQuotaDialog || !mounted) return;
     _isShowingAiQuotaDialog = true;
@@ -2166,6 +1433,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         ref: ref,
         feature: PremiumFeature.aiTranscription,
         reason: reason,
+        rejection: rejection,
       );
     } finally {
       _isShowingAiQuotaDialog = false;
@@ -2253,6 +1521,22 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     } catch (_) {
       return l10n.transcriptionAudioUnknown;
     }
+  }
+
+  /// 展示 AI 转录登录引导弹窗。
+  ///
+  /// AI 转录会上传音频并访问云端转录服务，因此只允许登录用户发起；
+  /// 本地上传字幕和已有本地字幕不受影响。
+  Future<void> _showTranscriptionSignInDialog(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    await ensureSignedInForAction(
+      context: context,
+      ref: ref,
+      title:
+          l10n?.transcriptionSignInRequiredTitle ??
+          'Sign in to use AI transcription',
+      message: l10n?.transcriptionSignInRequiredMessage ?? 'AI transcription uses the cloud transcription service. Sign in to transcribe audio with AI.',
+    );
   }
 
   /// 处理删除字幕
@@ -2365,43 +1649,3 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
 }
 
 /// 模型档位下载状态 badge：已就绪（primaryContainer）/ 需下载（surfaceVariant）。
-class _ModelStatusBadge extends StatelessWidget {
-  const _ModelStatusBadge({
-    required this.label,
-    required this.ready,
-    required this.theme,
-  });
-
-  /// badge 文案（就绪 · 150 MB / 需下载 · 150 MB）。
-  final String label;
-
-  /// 是否已就绪（决定配色）。
-  final bool ready;
-
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = theme.colorScheme;
-    final bg = ready
-        ? colorScheme.primaryContainer
-        : colorScheme.surfaceContainerHighest;
-    final fg = ready
-        ? colorScheme.onPrimaryContainer
-        : colorScheme.onSurfaceVariant;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}

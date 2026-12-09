@@ -20,7 +20,6 @@ import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 import 'package:echo_loop/providers/learning_session/german_hint_prefetch.dart';
 import 'package:echo_loop/providers/pronunciation/pronunciation_providers.dart';
 import 'package:echo_loop/services/pronunciation/local_audio_clip_player.dart';
-import 'package:echo_loop/providers/tts/tts_controller_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/database/app_database.dart'
@@ -43,7 +42,6 @@ class _FakeTextPlaybackController extends TextPlaybackController {
   Future<AudioPlaybackResult> speakWithResult(
     String text, {
     String? key,
-    bool promptIfModelMissing = true,
   }) async {
     spoken.add(text);
     if (!speakStarted.isCompleted) speakStarted.complete();
@@ -59,41 +57,6 @@ class _FakeTextPlaybackController extends TextPlaybackController {
     stops++;
     pendingSpeak?.complete();
     pendingSpeak = null;
-  }
-}
-
-class _FakeTtsController extends TtsController {
-  bool holdSpeak = false;
-  AudioPlaybackResult result = AudioPlaybackResult.completed;
-  final spoken = <String>[];
-  final speakStarted = Completer<void>();
-  Completer<void>? pendingSpeak;
-
-  @override
-  TtsControllerState build() => const TtsControllerState();
-
-  @override
-  Future<AudioPlaybackResult> speakWithResult(
-    String text, {
-    String? key,
-    bool promptIfModelMissing = true,
-  }) async {
-    spoken.add(text);
-    state = TtsControllerState(speakingKey: key ?? text);
-    if (!speakStarted.isCompleted) speakStarted.complete();
-    if (holdSpeak) {
-      final pending = pendingSpeak ??= Completer<void>();
-      await pending.future;
-    }
-    state = const TtsControllerState();
-    return result;
-  }
-
-  @override
-  Future<void> stop() async {
-    pendingSpeak?.complete();
-    pendingSpeak = null;
-    state = const TtsControllerState();
   }
 }
 
@@ -233,19 +196,16 @@ void main() {
   late db.AppDatabase database;
   late ProviderContainer container;
   late _FakeTextPlaybackController fakePlayback;
-  late _FakeTtsController fakeTts;
 
   setUp(() {
     database = db.AppDatabase(
       NativeDatabase.memory(setup: configureAppDatabaseConnection),
     );
     fakePlayback = _FakeTextPlaybackController();
-    fakeTts = _FakeTtsController();
     container = ProviderContainer(
       overrides: dedupeOverrides([
         appDatabaseProvider.overrideWithValue(database),
         textPlaybackProvider.overrideWith(() => fakePlayback),
-        ttsControllerProvider.overrideWith(() => fakeTts),
         // 提示补查在单测里保持关闭，避免空缓存词触发真实 AI 网络请求。
         germanHintLookupProvider.overrideWithValue((_) async => null),
       ]),
@@ -280,7 +240,6 @@ void main() {
       overrides: dedupeOverrides([
         appDatabaseProvider.overrideWithValue(database),
         textPlaybackProvider.overrideWith(() => fakePlayback),
-        ttsControllerProvider.overrideWith(() => fakeTts),
         germanHintCacheReaderProvider.overrideWithValue((word) async {
           return word == 'apfel'
               ? _hintEntry('Apfel', artikel: 'der', plural: 'die Äpfel')
@@ -496,7 +455,7 @@ void main() {
         _word('w1', 'apple', sentenceText: 'I ate an apple.'),
       ], []);
       await notifier.revealBack();
-      fakeTts.result = AudioPlaybackResult.failed;
+      fakePlayback.result = AudioPlaybackResult.failed;
 
       await notifier.playSourceSentence();
 
@@ -525,7 +484,7 @@ void main() {
         _word('w1', 'apple', sentenceText: 'I ate an apple.'),
       ], []);
       await notifier.revealBack();
-      fakeTts.result = AudioPlaybackResult.cancelled;
+      fakePlayback.result = AudioPlaybackResult.cancelled;
 
       await notifier.playSourceSentence();
 
@@ -577,9 +536,9 @@ void main() {
     ], []);
     await notifier.revealBack();
 
-    fakeTts.holdSpeak = true;
+    fakePlayback.holdSpeak = true;
     final playback = notifier.toggleSourcePlayback();
-    await fakeTts.speakStarted.future;
+    await fakePlayback.speakStarted.future;
     expect(
       container.read(favoriteVocabularyReviewProvider).sourcePlaybackState,
       FavoriteVocabularyReviewPlaybackState.playing,

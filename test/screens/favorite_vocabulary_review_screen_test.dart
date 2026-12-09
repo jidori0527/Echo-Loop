@@ -24,7 +24,6 @@ import 'package:echo_loop/providers/favorite_review_settings_provider.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart';
 import 'package:echo_loop/providers/learning_session/favorite_vocabulary_review_provider.dart';
 import 'package:echo_loop/providers/pronunciation/pronunciation_providers.dart';
-import 'package:echo_loop/providers/tts/tts_controller_provider.dart';
 import 'package:echo_loop/screens/favorite_vocabulary_review_screen.dart';
 import 'package:echo_loop/services/pronunciation/local_audio_clip_player.dart';
 import 'package:echo_loop/widgets/dictionary/local_dict_result_view.dart';
@@ -203,39 +202,6 @@ class _PrewarmRecorder {
   final List<Object> cancelledOwners = [];
 }
 
-class _RecordingTtsController extends TtsController {
-  _RecordingTtsController(this.recorder);
-
-  final _PrewarmRecorder recorder;
-
-  @override
-  TtsControllerState build() => const TtsControllerState();
-
-  @override
-  Future<bool> warmUpCurrentEngine() async => true;
-
-  @override
-  Future<void> prewarmTextsIncremental(
-    List<String> texts, {
-    required Object owner,
-  }) async {}
-
-  @override
-  void cancelTextsPrewarm({required Object owner}) {
-    recorder.cancelledOwners.add(owner);
-  }
-
-  @override
-  Future<void> stop() async {}
-
-  @override
-  Future<AudioPlaybackResult> speakWithResult(
-    String text, {
-    String? key,
-    bool promptIfModelMissing = true,
-  }) async => AudioPlaybackResult.completed;
-}
-
 class _RecordingTextPlaybackController extends TextPlaybackController {
   _RecordingTextPlaybackController(this.recorder);
 
@@ -245,15 +211,25 @@ class _RecordingTextPlaybackController extends TextPlaybackController {
   TextPlaybackState build() => const TextPlaybackState();
 
   @override
-  Future<void> prewarmWord(String word, {required Object owner}) async {
-    recorder.wordPrewarms.add((word: word, owner: owner));
+  Future<void> prewarmText(String text, {required Object owner}) async {
+    recorder.wordPrewarms.add((word: text, owner: owner));
+  }
+
+  @override
+  Future<void> prewarmTexts(
+    Iterable<String> texts, {
+    required Object owner,
+  }) async {}
+
+  @override
+  void cancelTextPrewarm({required Object owner}) {
+    recorder.cancelledOwners.add(owner);
   }
 
   @override
   Future<AudioPlaybackResult> speakWithResult(
     String text, {
     String? key,
-    bool promptIfModelMissing = true,
   }) async => AudioPlaybackResult.completed;
 }
 
@@ -454,9 +430,6 @@ Widget _app({
         ),
       ),
       if (prewarmRecorder != null) ...[
-        ttsControllerProvider.overrideWith(
-          () => _RecordingTtsController(prewarmRecorder),
-        ),
         textPlaybackProvider.overrideWith(
           () => _RecordingTextPlaybackController(prewarmRecorder),
         ),

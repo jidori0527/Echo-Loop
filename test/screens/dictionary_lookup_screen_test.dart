@@ -13,7 +13,6 @@ import 'package:echo_loop/providers/dictionary/lookup_history_provider.dart';
 import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 import 'package:echo_loop/models/dictionary/dictionary_lookup_result.dart';
 import 'package:echo_loop/providers/pronunciation/pronunciation_providers.dart';
-import 'package:echo_loop/providers/tts/tts_controller_provider.dart';
 import 'package:echo_loop/providers/saved_sense_group_provider.dart';
 import 'package:echo_loop/providers/saved_word_provider.dart';
 import 'package:echo_loop/screens/dictionary_lookup_screen.dart';
@@ -48,16 +47,6 @@ class _AiResultLookupController extends DictionaryLookupController {
 
 /// 记录 TTS 增量预热的文本，替代真实合成。
 final List<String> _prewarmedExamples = [];
-
-class _RecordingTtsController extends TtsController {
-  @override
-  Future<void> prewarmTextsIncremental(
-    List<String> texts, {
-    required Object owner,
-  }) async {
-    _prewarmedExamples.addAll(texts);
-  }
-}
 
 MultiWordDictionaryEntry _multiEntry() => MultiWordDictionaryEntry(
   originalExpression: 'machine learning',
@@ -112,12 +101,21 @@ class _RecordingTextPlayback extends TextPlaybackController {
   }
 
   @override
-  Future<void> speak(
-    String text, {
-    String? key,
-    bool promptIfModelMissing = true,
-  }) async {
+  Future<void> speak(String text, {String? key}) async {
     _spokenWords.add(text);
+  }
+
+  @override
+  Future<void> prewarmText(String text, {required Object owner}) async {
+    _prewarmedWords.add(text);
+  }
+
+  @override
+  Future<void> prewarmTexts(
+    Iterable<String> texts, {
+    required Object owner,
+  }) async {
+    _prewarmedExamples.addAll(texts);
   }
 
   @override
@@ -173,7 +171,6 @@ Widget _buildScreen({
   DictionaryLookupController Function()? lookupController,
   bool useRealLookup = false,
   DictionaryService? dictionaryService,
-  TtsController Function()? ttsController,
   AppDatabase? database,
 }) {
   return createTestScreen(
@@ -188,8 +185,6 @@ Widget _buildScreen({
         ),
       if (dictionaryService != null)
         dictionaryServiceProvider.overrideWithValue(dictionaryService),
-      if (ttsController != null)
-        ttsControllerProvider.overrideWith(ttsController),
       if (database != null) appDatabaseProvider.overrideWithValue(database),
       savedWordTextsProvider.overrideWith(_EmptySavedWordTexts.new),
       savedSenseGroupTextsProvider.overrideWith(_EmptySavedSenseGroupTexts.new),
@@ -309,7 +304,6 @@ void main() {
       await tester.pumpWidget(
         _buildScreen(
           lookupController: _AiResultLookupController.new,
-          ttsController: _RecordingTtsController.new,
         ),
       );
       await _settle(tester);

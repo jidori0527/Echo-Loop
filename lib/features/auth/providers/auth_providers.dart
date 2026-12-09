@@ -410,11 +410,9 @@ final supabaseTokenCoordinatorProvider = Provider<SupabaseTokenCoordinator?>((
   return coordinator;
 });
 
-/// 当前是否已登录的便捷 Provider。
+/// 当前是否已登录的便捷 Provider（德语版：恒为 true）。
 ///
-/// UI 层 `ref.watch(isAuthenticatedProvider)` 比 `watch(supabaseSessionProvider)
-/// .value != null` 更直观。
-final isAuthenticatedProvider = Provider<bool>((ref) {
-  final session = ref.watch(supabaseSessionProvider).value;
-  return session != null;
-});
+/// 上游把登录态当作功能门禁（未登录连免费额度也不发）。德语版是免登录自建
+/// 网关模式：Supabase 走空配置，若不恒为 true，路由会停在登录墙、词典与发音
+/// 全被挡。这里统一放开，权益判断由 [featureAccess]（恒 true）承担。
+final isAuthenticatedProvider = Provider<bool>((ref) => true);

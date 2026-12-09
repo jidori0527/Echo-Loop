@@ -19,7 +19,6 @@ import 'package:echo_loop/router/app_router.dart';
 import 'package:echo_loop/screens/review_difficult_practice_screen.dart';
 import 'package:echo_loop/widgets/practice/practice_progress_section.dart';
 
-
 import '../helpers/test_notifiers.dart';
 
 Future<void> _pumpUntilFound(
@@ -261,7 +260,7 @@ void reviewSubStageTests() {
         learningSessionProvider.notifier,
       ) as TestLearningSession;
       await session.enterReviewDifficultPracticeMode(
-        createTestAudioItem(id: 'test-audio-1'),
+        createTestAudioItem(),
         createTestSentences(),
       );
 
@@ -319,7 +318,7 @@ void reviewSubStageTests() {
         learningSessionProvider.notifier,
       ) as TestLearningSession;
       await session.enterReviewDifficultPracticeMode(
-        createTestAudioItem(id: 'test-audio-1'),
+        createTestAudioItem(),
         createTestSentences(),
       );
 

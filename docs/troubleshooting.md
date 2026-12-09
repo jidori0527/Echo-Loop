@@ -50,6 +50,7 @@
 - 7.38 Riverpod 3 暂停无监听 StreamProvider：启动会话永久挂起，登录后仍提示未登录
 - 7.41 百度网盘批量导入：下载时才取 dlink，切后台后队列无法接力下一个文件
 - 7.63 同一版本备份恢复提示「请先更新应用」：迁移版本常量落后于迁移链末尾
+- 7.64 CocoaPods 下载 ONNX Runtime 失败：改用 SPM 运行本地 Silero VAD
 
 ---
 
@@ -804,17 +805,6 @@
 - 相关代码：`lib/features/media_trim/media_trim_clip.dart`。
 - 记录时间：2026-11-16。
 
-### 7.21 离线 ASR 模型归档：多语种权重由网关本地托管（2026-11-17）
-
-- **现象**：`/model/asr/whisper-{tiny,base,small}-int8-v1.zip` 全部 404（`silero-vad-v1.zip` 正常 206），德语版离线识别无法下载模型；且 app 侧 `language: 'de'` 与「英文模型」的命名冲突，容易误判成「只有英文权重」。
-- **真相**：catalog 里的 `whisper-*-en-int8` 是**历史 id**，归档内容一直是 sherpa-onnx 的**多语种** int8 权重（`sherpa-onnx-whisper-{tiny,base,small}`，非 `.en` 版）。三个归档解压后的字节数（60,745,245 / 94,464,537 / 232,673,926）与 catalog 的 `estimatedDownloadBytes` 完全一致，可反证同源。
-- **解法**：
-  1. 按官方 tar.bz2 只取 `*-encoder.int8.onnx` / `*-decoder.int8.onnx` / `*-tokens.txt` 三个文件重新打包成 zip（归档内是单一顶层目录，安装器会扁平化）。
-  2. 归档放 `<gateway>/data/static/model/asr/`，网关 `/model/*` 新增「本地文件优先 + Range 206 断点续传 + HEAD 探测」；本地缺失才回落 `cdn.echo-loop.top` 的 302。
-  3. catalog 的 `sha256` 换成实际归档摘要（zip 头信息不同，字节数与旧值相同但哈希不同），`asr_model_manager_test.dart` 里钉的摘要同步更新。
-- **验证**：公网 `https://echoloop.1122275.xyz/model/asr/whisper-*-int8-v1.zip` HEAD 200 带正确 Content-Length、`Range: bytes=0-31` 返回 206、整包下载后 sha256 与 catalog 一致。
-- **相关文件**：`lib/services/asr/asr_model_catalog.dart`、`workspace/echoloop-gateway/server_std.py`（`_serve_file_range` / `do_HEAD`）。
-
 ### 7.59 列表项菜单关闭后卡片残留灰底；菜单展开时点击外部穿透到列表
 
 - 现象：macOS 上音频列表项「…」菜单展开时整张卡片变灰；关闭菜单后部分卡片灰底一直不消失（截图取色 224 = 白底叠 12% 黑，即 InkWell `focusColor`）。另外菜单展开时点击其他列表项会直接触发跳转。
@@ -830,7 +820,7 @@
 - 现象：字幕编辑页打开部分视频条目时整页报错「(-11828) 无法打开」，保存按钮不可用；同一版本里 mp4 视频正常。日志中这些条目都是 `videos/*.mkv`。
 - 根因：字幕编辑器的声音走 just_audio（全局 `AudioEngine`），iOS/macOS 上底层是 AVPlayer。AVFoundation 不解封装 matroska / avi，打开即报 `AVErrorFileFormatNotRecognized`（-11828）。视频白名单加入 mkv/webm/avi 时只有画面链路（media_kit）能处理，声音链路没跟上。macOS 同样用 AVFoundation，桌面上即可复现。
 - 解法：字幕编辑器改为独占一个 media_kit 播放器（`SubtitleEditorAudioPlayer`，与剪辑页同一模式：页面创建、离开释放，不接入全局引擎和系统媒体会话），只开音轨，画面仍由独立预览播放器负责。区间试听用 mpv 原生终点裁切句尾，会话隔离与原实现一致。字幕读取抽为 `loadTranscriptSentences`，两个 just_audio 引擎改为复用它；进入编辑页暂停其它播放改用共享的 `pauseOtherPlaybackProvider`（原剪辑页私有）。
-- 关联坑：mpv 播到原生终点（`end`）时 keep-open 立即暂停，输出缓冲里未播出的声音被丢弃。默认 `audio-buffer=0.2` 会把单词 / 句尾截掉约 200ms（日志：781ms 的单词实际只播 587ms，位置先停在句尾前 233ms 再跳到句尾）。编辑器播放器打开媒体前把输出缓冲设为 50ms（`MediaPlayerBackend.setAudioOutputBuffer`），实测播放时长与区间误差 ≤50ms。全局 `MediaEngine` 的区间播放用的是同一机制、默认缓冲，学习页句尾同样被截；已在打开媒体前统一收紧到 50ms，见 7.64。
+- 关联坑：mpv 播到原生终点（`end`）时 keep-open 立即暂停，输出缓冲里未播出的声音被丢弃。默认 `audio-buffer=0.2` 会把单词 / 句尾截掉约 200ms（日志：781ms 的单词实际只播 587ms，位置先停在句尾前 233ms 再跳到句尾）。编辑器播放器打开媒体前把输出缓冲设为 50ms（`MediaPlayerBackend.setAudioOutputBuffer`），实测播放时长与区间误差 ≤50ms。全局 `MediaEngine` 的区间播放用的是同一机制、默认缓冲，学习页句尾可能同样被截，尚未处理。
 - 关联坑 2：波形同样读不了。just_waveform 在 iOS/macOS 上用 ExtAudioFile 解码，打开 mkv/avi 报 `ExtAudioOpenURL error 1954115647`（`'typ?'`，不支持的文件类型），波形区显示「波形生成失败」。字幕编辑改用剪辑页的 `MediaTrimWaveformLoader`，两页共用 `waveforms/{id}.wave` 缓存；日志标签改为 `[MediaWaveform]`。随后波形生成整体改为 FFmpeg 解码 PCM + 自研峰值计算，见 7.61。
 - 规则：新增视频扩展名时，确认所有出声链路都走 media_kit、所有系统解码器读取（波形等）都先抽音轨；用原生终点做区间播放时，按 `区间播放 started/return … played=` 日志核对实际播放时长，而不是只看位置。
 - 验证：`integration_test/subtitle_editor_media_kit_audio_test.dart`（macOS 真实 media_kit，合成 mkv / avi：加载成功、不经 just_audio、句 / 词 / 2x 试听播放时长误差 ≤100ms、切句与停止按取消结束、视频画面加载、离开释放）；`test/features/subtitle_editor/subtitle_editor_audio_player_test.dart`；同一集成测试断言 mkv / avi 波形提取成功（修复前 macOS 上以 ExtAudioOpenURL 失败）。iOS 真机待验证：打开 mkv 条目的字幕编辑页，日志应出现 `[SubtitleEditorAudio] 打开媒体 complete file=*.mkv`。
@@ -865,11 +855,11 @@
 - 相关代码：`lib/services/app_update_migration.dart`、`lib/services/backup/backup_service.dart`（`_validateAppUpdateMigrationVersion`、`_runRestoredAppUpdateMigrations`）。
 - 记录时间：2026-11-19。
 
-### 7.64 逐句精听句尾单词只读一半：学习页区间播放仍用 mpv 默认音频缓冲
+### 7.64 CocoaPods 下载 ONNX Runtime 失败，改用 SPM 运行本地 Silero VAD
 
-- 现象：逐句精听（学习页）里每句最后一个单词只读到一半，德语词尾 [ə] / [ɐ] / [n] 等弱读音被吞掉；同一素材在字幕编辑器里点句试听则完整。
-- 根因：区间播放用 mpv 原生 `end` 在解码层裁切，播到终点立即暂停，输出缓冲里尚未播出的声音随之丢弃。字幕编辑器打开媒体前把 `audio-buffer` 收紧到 50ms（见 7.60），学习页走全局 `MediaEngine.loadMedia`，一直沿用默认 200ms，于是每句固定丢掉约 200ms 句尾，听感就是「最后一个词读一半」。
-- 修复：`MediaEngine._loadMedia` 在 `backend.open` 之前调用 `setAudioOutputBuffer(50ms)`。mpv 的 `audio-buffer` 只在音频输出初始化（打开媒体）时生效，顺序必须排在 open 前。
-- 验证：`test/providers/media_engine/media_engine_provider_test.dart` 断言加载媒体时缓冲为 50ms、且调用顺序为 buffer→open；该文件 32 项测试全部通过，`flutter analyze` 无问题。真机听感与视频解码负载下的断音风险（50ms 比默认 200ms 更容易 underrun）待 iOS / Android 真机验证，若出现断音再上调缓冲。
-- 相关代码：`lib/providers/media_engine/media_engine_provider.dart`、`lib/services/media_kit_player_backend.dart`、`lib/features/subtitle_editor/subtitle_editor_audio_player.dart`。
-- 记录时间：2026-11-30。
+- 现象：首次接入 `vad` 时，CocoaPods 拉取 ONNX Runtime 1.22.0 失败，下载域名证书主机名不匹配，阻断 Apple 平台构建。
+- 根因：`vad` 将录音管理与 ONNX Runtime 原生依赖打包在一起，并通过 CocoaPods 依赖微软下载服务；项目本身已有录音、缓存和 ASR 流程，不需要其录音层。
+- 解法：移除 `vad` 与项目本地 ONNX Runtime CocoaPods 归档，改为 `flutter_onnxruntime` + 项目内 Silero VAD v6.3 模型。iOS/macOS 由插件 Swift Package Manager 集成，模型从 app assets 加载。启用 Flutter SPM 支持，最低部署版本需满足 iOS 16 / macOS 14。保留官方模型 MIT License；模型 SHA-256 为 `f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31`。不关闭 TLS 验证、不改 Pub cache、不再打包第二份 ONNX Runtime。
+- 验证：Android 真机运行 64 帧推理及 reset 后概率复现通过；2 个 intra-op 线程平均 12.6 ms、p95 17.5 ms；实时 ASR transport integration test 6 项通过。macOS/iOS SPM 构建尚未完成：Xcode package resolver 在 macOS Keychain `SecItemCopyMatching` 等待，终止后可重试；当前没有连接 iPhone。
+- 相关代码：`lib/services/silero_vad_model.dart`、`lib/services/speech_vad_pipeline.dart`、`assets/models/`、`ios/Podfile`、`macos/Podfile`。
+- 记录时间：2026-12-06。

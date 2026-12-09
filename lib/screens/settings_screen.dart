@@ -27,6 +27,10 @@ import '../providers/pronunciation/pronunciation_providers.dart';
 import '../providers/reminder_settings_provider.dart';
 import '../providers/sentence_ai_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/asr_backend_provider.dart';
+import '../providers/tts/german_voice_provider.dart';
+import 'asr_backend_settings_screen.dart';
+import 'german_voice_settings_screen.dart';
 import '../providers/audio_library_provider.dart';
 import '../providers/collection_provider.dart';
 import '../providers/learning_progress_provider.dart';
@@ -403,6 +407,52 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const PlaybackSettingsScreen(),
+            ),
+          ),
+        ),
+        // 德语版：发音链路自建（Fish TTS + 云端 Whisper），入口集中在这两行。
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/microphone.svg'),
+          title: const Text('德语发音人'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                ref
+                    .watch(germanTtsVoiceProvider)
+                    .replaceFirst('de', 'Voice de'),
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const GermanVoiceSettingsScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/locale-1.svg'),
+          title: const Text('语音识别'),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                switch (ref.watch(asrBackendProvider)) {
+                  AsrBackend.server => '云端 Whisper',
+                  AsrBackend.platform => '系统识别',
+                },
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const AsrBackendSettingsScreen(),
             ),
           ),
         ),

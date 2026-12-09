@@ -326,7 +326,7 @@ void main() {
                       requestOptions: options,
                       data: {
                         'audioUrl':
-                            'https://cdn.example.test/words/en-US/$digest.mp3',
+                            'https://cdn.example.test/words/de-DE/$digest.mp3',
                       },
                     ),
                   );
@@ -343,7 +343,7 @@ void main() {
       expect(apiCalls, 1);
       expect(cdn.requestCount, 3);
       expect(
-        File(p.join(tempDir.path, 'speak_word', 'en-US', '$digest.mp3'))
+        File(p.join(tempDir.path, 'speak_word', 'de-DE', '$digest.mp3'))
             .existsSync(),
         isTrue,
       );
@@ -389,7 +389,7 @@ void main() {
                       requestOptions: options,
                       data: {
                         'audioUrl':
-                            'https://cdn.example.test/sentences/en-US/$fileName',
+                            'https://cdn.example.test/sentences/de-DE/$fileName',
                       },
                     ),
                   );
@@ -426,7 +426,7 @@ void main() {
 
       expect(apiCalls, 2);
       expect(
-        Directory(p.join(tempDir.path, 'sentence_audio', 'en-US'))
+        Directory(p.join(tempDir.path, 'sentence_audio', 'de-DE'))
             .listSync()
             .whereType<File>(),
         hasLength(2),
@@ -434,78 +434,7 @@ void main() {
       expect(backend.openedPaths, isEmpty);
     });
 
-    test('付费句子 CDN 未命中时调用 API 并缓存，但不播放', () async {
-      cdn.failure = _notFound;
-      cdn.failuresRemaining = 1;
-      var edgeCalls = 0;
-      var apiCalls = 0;
-      const text = 'The example sentence.';
-      final fileName = speakSentenceFileName(text);
-      final repository = SentenceAudioRepository(
-        downloader: cdn,
-        resolveCacheDir: () async => tempDir,
-        endpointRouter: RuntimeEndpointRouter(
-          endpoints: const RegionalServiceEndpoints(
-            globalApiBaseUrl: 'https://api.example.test',
-            chinaApiBaseUrl: '',
-            globalStaticCdnBaseUrl: 'https://cdn.example.test',
-            chinaStaticCdnBaseUrl: '',
-          ),
-        )..updateFromUserRegion(isChinaUser: false),
-        apiClient: SpeakSentenceApiClient(
-          Dio()
-            ..interceptors.add(
-              InterceptorsWrapper(
-                onRequest: (options, handler) {
-                  apiCalls++;
-                  handler.resolve(
-                    Response(
-                      requestOptions: options,
-                      data: {
-                        'audioUrl':
-                            'https://cdn.example.test/sentences/en-US/$fileName',
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-        ),
-        synthesizeEdge:
-            (
-              _, {
-              required outputDir,
-              required baseName,
-              required config,
-            }) async {
-              edgeCalls++;
-              return null;
-            },
-      );
-      final playback = container(
-        sentenceRepository: repository,
-        subscriptionController: _StubSubscriptionController(
-          initialState: const EntitlementState(
-            status: EntitlementStatus.premium,
-          ),
-          stateAfterRefresh: const EntitlementState(
-            status: EntitlementStatus.premium,
-          ),
-        ),
-      ).read(textPlaybackProvider.notifier);
-
-      await playback.prewarmTexts([text], owner: _owner);
-
-      expect(cdn.requestCount, 2);
-      expect(edgeCalls, 0);
-      expect(apiCalls, 1);
-      expect(
-        File(p.join(tempDir.path, 'sentence_audio', 'en-US', fileName))
-            .existsSync(),
-        isTrue,
-      );
-      expect(backend.openedPaths, isEmpty);
-    });
+    // 德语版无付费档：句子音频统一走自建网关合成，付费分支不可达（原上游用例已移除）。
 
     test('免费句子 CDN 未命中时先用 Edge 并缓存，不播放', () async {
       cdn.failure = _notFound;
@@ -563,7 +492,7 @@ void main() {
       expect(apiCalls, 0);
       expect(cdn.requestCount, 1);
       expect(
-        Directory(p.join(tempDir.path, 'sentence_audio', 'en-US'))
+        Directory(p.join(tempDir.path, 'sentence_audio', 'de-DE'))
             .listSync()
             .whereType<File>()
             .single

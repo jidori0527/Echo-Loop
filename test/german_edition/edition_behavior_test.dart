@@ -9,8 +9,9 @@ import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/subscription/models/premium_feature.dart';
 import 'package:echo_loop/features/subscription/providers/feature_access_provider.dart';
 import 'package:echo_loop/models/dictionary/dictionary_settings.dart';
-import 'package:echo_loop/providers/tts/tts_settings_provider.dart';
-import 'package:echo_loop/services/tts/edge_voices.dart';
+import 'package:echo_loop/providers/asr_backend_provider.dart';
+import 'package:echo_loop/providers/tts/german_voice_provider.dart';
+import 'package:echo_loop/services/tts/gateway_tts_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,13 +51,22 @@ void main() {
       expect(DictionarySettings.defaultId, 'dehelper');
     });
 
-    test('TTS 语言标签固定 de-DE，默认音色是德语音色', () {
-      const settings = TtsSettings();
-      expect(settings.languageTag, 'de-DE');
-      expect(settings.toSpeechConfig().languageTag, 'de-DE');
-      expect(settings.toSpeechConfig().voiceName, 'de1');
-      expect(edgeDefaultVoiceUs, startsWith('de-DE-'));
-      expect(edgeDefaultVoiceUk, startsWith('de-DE-'));
+    test('德语音色默认 de1，且预设在可选列表内', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(container.read(germanTtsVoiceProvider), 'de1');
+      expect(kGermanVoices.map((v) => v.id), contains('de1'));
+      expect(kGermanVoices.every((v) => v.id.startsWith('de')), isTrue);
+    });
+
+    test('TTS 合成走自建网关而不是公共 Edge 端点', () {
+      expect(kGatewayTtsEndpoint, 'https://echoloop.1122275.xyz/v1/audio/speech');
+    });
+
+    test('语音识别默认走云端 Whisper', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(container.read(asrBackendProvider), AsrBackend.server);
     });
 
     test('后端基址走自建网关', () {

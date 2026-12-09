@@ -41,17 +41,11 @@ class ServerAsrBackend implements SpeechPracticeBackend {
       _platform.getPermissionStatus();
 
   @override
-  Future<SpeechPracticePermissionState> requestPermissions({
-    bool onlyMic = false,
-  }) =>
-      _platform.requestPermissions(onlyMic: true);
+  Future<SpeechPracticePermissionState> requestPermissions() =>
+      _platform.requestPermissions();
 
   @override
   Future<int> getDeviceRamBytes() => _platform.getDeviceRamBytes();
-
-  @override
-  Future<void> setRecognitionEnabled(bool enabled) =>
-      _platform.setRecognitionEnabled(false);
 
   @override
   Stream<SpeechPracticeEvent> get events {
@@ -77,6 +71,7 @@ class ServerAsrBackend implements SpeechPracticeBackend {
   Future<String> startSession({
     required String promptId,
     String locale = 'de-DE',
+    bool streamAudio = false,
   }) async {
     _generation++;
     AppLogger.log(
@@ -86,6 +81,7 @@ class ServerAsrBackend implements SpeechPracticeBackend {
     final filePath = await _platform.startSession(
       promptId: promptId,
       locale: locale,
+      streamAudio: streamAudio,
     );
     _currentFilePath = filePath;
     AppLogger.log('ServerASR', '└ startSession filePath=$filePath');

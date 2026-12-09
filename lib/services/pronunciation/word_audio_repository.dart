@@ -20,7 +20,8 @@ import 'word_audio_identity.dart';
 const _logTag = 'WordAudio';
 
 /// CDN 上单词音频所在的路径前缀（locale 目录与生成端一致）。
-const _cdnDirectory = 'words/en-US';
+/// 德语版：单词音频按 de-DE 目录生成与命中（与网关侧生成端一致）。
+const _cdnDirectory = 'words/de-DE';
 
 class WordAudioRepository {
   WordAudioRepository({
@@ -292,7 +293,7 @@ class WordAudioRepository {
 
   Future<String> _localDirectory() async {
     final base = await _resolveCacheDir();
-    final directory = Directory(p.join(base.path, 'word_audio', 'en-US'));
+    final directory = Directory(p.join(base.path, 'word_audio', 'de-DE'));
     if (!await directory.exists()) {
       await directory.create(recursive: true);
     }

@@ -73,7 +73,7 @@ bool _isInScrollableViewport(BuildContext context) {
 }
 
 String _favoritePrewarmCacheKey(String text) {
-  const locale = 'en-US';
+  const locale = 'de-DE';
   if (WordAudioRepository.supportsSpeakWordText(text)) {
     return 'words/${wordAudioFileName(text) ?? speakWordMp3FileName(text)}';
   }

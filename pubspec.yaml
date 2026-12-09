@@ -135,7 +135,6 @@ dependencies:
   flutter_cache_manager: ^3.4.1
   toastification: ^3.2.2
   unorm_dart: ^0.3.3
-  flutter_onnxruntime: ^1.10.0
 
 dev_dependencies:
   flutter_test:
@@ -182,7 +181,6 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/models/silero_vad_v6.onnx
     - assets/demo/
     # 只打包运行时真正用到的图标（封面图/登录页经 rootBundle 读取）。
     # 目录内其余文件（app-icon-1024-rounded 仅构建期生成 launcher icon、

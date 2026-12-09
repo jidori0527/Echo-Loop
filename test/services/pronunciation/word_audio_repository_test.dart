@@ -11,6 +11,9 @@ import 'package:echo_loop/services/runtime_endpoint_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+const _audioBytes = <int>[0xFF, 0xFB, 0x90, 0x64, 0, 0, 0, 0, 0, 0, 0, 0];
+const _audioBytes2 = <int>[0xFF, 0xFB, 0x90, 0x64, 1, 1, 1, 1, 1, 1, 1, 1];
+
 const _cdn = 'https://cdn.example.test';
 const _hello = 'Hello';
 
@@ -36,7 +39,7 @@ class _FakeDownloader implements ReliableHttpDownloader {
     final error = failure;
     if (error != null) throw error;
     final file = File(savePath)..createSync(recursive: true);
-    file.writeAsBytesSync([1, 2, 3]);
+    file.writeAsBytesSync(_audioBytes);
     return ReliableDownloadResult(
       savePath: savePath,
       bytesWritten: 3,
@@ -102,7 +105,7 @@ void main() {
 
     expect(first, cachePathFor(_hello));
     expect(second, first);
-    expect(File(first!).readAsBytesSync(), [1, 2, 3]);
+    expect(File(first!).readAsBytesSync(), _audioBytes);
     expect(downloader.requestedUris, hasLength(1));
     expect(
       downloader.requestedUris.single.toString(),
@@ -114,7 +117,7 @@ void main() {
     final path = cachePathFor(_hello);
     File(path)
       ..createSync(recursive: true)
-      ..writeAsBytesSync([9]);
+      ..writeAsBytesSync(_audioBytes);
 
     expect(await repository.resolve(_hello), path);
     expect(downloader.requestedUris, isEmpty);
@@ -128,7 +131,7 @@ void main() {
 
     expect(await repository.resolve(_hello), path);
     expect(downloader.requestedUris, hasLength(1));
-    expect(File(path).readAsBytesSync(), [1, 2, 3]);
+    expect(File(path).readAsBytesSync(), _audioBytes);
   });
 
   test('CDN 返回 404 时返回 null，且本进程内不再重复请求同一个词', () async {
@@ -181,13 +184,13 @@ void main() {
     final m4aPath = cachePathFor(_hello);
     File(m4aPath)
       ..createSync(recursive: true)
-      ..writeAsBytesSync([1, 2]);
+      ..writeAsBytesSync(_audioBytes);
     final mp3Path = p.join(tempDir.path, 'speak_word', 'en-US', 'cached.mp3');
     File(mp3Path)
       ..createSync(recursive: true)
-      ..writeAsBytesSync([3, 4, 5]);
+      ..writeAsBytesSync(_audioBytes2);
 
-    expect(await repository.clearLocalCache(), 5);
+    expect(await repository.clearLocalCache(), _audioBytes.length * 2);
     expect(File(m4aPath).existsSync(), isFalse);
     expect(File(mp3Path).existsSync(), isFalse);
 
@@ -213,7 +216,7 @@ void main() {
             handler.resolve(
               Response(
                 requestOptions: options,
-                data: {'audioBase64': 'CQgH', 'locale': 'en-US'},
+                data: {'audioBase64': '//uQZAAAAAAAAAAA', 'locale': 'en-US'},
               ),
             );
           },
@@ -249,7 +252,7 @@ void main() {
 
     expect(first, isNotNull);
     expect(second, first);
-    expect(File(first!).readAsBytesSync(), [9, 8, 7]);
+    expect(File(first!).readAsBytesSync(), _audioBytes);
     expect(apiCalls, 1);
   });
 }

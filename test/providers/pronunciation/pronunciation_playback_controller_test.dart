@@ -26,6 +26,8 @@ import 'package:path/path.dart' as p;
 
 import '../../helpers/mock_providers.dart';
 
+const _audioBytes = <int>[0xFF, 0xFB, 0x90, 0x64, 0, 0, 0, 0, 0, 0, 0, 0];
+
 class _FakeBackend implements AudioClipPlayerBackend {
   _FakeBackend({this.failOnOpen = false});
 
@@ -96,10 +98,10 @@ class _FakeCdnDownloader implements ReliableHttpDownloader {
     }
     File(savePath)
       ..createSync(recursive: true)
-      ..writeAsBytesSync([1, 2, 3]);
+      ..writeAsBytesSync(_audioBytes);
     return ReliableDownloadResult(
       savePath: savePath,
-      bytesWritten: 3,
+      bytesWritten: _audioBytes.length,
       resumed: false,
     );
   }
@@ -474,7 +476,7 @@ void main() {
               edgeCalls++;
               final file = File(p.join(outputDir, '$baseName.edge.mp3'))
                 ..createSync(recursive: true)
-                ..writeAsBytesSync([1, 2, 3]);
+                ..writeAsBytesSync(_audioBytes);
               return TtsSynthesisResult(filePath: file.path, format: 'mp3');
             },
       );

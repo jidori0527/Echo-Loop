@@ -210,7 +210,14 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
     if (!mounted || !_speechReady || _didStartPlaying) return;
     if (widget.mediaStartup == null || !_mediaStartupReady) return;
     _didStartPlaying = true;
-    ref.read(retellPlayerProvider.notifier).startPlaying();
+    final player = ref.read(retellPlayerProvider.notifier);
+    final settings = ref.read(retellPlayerProvider).settings;
+    if (settings.autoPlayOnEnter) {
+      player.startPlaying();
+    } else {
+      // 德语版默认：不自动播原文，直接停在复述状态；想听原文点播放。
+      player.enterWaitingForUser(stopImmediately: true);
+    }
     final playerState = _latestPlayerState;
     final recState = _latestRecordingState;
     if (playerState != null && recState != null) {
@@ -287,7 +294,8 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
         'SentenceAiPrewarm',
         '跳过预热 source=retell paragraph=$paragraphKey reason=missingAuth',
       );
-      _handleTranslationSignInRequired();
+      // 未登录时静默回退看原文：默认档是看译文，但不应每次进入复述都弹登录框。
+      _revertTranslationPromptSilently();
       return;
     }
     // 额度用尽不拦截：预热请求会在本地额度闸处直接失败（不访问后端），
@@ -316,16 +324,9 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
   /// 先回退再弹窗：回退后不再预热和请求译文，多句同时报错只会处理一次。
   /// 可能在 initState 或构建期间触发，状态修改与弹窗统一放到帧后执行。
   void _handleTranslationSignInRequired() {
+    _revertTranslationPromptSilently();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _isExiting) return;
-      final settings = ref.read(retellPlayerProvider).settings;
-      if (settings.promptLanguage != RetellPromptLanguage.translation) return;
-      AppLogger.log('RetellPlayer', '看译文需要登录，回退看英文');
-      ref
-          .read(retellPlayerProvider.notifier)
-          .updateSettings(
-            settings.copyWith(promptLanguage: RetellPromptLanguage.original),
-          );
       final l10n = AppLocalizations.of(context)!;
       unawaited(
         ensureSignedInForAction(
@@ -335,6 +336,24 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
           message: l10n.senseGroupSignInRequiredMessage,
         ),
       );
+    });
+  }
+
+  /// 静默把「看译文」切回「看原文」，不弹登录框。
+  ///
+  /// 用于默认档是看译文、但当前未登录的场景：进入复述时不该因为
+  /// 拿不到译文就弹窗打断。
+  void _revertTranslationPromptSilently() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _isExiting) return;
+      final settings = ref.read(retellPlayerProvider).settings;
+      if (settings.promptLanguage != RetellPromptLanguage.translation) return;
+      AppLogger.log('RetellPlayer', '看译文缺少登录态，静默回退看英文');
+      ref
+          .read(retellPlayerProvider.notifier)
+          .updateSettings(
+            settings.copyWith(promptLanguage: RetellPromptLanguage.original),
+          );
     });
   }
 
@@ -1512,6 +1531,29 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
     await showRetellSettingsSheet(context);
   }
 
+  /// 底部可见性控件里点「译文」：校验登录后切到看译文模式，
+  /// 并落到提示档（keywordsOnly）直接把译文显示出来。
+  ///
+  /// 复习轮次的槽位默认是看英文，这个入口省掉了「翻设置面板改复述模式」这一步。
+  Future<void> _switchToTranslationPrompt() async {
+    final l10n = AppLocalizations.of(context)!;
+    final signedIn = await ensureSignedInForAction(
+      context: context,
+      ref: ref,
+      title: l10n.senseGroupSignInRequiredTitle,
+      message: l10n.senseGroupSignInRequiredMessage,
+    );
+    if (!signedIn || !mounted) return;
+    final notifier = ref.read(retellPlayerProvider.notifier);
+    final settings = ref.read(retellPlayerProvider).settings;
+    if (settings.promptLanguage != RetellPromptLanguage.translation) {
+      notifier.updateSettings(
+        settings.copyWith(promptLanguage: RetellPromptLanguage.translation),
+      );
+    }
+    notifier.setDisplayMode(RetellDisplayMode.keywordsOnly);
+  }
+
   /// 点击句子正文 → 从该句开始播放
   ///
   /// 分场景处理：
@@ -1879,6 +1921,7 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
                     onChanged: player.setDisplayMode,
                     isTranslationPrompt: isTranslationPrompt,
                     showKeywordsOption: hasKeywordsOption,
+                    onTranslationSelected: _switchToTranslationPrompt,
                   ),
                   practiceControls: RepeatPracticePanel(
                     l10n: l10n,

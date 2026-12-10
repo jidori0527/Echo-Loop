@@ -45,7 +45,6 @@ import '../services/pronunciation/word_audio_identity.dart';
 import '../services/pronunciation/word_audio_repository.dart';
 import '../router/app_router.dart';
 import '../theme/app_theme.dart';
-import '../models/favorites_export/favorites_export_options.dart';
 import '../widgets/favorites/favorites_export_dialog.dart';
 import '../widgets/favorites/sentence_recycle_bin_sheet.dart';
 import '../widgets/favorites/source_sentence_detail_navigation.dart';
@@ -74,7 +73,7 @@ bool _isInScrollableViewport(BuildContext context) {
 }
 
 String _favoritePrewarmCacheKey(String text) {
-  const locale = 'en-US';
+  const locale = 'de-DE';
   if (WordAudioRepository.supportsSpeakWordText(text)) {
     return 'words/${wordAudioFileName(text) ?? speakWordMp3FileName(text)}';
   }
@@ -322,7 +321,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     );
   }
 
-  /// 导出收藏：先在弹窗中选择内容（句子 / 词汇），确认后进入预览页生成 PDF。
+  /// 导出收藏：先在弹窗中选择格式与内容（句子 / 词汇），确认后进入预览页生成。
   ///
   /// 数量取自全部收藏（不区分当前子 tab），两类都可单独或同时导出。
   Future<void> _exportFavorites() async {
@@ -330,19 +329,16 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     final wordCount =
         (ref.read(savedWordListProvider).value?.length ?? 0) +
         (ref.read(savedSenseGroupListProvider).value?.length ?? 0);
-    final options = await showFavoritesExportDialog(
+    final request = await showFavoritesExportDialog(
       context,
       sentenceCount: sentenceCount,
       wordCount: wordCount,
     );
-    if (options == null || !mounted) return;
+    if (request == null || !mounted) return;
     await AppRoutes.pushNested<void>(
       context,
       AppRoutes.favoritesExportPreviewSegment,
-      extra: FavoritesExportRequest(
-        options: options,
-        format: FavoritesExportFormat.pdf,
-      ),
+      extra: request,
     );
   }
 
@@ -1009,6 +1005,7 @@ class _FavoriteSourceSentenceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final number = displayNumber;
     final canOpenDetail = onOpenDetail != null;
     final leftPadding = number == null ? 0.0 : AppSpacing.s;
@@ -1067,7 +1064,7 @@ class _FavoriteSourceSentenceTile extends StatelessWidget {
                   color: Colors.transparent,
                   child: Semantics(
                     button: true,
-                    label: 'Open sentence explanation',
+                    label: l10n.viewSentenceExplanation,
                     child: InkWell(
                       onTap: onOpenDetail,
                       child: Center(

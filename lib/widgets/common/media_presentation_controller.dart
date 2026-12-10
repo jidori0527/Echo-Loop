@@ -12,15 +12,13 @@ import '../../services/media_fullscreen_service.dart';
 /// 与后台暂停视频轨的规则。控制器只持有注入的 [MediaEngine]，不负责加载或
 /// 释放引擎会话，那是调用方的职责。
 class MediaPresentationController extends ChangeNotifier {
-  /// [readTranscriptSrt] 在用户开启字幕时才调用，宿主可借此延迟读取数据库，
+  /// [_readTranscriptSrt] 在用户开启字幕时才调用，宿主可借此延迟读取数据库，
   /// 避免控制器创建时就依赖尚未就绪的 Provider。
   MediaPresentationController({
-    required MediaEngine engine,
-    required Future<String?> Function(String audioItemId) readTranscriptSrt,
-    required String audioItemId,
-  }) : _engine = engine,
-       _readTranscriptSrt = readTranscriptSrt,
-       _audioItemId = audioItemId;
+    required this._engine,
+    required this._readTranscriptSrt,
+    required this._audioItemId,
+  });
 
   final MediaEngine _engine;
   final Future<String?> Function(String audioItemId) _readTranscriptSrt;

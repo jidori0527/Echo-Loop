@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/speech_practice_models.dart';
 import 'app_logger.dart';
-import 'silero_vad_model.dart';
+import 'energy_vad_model.dart';
 import 'speech_audio_buffer.dart';
 import 'vad_model.dart';
 
@@ -59,7 +59,7 @@ class SpeechVadPipeline {
     this.config = const SpeechVadConfig(),
     VadModel? model,
   }) : buffers = buffers ?? SpeechAudioBuffer(),
-       _model = model ?? SileroVadModel();
+       _model = model ?? EnergyVadModel();
 
   final String promptId;
   final SpeechAudioBuffer buffers;

@@ -23,6 +23,7 @@ import 'package:echo_loop/widgets/common/shimmer_placeholder.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/subscription/providers/feature_access_provider.dart';
 import 'package:echo_loop/providers/sentence_translation_provider.dart';
+import 'package:echo_loop/providers/audio_sentences_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Session, User;
 import 'package:echo_loop/models/speech_practice_models.dart';
 import 'package:echo_loop/screens/retell_player_screen.dart';
@@ -58,12 +59,24 @@ import 'package:echo_loop/widgets/common/playback_controls.dart';
 import 'package:echo_loop/widgets/common/recording_button.dart';
 import 'package:echo_loop/widgets/common/masked_sentence_tile.dart';
 import 'package:echo_loop/widgets/study/study_activity_detector.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../helpers/mock_providers.dart';
 
 class _MockCacheDao extends Mock implements SentenceAiCacheDao {}
+
+/// 带默认桩的缓存 DAO：未命中所有 L2 查询，写入/删除为空实现。
+///
+/// mocktail 对未 stub 的方法返回 null，而 `getByHash` 声明为 `Future<String?>`，
+/// 直接调用会抛 `type 'Null' is not a subtype of type 'Future<String?>'`。
+/// 逐句译文链路会先查 L2 缓存，所以这里统一给出「未命中」的默认行为。
+_MockCacheDao _newCacheDao() {
+  final dao = _MockCacheDao();
+  when(() => dao.getByHash(any(), any())).thenAnswer((_) async => null);
+  when(() => dao.upsert(any(), any(), any())).thenAnswer((_) async {});
+  when(() => dao.deleteByHash(any(), any())).thenAnswer((_) async => 0);
+  return dao;
+}
 
 class _MockApiClient extends Mock implements SentenceAiApiClient {}
 
@@ -442,14 +455,16 @@ void main() {
           const _FakeSpeechPermissionService(),
         ),
         sentenceAiNotifierProvider.overrideWithValue(
-          SentenceAiNotifier(
-            cacheDao: _MockCacheDao(),
-            apiClient: _MockApiClient(),
-          ),
+          SentenceAiNotifier(cacheDao: _newCacheDao(), apiClient: _MockApiClient()),
         ),
         // 视频分栏只需默认尺寸；不全局注入 SharedPreferences，以免改变其他设置的读取来源。
         practiceMediaSplitProvider.overrideWithBuild(
           (ref, notifier) => PracticeMediaSplit.empty,
+        ),
+        // 逐句译文要读 audioSentencesProvider 取前后句上下文，该 provider 依赖 DB；
+        // 本文件不建库，固定返回空句表（无上下文，译文流仍可走通）。
+        audioSentencesProvider.overrideWith(
+          (ref, audioItemId) async => const <Sentence>[],
         ),
         ...extraOverrides,
       ]),
@@ -713,7 +728,7 @@ void main() {
       expect(find.text('译文 0'), findsOneWidget);
     });
 
-    testWidgets('看译文模式未登录：回退看英文并要求登录', (tester) async {
+    testWidgets('看译文模式未登录：回退看德语（自建模式免登录）', (tester) async {
       late TestRetellPlayer player;
       await tester.pumpWidget(
         createTestWidget(
@@ -735,7 +750,8 @@ void main() {
         player.state.settings.promptLanguage,
         RetellPromptLanguage.original,
       );
-      expect(find.text('Sign In'), findsOneWidget);
+      // 德语版为自建服务：ensureSignedInForAction 直接放行，不再弹登录引导。
+      expect(find.text('Sign In'), findsNothing);
     });
 
     testWidgets('看译文额度用尽：保持看译文，字幕位置提示订阅', (tester) async {
@@ -1033,7 +1049,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.text('Listen first, then retell'), findsOneWidget);
+      expect(
+        find.text('Tap play to listen, or retell right away'),
+        findsOneWidget,
+      );
       expect(find.text('Listen closely...'), findsNothing);
     });
 
@@ -2105,6 +2124,8 @@ void main() {
           playerState: initialState,
           paragraphs: testParagraphs,
           playerFactory: (_, __, ___) => trackingPlayer,
+          // 逐句译文链路要求已登录且有 token；不注入会抛 AiFeatureAuthRequiredException。
+          extraOverrides: await _translationAvailableOverrides(),
         ),
       );
       await tester.pumpAndSettle();

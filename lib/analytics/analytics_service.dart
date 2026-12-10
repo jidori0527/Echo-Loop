@@ -26,10 +26,9 @@ class AnalyticsService {
   final ConsentManager _consent;
 
   AnalyticsService({
-    required AnalyticsChannel channel,
-    required ConsentManager consent,
-  }) : _channel = channel,
-       _consent = consent;
+    required this._channel,
+    required this._consent,
+  });
 
   /// 记录事件
   ///

@@ -24,6 +24,10 @@ import '../providers/pronunciation/pronunciation_providers.dart';
 import '../providers/reminder_settings_provider.dart';
 import '../providers/sentence_ai_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/asr_backend_provider.dart';
+import '../providers/tts/german_voice_provider.dart';
+import 'asr_backend_settings_screen.dart';
+import 'german_voice_settings_screen.dart';
 import '../providers/audio_library_provider.dart';
 import '../providers/collection_provider.dart';
 import '../providers/learning_progress_provider.dart';
@@ -91,6 +95,10 @@ bool showsRatingEntry(
     _ => false,
   };
 }
+
+/// 德语版关闭演示模式：上游 demo 库是英文内容，且只用于截图/调试；
+/// 入口隐藏后普通用户不会再看到英文 Demo Content。
+const bool _kEnableDemoMode = false;
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -393,6 +401,52 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const PlaybackSettingsScreen(),
+            ),
+          ),
+        ),
+        // 德语版：发音链路自建（Fish TTS + 云端 Whisper），入口集中在这两行。
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/microphone.svg'),
+          title: Text(l10n.germanVoiceSpeaker),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                ref
+                    .watch(germanTtsVoiceProvider)
+                    .replaceFirst('de', 'Voice de'),
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const GermanVoiceSettingsScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/locale-1.svg'),
+          title: Text(l10n.speechRecognition),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                switch (ref.watch(asrBackendProvider)) {
+                  AsrBackend.server => l10n.asrBackendCloudWhisper,
+                  AsrBackend.platform => l10n.asrBackendSystem,
+                },
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const AsrBackendSettingsScreen(),
             ),
           ),
         ),
@@ -745,21 +799,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: Text(l10n.resetOnboarding),
           onTap: () => _resetOnboarding(context, ref, l10n),
         ),
-        ListTile(
-          leading: _emojiIcon('🎭'),
-          title: Text(l10n.demoMode),
-          trailing: settings.isDemoModeLoading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Switch(
-                  value: settings.isDemoMode,
-                  onChanged: (value) =>
-                      _toggleDemoMode(context, ref, controller, value),
-                ),
-        ),
+        if (_kEnableDemoMode)
+          ListTile(
+            leading: _emojiIcon('🎭'),
+            title: Text(l10n.demoMode),
+            trailing: settings.isDemoModeLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Switch(
+                    value: settings.isDemoMode,
+                    onChanged: (value) =>
+                        _toggleDemoMode(context, ref, controller, value),
+                  ),
+          ),
         ListTile(
           leading: _emojiIcon('📖'),
           title: const Text('词典查询'),
@@ -1533,6 +1588,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               '🇨🇳',
               l10n.languageChinese,
             ),
+            _buildLanguageOption(
+              context,
+              l10n,
+              settings,
+              controller,
+              const Locale('th'),
+              '🇹🇭',
+              l10n.languageThai,
+            ),
           ],
         ),
       ),
@@ -1704,16 +1768,6 @@ class _DictionaryLookupDialogState extends State<_DictionaryLookupDialog> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-
-            // 柯林斯星级
-            if (entry.collins > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  '柯林斯: ${'★' * entry.collins}${'☆' * (5 - entry.collins)}',
-                  style: TextStyle(color: Colors.orange[700]),
-                ),
-              ),
 
             // 考试标签
             if (entry.examTags.isNotEmpty)

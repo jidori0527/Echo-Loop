@@ -16,15 +16,12 @@ import 'scheduled_flashcard_engine.dart';
 /// 调度 Flashcard 的 IO 编排层。
 final class ScheduledFlashcardController<T> {
   ScheduledFlashcardController({
-    required FlashcardDeckSource<T> deckSource,
-    required FlashcardRatingPort ratingPort,
-    required MemoryIdGenerator operationIdGenerator,
+    required this._deckSource,
+    required this._ratingPort,
+    required this._operationIdGenerator,
     Clock? clock,
     void Function(String message)? logger,
-  }) : _deckSource = deckSource,
-       _ratingPort = ratingPort,
-       _clock = clock ?? const Clock(),
-       _operationIdGenerator = operationIdGenerator,
+  }) : _clock = clock ?? const Clock(),
        _logger = logger ?? _ignoreLog;
 
   final FlashcardDeckSource<T> _deckSource;

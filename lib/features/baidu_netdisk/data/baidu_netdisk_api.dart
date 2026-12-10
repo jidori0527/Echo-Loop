@@ -163,7 +163,7 @@ class DefaultBaiduNetdiskApi implements BaiduNetdiskApi {
     if (list is! List) {
       throw const BaiduNetdiskFileException(
         kind: BaiduNetdiskFileErrorKind.unknown,
-        message: 'Baidu list response is missing file list.',
+        message: '百度网盘列表响应缺少文件列表。',
       );
     }
     final entries = list
@@ -199,7 +199,7 @@ class DefaultBaiduNetdiskApi implements BaiduNetdiskApi {
       if (list is! List) {
         throw const BaiduNetdiskFileException(
           kind: BaiduNetdiskFileErrorKind.unknown,
-          message: 'Baidu filemetas response is missing file list.',
+          message: '百度网盘文件信息响应缺少文件列表。',
         );
       }
       for (final item in list.whereType<Map>()) {
@@ -311,7 +311,7 @@ class DefaultBaiduNetdiskApi implements BaiduNetdiskApi {
       if (data is! Map) {
         throw const BaiduNetdiskFileException(
           kind: BaiduNetdiskFileErrorKind.unknown,
-          message: 'Baidu response is not a JSON object.',
+          message: '百度网盘响应不是 JSON 对象。',
         );
       }
       _throwIfBaiduError(data);
@@ -343,7 +343,7 @@ class DefaultBaiduNetdiskApi implements BaiduNetdiskApi {
     if (CancelToken.isCancel(error)) {
       return const BaiduNetdiskFileException(
         kind: BaiduNetdiskFileErrorKind.canceled,
-        message: 'Baidu request canceled.',
+        message: '百度网盘请求已取消。',
       );
     }
     final statusCode = error.response?.statusCode;
@@ -370,7 +370,7 @@ class DefaultBaiduNetdiskApi implements BaiduNetdiskApi {
     if (error.isCanceled) {
       return const BaiduNetdiskFileException(
         kind: BaiduNetdiskFileErrorKind.canceled,
-        message: 'Baidu request canceled.',
+        message: '百度网盘请求已取消。',
       );
     }
     final kind = switch (error.statusCode) {
@@ -414,10 +414,10 @@ class DefaultBaiduNetdiskApi implements BaiduNetdiskApi {
     BackgroundFileDownloadException error,
   ) {
     final detail = error.message.trim();
-    if (detail.isEmpty || detail == 'Background download failed.') {
-      return 'Baidu download failed.';
+    if (detail.isEmpty || detail == '后台下载失败。') {
+      return '百度网盘下载失败。';
     }
-    return 'Baidu download failed. $detail';
+    return '百度网盘下载失败。$detail';
   }
 
   int? _errnoOf(Object? value) {

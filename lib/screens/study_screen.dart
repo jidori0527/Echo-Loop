@@ -204,7 +204,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                   vertical: AppSpacing.s,
                 ),
                 children: [
-                  // 加入学习社群邀请（置顶，保持单行紧凑高度，颜色对齐发现入口）
+                  // 学习页动态横幅：由远程配置 studyTabBanners 驱动，空列表时不渲染。
                   const _StudyTabBannerSlot(),
 
                   // 统计 Chips + 柱状图
@@ -941,7 +941,7 @@ String _timeAgo(AppLocalizations l10n, DateTime now, DateTime completedAt) {
 }
 
 // ============================================================
-// Community Invite Card
+// Study Tab Banner
 // ============================================================
 
 /// 学习页横幅根据当前配置和本机关闭记录显示。

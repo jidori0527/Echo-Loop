@@ -21,7 +21,6 @@ import 'package:echo_loop/services/pdf_export/study_pdf_loader.dart';
 
 import '../helpers/svg_icon_finder.dart';
 
-import '../helpers/shared/test_fixtures.dart';
 import '../helpers/mock_providers.dart';
 import '../helpers/test_app.dart';
 

@@ -1,6 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:echo_loop/features/rating_prompt/data/rating_prompt_task_completion_store.dart';
-import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart';
 import 'package:echo_loop/features/rating_prompt/rating_prompt_providers.dart';
 
 // 精听播放器页面测试
@@ -61,8 +60,7 @@ List<IgnorePointer> _ignoringAncestors(WidgetTester tester, Finder finder) {
 
 /// 测试用 BookmarkDao
 class _TestBookmarkDao implements BookmarkDao {
-  _TestBookmarkDao({List<Bookmark> bookmarks = const []})
-    : _bookmarks = bookmarks;
+  _TestBookmarkDao() : _bookmarks = const [];
 
   final List<Bookmark> _bookmarks;
 

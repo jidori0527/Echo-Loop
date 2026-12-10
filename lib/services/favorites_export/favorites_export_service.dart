@@ -12,6 +12,7 @@ import '../../models/favorites_export/favorites_export_data.dart';
 import '../../models/favorites_export/favorites_export_options.dart';
 import '../pdf_export/common/pdf_assets.dart';
 import '../pdf_export/common/pdf_document_shell.dart';
+import 'favorites_anki_tsv_builder.dart';
 import 'favorites_export_loader.dart';
 import 'favorites_pdf_builder.dart';
 
@@ -19,8 +20,7 @@ import 'favorites_pdf_builder.dart';
 class FavoritesExportService {
   final FavoritesExportLoader _loader;
 
-  FavoritesExportService({required FavoritesExportLoader loader})
-    : _loader = loader;
+  FavoritesExportService({required this._loader});
 
   /// 生成导出字节
   ///
@@ -40,6 +40,10 @@ class FavoritesExportService {
     final labels = buildLabels(document);
     return switch (format) {
       FavoritesExportFormat.pdf => _renderPdf(document, labels),
+      FavoritesExportFormat.ankiTsv => compute(
+        buildFavoritesAnkiTsvBytes,
+        document,
+      ),
     };
   }
 

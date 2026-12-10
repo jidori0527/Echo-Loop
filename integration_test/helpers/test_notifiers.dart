@@ -191,9 +191,6 @@ class TestSpeechPracticePlatform implements SpeechPracticeBackend {
   Future<int> getDeviceRamBytes() async => 0;
 
   @override
-  Future<void> setRecognitionEnabled(bool enabled) async {}
-
-  @override
   Future<void> shutdown() async {}
 
   @override

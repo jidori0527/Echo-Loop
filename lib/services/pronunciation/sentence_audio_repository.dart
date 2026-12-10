@@ -9,6 +9,7 @@ import '../reliable_http_downloader.dart';
 import '../runtime_endpoint_router.dart';
 import '../tts/tts_engine.dart';
 import '../../utils/file_size.dart';
+import '../../utils/audio_bytes_probe.dart';
 import 'sentence_audio_identity.dart';
 import 'speak_sentence_api_client.dart';
 
@@ -106,7 +107,7 @@ class SentenceAudioRepository {
         );
         if (result != null) {
           final generated = File(result.filePath);
-          if (await generated.exists() && await generated.length() > 0) {
+          if (await isValidAudioFile(generated)) {
             if (generated.path != file.path) await generated.rename(file.path);
             AppLogger.log('SentenceAudio', 'Edge 音频已缓存：$filename');
             return file.path;
@@ -146,10 +147,11 @@ class SentenceAudioRepository {
   }) async {
     final file = File(p.join(await _cacheDirectory(locale), filename));
     if (await file.exists()) {
-      if (await file.length() > 0) {
+      if (await isValidAudioFile(file)) {
         AppLogger.log('SentenceAudio', '本地缓存命中：$filename');
         return file.path;
       }
+      // 非音频（例如网关兜底 JSON）留在缓存里会永久命中失败。
       await file.delete();
     }
 
@@ -160,6 +162,12 @@ class SentenceAudioRepository {
           savePath: file.path,
           allowResume: false,
         );
+        if (!await isValidAudioFile(file)) {
+          await file.delete();
+          _missingCdnFiles.add(key);
+          AppLogger.log('SentenceAudio', 'CDN 返回非音频内容，已废弃：$filename');
+          return null;
+        }
         AppLogger.log('SentenceAudio', 'CDN 下载完成：$filename');
         return file.path;
       } on ReliableDownloadException catch (error) {
@@ -187,6 +195,9 @@ class SentenceAudioRepository {
       final audio = await _apiClient.createAudio(text: text, locale: locale);
       final bytes = audio.audioBytes;
       if (bytes != null) {
+        if (!looksLikeAudioBytes(bytes)) {
+          throw const FormatException('句子发音 API 返回的内容不是音频');
+        }
         final tempDir = await file.parent.createTemp('.sentence-');
         try {
           final tempFile = File(p.join(tempDir.path, filename));
@@ -212,9 +223,9 @@ class SentenceAudioRepository {
         savePath: file.path,
         allowResume: false,
       );
-      if (await file.length() == 0) {
+      if (!await isValidAudioFile(file)) {
         await file.delete();
-        throw const FormatException('句子发音 API 返回空音频');
+        throw const FormatException('句子发音 API 返回的内容不是音频');
       }
       return file.path;
     } on DioException catch (error) {

@@ -3,6 +3,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../../../l10n/app_localizations.dart';
+
 /// 负责布局，不负责卡片内容和流程编排。
 class ScheduledFlashcardScaffold extends StatelessWidget {
   const ScheduledFlashcardScaffold({
@@ -27,12 +29,13 @@ class ScheduledFlashcardScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = total == 0 ? 0.0 : position.clamp(0, total) / total;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         leading: onClose == null
             ? null
             : IconButton(
-                tooltip: 'Close',
+                tooltip: l10n?.cancel ?? 'Close',
                 onPressed: onClose,
                 icon: const Icon(Icons.close),
               ),

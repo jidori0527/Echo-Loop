@@ -11,10 +11,9 @@ class MediaSenseGroupRangePlayback
         ResumableSentenceRangePlayback,
         LiveSpeedRangePlayback {
   MediaSenseGroupRangePlayback({
-    required MediaEngine engine,
-    required double Function() playbackSpeed,
-  }) : _engine = engine,
-       _playbackSpeed = playbackSpeed;
+    required this._engine,
+    required this._playbackSpeed,
+  });
 
   final MediaEngine _engine;
   final double Function() _playbackSpeed;

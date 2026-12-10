@@ -8,10 +8,9 @@ class AudioEngineSenseGroupRangePlayback
         ResumableSentenceRangePlayback,
         LiveSpeedRangePlayback {
   AudioEngineSenseGroupRangePlayback({
-    required AudioEngine engine,
-    required double Function() playbackSpeed,
-  }) : _engine = engine,
-       _playbackSpeed = playbackSpeed;
+    required this._engine,
+    required this._playbackSpeed,
+  });
 
   final AudioEngine _engine;
   final double Function() _playbackSpeed;

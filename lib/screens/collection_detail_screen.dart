@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../widgets/common/search_app_bar.dart';
 import '../widgets/common/svg_action_icon.dart';
 import '../models/audio_item.dart';
@@ -110,7 +111,7 @@ class _CollectionDetailScreenState
     if (collection == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Collection not found')),
+        body: Center(child: Text(l10n.collectionNotFound)),
       );
     }
 

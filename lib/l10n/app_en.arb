@@ -3131,5 +3131,9 @@
   "asrBackendSystem": "System Recognition",
   "@asrBackendSystem": {
     "description": "设置页：德语版发音/识别入口标签"
-  }
+  },
+  "other": "Other",
+  "aboutEchoLoop": "About Echo Loop",
+  "helpAndSupport": "Help & Support",
+  "appInformation": "App Information"
 }

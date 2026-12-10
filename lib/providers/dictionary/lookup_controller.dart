@@ -12,9 +12,14 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/auth/providers/auth_providers.dart';
 import '../../features/subscription/models/ai_quota_rejection.dart';
+import '../../features/subscription/models/premium_feature.dart';
+import '../../features/subscription/providers/ai_quota_limit_provider.dart';
+import '../../features/subscription/providers/subscription_controller.dart';
+import '../../features/subscription/providers/subscription_identity.dart';
 import '../../features/usage/usage_event.dart';
 import '../../features/usage/usage_providers.dart';
 import '../../models/dictionary/dictionary_lookup_result.dart';
+import '../../services/app_logger.dart';
 import '../../services/dictionary/ai_dictionary_source.dart';
 import '../../services/dictionary/dictionary_source.dart';
 import '../settings_provider.dart';
@@ -285,6 +290,31 @@ class DictionaryLookupController extends _$DictionaryLookupController {
       source,
       accessTokenOverride: accessTokenOverride,
     );
+    if (source is AiDictionarySource) {
+      final userId = ref.read(subscriptionIdentityProvider).userId;
+      if (userId != null) {
+        final quotaStore = ref.read(aiQuotaLimitStoreProvider);
+        final rejection = quotaStore.activeRejection(
+          userId,
+          PremiumFeature.aiWordAnalysis,
+        );
+        if (rejection != null &&
+            ref.read(subscriptionControllerProvider).isActive &&
+            !rejection.isPaidPlan) {
+          await quotaStore.clearReset(userId, PremiumFeature.aiWordAnalysis);
+        } else if (rejection != null) {
+          AppLogger.log(
+            'AiQuotaLimit',
+            '本地额度拦截，不请求后端 feature=${PremiumFeature.aiWordAnalysis.name} ${rejection.logFields}',
+          );
+          _setState(
+            id,
+            LookupQuotaExceeded(reason: rejection.reason, rejection: rejection),
+          );
+          return;
+        }
+      }
+    }
     try {
       if (source is AiDictionarySource) {
         // AI 源：流式逐帧渲染，完成后转 Loaded。每帧套用防竞态守卫。
@@ -329,6 +359,18 @@ class DictionaryLookupController extends _$DictionaryLookupController {
       // 后端本月免费额度用尽 → 由 UI 引导订阅（区别于普通网络错误）。
       if (e.response?.statusCode == 402) {
         final rejection = AiQuotaRejection.fromResponseData(e.response?.data);
+        if (source is AiDictionarySource) {
+          final userId = ref.read(subscriptionIdentityProvider).userId;
+          if (userId != null) {
+            await ref
+                .read(aiQuotaLimitStoreProvider)
+                .recordRejection(
+                  userId,
+                  PremiumFeature.aiWordAnalysis,
+                  rejection,
+                );
+          }
+        }
         _setState(
           id,
           LookupQuotaExceeded(reason: rejection.reason, rejection: rejection),

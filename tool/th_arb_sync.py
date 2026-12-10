@@ -16,6 +16,7 @@ L10N = Path(__file__).resolve().parent.parent / "lib" / "l10n"
 
 # 缺失键 -> 泰语。占位符必须与英文原文一致。
 TH_TRANSLATIONS = {
+    "aboutEchoLoop": "เกี่ยวกับ Echo Loop",
     "aiQuotaFeatureDisabledMessage": "ฟีเจอร์นี้ไม่พร้อมใช้งานชั่วคราว",
     "aiQuotaFeatureDisabledTitle": "ฟีเจอร์ AI นี้ถูกปิดใช้งานอยู่ในขณะนี้",
     "aiQuotaFeatureListenRepeat": "การรู้จำบนคลาวด์",
@@ -23,6 +24,7 @@ TH_TRANSLATIONS = {
     "aiQuotaPaidMessage": "การใช้งาน AI ของแพ็กเกจคุณเกินขีดจำกัดของช่วงนี้แล้ว โปรดลองใหม่ภายหลัง",
     "aiQuotaPaidResetMessage": "การใช้งาน AI ของแพ็กเกจคุณเกินขีดจำกัดของช่วงนี้แล้ว จะรีเซ็ตในวันที่ {resetDate}",
     "aiQuotaPaidTitle": "การใช้ {feature} สูงในช่วงนี้",
+    "appInformation": "ข้อมูลแอป",
     "audioDownloaded": "ดาวน์โหลดแล้ว",
     "audioDownloading": "กำลังดาวน์โหลด",
     "audioMenuExport": "ส่งออก",
@@ -56,6 +58,7 @@ TH_TRANSLATIONS = {
     "favoritesExportUnknownSource": "ไม่ทราบแหล่งที่มา",
     "favoritesExportWordsOption": "คำศัพท์ที่บันทึกไว้ ({count})",
     "favoritesExportWordsSection": "คำศัพท์",
+    "helpAndSupport": "ความช่วยเหลือและสนับสนุน",
     "insertWordAfter": "แทรกคำถัดไป",
     "insertWordBefore": "แทรกคำก่อนหน้า",
     "learningNotStarted": "ยังไม่เริ่ม",
@@ -161,6 +164,7 @@ TH_TRANSLATIONS = {
     "mediaTrimZoomOut": "ย่อ",
     "mediaTrimZoomToClip": "ขยายไปที่คลิป",
     "mergeWithPreviousSentence": "รวมกับประโยคก่อนหน้า",
+    "other": "อื่น ๆ",
     "pronunciationSignInRequiredMessage": "โปรดเข้าสู่ระบบเพื่อเล่นเสียงคำหรือประโยค",
     "pronunciationSignInRequiredTitle": "เข้าสู่ระบบเพื่อเล่นเสียง",
     "realtimeAsrUnavailable": "การถอดเสียงแบบเรียลไทม์เชื่อมต่อไม่ได้ โปรดลองอีกครั้ง",

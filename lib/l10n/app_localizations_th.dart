@@ -5749,4 +5749,16 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get asrBackendSystem => 'การรู้จำของระบบ';
+
+  @override
+  String get other => 'อื่น ๆ';
+
+  @override
+  String get aboutEchoLoop => 'เกี่ยวกับ Echo Loop';
+
+  @override
+  String get helpAndSupport => 'ความช่วยเหลือและสนับสนุน';
+
+  @override
+  String get appInformation => 'ข้อมูลแอป';
 }

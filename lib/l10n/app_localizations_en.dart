@@ -5772,4 +5772,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrBackendSystem => 'System Recognition';
+
+  @override
+  String get other => 'Other';
+
+  @override
+  String get aboutEchoLoop => 'About Echo Loop';
+
+  @override
+  String get helpAndSupport => 'Help & Support';
+
+  @override
+  String get appInformation => 'App Information';
 }

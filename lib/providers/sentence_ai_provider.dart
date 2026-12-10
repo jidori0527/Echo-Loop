@@ -231,15 +231,10 @@ class SentenceAiNotifier {
   /// L3 成功后调用：消耗一次免费试用（实现内部对会员不计数）。
   final void Function(PremiumFeature feature)? _onConsumeTrial;
 
-  /// L3 请求前调用：清理过期 reset、会员清 reset；自动加载可选择尊重本地
-  /// reset 并提前阻断，用户主动点击始终进入后端裁决。
-  final Future<void> Function(
-    PremiumFeature feature, {
-    required bool respectLocalQuotaReset,
-  })?
-  _beforeApiRequest;
+  /// L3 请求前调用：检查当前进程内是否已收到该功能的后端额度拒绝。
+  final Future<void> Function(PremiumFeature feature)? _beforeApiRequest;
 
-  /// 后端返回 quota exceeded 后记录 resetAt。
+  /// 后端返回额度拒绝后记录进程内拒绝状态。
   final Future<void> Function(
     PremiumFeature feature,
     AiQuotaRejection rejection,
@@ -250,7 +245,7 @@ class SentenceAiNotifier {
   /// 由订阅层立即回源对账。与 [_onQuotaExceeded] 不同，本回调不依赖 resetAt。
   final void Function(PremiumFeature feature)? _onBackendQuotaRejected;
 
-  /// 后端请求成功后清除该功能 reset，说明用户当前已经恢复可用额度。
+  /// 后端请求成功后清除该功能的进程内拒绝状态。
   final Future<void> Function(PremiumFeature feature)? _onApiSucceeded;
 
   /// L1 内存缓存
@@ -264,15 +259,23 @@ class SentenceAiNotifier {
   final Map<String, _PendingSenseGroupStream> _pendingSenseGroups = {};
 
   SentenceAiNotifier({
-    required this._cacheDao,
-    required this._apiClient,
-    this._guardFeature,
-    this._onConsumeTrial,
-    this._beforeApiRequest,
-    this._onQuotaExceeded,
-    this._onBackendQuotaRejected,
-    this._onApiSucceeded,
-  });
+    required SentenceAiCacheDao cacheDao,
+    required SentenceAiApiClient apiClient,
+    void Function(PremiumFeature feature)? guardFeature,
+    void Function(PremiumFeature feature)? onConsumeTrial,
+    Future<void> Function(PremiumFeature feature)? beforeApiRequest,
+    Future<void> Function(PremiumFeature feature, AiQuotaRejection rejection)?
+    onQuotaExceeded,
+    void Function(PremiumFeature feature)? onBackendQuotaRejected,
+    Future<void> Function(PremiumFeature feature)? onApiSucceeded,
+  }) : _cacheDao = cacheDao,
+       _apiClient = apiClient,
+       _guardFeature = guardFeature,
+       _onConsumeTrial = onConsumeTrial,
+       _beforeApiRequest = beforeApiRequest,
+       _onQuotaExceeded = onQuotaExceeded,
+       _onBackendQuotaRejected = onBackendQuotaRejected,
+       _onApiSucceeded = onApiSucceeded;
 
   /// 获取翻译（流式，三级缓存查找，带前后句上下文）
   ///
@@ -291,7 +294,6 @@ class SentenceAiNotifier {
     String? next,
     String? accessToken,
     CancelToken? cancelToken,
-    bool respectLocalQuotaReset = false,
   }) async* {
     final hash = translationContextHash(text, previous: previous, next: next);
     final cacheKey = '$hash:$targetLanguage';
@@ -327,10 +329,7 @@ class SentenceAiNotifier {
       AppLogger.log('SentenceAI', '翻译 L3 需要登录，未发现 Supabase access token');
       throw const AiFeatureAuthRequiredException();
     }
-    await _beforeApiRequest?.call(
-      PremiumFeature.aiTranslation,
-      respectLocalQuotaReset: respectLocalQuotaReset,
-    );
+    await _beforeApiRequest?.call(PremiumFeature.aiTranslation);
     _guardFeature?.call(PremiumFeature.aiTranslation);
 
     final existing = _pendingTranslations[cacheKey];
@@ -470,7 +469,6 @@ class SentenceAiNotifier {
     required String targetLanguage,
     String? accessToken,
     CancelToken? cancelToken,
-    bool respectLocalQuotaReset = false,
   }) async* {
     final hash = hashText(text);
     final cacheKey = '$hash:$targetLanguage';
@@ -506,10 +504,7 @@ class SentenceAiNotifier {
       AppLogger.log('SentenceAI', '解析 L3 需要登录，未发现 Supabase access token');
       throw const AiFeatureAuthRequiredException();
     }
-    await _beforeApiRequest?.call(
-      PremiumFeature.aiAnalysis,
-      respectLocalQuotaReset: respectLocalQuotaReset,
-    );
+    await _beforeApiRequest?.call(PremiumFeature.aiAnalysis);
     _guardFeature?.call(PremiumFeature.aiAnalysis);
 
     final existing = _pendingAnalyses[cacheKey];
@@ -642,7 +637,6 @@ class SentenceAiNotifier {
     String text, {
     String? accessToken,
     CancelToken? cancelToken,
-    bool respectLocalQuotaReset = false,
   }) async* {
     final hash = hashText(text);
 
@@ -682,10 +676,7 @@ class SentenceAiNotifier {
       AppLogger.log('SenseGroup', 'L3 需要登录，未发现 Supabase access token');
       throw const AiFeatureAuthRequiredException();
     }
-    await _beforeApiRequest?.call(
-      PremiumFeature.aiSenseGroup,
-      respectLocalQuotaReset: respectLocalQuotaReset,
-    );
+    await _beforeApiRequest?.call(PremiumFeature.aiSenseGroup);
     _guardFeature?.call(PremiumFeature.aiSenseGroup);
 
     final existing = _pendingSenseGroups[hash];
@@ -964,9 +955,7 @@ class SentenceAiNotifier {
       _onBackendQuotaRejected?.call(feature);
     }
     final rejection = AiQuotaRejection.fromResponseData(data);
-    if (rejection.resetAt != null) {
-      await _onQuotaExceeded?.call(feature, rejection);
-    }
+    await _onQuotaExceeded?.call(feature, rejection);
     return AiFeatureQuotaExceededException(
       feature: feature,
       resetAt: rejection.resetAt,
@@ -997,12 +986,10 @@ final sentenceAiNotifierProvider = Provider<SentenceAiNotifier>((ref) {
       if (ref.read(subscriptionControllerProvider).isActive) return;
       ref.read(aiTrialUsageProvider.notifier).consume(feature);
     },
-    beforeApiRequest: (feature, {required respectLocalQuotaReset}) async {
+    beforeApiRequest: (feature) async {
       final userId = ref.read(subscriptionIdentityProvider).userId;
       if (userId == null) return;
       final store = ref.read(aiQuotaLimitStoreProvider);
-      await store.clearExpiredResets(userId);
-      if (!respectLocalQuotaReset) return;
       final rejection = store.activeRejection(userId, feature);
       if (ref.read(subscriptionControllerProvider).isActive &&
           rejection?.isPaidPlan != true) {
@@ -1010,6 +997,10 @@ final sentenceAiNotifierProvider = Provider<SentenceAiNotifier>((ref) {
         return;
       }
       if (rejection != null) {
+        AppLogger.log(
+          'AiQuotaLimit',
+          '本地额度拦截，不请求后端 feature=${feature.name} ${rejection.logFields}',
+        );
         throw AiFeatureQuotaExceededException(
           feature: feature,
           resetAt: rejection.resetAt,
@@ -1020,26 +1011,14 @@ final sentenceAiNotifierProvider = Provider<SentenceAiNotifier>((ref) {
     },
     onQuotaExceeded: (feature, rejection) async {
       final userId = ref.read(subscriptionIdentityProvider).userId;
-      final resetAt = rejection.resetAt;
-      if (userId == null || resetAt == null) return;
+      if (userId == null) return;
       await ref
           .read(aiQuotaLimitStoreProvider)
-          .recordResetAt(
-            userId,
-            feature,
-            resetAt,
-            reason: rejection.reason,
-            plan: rejection.plan,
-          );
+          .recordRejection(userId, feature, rejection);
     },
     // E7：后端 402 与本地 premium 分歧时回源对账（handler 内部判 isActive）。
     onBackendQuotaRejected: (feature) => ref.read(
       entitlementQuotaDivergenceHandlerProvider,
     )('sentenceAi:${feature.name}'),
-    onApiSucceeded: (feature) async {
-      final userId = ref.read(subscriptionIdentityProvider).userId;
-      if (userId == null) return;
-      await ref.read(aiQuotaLimitStoreProvider).clearReset(userId, feature);
-    },
   );
 });

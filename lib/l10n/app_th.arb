@@ -1692,5 +1692,9 @@
   "usageTitle": "การใช้งานและขีดจำกัด",
   "usageUnlimited": "ไม่จำกัด",
   "waveformZoomIn": "ขยาย",
-  "waveformZoomOut": "ย่อ"
+  "waveformZoomOut": "ย่อ",
+  "aboutEchoLoop": "เกี่ยวกับ Echo Loop",
+  "appInformation": "ข้อมูลแอป",
+  "helpAndSupport": "ความช่วยเหลือและสนับสนุน",
+  "other": "อื่น ๆ"
 }

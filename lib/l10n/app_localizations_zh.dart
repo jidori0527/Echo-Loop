@@ -5487,4 +5487,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get asrBackendSystem => '系统识别';
+
+  @override
+  String get other => '其它';
+
+  @override
+  String get aboutEchoLoop => '关于 Echo Loop';
+
+  @override
+  String get helpAndSupport => '帮助与支持';
+
+  @override
+  String get appInformation => '应用信息';
 }

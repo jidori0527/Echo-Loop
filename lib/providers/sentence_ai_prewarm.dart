@@ -210,7 +210,6 @@ class SentenceAiPrewarmer {
                 target.text,
                 targetLanguage: targetLanguage,
                 accessToken: accessToken,
-                respectLocalQuotaReset: true,
               ),
             ).then((outcome) => _label(outcome, wasCached: analysisCached))
           : Future.value(skipped.name),
@@ -221,7 +220,6 @@ class SentenceAiPrewarmer {
               _ai.getSenseGroupsStream(
                 target.text,
                 accessToken: accessToken,
-                respectLocalQuotaReset: true,
               ),
             ).then((outcome) => _label(outcome, wasCached: senseGroupsCached))
           : Future.value(skipped.name),
@@ -304,7 +302,6 @@ class SentenceAiPrewarmer {
         next: next,
         targetLanguage: targetLanguage,
         accessToken: accessToken,
-        respectLocalQuotaReset: true,
       ),
     );
     return _label(outcome, wasCached: cached);

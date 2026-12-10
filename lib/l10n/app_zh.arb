@@ -2438,5 +2438,9 @@
   "writeFeedback": "意见反馈",
   "germanVoiceSpeaker": "德语发音人",
   "asrBackendCloudWhisper": "云端 Whisper",
-  "asrBackendSystem": "系统识别"
+  "asrBackendSystem": "系统识别",
+  "other": "其它",
+  "aboutEchoLoop": "关于 Echo Loop",
+  "helpAndSupport": "帮助与支持",
+  "appInformation": "应用信息"
 }

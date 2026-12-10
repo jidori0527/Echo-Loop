@@ -10215,6 +10215,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'System Recognition'**
   String get asrBackendSystem;
+
+  /// No description provided for @other.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get other;
+
+  /// No description provided for @aboutEchoLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'About Echo Loop'**
+  String get aboutEchoLoop;
+
+  /// No description provided for @helpAndSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Help & Support'**
+  String get helpAndSupport;
+
+  /// No description provided for @appInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'App Information'**
+  String get appInformation;
 }
 
 class _AppLocalizationsDelegate

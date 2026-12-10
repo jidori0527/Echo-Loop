@@ -413,7 +413,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         // 德语版：发音链路自建（Fish TTS + 云端 Whisper），入口集中在这两行。
         ListTile(
           leading: _settingsSvgIcon('assets/icon/microphone.svg'),
-          title: const Text('德语发音人'),
+          title: Text(l10n.germanVoiceSpeaker),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -435,14 +435,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
         ListTile(
           leading: _settingsSvgIcon('assets/icon/locale-1.svg'),
-          title: const Text('语音识别'),
+          title: Text(l10n.speechRecognition),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 switch (ref.watch(asrBackendProvider)) {
-                  AsrBackend.server => '云端 Whisper',
-                  AsrBackend.platform => '系统识别',
+                  AsrBackend.server => l10n.asrBackendCloudWhisper,
+                  AsrBackend.platform => l10n.asrBackendSystem,
                 },
                 style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
@@ -1849,13 +1849,6 @@ class _DictionaryLookupDialogState extends State<_DictionaryLookupDialog> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-
-            // 柯林斯星级
-            if (entry.collins > 0)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text('', style: TextStyle(color: Colors.orange[700])),
-              ),
 
             // 考试标签
             if (entry.examTags.isNotEmpty)

@@ -10197,6 +10197,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write Feedback'**
   String get writeFeedback;
+
+  /// 设置页：德语版发音/识别入口标签
+  ///
+  /// In en, this message translates to:
+  /// **'German Voice'**
+  String get germanVoiceSpeaker;
+
+  /// 设置页：德语版发音/识别入口标签
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud Whisper'**
+  String get asrBackendCloudWhisper;
+
+  /// 设置页：德语版发音/识别入口标签
+  ///
+  /// In en, this message translates to:
+  /// **'System Recognition'**
+  String get asrBackendSystem;
 }
 
 class _AppLocalizationsDelegate

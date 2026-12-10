@@ -103,14 +103,14 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get aiQuotaFeatureDisabledMessage =>
-      'This feature is temporarily unavailable.';
+      'ฟีเจอร์นี้ไม่พร้อมใช้งานชั่วคราว';
 
   @override
   String get aiQuotaFeatureDisabledTitle =>
-      'This AI feature is currently disabled';
+      'ฟีเจอร์ AI นี้ถูกปิดใช้งานอยู่ในขณะนี้';
 
   @override
-  String get aiQuotaFeatureListenRepeat => 'Cloud recognition';
+  String get aiQuotaFeatureListenRepeat => 'การรู้จำบนคลาวด์';
 
   @override
   String get aiQuotaFeatureRetellReview => 'การตรวจการเล่าเรื่องใหม่ด้วย AI';
@@ -128,20 +128,20 @@ class AppLocalizationsTh extends AppLocalizations {
   String get aiQuotaFeatureWordAnalysis => 'การวิเคราะห์คำด้วย AI';
 
   @override
-  String get aiQuotaPaidGenericTitle => 'High AI usage this period';
+  String get aiQuotaPaidGenericTitle => 'การใช้งาน AI สูงในช่วงนี้';
 
   @override
   String get aiQuotaPaidMessage =>
-      'Your plan\'s AI usage has exceeded this period\'s limit. Please try again later.';
+      'การใช้งาน AI ของแพ็กเกจคุณเกินขีดจำกัดของช่วงนี้แล้ว โปรดลองใหม่ภายหลัง';
 
   @override
   String aiQuotaPaidResetMessage(String resetDate) {
-    return 'Your plan\'s AI usage has exceeded this period\'s limit. It resets on $resetDate.';
+    return 'การใช้งาน AI ของแพ็กเกจคุณเกินขีดจำกัดของช่วงนี้แล้ว จะรีเซ็ตในวันที่ $resetDate';
   }
 
   @override
   String aiQuotaPaidTitle(String feature) {
-    return 'High usage of $feature this period';
+    return 'การใช้ $feature สูงในช่วงนี้';
   }
 
   @override
@@ -327,10 +327,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get audioDownloadInProgress => 'กำลังดาวน์โหลด';
 
   @override
-  String get audioDownloaded => 'Downloaded';
+  String get audioDownloaded => 'ดาวน์โหลดแล้ว';
 
   @override
-  String get audioDownloading => 'Downloading';
+  String get audioDownloading => 'กำลังดาวน์โหลด';
 
   @override
   String audioDuration(String duration) {
@@ -378,10 +378,10 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get audioMenuExport => 'Export';
+  String get audioMenuExport => 'ส่งออก';
 
   @override
-  String get audioMenuMoreActions => 'More actions';
+  String get audioMenuMoreActions => 'การดำเนินการเพิ่มเติม';
 
   @override
   String get audioName => 'ชื่อเสียง';
@@ -391,7 +391,7 @@ class AppLocalizationsTh extends AppLocalizations {
       'คำบรรยายจะถูกนำเข้าพร้อมกับไฟล์เสียง โปรดเลือกไฟล์เสียงด้วย — MP3, WAV, M4A, AAC, FLAC';
 
   @override
-  String get audioNotDownloaded => 'Not downloaded';
+  String get audioNotDownloaded => 'ยังไม่ได้ดาวน์โหลด';
 
   @override
   String get audioNotInOtherCollections =>
@@ -888,7 +888,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get bookmarkReviewShowNextReviewTime => 'แสดงเวลาทบทวนครั้งถัดไป';
 
   @override
-  String get bookmarkReviewShowVideo => 'Show video';
+  String get bookmarkReviewShowVideo => 'แสดงวิดีโอ';
 
   @override
   String get bookmarkReviewStart => 'เริ่มทบทวน';
@@ -1058,16 +1058,16 @@ class AppLocalizationsTh extends AppLocalizations {
   String get collection => 'คอลเลกชัน';
 
   @override
-  String get collectionCoverAdd => 'Add cover';
+  String get collectionCoverAdd => 'เพิ่มภาพปก';
 
   @override
-  String get collectionCoverChange => 'Change image';
+  String get collectionCoverChange => 'เปลี่ยนรูปภาพ';
 
   @override
-  String get collectionCoverCropTitle => 'Crop Cover';
+  String get collectionCoverCropTitle => 'ครอปภาพปก';
 
   @override
-  String get collectionCoverRemove => 'Remove cover';
+  String get collectionCoverRemove => 'ลบภาพปก';
 
   @override
   String get collectionName => 'ชื่อคอลเลกชัน';
@@ -1079,22 +1079,22 @@ class AppLocalizationsTh extends AppLocalizations {
   String get collectionNameExists => 'มีคอลเลกชันชื่อนี้อยู่แล้ว';
 
   @override
-  String get collectionNotFound => 'Collection not found';
+  String get collectionNotFound => 'ไม่พบคอลเลกชัน';
 
   @override
-  String get collectionSaveFailed => 'Couldn\'t save. Please try again.';
+  String get collectionSaveFailed => 'บันทึกไม่สำเร็จ โปรดลองอีกครั้ง';
 
   @override
-  String get collectionSearchClearTooltip => 'Clear';
+  String get collectionSearchClearTooltip => 'ล้าง';
 
   @override
-  String get collectionSearchEmpty => 'No matching content';
+  String get collectionSearchEmpty => 'ไม่พบเนื้อหาที่ตรงกัน';
 
   @override
-  String get collectionSearchHint => 'Search this collection';
+  String get collectionSearchHint => 'ค้นหาในคอลเลกชันนี้';
 
   @override
-  String get collectionSearchTooltip => 'Search';
+  String get collectionSearchTooltip => 'ค้นหา';
 
   @override
   String get collections => 'คอลเลกชัน';
@@ -1207,7 +1207,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get createTag => 'สร้างแท็ก';
 
   @override
-  String get dailyGoalAchievedTitle => 'Daily goal achieved!';
+  String get dailyGoalAchievedTitle => 'บรรลุเป้าหมายรายวันแล้ว!';
 
   @override
   String dailyGoalCompletedToast(int minutes) {
@@ -1308,7 +1308,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get deleteWord => 'Delete word';
+  String get deleteWord => 'ลบคำ';
 
   @override
   String get demoMode => 'โหมดสาธิต';
@@ -1396,7 +1396,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get dictionaryAdFilterTitle => 'บล็อกโฆษณาในพจนานุกรมเว็บ';
 
   @override
-  String get dictionaryAutoShowAiOnLookup => 'Auto-show AI Lookup';
+  String get dictionaryAutoShowAiOnLookup => 'แสดงการค้นคำด้วย AI อัตโนมัติ';
 
   @override
   String get dictionaryAutoSpeakOnLookup => 'เล่นการออกเสียงอัตโนมัติ';
@@ -1577,10 +1577,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get edgeTtsUnavailableTitle => 'Edge Online Voice ไม่พร้อมใช้งาน';
 
   @override
-  String get editCollection => 'Edit';
+  String get editCollection => 'แก้ไข';
 
   @override
-  String get editCollectionTitle => 'Edit Collection';
+  String get editCollectionTitle => 'แก้ไขคอลเลกชัน';
 
   @override
   String get editSubtitles => 'แก้ไขคำบรรยาย';
@@ -1724,10 +1724,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get favoriteReviewShowWordDefinitionOnFront =>
-      'Show definition on front';
+      'แสดงคำจำกัดความที่ด้านหน้า';
 
   @override
-  String get favoriteReviewShowWordDefinitionOnFrontHint => 'Words only';
+  String get favoriteReviewShowWordDefinitionOnFrontHint => 'เฉพาะคำ';
 
   @override
   String get favoriteReviewVocabularySettings => 'การทบทวนคำศัพท์ที่บันทึกไว้';
@@ -1795,10 +1795,10 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get favoritesExportConfirm => 'Export';
+  String get favoritesExportConfirm => 'ส่งออก';
 
   @override
-  String get favoritesExportDialogTitle => 'Export saved items';
+  String get favoritesExportDialogTitle => 'ส่งออกรายการที่บันทึกไว้';
 
   @override
   String get favoritesExportFormatAnki => 'การ์ด Anki';
@@ -1810,29 +1810,29 @@ class AppLocalizationsTh extends AppLocalizations {
   String get favoritesExportFormatPdf => 'เอกสาร PDF';
 
   @override
-  String get favoritesExportMenu => 'Export';
+  String get favoritesExportMenu => 'ส่งออก';
 
   @override
   String favoritesExportSentencesOption(int count) {
-    return 'Saved sentences ($count)';
+    return 'ประโยคที่บันทึกไว้ ($count)';
   }
 
   @override
-  String get favoritesExportSentencesSection => 'Sentences';
+  String get favoritesExportSentencesSection => 'ประโยค';
 
   @override
-  String get favoritesExportTitle => 'Saved Items';
+  String get favoritesExportTitle => 'รายการที่บันทึกไว้';
 
   @override
-  String get favoritesExportUnknownSource => 'Unknown source';
+  String get favoritesExportUnknownSource => 'ไม่ทราบแหล่งที่มา';
 
   @override
   String favoritesExportWordsOption(int count) {
-    return 'Saved vocabulary ($count)';
+    return 'คำศัพท์ที่บันทึกไว้ ($count)';
   }
 
   @override
-  String get favoritesExportWordsSection => 'Vocabulary';
+  String get favoritesExportWordsSection => 'คำศัพท์';
 
   @override
   String get favoritesNoSentences => 'ยังไม่มีประโยคที่บันทึกไว้';
@@ -2115,10 +2115,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get inputWordsShort => 'อินพุต';
 
   @override
-  String get insertWordAfter => 'Insert word after';
+  String get insertWordAfter => 'แทรกคำถัดไป';
 
   @override
-  String get insertWordBefore => 'Insert word before';
+  String get insertWordBefore => 'แทรกคำก่อนหน้า';
 
   @override
   String get intensiveListenAnnotationReplayUsesRepeatCount =>
@@ -2285,7 +2285,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get learningInProgress => 'กำลังฝึก';
 
   @override
-  String get learningNotStarted => 'Not started';
+  String get learningNotStarted => 'ยังไม่เริ่ม';
 
   @override
   String learningPlanFromCollection(String collections) {
@@ -2306,13 +2306,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get library => 'คลัง';
 
   @override
-  String get librarySearchEmpty => 'No matching collections or audio';
+  String get librarySearchEmpty => 'ไม่พบคอลเลกชันหรือไฟล์เสียงที่ตรงกัน';
 
   @override
-  String get librarySearchHint => 'Search collections and audio';
+  String get librarySearchHint => 'ค้นหาคอลเลกชันและไฟล์เสียง';
 
   @override
-  String get librarySearchTooltip => 'Search';
+  String get librarySearchTooltip => 'ค้นหา';
 
   @override
   String get linkCopied => 'คัดลอกลิงก์แล้ว';
@@ -2413,7 +2413,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get listenAndRepeatRecognitionAuthRequired =>
-      'Sign in to use cloud recognition. Recording saved.';
+      'เข้าสู่ระบบเพื่อใช้การรู้จำบนคลาวด์ บันทึกเสียงแล้ว';
 
   @override
   String get listenAndRepeatRecognitionError => 'ข้อผิดพลาดในการรู้จำ';
@@ -2427,7 +2427,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get listenAndRepeatRecognitionQuotaExceeded =>
-      'Cloud recognition quota used up. Recording saved.';
+      'โควตาการรู้จำบนคลาวด์หมดแล้ว บันทึกเสียงแล้ว';
 
   @override
   String get listenAndRepeatRecognitionUnavailable =>
@@ -2457,11 +2457,11 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get listenAndRepeatSignInRequiredMessage =>
-      'Shadowing and retelling scores use cloud recognition. Sign in to get your score.';
+      'คะแนนการพูดตามและการเล่าใหม่ใช้การรู้จำบนคลาวด์ เข้าสู่ระบบเพื่อรับคะแนน';
 
   @override
   String get listenAndRepeatSignInRequiredTitle =>
-      'Sign in to use cloud recognition';
+      'เข้าสู่ระบบเพื่อใช้การรู้จำบนคลาวด์';
 
   @override
   String listenTimeWords(String time, String words) {
@@ -2495,39 +2495,39 @@ class AppLocalizationsTh extends AppLocalizations {
   String get localUpload => 'อัปโหลดจากเครื่อง';
 
   @override
-  String get lookupAutoSpeak => 'Auto-play pronunciation';
+  String get lookupAutoSpeak => 'เล่นเสียงอ่านอัตโนมัติ';
 
   @override
-  String get lookupClearHistory => 'Clear';
+  String get lookupClearHistory => 'ล้าง';
 
   @override
-  String get lookupClearHistoryConfirm => 'Clear all lookup history?';
+  String get lookupClearHistoryConfirm => 'ล้างประวัติการค้นคำทั้งหมด?';
 
   @override
-  String get lookupHistoryEmpty => 'Words you look up will appear here';
+  String get lookupHistoryEmpty => 'คำที่คุณค้นหาจะแสดงที่นี่';
 
   @override
-  String get lookupRecentTitle => 'Recent';
+  String get lookupRecentTitle => 'ล่าสุด';
 
   @override
-  String get lookupSearchHint => 'Enter a German word or phrase';
+  String get lookupSearchHint => 'พิมพ์คำหรือวลีภาษาเยอรมัน';
 
   @override
-  String get lookupSettingsTitle => 'Lookup Settings';
+  String get lookupSettingsTitle => 'ตั้งค่าการค้นคำ';
 
   @override
-  String get lookupSettingsTooltip => 'Lookup settings';
+  String get lookupSettingsTooltip => 'ตั้งค่าการค้นคำ';
 
   @override
   String get lookupSignInRequiredMessage =>
-      'Dictionary lookup requires an account. Please sign in first.';
+      'การค้นคำในพจนานุกรมต้องใช้บัญชี โปรดเข้าสู่ระบบก่อน';
 
   @override
-  String get lookupSignInRequiredTitle => 'Sign in to look up words';
+  String get lookupSignInRequiredTitle => 'เข้าสู่ระบบเพื่อค้นคำ';
 
   @override
   String get lookupWordlistUnavailable =>
-      'Word list unavailable. You can still look up words directly.';
+      'รายการคำไม่พร้อมใช้งาน แต่ยังค้นคำได้โดยตรง';
 
   @override
   String get loopCount => 'จำนวนรอบวน';
@@ -2561,7 +2561,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get mediaExitFullscreen => 'ออกจากเต็มหน้าจอ';
 
   @override
-  String get mediaHideSubtitleMask => 'Remove subtitle cover';
+  String get mediaHideSubtitleMask => 'นำที่ปิดคำบรรยายออก';
 
   @override
   String get mediaHideVideoSubtitles => 'ซ่อนคำบรรยายวิดีโอ';
@@ -2573,7 +2573,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get mediaQueued => 'อยู่ในคิว...';
 
   @override
-  String get mediaShowSubtitleMask => 'Cover on-screen subtitles';
+  String get mediaShowSubtitleMask => 'ปิดคำบรรยายบนจอ';
 
   @override
   String get mediaShowVideoSubtitles => 'แสดงคำบรรยายวิดีโอ';
@@ -2583,294 +2583,290 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get mediaSubtitleMaskLabel =>
-      'Subtitle cover. Drag to move, pinch or drag an edge handle to resize';
+      'ที่ปิดคำบรรยาย ลากเพื่อย้าย บีบหรือลากขอบเพื่อปรับขนาด';
 
   @override
-  String get mediaTrimAddClip => 'New clip';
+  String get mediaTrimAddClip => 'คลิปใหม่';
 
   @override
-  String get mediaTrimAddClipTooltip => 'New clip at playhead (N)';
+  String get mediaTrimAddClipTooltip => 'คลิปใหม่ที่ตำแหน่งเล่น (N)';
 
   @override
-  String get mediaTrimApply => 'Apply';
+  String get mediaTrimApply => 'ใช้';
 
   @override
-  String get mediaTrimAutoSplit => 'Auto split';
+  String get mediaTrimAutoSplit => 'แบ่งอัตโนมัติ';
 
   @override
-  String get mediaTrimAutoSplitBySentence => 'Cuts only between sentences.';
+  String get mediaTrimAutoSplitBySentence => 'ตัดเฉพาะระหว่างประโยค';
 
   @override
-  String get mediaTrimAutoSplitEqual => 'Splits into parts of equal length.';
+  String get mediaTrimAutoSplitEqual => 'แบ่งเป็นส่วนที่มีความยาวเท่ากัน';
 
   @override
   String mediaTrimAutoSplitPreview(int count) {
-    return 'Creates $count clips';
+    return 'สร้าง $count คลิป';
   }
 
   @override
   String mediaTrimAutoSplitReplace(int count) {
-    return 'Replaces the current $count clips.';
+    return 'แทนที่ $count คลิปปัจจุบัน';
   }
 
   @override
-  String get mediaTrimAutoSplitTarget => 'Length of each clip';
+  String get mediaTrimAutoSplitTarget => 'ความยาวของแต่ละคลิป';
 
   @override
-  String get mediaTrimAutoSplitTitle => 'Auto split';
+  String get mediaTrimAutoSplitTitle => 'แบ่งอัตโนมัติ';
 
   @override
   String mediaTrimAutoSplitTooShort(int minutes) {
-    return 'This item is $minutes min or shorter, so there is nothing to auto split. Tap “New clip” to cut it manually.';
+    return 'รายการนี้ยาว $minutes นาทีหรือสั้นกว่า จึงไม่มีอะไรให้แบ่งอัตโนมัติ แตะ “คลิปใหม่” เพื่อตัดเอง';
   }
 
   @override
-  String get mediaTrimCancelling => 'Cancelling…';
+  String get mediaTrimCancelling => 'กำลังยกเลิก…';
 
   @override
-  String get mediaTrimClipName => 'Clip name';
+  String get mediaTrimClipName => 'ชื่อคลิป';
 
   @override
-  String get mediaTrimClips => 'Clips';
+  String get mediaTrimClips => 'คลิป';
 
   @override
-  String get mediaTrimCollectionName => 'Collection name';
+  String get mediaTrimCollectionName => 'ชื่อคอลเลกชัน';
 
   @override
   String mediaTrimDefaultCollectionName(String name) {
-    return '$name · Clips';
+    return '$name · คลิป';
   }
 
   @override
-  String get mediaTrimDelete => 'Delete';
+  String get mediaTrimDelete => 'ลบ';
 
   @override
-  String get mediaTrimDiscard => 'Discard';
+  String get mediaTrimDiscard => 'ทิ้ง';
 
   @override
-  String get mediaTrimDiscardBody =>
-      'Clips that haven\'t been saved will be lost.';
+  String get mediaTrimDiscardBody => 'คลิปที่ยังไม่ได้บันทึกจะหายไป';
 
   @override
-  String get mediaTrimDiscardTitle => 'Discard these clips?';
+  String get mediaTrimDiscardTitle => 'ทิ้งคลิปเหล่านี้?';
 
   @override
-  String get mediaTrimEarlier => 'Earlier';
+  String get mediaTrimEarlier => 'ก่อนหน้า';
 
   @override
-  String get mediaTrimEditTime => 'Enter time';
+  String get mediaTrimEditTime => 'ระบุเวลา';
 
   @override
   String get mediaTrimEmptyBodyFree =>
-      'Tap the waveform to move the playhead, then tap “New clip”. “Auto split” cuts everything into equal parts.';
+      'แตะที่รูปคลื่นเพื่อเลื่อนตำแหน่งเล่น แล้วแตะ “คลิปใหม่” “แบ่งอัตโนมัติ” จะตัดทั้งหมดเป็นส่วนเท่า ๆ กัน';
 
   @override
   String get mediaTrimEmptyBodySentences =>
-      'Tap a sentence to play it and move the playhead there, then tap “New clip”. Drag the ends on the waveform to adjust. “Auto split” cuts everything at once.';
+      'แตะประโยคเพื่อเล่นและเลื่อนตำแหน่งเล่นไปที่นั่น แล้วแตะ “คลิปใหม่” ลากปลายบนรูปคลื่นเพื่อปรับ “แบ่งอัตโนมัติ” จะตัดทั้งหมดในครั้งเดียว';
 
   @override
-  String get mediaTrimEmptyTitle => 'No clips yet';
+  String get mediaTrimEmptyTitle => 'ยังไม่มีคลิป';
 
   @override
-  String get mediaTrimEnd => 'End';
+  String get mediaTrimEnd => 'สิ้นสุด';
 
   @override
-  String get mediaTrimEndTime => 'End time';
+  String get mediaTrimEndTime => 'เวลาสิ้นสุด';
 
   @override
-  String get mediaTrimFailureCancelled => 'Saving cancelled';
+  String get mediaTrimFailureCancelled => 'ยกเลิกการบันทึกแล้ว';
 
   @override
-  String get mediaTrimFailureClipOutOfRange => 'The time is outside the media';
+  String get mediaTrimFailureClipOutOfRange => 'เวลาอยู่นอกขอบเขตสื่อ';
 
   @override
-  String get mediaTrimFailureClipTooShort => 'The clip is too short';
+  String get mediaTrimFailureClipTooShort => 'คลิปสั้นเกินไป';
 
   @override
-  String get mediaTrimFailureCollectionName => 'Enter a collection name';
+  String get mediaTrimFailureCollectionName => 'กรุณากรอกชื่อคอลเลกชัน';
 
   @override
-  String get mediaTrimFailureDuration => 'Couldn\'t read the media length';
+  String get mediaTrimFailureDuration => 'อ่านความยาวสื่อไม่สำเร็จ';
 
   @override
   String get mediaTrimFailureEncode =>
-      'Encoding failed. This device may not support the format.';
+      'เข้ารหัสไม่สำเร็จ อุปกรณ์นี้อาจไม่รองรับรูปแบบนี้';
 
   @override
   String get mediaTrimFailureInvalidCollection =>
-      'That collection is no longer available. Choose another one.';
+      'คอลเลกชันนั้นไม่พร้อมใช้งานแล้ว โปรดเลือกใหม่';
 
   @override
-  String get mediaTrimFailureNoClips => 'Add a clip first';
+  String get mediaTrimFailureNoClips => 'เพิ่มคลิปก่อน';
 
   @override
   String get mediaTrimFailureOutput =>
-      'A clip failed verification. Please try again.';
+      'คลิปหนึ่งตรวจสอบไม่ผ่าน โปรดลองอีกครั้ง';
 
   @override
-  String get mediaTrimFailurePlayback => 'Playback failed';
+  String get mediaTrimFailurePlayback => 'เล่นไม่สำเร็จ';
 
   @override
-  String get mediaTrimFailureSourceMissing =>
-      'The media file is missing. Download it first.';
+  String get mediaTrimFailureSourceMissing => 'ไม่พบไฟล์สื่อ ดาวน์โหลดก่อน';
 
   @override
-  String get mediaTrimFailureSplitsSentence =>
-      'Clips can\'t cut through a sentence';
+  String get mediaTrimFailureSplitsSentence => 'คลิปไม่สามารถตัดผ่านประโยคได้';
 
   @override
   String get mediaTrimFailureTranscriptInvalid =>
-      'The transcript is invalid. Check it in the subtitle editor first.';
+      'บทถอดเสียงไม่ถูกต้อง ตรวจสอบในตัวแก้ไขคำบรรยายก่อน';
 
   @override
   String get mediaTrimFailureTranscriptNotReady =>
-      'The transcript isn\'t ready yet. Try again later.';
+      'บทถอดเสียงยังไม่พร้อม ลองใหม่ภายหลัง';
 
   @override
   String get mediaTrimFailureTranscriptOutOfRange =>
-      'Transcript times exceed the media length. Check the transcript first.';
+      'เวลาของบทถอดเสียงเกินความยาวสื่อ ตรวจสอบบทถอดเสียงก่อน';
 
   @override
-  String get mediaTrimFailureUnexpected =>
-      'Something went wrong. Please try again.';
+  String get mediaTrimFailureUnexpected => 'เกิดข้อผิดพลาด โปรดลองอีกครั้ง';
 
   @override
-  String get mediaTrimHideVideo => 'Hide video';
+  String get mediaTrimHideVideo => 'ซ่อนวิดีโอ';
 
   @override
-  String get mediaTrimKeepEditing => 'Keep editing';
+  String get mediaTrimKeepEditing => 'แก้ไขต่อ';
 
   @override
-  String get mediaTrimLater => 'Later';
+  String get mediaTrimLater => 'ภายหลัง';
 
   @override
-  String get mediaTrimLoadFailed => 'Couldn\'t open the trim editor';
+  String get mediaTrimLoadFailed => 'เปิดตัวตัดต่อไม่สำเร็จ';
 
   @override
-  String get mediaTrimMenu => 'Trim';
+  String get mediaTrimMenu => 'ตัดต่อ';
 
   @override
   String mediaTrimMinutes(int count) {
-    return '$count min';
+    return '$count นาที';
   }
 
   @override
-  String get mediaTrimNewCollection => 'New collection';
+  String get mediaTrimNewCollection => 'คอลเลกชันใหม่';
 
   @override
   String get mediaTrimNoGapForClip =>
-      'Not enough free space for a new clip. Shorten or delete a clip first.';
+      'ไม่มีพื้นที่ว่างพอสำหรับคลิปใหม่ ย่อหรือลบคลิปก่อน';
 
   @override
-  String get mediaTrimPause => 'Pause (Space)';
+  String get mediaTrimPause => 'หยุด (Space)';
 
   @override
-  String get mediaTrimPlay => 'Play (Space)';
+  String get mediaTrimPlay => 'เล่น (Space)';
 
   @override
-  String get mediaTrimPreviewClip => 'Play clip';
+  String get mediaTrimPreviewClip => 'เล่นคลิป';
 
   @override
-  String get mediaTrimRename => 'Rename';
+  String get mediaTrimRename => 'เปลี่ยนชื่อ';
 
   @override
   String mediaTrimSaveCount(int count) {
-    return 'Save ($count)';
+    return 'บันทึก ($count)';
   }
 
   @override
   String get mediaTrimSaveLocalOnly =>
-      'This item comes from a podcast or shared collection, which is maintained by its source. Clips can only be saved to your own local collections.';
+      'รายการนี้มาจากพอดแคสต์หรือคอลเลกชันที่แชร์ ซึ่งต้นทางเป็นผู้ดูแล จึงบันทึกคลิปได้เฉพาะคอลเลกชันในเครื่องของคุณ';
 
   @override
   String get mediaTrimSaveNote =>
-      'The original stays unchanged. Clips are saved together once all of them are ready.';
+      'ต้นฉบับไม่เปลี่ยน คลิปจะถูกบันทึกรวมกันเมื่อทุกคลิปพร้อม';
 
   @override
   String mediaTrimSaveTitle(int count) {
-    return 'Save $count clips';
+    return 'บันทึก $count คลิป';
   }
 
   @override
-  String get mediaTrimSaveTo => 'Save to';
+  String get mediaTrimSaveTo => 'บันทึกไปที่';
 
   @override
   String mediaTrimSaved(int count) {
-    return 'Saved $count clips';
+    return 'บันทึก $count คลิปแล้ว';
   }
 
   @override
   String mediaTrimSavedWithReused(int created, int reused) {
-    return 'Saved $created clips. $reused matched existing items and were added to the collection.';
+    return 'บันทึก $created คลิป มี $reused รายการตรงกับที่มีอยู่แล้วและถูกเพิ่มเข้าคอลเลกชัน';
   }
 
   @override
   String mediaTrimSaving(int current, int total) {
-    return 'Creating clip $current of $total';
+    return 'กำลังสร้างคลิป $current จาก $total';
   }
 
   @override
   String mediaTrimSentenceCount(int count) {
-    return '$count sentences';
+    return '$count ประโยค';
   }
 
   @override
-  String get mediaTrimShowVideo => 'Show video';
+  String get mediaTrimShowVideo => 'แสดงวิดีโอ';
 
   @override
-  String get mediaTrimStart => 'Start';
+  String get mediaTrimStart => 'เริ่ม';
 
   @override
-  String get mediaTrimStartTime => 'Start time';
+  String get mediaTrimStartTime => 'เวลาเริ่ม';
 
   @override
-  String get mediaTrimStopPreview => 'Stop';
+  String get mediaTrimStopPreview => 'หยุด';
 
   @override
-  String get mediaTrimTimeHint => 'm:ss.mmm, e.g. 1:05.250';
+  String get mediaTrimTimeHint => 'นาที:วินาที.มิลลิวินาที เช่น 1:05.250';
 
   @override
-  String get mediaTrimTimeInvalid => 'Invalid time';
+  String get mediaTrimTimeInvalid => 'เวลาไม่ถูกต้อง';
 
   @override
   String get mediaTrimTimeSnapNote =>
-      'The time snaps to the nearest gap between sentences.';
+      'เวลาจะดูดเข้าช่องว่างที่ใกล้ที่สุดระหว่างประโยค';
 
   @override
-  String get mediaTrimTitle => 'Trim';
+  String get mediaTrimTitle => 'ตัดต่อ';
 
   @override
-  String get mediaTrimTranscript => 'Transcript';
+  String get mediaTrimTranscript => 'บทถอดเสียง';
 
   @override
   String get mediaTrimTranscriptHint =>
-      'Tap a sentence to play it and move the playhead there';
+      'แตะประโยคเพื่อเล่นและเลื่อนตำแหน่งเล่นไปที่นั่น';
 
   @override
-  String get mediaTrimWaveformFailed => 'Couldn\'t generate the waveform';
+  String get mediaTrimWaveformFailed => 'สร้างรูปคลื่นไม่สำเร็จ';
 
   @override
   String mediaTrimWaveformLoading(int percent) {
-    return 'Generating waveform $percent%';
+    return 'กำลังสร้างรูปคลื่น $percent%';
   }
 
   @override
-  String get mediaTrimZoomFit => 'Show all';
+  String get mediaTrimZoomFit => 'แสดงทั้งหมด';
 
   @override
-  String get mediaTrimZoomIn => 'Zoom in';
+  String get mediaTrimZoomIn => 'ขยาย';
 
   @override
-  String get mediaTrimZoomOut => 'Zoom out';
+  String get mediaTrimZoomOut => 'ย่อ';
 
   @override
-  String get mediaTrimZoomToClip => 'Zoom to clip';
+  String get mediaTrimZoomToClip => 'ขยายไปที่คลิป';
 
   @override
   String get mergeWithNextSentence => 'รวมกับประโยคถัดไป';
 
   @override
-  String get mergeWithPreviousSentence => 'Merge with previous';
+  String get mergeWithPreviousSentence => 'รวมกับประโยคก่อนหน้า';
 
   @override
   String get mixedLanguageNotSupported => 'ยังไม่รองรับเสียงที่มีหลายภาษา';
@@ -3838,10 +3834,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pronunciationSignInRequiredMessage =>
-      'Please sign in to play word or sentence audio.';
+      'โปรดเข้าสู่ระบบเพื่อเล่นเสียงคำหรือประโยค';
 
   @override
-  String get pronunciationSignInRequiredTitle => 'Sign in to play audio';
+  String get pronunciationSignInRequiredTitle => 'เข้าสู่ระบบเพื่อเล่นเสียง';
 
   @override
   String publishedOn(String date) {
@@ -3858,7 +3854,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get realtimeAsrUnavailable =>
-      'Real-time transcription could not connect. Please try again.';
+      'การถอดเสียงแบบเรียลไทม์เชื่อมต่อไม่ได้ โปรดลองอีกครั้ง';
 
   @override
   String recentCompletions(int count) {
@@ -3894,7 +3890,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recycleBinTitle => 'ถังขยะ';
 
   @override
-  String get redo => 'Redo';
+  String get redo => 'ทำซ้ำ';
 
   @override
   String get releaseNotesTitle => 'มีอะไรใหม่';
@@ -4151,7 +4147,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get retellCompleteTitle => 'ฟังแล้วเล่าใหม่เสร็จสิ้น';
 
   @override
-  String get retellDisplayHide => 'Hidden';
+  String get retellDisplayHide => 'ซ่อน';
 
   @override
   String get retellDisplayHideAll => 'ซ่อน';
@@ -4160,16 +4156,16 @@ class AppLocalizationsTh extends AppLocalizations {
   String get retellDisplayKeywordsOnly => 'บางส่วน';
 
   @override
-  String get retellDisplayOriginal => 'Original';
+  String get retellDisplayOriginal => 'ต้นฉบับ';
 
   @override
-  String get retellDisplayShow => 'Visible';
+  String get retellDisplayShow => 'แสดง';
 
   @override
   String get retellDisplayShowAll => 'แสดง';
 
   @override
-  String get retellDisplayTranslation => 'Translation';
+  String get retellDisplayTranslation => 'คำแปล';
 
   @override
   String get retellExitConfirmMessage =>
@@ -4224,17 +4220,17 @@ class AppLocalizationsTh extends AppLocalizations {
   String get retellPreListenHint => 'แตะเล่นเพื่อฟัง หรือเริ่มเล่าทันที';
 
   @override
-  String get retellPromptLanguage => 'Retell with';
+  String get retellPromptLanguage => 'เล่าใหม่ด้วย';
 
   @override
-  String get retellPromptLanguageOriginal => 'German';
+  String get retellPromptLanguageOriginal => 'ภาษาเยอรมัน';
 
   @override
-  String get retellPromptLanguageTranslation => 'Translation';
+  String get retellPromptLanguageTranslation => 'คำแปล';
 
   @override
   String get retellPromptLanguageTranslationDesc =>
-      'Shows the AI translation instead of the German text, so you can retell in German from the translation.';
+      'แสดงคำแปล AI แทนข้อความภาษาเยอรมัน เพื่อให้คุณเล่าเป็นภาษาเยอรมันจากคำแปล';
 
   @override
   String get retellRatingSubtitle =>
@@ -4619,12 +4615,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sentenceMenuUnsaved => 'เลิกบันทึกประโยคแล้ว';
 
   @override
-  String get sentenceTranslationLoadFailed =>
-      'Translation failed. Tap to retry.';
+  String get sentenceTranslationLoadFailed => 'แปลไม่สำเร็จ แตะเพื่อลองใหม่';
 
   @override
   String get sentenceTranslationQuotaExceeded =>
-      'AI translation quota used up. Tap to subscribe.';
+      'โควตาการแปล AI หมดแล้ว แตะเพื่อสมัคร';
 
   @override
   String get settings => 'การตั้งค่า';
@@ -4791,10 +4786,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sortDefault => 'ค่าเริ่มต้น';
 
   @override
-  String get soundEffects => 'Sound Effects';
+  String get soundEffects => 'เอฟเฟกต์เสียง';
 
   @override
-  String get soundSettings => 'Sound';
+  String get soundSettings => 'เสียง';
 
   @override
   String speakTimeWords(String time, String words) {
@@ -5052,7 +5047,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get studyDurationNoRecords => 'ไม่มีบันทึกการเรียน';
 
   @override
-  String get studyLookupEntry => 'Lookup';
+  String get studyLookupEntry => 'ค้นคำ';
 
   @override
   String get studyTasks => 'งานเรียน';
@@ -5085,14 +5080,14 @@ class AppLocalizationsTh extends AppLocalizations {
       'เพิ่มด้วย Apple Podcasts หรือ RSS';
 
   @override
-  String get subtitleAddSentenceHere => 'Add sentence';
+  String get subtitleAddSentenceHere => 'เพิ่มประโยค';
 
   @override
-  String get subtitleEditSentenceText => 'Edit text';
+  String get subtitleEditSentenceText => 'แก้ไขข้อความ';
 
   @override
   String get subtitleEditorVideoLoadFailed =>
-      'Couldn\'t load the video. You can still edit subtitles.';
+      'โหลดวิดีโอไม่สำเร็จ แต่ยังแก้ไขคำบรรยายได้';
 
   @override
   String get subtitleEditsSaved => 'บันทึกการเปลี่ยนแปลงคำบรรยายแล้ว';
@@ -5114,54 +5109,54 @@ class AppLocalizationsTh extends AppLocalizations {
       'ไฟล์คำบรรยายว่างเปล่าหรือเสียหาย — ไม่พบรายการคำบรรยาย';
 
   @override
-  String get subtitleFontSize => 'Text size';
+  String get subtitleFontSize => 'ขนาดตัวอักษร';
 
   @override
-  String get subtitleFontSizeDecrease => 'Smaller text';
+  String get subtitleFontSizeDecrease => 'ตัวอักษรเล็กลง';
 
   @override
-  String get subtitleFontSizeIncrease => 'Larger text';
+  String get subtitleFontSizeIncrease => 'ตัวอักษรใหญ่ขึ้น';
 
   @override
-  String get subtitleFontWeight => 'Weight';
+  String get subtitleFontWeight => 'น้ำหนักตัวอักษร';
 
   @override
-  String get subtitleFontWeightDecrease => 'Lighter';
+  String get subtitleFontWeightDecrease => 'บางลง';
 
   @override
-  String get subtitleFontWeightIncrease => 'Bolder';
+  String get subtitleFontWeightIncrease => 'หนาขึ้น';
 
   @override
   String get subtitleFormatInvalid =>
       'รูปแบบคำบรรยายไม่ถูกต้อง รองรับเฉพาะไฟล์ SRT และ VTT มาตรฐาน';
 
   @override
-  String get subtitleInsertSentenceAbove => 'Insert sentence above';
+  String get subtitleInsertSentenceAbove => 'แทรกประโยคด้านบน';
 
   @override
-  String get subtitleInsertSentenceBelow => 'Insert sentence below';
+  String get subtitleInsertSentenceBelow => 'แทรกประโยคด้านล่าง';
 
   @override
   String get subtitleInsertSentenceNoGap =>
-      'No gap here. Drag boundaries to make room first.';
+      'ไม่มีช่องว่างตรงนี้ ลากขอบเพื่อเว้นที่ก่อน';
 
   @override
-  String get subtitleNewSentenceHint => 'Type the new sentence';
+  String get subtitleNewSentenceHint => 'พิมพ์ประโยคใหม่';
 
   @override
-  String get subtitleNewWordHint => 'New word';
+  String get subtitleNewWordHint => 'คำใหม่';
 
   @override
   String get subtitlePairedBadge => 'คำบรรยายตรงกัน นำเข้าพร้อมกัน';
 
   @override
-  String get subtitleTextEditHint => 'Enter to save · Esc to cancel';
+  String get subtitleTextEditHint => 'Enter เพื่อบันทึก · Esc เพื่อยกเลิก';
 
   @override
-  String get subtitleTextPreview => 'Preview';
+  String get subtitleTextPreview => 'ตัวอย่าง';
 
   @override
-  String get subtitleTextSettings => 'Subtitle Text';
+  String get subtitleTextSettings => 'ข้อความคำบรรยาย';
 
   @override
   String subtitleUnsupportedFormat(String ext) {
@@ -5577,44 +5572,44 @@ class AppLocalizationsTh extends AppLocalizations {
   String get uploadTranscript => 'อัปโหลดคำบรรยาย';
 
   @override
-  String get usageEntrySubtitle => 'See progress for each feature';
+  String get usageEntrySubtitle => 'ดูความคืบหน้าของแต่ละฟีเจอร์';
 
   @override
-  String get usageEntryTitle => 'This month\'s usage';
+  String get usageEntryTitle => 'การใช้งานเดือนนี้';
 
   @override
-  String get usageFeatureAnalyze => 'AI Analysis';
+  String get usageFeatureAnalyze => 'การวิเคราะห์ด้วย AI';
 
   @override
-  String get usageFeatureChat => 'AI Chat';
+  String get usageFeatureChat => 'แชท AI';
 
   @override
-  String get usageFeatureDictionary => 'AI Lookup';
+  String get usageFeatureDictionary => 'การค้นคำด้วย AI';
 
   @override
-  String get usageFeatureListenRepeat => 'Cloud recognition';
+  String get usageFeatureListenRepeat => 'การรู้จำบนคลาวด์';
 
   @override
-  String get usageFeatureRetellReview => 'AI Retell Review';
+  String get usageFeatureRetellReview => 'การตรวจการเล่าใหม่ด้วย AI';
 
   @override
-  String get usageFeatureSenseGroups => 'AI Chunking';
+  String get usageFeatureSenseGroups => 'การแบ่งกลุ่มด้วย AI';
 
   @override
-  String get usageFeatureTranscription => 'AI Transcription';
+  String get usageFeatureTranscription => 'การถอดเสียงด้วย AI';
 
   @override
-  String get usageFeatureTranslate => 'AI Translation';
+  String get usageFeatureTranslate => 'การแปลด้วย AI';
 
   @override
-  String get usageFeatureTts => 'AI Text-to-Speech';
+  String get usageFeatureTts => 'การสังเคราะห์เสียงด้วย AI';
 
   @override
-  String get usageLoadFailed => 'Couldn\'t load usage. Tap to retry.';
+  String get usageLoadFailed => 'โหลดการใช้งานไม่สำเร็จ แตะเพื่อลองใหม่';
 
   @override
   String usageMonthlyQuota(String month) {
-    return '$month quota';
+    return 'โควตา $month';
   }
 
   @override
@@ -5623,18 +5618,18 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get usagePlanFree => 'Free plan';
+  String get usagePlanFree => 'แพ็กเกจฟรี';
 
   @override
   String usageResetsOn(String date) {
-    return 'Resets $date';
+    return 'รีเซ็ต $date';
   }
 
   @override
-  String get usageTitle => 'Usage & limits';
+  String get usageTitle => 'การใช้งานและขีดจำกัด';
 
   @override
-  String get usageUnlimited => 'Unlimited';
+  String get usageUnlimited => 'ไม่จำกัด';
 
   @override
   String get version => 'เวอร์ชัน';
@@ -5696,10 +5691,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get waveformZoom => 'ซูม';
 
   @override
-  String get waveformZoomIn => 'Zoom in';
+  String get waveformZoomIn => 'ขยาย';
 
   @override
-  String get waveformZoomOut => 'Zoom out';
+  String get waveformZoomOut => 'ย่อ';
 
   @override
   String get weekStudyTimeShort => 'สัปดาห์นี้';
@@ -5745,4 +5740,13 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get writeFeedback => 'เขียนข้อเสนอแนะ';
+
+  @override
+  String get germanVoiceSpeaker => 'เสียงภาษาเยอรมัน';
+
+  @override
+  String get asrBackendCloudWhisper => 'Whisper บนคลาวด์';
+
+  @override
+  String get asrBackendSystem => 'การรู้จำของระบบ';
 }

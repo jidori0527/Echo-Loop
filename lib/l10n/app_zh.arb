@@ -2435,5 +2435,8 @@
   "wordHighlightTitle": "逐词高亮",
   "wordSplitBeforeAction": "断句",
   "wordTimestampsNotFound": "词级字幕未找到，请重启应用重试",
-  "writeFeedback": "意见反馈"
+  "writeFeedback": "意见反馈",
+  "germanVoiceSpeaker": "德语发音人",
+  "asrBackendCloudWhisper": "云端 Whisper",
+  "asrBackendSystem": "系统识别"
 }

@@ -5763,4 +5763,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get writeFeedback => 'Write Feedback';
+
+  @override
+  String get germanVoiceSpeaker => 'German Voice';
+
+  @override
+  String get asrBackendCloudWhisper => 'Cloud Whisper';
+
+  @override
+  String get asrBackendSystem => 'System Recognition';
 }

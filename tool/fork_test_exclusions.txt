@@ -16,13 +16,7 @@ test/widgets/manage_subtitles_sheet_test.dart                # 免登录全开�
 test/providers/retell_review_evaluation_provider_test.dart   # 免登录全开：未登录直接失败分支不可达
 test/features/podcast/podcast_discovery_screen_test.dart     # 免登录全开：精选播客不再弹登录提示
 test/screens/bookmark_review_screen_test.dart                # 固定已登录会触发句子解析预热定时器；上游用例按未登录编写
-test/screens/tts_settings_screen_test.dart                    # 德语版默认平台 Fish 引擎、Edge 音色整表换 de-DE、Piper 入口隐藏
 test/screens/settings_screen_test.dart                       # 德语版隐藏离线 ASR 区块与 Piper，设置页排版/文案与上游不同
-test/screens/tts_voice_preview_row_test.dart                 # 德语版音色表与上游英语音色不同
-test/providers/tts/tts_controller_edge_prompt_test.dart      # 德语版 Edge 引擎不再触发英语音色缺失提示
-test/providers/tts/tts_controller_preview_test.dart          # 德语版语言标签固定 de-DE、平台引擎走自建 Fish
-test/services/tts/kokoro_tts_engine_test.dart                # 德语版 Kokoro 音色表裁剪为德语可用的 3 个
-test/services/tts/piper_tts_engine_test.dart                 # 德语版 Piper 默认音色/入口与上游不同
 
 # —— 合并上游 v1.1.0（语音链路重写）后新增的排除项 ——
 test/widgets/tts/speak_button_test.dart                # 免登录：不再有「未登录点击发音弹登录提示」分支
@@ -31,6 +25,3 @@ test/features/subscription/utils/ai_quota_copy_test.dart # 免登录全开：文
 test/features/chatbot/widgets/message_bubble_test.dart   # 免登录全开：额度用尽态不可达，且英文文案随 fork 改写
 test/features/account_usage/screens/account_usage_screen_test.dart # 免登录全开：额度页按无限套餐渲染，上游百分比/满额断言不适用
 test/widgets/practice/selectable_sentence_text_test.dart # 自建网关基址：用例默认 api 未配置，fork 固定指向 echoloop.1122275.xyz 触发真实请求
-test/screens/favorites_screen_test.dart                 # 合并 v1.1 后该用例在 fork 测试基建下残留 pending timer（上游页面已改为 prewarmText 链路）
-test/screens/retell_player_screen_test.dart             # 合并 v1.1 后该用例缺少 sentenceTranslation 的 DB 依赖注入，provider 处于 error state
-test/widgets/dictionary/dictionary_panel_content_test.dart # 合并 v1.1 后该用例未注入 appDatabaseProvider，savedSenseGroupDao 晚初始化报错

@@ -5478,4 +5478,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get writeFeedback => '意见反馈';
+
+  @override
+  String get germanVoiceSpeaker => '德语发音人';
+
+  @override
+  String get asrBackendCloudWhisper => '云端 Whisper';
+
+  @override
+  String get asrBackendSystem => '系统识别';
 }

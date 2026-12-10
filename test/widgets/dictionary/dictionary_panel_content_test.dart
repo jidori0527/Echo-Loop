@@ -14,6 +14,7 @@ import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/providers/pronunciation/pronunciation_providers.dart';
 import 'package:echo_loop/providers/saved_word_provider.dart';
+import 'package:echo_loop/providers/saved_sense_group_provider.dart';
 import 'package:echo_loop/utils/saved_text_index.dart';
 import 'package:echo_loop/models/dict_entry.dart';
 import 'package:echo_loop/services/dictionary_service.dart';
@@ -164,6 +165,10 @@ Widget _buildTestPage(
       sharedPreferencesProvider.overrideWithValue(_prefs),
       textPlaybackProvider.overrideWith(_StubTextPlaybackController.new),
       savedTextIndexProvider.overrideWithValue(const SavedTextIndex.empty()),
+      // 收藏意群集合同样依赖 DB；本测试不建库，固定为空集。
+      savedSenseGroupTextsProvider.overrideWith(
+        () => _FakeSavedSenseGroupTexts(const {}),
+      ),
       // 收藏词集合依赖 DB；本测试不建库，固定为空集，避免 LateInitializationError
       savedWordTextsProvider.overrideWith(() => _FakeSavedWordTexts(const {})),
     ]),
@@ -214,6 +219,14 @@ class _FakeSavedWordTexts extends SavedWordTexts {
   Stream<Set<String>> build() => Stream.value(value);
 }
 
+/// 固定收藏意群集合的 fake（绕过 DB，避免未初始化数据库）
+class _FakeSavedSenseGroupTexts extends SavedSenseGroupTexts {
+  final Set<String> value;
+  _FakeSavedSenseGroupTexts(this.value);
+  @override
+  Stream<Set<String>> build() => Stream.value(value);
+}
+
 void main() {
   setUp(() async {
     // 德语版默认词典源是 dehelper（网页源）；本文件验证本地词典渲染，
@@ -234,7 +247,9 @@ void main() {
       _initialSpeakingKey = 'favorite-vocabulary-review-source';
       await _prefs.setString(
         'dictionary_settings',
-        '{"autoSpeakOnLookup":false}',
+        // 必须保留 defaultSourceId=local：德语版默认源是网页源 dehelper，
+        // 丢掉这一项会拉起 InAppWebView（测试环境无平台实现）。
+        '{"defaultSourceId":"local","autoSpeakOnLookup":false}',
       );
       await _openSheet(tester, 'run');
 

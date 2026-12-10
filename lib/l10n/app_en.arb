@@ -3119,5 +3119,17 @@
   "wordHighlightTitle": "Highlight Words During Playback",
   "wordSplitBeforeAction": "Split",
   "wordTimestampsNotFound": "Word-level timestamps not found. Please restart the app to retry.",
-  "writeFeedback": "Write Feedback"
+  "writeFeedback": "Write Feedback",
+  "germanVoiceSpeaker": "German Voice",
+  "@germanVoiceSpeaker": {
+    "description": "设置页：德语版发音/识别入口标签"
+  },
+  "asrBackendCloudWhisper": "Cloud Whisper",
+  "@asrBackendCloudWhisper": {
+    "description": "设置页：德语版发音/识别入口标签"
+  },
+  "asrBackendSystem": "System Recognition",
+  "@asrBackendSystem": {
+    "description": "设置页：德语版发音/识别入口标签"
+  }
 }

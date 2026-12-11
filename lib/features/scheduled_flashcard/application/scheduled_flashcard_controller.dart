@@ -16,13 +16,18 @@ import 'scheduled_flashcard_engine.dart';
 /// 调度 Flashcard 的 IO 编排层。
 final class ScheduledFlashcardController<T> {
   ScheduledFlashcardController({
-    required this._deckSource,
-    required this._ratingPort,
-    required this._operationIdGenerator,
+    required FlashcardDeckSource<T> deckSource,
+    required FlashcardRatingPort ratingPort,
+    required MemoryIdGenerator operationIdGenerator,
+    required FlashcardRetryPolicy retryPolicy,
     Clock? clock,
     void Function(String message)? logger,
-  }) : _clock = clock ?? const Clock(),
-       _logger = logger ?? _ignoreLog;
+  }) : _deckSource = deckSource,
+       _ratingPort = ratingPort,
+       _clock = clock ?? const Clock(),
+       _operationIdGenerator = operationIdGenerator,
+       _logger = logger ?? _ignoreLog,
+       _engine = ScheduledFlashcardEngine<T>(retryPolicy: retryPolicy);
 
   final FlashcardDeckSource<T> _deckSource;
   final FlashcardRatingPort _ratingPort;
@@ -34,7 +39,7 @@ final class ScheduledFlashcardController<T> {
   /// 重置，无法满足审计事件的持久化唯一约束。
   final MemoryIdGenerator _operationIdGenerator;
   final void Function(String message) _logger;
-  final ScheduledFlashcardEngine<T> _engine = ScheduledFlashcardEngine<T>();
+  final ScheduledFlashcardEngine<T> _engine;
   final List<void Function()> _listeners = <void Function()>[];
   int _generation = 0;
   DateTime? _promptedAt;

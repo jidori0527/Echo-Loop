@@ -3135,5 +3135,16 @@
   "other": "Other",
   "aboutEchoLoop": "About Echo Loop",
   "helpAndSupport": "Help & Support",
-  "appInformation": "App Information"
+  "appInformation": "App Information",
+  "favoriteReviewLearnAhead": "Learn ahead",
+  "favoriteReviewLearnAheadHint": "After the other cards, Missed cards due within this time show up early",
+  "favoriteReviewLearnAheadOff": "Off",
+  "favoriteReviewLearnAheadMinutes": "{minutes} min",
+  "@favoriteReviewLearnAheadMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }

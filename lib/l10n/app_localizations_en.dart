@@ -5784,4 +5784,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appInformation => 'App Information';
+
+  @override
+  String get favoriteReviewLearnAhead => 'Learn ahead';
+
+  @override
+  String get favoriteReviewLearnAheadHint =>
+      'After the other cards, Missed cards due within this time show up early';
+
+  @override
+  String get favoriteReviewLearnAheadOff => 'Off';
+
+  @override
+  String favoriteReviewLearnAheadMinutes(int minutes) {
+    return '$minutes min';
+  }
 }

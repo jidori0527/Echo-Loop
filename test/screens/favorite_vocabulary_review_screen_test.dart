@@ -1343,6 +1343,7 @@ void main() {
       matching: find.byType(Switch),
     );
     expect(tester.widget<Switch>(switchControl).value, isFalse);
+    await tester.ensureVisible(switchControl);
     await tester.tap(switchControl);
     await tester.pump();
     expect(tester.widget<Switch>(switchControl).value, isTrue);

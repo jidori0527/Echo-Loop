@@ -2442,5 +2442,16 @@
   "other": "其它",
   "aboutEchoLoop": "关于 Echo Loop",
   "helpAndSupport": "帮助与支持",
-  "appInformation": "应用信息"
+  "appInformation": "应用信息",
+  "favoriteReviewLearnAhead": "提前学习",
+  "favoriteReviewLearnAheadHint": "其余卡片复习完后，在此时间内到期的「听不懂」卡片会提前出现",
+  "favoriteReviewLearnAheadOff": "不提前",
+  "favoriteReviewLearnAheadMinutes": "{minutes} 分钟",
+  "@favoriteReviewLearnAheadMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }

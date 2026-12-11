@@ -19,15 +19,12 @@ import '../database/app_database.dart';
 import '../database/providers.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/developer_options_provider.dart';
+import '../providers/favorite_review_settings_provider.dart';
 import '../providers/package_info_provider.dart';
 import '../providers/pronunciation/pronunciation_providers.dart';
 import '../providers/reminder_settings_provider.dart';
 import '../providers/sentence_ai_provider.dart';
 import '../providers/settings_provider.dart';
-import '../providers/asr_backend_provider.dart';
-import '../providers/tts/german_voice_provider.dart';
-import 'asr_backend_settings_screen.dart';
-import 'german_voice_settings_screen.dart';
 import '../providers/audio_library_provider.dart';
 import '../providers/collection_provider.dart';
 import '../providers/learning_progress_provider.dart';
@@ -58,6 +55,11 @@ import '../models/dict_entry.dart';
 import '../services/app_logger.dart';
 import '../services/dictionary_service.dart';
 import '../theme/app_theme.dart';
+import '../providers/asr_backend_provider.dart';
+import '../providers/tts/german_voice_provider.dart';
+import 'asr_backend_settings_screen.dart';
+import 'german_voice_settings_screen.dart';
+
 import '../providers/dictionary/dictionary_registry.dart';
 import '../providers/dictionary/visible_sources_provider.dart';
 import '../widgets/dictionary/dict_source_presentation.dart';
@@ -80,6 +82,10 @@ const double _settingsLeadingIconExtent = 32;
 const double _settingsSvgIconExtent = 26;
 const double _settingsMaterialIconExtent = 26;
 
+/// 德语版关闭演示模式：上游 demo 库是英文内容，且只用于截图/调试；
+/// 入口隐藏后普通用户不会再看到英文 Demo Content。
+const bool _kEnableDemoMode = false;
+
 /// 设置页“评价我们”入口是否展示。
 ///
 /// iOS 保持原行为；Android 仅 Google Play 包展示，直装 APK 没有商店评价页。
@@ -95,10 +101,6 @@ bool showsRatingEntry(
     _ => false,
   };
 }
-
-/// 德语版关闭演示模式：上游 demo 库是英文内容，且只用于截图/调试；
-/// 入口隐藏后普通用户不会再看到英文 Demo Content。
-const bool _kEnableDemoMode = false;
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -360,27 +362,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context,
       title: l10n.learningSection,
       children: [
-        ListTile(
-          leading: _settingsSvgIcon('assets/icon/bell.svg'),
-          title: Text(l10n.reminderSettings),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (reminderSettings.savedReviewReminderEnabled)
-                Text(
-                  reminderSettings.formattedTime,
-                  style: TextStyle(color: colorScheme.onSurfaceVariant),
-                ),
-              const SizedBox(width: AppSpacing.xs),
-              const Icon(Icons.chevron_right),
-            ],
-          ),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const ReminderSettingsScreen(),
-            ),
-          ),
-        ),
+        _buildNativeLanguageTile(context, l10n, settings, settingsController),
         ListTile(
           leading: _settingsSvgIcon('assets/icon/book-shelf.svg'),
           title: Text(l10n.learningSettings),
@@ -450,7 +432,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
         ),
-        _buildNativeLanguageTile(context, l10n, settings, settingsController),
         ListTile(
           leading: _settingsSvgIcon('assets/icon/locale-1.svg'),
           title: Text(l10n.dictionarySettings),
@@ -471,6 +452,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const DictionarySettingsScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/bell.svg'),
+          title: Text(l10n.reminderSettings),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (reminderSettings.savedReviewReminderEnabled)
+                Text(
+                  reminderSettings.formattedTime,
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                ),
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ReminderSettingsScreen(),
             ),
           ),
         ),
@@ -733,6 +735,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  /// 收藏复习「听不懂」卡到期插队开关；仅开发者可见，关闭时恢复普通卡优先的旧顺序。
+  Widget _buildDueRetryPrioritySwitch(WidgetRef ref) {
+    final reviewSettings = ref.watch(favoriteReviewSettingsProvider);
+    return SwitchListTile(
+      secondary: _emojiIcon('🔁'),
+      title: const Text('复习：到期「听不懂」卡插队'),
+      value: reviewSettings.shouldPrioritizeDueRetries,
+      onChanged: (value) {
+        AppLogger.log('FavoriteReviewSettings', '开发者切换到期重试卡插队 enabled=$value');
+        unawaited(
+          ref
+              .read(favoriteReviewSettingsProvider.notifier)
+              .update(
+                reviewSettings.copyWith(shouldPrioritizeDueRetries: value),
+              ),
+        );
+      },
+    );
+  }
+
   /// 构建开发者选项区域
   Widget _buildDeveloperSection(
     BuildContext context,
@@ -781,6 +803,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             settings.timeMachineDateTime,
           ),
         ),
+        _buildDueRetryPrioritySwitch(ref),
         ListTile(
           leading: _emojiIcon('📋'),
           title: const Text('日志'),
@@ -800,21 +823,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onTap: () => _resetOnboarding(context, ref, l10n),
         ),
         if (_kEnableDemoMode)
-          ListTile(
-            leading: _emojiIcon('🎭'),
-            title: Text(l10n.demoMode),
-            trailing: settings.isDemoModeLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Switch(
-                    value: settings.isDemoMode,
-                    onChanged: (value) =>
-                        _toggleDemoMode(context, ref, controller, value),
-                  ),
-          ),
+        ListTile(
+          leading: _emojiIcon('🎭'),
+          title: Text(l10n.demoMode),
+          trailing: settings.isDemoModeLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Switch(
+                  value: settings.isDemoMode,
+                  onChanged: (value) =>
+                      _toggleDemoMode(context, ref, controller, value),
+                ),
+        ),
         ListTile(
           leading: _emojiIcon('📖'),
           title: const Text('词典查询'),
@@ -1588,15 +1611,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               '🇨🇳',
               l10n.languageChinese,
             ),
-            _buildLanguageOption(
-              context,
-              l10n,
-              settings,
-              controller,
-              const Locale('th'),
-              '🇹🇭',
-              l10n.languageThai,
-            ),
           ],
         ),
       ),
@@ -1768,6 +1782,16 @@ class _DictionaryLookupDialogState extends State<_DictionaryLookupDialog> {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
+
+            // 柯林斯星级
+            if (entry.collins > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  '柯林斯: ${'★' * entry.collins}${'☆' * (5 - entry.collins)}',
+                  style: TextStyle(color: Colors.orange[700]),
+                ),
+              ),
 
             // 考试标签
             if (entry.examTags.isNotEmpty)

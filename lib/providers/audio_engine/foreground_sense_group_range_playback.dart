@@ -13,10 +13,9 @@ class ForegroundSenseGroupRangePlayback
         ResumableSentenceRangePlayback,
         LiveSpeedRangePlayback {
   ForegroundSenseGroupRangePlayback({
-    required ForegroundAudioEngine engine,
-    required double Function() playbackSpeed,
-  }) : _engine = engine,
-       _playbackSpeed = playbackSpeed;
+    required this._engine,
+    required this._playbackSpeed,
+  });
 
   final ForegroundAudioEngine _engine;
   final double Function() _playbackSpeed;

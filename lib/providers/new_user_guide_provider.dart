@@ -23,7 +23,7 @@ class GuideControllerState {
 ///
 /// 每个 flow 独立保存 seen 状态；关闭或完成一个 flow 不会影响其它 flow。
 class GuideRegistry {
-  GuideRegistry({SharedPreferences? prefs}) : _prefs = prefs;
+  GuideRegistry({this._prefs});
 
   final SharedPreferences? _prefs;
 

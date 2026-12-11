@@ -111,7 +111,7 @@ class LocalAudioClipPlaybackState {
 /// 只播放其音轨，且可在后台继续播放；需要视频画面、全屏或字幕 UI 时，应使用
 /// 前台 [MediaKitPlayerBackend] 和媒体呈现宿主，而不是此服务。
 class LocalAudioClipPlayer {
-  LocalAudioClipPlayer({AudioClipPlayerBackend? backend}) : _backend = backend {
+  LocalAudioClipPlayer({this._backend}) {
     _positions = StreamController<Duration>.broadcast(
       onListen: _attachPositionListener,
       onCancel: _detachPositionListener,

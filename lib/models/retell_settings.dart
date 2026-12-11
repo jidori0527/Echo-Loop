@@ -166,6 +166,12 @@ class RetellSettings {
   /// 复述评估完成后是否自动播放本段录音（本次会话生效）。
   final bool autoPlayRecordingAfterCompletion;
 
+  /// 进入段落时是否自动播放原文。
+  ///
+  /// `false`（德语版默认）：进入段落即停在复述状态，想听原文由用户点播放；
+  /// `true`：沿用上游「先听再复述」，自动播放当前段落。
+  final bool autoPlayOnEnter;
+
   /// 复述参照文本（默认看英文）
   final RetellPromptLanguage promptLanguage;
 
@@ -215,6 +221,7 @@ class RetellSettings {
     this.controlMode = ShadowingControlMode.auto,
     this.playbackSpeed = 1.0,
     this.autoPlayRecordingAfterCompletion = false,
+    this.autoPlayOnEnter = false,
     this.promptLanguage = RetellPromptLanguage.original,
   });
 
@@ -228,6 +235,7 @@ class RetellSettings {
     ShadowingControlMode? controlMode,
     double? playbackSpeed,
     bool? autoPlayRecordingAfterCompletion,
+    bool? autoPlayOnEnter,
     RetellPromptLanguage? promptLanguage,
   }) {
     return RetellSettings(
@@ -242,6 +250,7 @@ class RetellSettings {
       autoPlayRecordingAfterCompletion:
           autoPlayRecordingAfterCompletion ??
           this.autoPlayRecordingAfterCompletion,
+      autoPlayOnEnter: autoPlayOnEnter ?? this.autoPlayOnEnter,
       promptLanguage: promptLanguage ?? this.promptLanguage,
     );
   }
@@ -256,6 +265,7 @@ class RetellSettings {
     'controlMode': controlMode.name,
     'playbackSpeed': playbackSpeed,
     'autoPlayRecordingAfterCompletion': autoPlayRecordingAfterCompletion,
+    'autoPlayOnEnter': autoPlayOnEnter,
     'promptLanguage': promptLanguage.name,
   };
 

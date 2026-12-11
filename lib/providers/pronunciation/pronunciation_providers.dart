@@ -14,7 +14,8 @@ import '../../services/pronunciation/speak_sentence_api_client.dart';
 import '../../services/pronunciation/word_audio_identity.dart';
 import '../../services/pronunciation/word_audio_repository.dart';
 import '../../services/runtime_endpoint_router.dart';
-import '../../services/tts/edge_tts_engine.dart';
+import '../../services/tts/gateway_tts_engine.dart';
+import '../tts/german_voice_provider.dart';
 import '../../services/tts/tts_engine.dart';
 import '../short_audio_player_provider.dart';
 import '../../features/subscription/providers/subscription_controller.dart';
@@ -56,7 +57,8 @@ final sentenceAudioRepositoryProvider = Provider<SentenceAudioRepository>((
     apiClient: SpeakSentenceApiClient(dio),
     synthesizeEdge:
         (text, {required outputDir, required baseName, required config}) async {
-          final engine = EdgeTtsEngine();
+          // 德语版：句子音频由自建 Fish Audio 网关合成（Edge 端点在德语区不稳）。
+          final engine = GatewayTtsEngine();
           try {
             await engine.initialize();
             await engine.applyConfig(config);
@@ -151,7 +153,7 @@ class TextPlaybackController extends Notifier<TextPlaybackState> {
     _cancelSingleTextPrewarms(owner);
     final batch = Object();
     _textPrewarmBatches[owner] = batch;
-    const locale = 'en-US';
+    const locale = 'de-DE';
     final words = ref.read(wordAudioRepositoryProvider);
     final sentences = ref.read(sentenceAudioRepositoryProvider);
     EntitlementState? sentenceEntitlement;
@@ -210,7 +212,7 @@ class TextPlaybackController extends Notifier<TextPlaybackState> {
 
   Future<void> prewarmText(String text, {required Object owner}) async {
     final requestOwner = Object();
-    const locale = 'en-US';
+    const locale = 'de-DE';
     final cacheKey = WordAudioRepository.supportsSpeakWordText(text)
         ? wordAudioFileName(text) ?? speakWordMp3FileName(text)
         : 'sentences/$locale/${speakSentenceFileName(text)}';
@@ -254,7 +256,7 @@ class TextPlaybackController extends Notifier<TextPlaybackState> {
     required int sessionId,
   }) async {
     if (!ref.read(isAuthenticatedProvider)) return AudioPlaybackResult.failed;
-    const locale = 'en-US';
+    const locale = 'de-DE';
     if (!WordAudioRepository.supportsSpeakWordText(text)) {
       final entitlement = await _confirmedSentenceEntitlement();
       if (_disposed) return AudioPlaybackResult.cancelled;
@@ -314,10 +316,11 @@ class TextPlaybackController extends Notifier<TextPlaybackState> {
   }) => repository.resolve(
     text: text,
     locale: locale,
-    isPremium: entitlement.isActive,
-    edgeConfig: const TtsSpeechConfig(
-      languageTag: 'en-US',
-      voiceName: defaultEdgeVoice,
+    // 德语版：全部走自建网关合成，语种固定 de-DE，音色取用户选择。
+    isPremium: false,
+    edgeConfig: TtsSpeechConfig(
+      languageTag: 'de-DE',
+      voiceName: ref.read(germanTtsVoiceProvider),
     ),
   );
 

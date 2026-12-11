@@ -53,20 +53,14 @@ class FavoritesExportLoader {
   final LocalDictCacheReader _readLocalDict;
 
   FavoritesExportLoader({
-    required AudioItemDao audioItemDao,
-    required BookmarkDao bookmarkDao,
-    required SavedWordDao savedWordDao,
-    required SavedSenseGroupDao savedSenseGroupDao,
-    required SentenceAiCacheDao aiCacheDao,
-    required AiDictionaryCacheReader readAiEntry,
-    required LocalDictCacheReader readLocalDict,
-  }) : _audioItemDao = audioItemDao,
-       _bookmarkDao = bookmarkDao,
-       _savedWordDao = savedWordDao,
-       _savedSenseGroupDao = savedSenseGroupDao,
-       _aiCacheDao = aiCacheDao,
-       _readAiEntry = readAiEntry,
-       _readLocalDict = readLocalDict;
+    required this._audioItemDao,
+    required this._bookmarkDao,
+    required this._savedWordDao,
+    required this._savedSenseGroupDao,
+    required this._aiCacheDao,
+    required this._readAiEntry,
+    required this._readLocalDict,
+  });
 
   /// 按选项聚合导出文档；未选中的内容类别不读取对应数据
   Future<FavoritesExportDocument> load(

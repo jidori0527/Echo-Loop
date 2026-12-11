@@ -61,10 +61,9 @@ class _FakePodcastRepository extends Fake implements PodcastRepository {
 class _FakeFeaturedPodcastService extends Fake
     implements FeaturedPodcastService {
   _FakeFeaturedPodcastService({
-    FeaturedPodcastSnapshot? snapshot,
+    this._snapshot,
     List<FeaturedPodcastRefreshOutcome>? firstPageOutcomes,
-  }) : _snapshot = snapshot,
-       _firstPageOutcomes = firstPageOutcomes ?? [];
+  }) : _firstPageOutcomes = firstPageOutcomes ?? [];
 
   FeaturedPodcastSnapshot? _snapshot;
   final List<FeaturedPodcastRefreshOutcome> _firstPageOutcomes;

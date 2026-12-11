@@ -297,7 +297,12 @@ class StudyTimeService {
     return forms;
   }
 
-  static final RegExp _wordPattern = RegExp(r"[A-Za-z]+(?:['’-][A-Za-z]+)*");
+  static final RegExp _wordPattern = RegExp(
+    // 德语版：\p{L} 覆盖 ä/ö/ü/Ä/Ö/Ü/ß；[A-Za-z] 会把 über/schön/Straße
+    // 切成 ber/sch+e/Stra+e，导致已学词形与学习统计存残词。
+    r"[\p{L}]+(?:['’\-][\p{L}]+)*",
+    unicode: true,
+  );
 
   /// 获取指定日期的学习时长（秒），由毫秒真值转换。
   Future<int> getStudyTime(DateTime date) async {

@@ -76,9 +76,9 @@ Future<void> copyBackupFileStreaming(
 class BackupService {
   BackupService(
     this._database, {
-    RestoredAppUpdateMigrator restoredAppUpdateMigrator =
+    this._restoredAppUpdateMigrator =
         _runRestoredAppUpdateMigrations,
-  }) : _restoredAppUpdateMigrator = restoredAppUpdateMigrator;
+  });
 
   final AppDatabase _database;
   final RestoredAppUpdateMigrator _restoredAppUpdateMigrator;

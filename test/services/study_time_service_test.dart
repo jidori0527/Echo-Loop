@@ -13,7 +13,9 @@ void main() {
 
   setUp(() {
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    db = AppDatabase(NativeDatabase.memory(setup: configureAppDatabaseConnection));
+    db = AppDatabase(
+      NativeDatabase.memory(setup: configureAppDatabaseConnection),
+    );
     service = StudyTimeService(
       db.dailyStudyRecordDao,
       db.dailyStageStudyRecordDao,
@@ -127,6 +129,30 @@ void main() {
     ]);
   });
 
+  test('德语变音词按完整词形写入统计', () async {
+    final date = DateTime(2026, 3, 8);
+    await service.recordSentencePlayback(
+      duration: const Duration(milliseconds: 900),
+      text: 'Über die Straße gehen, schöne Äpfel und größere Häuser.',
+      stage: StudyStage.freePlayer,
+      recordInputDuration: false,
+      date: date,
+    );
+
+    final row = await db.dailyStudyRecordDao.getByDate(date);
+    expect(row?.inputWords, 9);
+    final forms = await (db.select(db.learnedWordForms)).get();
+    final stored = forms.map((form) => form.wordForm).toSet();
+    expect(
+      stored,
+      containsAll(['über', 'straße', 'schöne', 'äpfel', 'größere', 'häuser']),
+    );
+    // [A-Za-z] 会切成 ber/sch/e/pfel 等残词，这里必须一个都没有。
+    expect(stored, isNot(contains('sch')));
+    expect(stored, isNot(contains('ber')));
+    expect(stored, isNot(contains('pfel')));
+  });
+
   test('负数由 DAO 抛出，零事件不创建记录', () async {
     await expectLater(
       service.recordActiveDuration(
@@ -195,9 +221,8 @@ void main() {
     await expectLater(service.flush(), throwsA(isA<Exception>()));
     await service.flush();
     expect(
-      (await db.dailyStudyRecordDao.getByDate(
-        DateTime.now(),
-      ))?.studyTimeMilliseconds,
+      (await db.dailyStudyRecordDao.getByDate(DateTime.now()))
+          ?.studyTimeMilliseconds,
       1000,
     );
   });

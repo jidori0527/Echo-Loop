@@ -10,10 +10,9 @@ import 'usage_event.dart';
 /// 自己处理 consent 和异常，避免统计失败影响主业务。
 class UsageTracker {
   UsageTracker({
-    required UsageCounterStore store,
-    required AnalyticsService analytics,
-  }) : _store = store,
-       _analytics = analytics;
+    required this._store,
+    required this._analytics,
+  });
 
   final UsageCounterStore _store;
   final AnalyticsService _analytics;

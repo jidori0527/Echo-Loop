@@ -106,10 +106,9 @@ enum _PrewarmOutcome { completed, skipped, quotaExceeded, authRequired, failed }
 /// 已发出的请求不取消，保证结果写入缓存。
 class SentenceAiPrewarmer {
   SentenceAiPrewarmer({
-    required SentenceAiNotifier ai,
-    required Future<List<Sentence>> Function(String audioItemId) loadSentences,
-  }) : _ai = ai,
-       _loadSentences = loadSentences;
+    required this._ai,
+    required this._loadSentences,
+  });
 
   final SentenceAiNotifier _ai;
   final Future<List<Sentence>> Function(String audioItemId) _loadSentences;

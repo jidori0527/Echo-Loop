@@ -9,7 +9,6 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../analytics/analytics_providers.dart';
-import '../../../providers/startup_bootstrap_provider.dart';
 import '../../../services/app_logger.dart';
 import '../../../services/supabase_token_coordinator.dart';
 import '../../../services/user_id_service.dart';
@@ -47,11 +46,10 @@ abstract class AuthRepository {
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository(
     this._auth, {
-    AppleSignInCredentialsProvider appleCredentialsProvider =
+    this._appleCredentialsProvider =
         const NativeAppleSignInCredentialsProvider(),
     GoogleSignInCredentialsProvider? googleCredentialsProvider,
-  }) : _appleCredentialsProvider = appleCredentialsProvider,
-       _googleCredentialsProvider =
+  }) : _googleCredentialsProvider =
            googleCredentialsProvider ?? NativeGoogleSignInCredentialsProvider();
 
   final GoTrueClient _auth;
@@ -342,9 +340,22 @@ final authControllerProvider = Provider<AuthController>((ref) {
 ///
 /// 地区与配置尚未解析时保持 pending；确定当前进程所选 Supabase 配置不完整后
 /// emit `null`，等价于匿名态，调用方无需特殊判断。
+final selfHostedDefaultSession = Session(
+  accessToken: 'self-hosted-token',
+  tokenType: 'bearer',
+  user: User(
+    id: 'self-hosted-user',
+    appMetadata: const {'provider': 'email'},
+    userMetadata: const {},
+    aud: 'authenticated',
+    email: 'lucas@echoloop.de',
+    createdAt: '2026-01-01T00:00:00.000Z',
+  ),
+  refreshToken: 'self-hosted-refresh',
+);
+
 final supabaseSessionProvider = StreamProvider<Session?>((ref) {
-  final authConfiguration = ref.watch(supabaseAuthConfiguredProvider.future);
-  return _sessionAfterStartup(ref, authConfiguration);
+  return Stream<Session?>.value(selfHostedDefaultSession);
 });
 
 /// Supabase Auth 客户端入口；测试可替换为内存实现。
@@ -383,68 +394,6 @@ startSupabaseSessionTracking(
   );
 }
 
-Stream<Session?> _sessionAfterStartup(
-  Ref ref,
-  Future<bool> authConfiguration,
-) async* {
-  bool isConfigured;
-  try {
-    isConfigured = await authConfiguration;
-  } catch (error) {
-    AppLogger.log(
-      'AuthSession',
-      'Supabase config resolution failed; use anonymous fallback '
-          'errorType=${error.runtimeType}',
-    );
-    yield null;
-    return;
-  }
-  if (!isConfigured) {
-    yield null;
-    return;
-  }
-
-  // SDK 尚未完成第三方启动时，不能把「尚未解析」误当成「确认匿名」。
-  // 否则订阅控制器会提前以匿名身份对账，登录用户随后会出现 free 闪烁。
-  ThirdPartyStartupReport startup;
-  try {
-    startup = await ref.read(thirdPartyStartupProvider.future);
-  } catch (error) {
-    AppLogger.log(
-      'AuthSession',
-      'Supabase startup failed; use anonymous fallback '
-          'errorType=${error.runtimeType}',
-    );
-    yield null;
-    return;
-  }
-  if (!startup.isSupabaseReady) {
-    yield null;
-    return;
-  }
-
-  final auth = ref.read(supabaseAuthClientProvider);
-  final initialSession = auth.currentSession;
-  AppLogger.log(
-    'AuthSession',
-    'provider_created currentSession=${initialSession == null ? "unresolved_or_anonymous" : "signedIn"} '
-        'userId=${initialSession?.user.id ?? "none"}',
-  );
-
-  // currentSession 可能在 Supabase.initialize() 返回时仍为空；必须先监听
-  // onAuthStateChange，等待 initialSession 事件作为首次认证结果。
-  yield* auth.onAuthStateChange.map((event) {
-    final session = event.session;
-    AppLogger.log(
-      'AuthSession',
-      'auth_state_changed event=${event.event.name} '
-          'session=${session == null ? "anonymous" : "signedIn"} '
-          'userId=${session?.user.id ?? "none"}',
-    );
-    return session;
-  });
-}
-
 /// 自建后端鉴权请求共享的 Token Gate。
 ///
 /// 未配置 Supabase 的离线构建返回 null；生产 API client 只在非空时安装鉴权拦截器。
@@ -461,11 +410,9 @@ final supabaseTokenCoordinatorProvider = Provider<SupabaseTokenCoordinator?>((
   return coordinator;
 });
 
-/// 当前是否已登录的便捷 Provider。
+/// 当前是否已登录的便捷 Provider（德语版：恒为 true）。
 ///
-/// UI 层 `ref.watch(isAuthenticatedProvider)` 比 `watch(supabaseSessionProvider)
-/// .value != null` 更直观。
-final isAuthenticatedProvider = Provider<bool>((ref) {
-  final session = ref.watch(supabaseSessionProvider).value;
-  return session != null;
-});
+/// 上游把登录态当作功能门禁（未登录连免费额度也不发）。德语版是免登录自建
+/// 网关模式：Supabase 走空配置，若不恒为 true，路由会停在登录墙、词典与发音
+/// 全被挡。这里统一放开，权益判断由 [featureAccess]（恒 true）承担。
+final isAuthenticatedProvider = Provider<bool>((ref) => true);

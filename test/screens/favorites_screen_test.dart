@@ -34,6 +34,9 @@ import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey
     show sharedPreferencesProvider;
 import 'package:echo_loop/providers/dictionary/visible_sources_provider.dart';
 import 'package:echo_loop/providers/sentence_ai_provider.dart';
+import 'package:echo_loop/features/user_region/user_region_bootstrapper.dart';
+import 'package:echo_loop/features/user_region/user_region_providers.dart';
+import 'package:echo_loop/features/remote_config/remote_config.dart';
 import 'package:echo_loop/services/dictionary/ai_dictionary_source.dart';
 import 'package:echo_loop/services/dictionary/dictionary_source.dart';
 import 'package:echo_loop/services/sentence_ai_api_client.dart';
@@ -47,6 +50,17 @@ import '../helpers/mock_providers.dart';
 // ========== 测试用 Mock / Stub ==========
 
 class _MockCacheDao extends Mock implements SentenceAiCacheDao {}
+
+/// 带默认桩的缓存 DAO（同 retell_player_screen_test）：L2 查询一律未命中。
+///
+/// mocktail 未 stub 时返回 null，会让 `Future<String?> getByHash` 抛类型错误。
+_MockCacheDao _newFavoriteCacheDao() {
+  final dao = _MockCacheDao();
+  when(() => dao.getByHash(any(), any())).thenAnswer((_) async => null);
+  when(() => dao.upsert(any(), any(), any())).thenAnswer((_) async {});
+  when(() => dao.deleteByHash(any(), any())).thenAnswer((_) async => 0);
+  return dao;
+}
 
 class _MockApiClient extends Mock implements SentenceAiApiClient {}
 
@@ -345,9 +359,19 @@ void main() {
             GuideRegistry(prefs: guidePrefs),
           ),
         ],
+        // 地区决策必须短路：否则 UserRegionBootstrapper 会真的发起
+        // /api/v1/client/config 请求，Dio 的 5s 超时定时器在 widget 销毁后
+        // 残留，触发 "A Timer is still pending" 断言。
+        userRegionBootstrapProvider.overrideWith(
+          (ref) async => const UserRegionBootstrapResult(
+            isChinaUser: false,
+            source: UserRegionDecisionSource.systemFallback,
+            remoteConfig: RemoteConfig.defaults,
+          ),
+        ),
         sentenceAiNotifierProvider.overrideWithValue(
           SentenceAiNotifier(
-            cacheDao: _MockCacheDao(),
+            cacheDao: _newFavoriteCacheDao(),
             apiClient: _MockApiClient(),
           ),
         ),

@@ -26,13 +26,12 @@ class StartupTrace {
   StartupTrace({
     String? launchId,
     Stopwatch? stopwatch,
-    int Function()? elapsedMilliseconds,
+    this._elapsedMilliseconds,
     int Function()? recordedAtMilliseconds,
     StartupTraceLogger? logger,
   }) : _launchId = launchId ?? DateTime.now().microsecondsSinceEpoch.toString(),
        _stopwatch = stopwatch ?? Stopwatch()
          ..start(),
-       _elapsedMilliseconds = elapsedMilliseconds,
        _recordedAtMilliseconds =
            recordedAtMilliseconds ??
            (() => DateTime.now().millisecondsSinceEpoch),

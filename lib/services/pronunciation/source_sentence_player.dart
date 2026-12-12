@@ -9,18 +9,11 @@ import 'local_audio_range_player.dart';
 /// 才通过注入的回调朗读文本。播放器本身由调用方注入，保持生命周期归属。
 class SourceSentencePlayer {
   SourceSentencePlayer({
-    required AudioItemDao audioItemDao,
-    required LocalAudioClipPlayer audioClipPlayer,
-    required Future<AudioPlaybackResult> Function(
-      String text,
-      String playbackKey,
-    )
-    speak,
+    required this._audioItemDao,
+    required this._audioClipPlayer,
+    required this._speak,
     bool Function()? isPlaybackCurrent,
-  }) : _audioItemDao = audioItemDao,
-       _audioClipPlayer = audioClipPlayer,
-       _speak = speak,
-       _isPlaybackCurrent = isPlaybackCurrent ?? _alwaysCurrent;
+  }) : _isPlaybackCurrent = isPlaybackCurrent ?? _alwaysCurrent;
 
   final AudioItemDao _audioItemDao;
   final LocalAudioClipPlayer _audioClipPlayer;

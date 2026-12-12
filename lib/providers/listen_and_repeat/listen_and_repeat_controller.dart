@@ -154,7 +154,7 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
     required AudioItem mediaItem,
     required List<Sentence> allSentences,
     required bool isFreePlay,
-    ListenAndRepeatScope scope = ListenAndRepeatScope.difficultOnly,
+    ListenAndRepeatScope scope = ListenAndRepeatScope.fullText,
     double smartSpeed = 1.0,
     LearningStage? stage,
   }) async {
@@ -253,7 +253,7 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
     required bool isFreePlay,
     required MediaEngine mediaEngine,
     required bool hasVideo,
-    ListenAndRepeatScope scope = ListenAndRepeatScope.difficultOnly,
+    ListenAndRepeatScope scope = ListenAndRepeatScope.fullText,
     double smartSpeed = 1.0,
     LearningStage? stage,
   }) async {

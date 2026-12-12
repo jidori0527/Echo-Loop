@@ -16,7 +16,14 @@ import '../services/app_update_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_update_dialog.dart';
 
-const _faqUrl = 'https://my.feishu.cn/docx/OPZRdXkRvoAW5Bx78LocBUdqn80';
+/// 德语版自有仓库与反馈渠道。
+///
+/// 上游把 FAQ / 反馈 / 条款都指向 echo-loop.top 与飞书文档，德语版用户点进去
+/// 会看到原版英语产品的资料，故这里改指向本仓库：FAQ 用 README，反馈用 Issues。
+/// 服务条款与隐私政策暂时沿用上游站点（同一产品家族），待自建后再替换。
+const _repoUrl = 'https://github.com/jidori0527/Echo-Loop';
+const _faqUrl = 'https://github.com/jidori0527/Echo-Loop#readme';
+const _feedbackUrl = 'https://github.com/jidori0527/Echo-Loop/issues';
 
 /// Echo Loop 的帮助、版本和应用信息页面。
 class AboutEchoLoopScreen extends ConsumerStatefulWidget {
@@ -78,7 +85,10 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
               leading: _svgIcon(context, 'assets/icon/feedback.svg'),
               title: Text(l10n.writeFeedback),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => launchUrl(Uri.parse('mailto:support@echo-loop.top')),
+              onTap: () => launchUrl(
+                Uri.parse(_feedbackUrl),
+                mode: LaunchMode.externalApplication,
+              ),
             ),
             ListTile(
               leading: _svgIcon(context, 'assets/icon/refresh.svg'),
@@ -122,7 +132,8 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
               title: Text(l10n.viewSourceCode),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => launchUrl(
-                Uri.parse('https://github.com/echo-loop/Echo-Loop/'),
+                Uri.parse(_repoUrl),
+                mode: LaunchMode.externalApplication,
               ),
             ),
           ]),

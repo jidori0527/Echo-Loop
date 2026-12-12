@@ -6,8 +6,7 @@
 /// - 仅当用户点击软更新弹窗的「稍后提醒」按钮时才记录忽略版本，之后同版本不再
 ///   自动弹窗；点遮罩 / 返回手势关闭 **不** 记录（预期行为），下次冷启动会再弹
 ///
-/// iOS 路径的 Lookup 查询区域按用户真实 App Store storefront 判定（口径同订阅价格），
-/// 故本 core provider 依赖 subscription feature 的 [purchaseServiceProvider] 取 storefront。
+/// 版本信息来源统一为自建 `version.json`，不再查询 App Store。
 library;
 
 import 'dart:io' show Platform;
@@ -16,17 +15,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../features/subscription/services/revenuecat_purchase_service.dart'
-    show purchaseServiceProvider;
 import '../models/app_update_info.dart';
 import '../services/app_logger.dart';
 import '../services/app_update_checker.dart';
 import '../services/refresh_coordinator.dart';
 import '../services/runtime_endpoint_router.dart';
-import '../utils/app_store_country.dart';
 import '../utils/version_compare.dart';
 import 'package_info_provider.dart';
-import 'startup_bootstrap_provider.dart';
 
 part 'app_update_provider.g.dart';
 
@@ -49,12 +44,7 @@ class AppUpdate extends _$AppUpdate {
 
   @override
   AppUpdateState build() {
-    // bundleId 仅 iOS 路径使用（Lookup API），其他平台忽略
-    final bundleId = ref.read(packageInfoProvider).packageName;
-    _checker = AppUpdateChecker(
-      bundleId: bundleId,
-      endpointRouter: runtimeEndpointRouter,
-    );
+    _checker = AppUpdateChecker(endpointRouter: runtimeEndpointRouter);
     _refresh = RefreshCoordinator<String, AppUpdateInfo?>();
     ref.onDispose(() => _checker?.dispose());
     // build() 返回前 state 未初始化，checkInBackground 第一行就读 state 会抛
@@ -156,9 +146,7 @@ class AppUpdate extends _$AppUpdate {
 
   /// 请求远端版本信息；只有成功解析到有效结果时才更新时间戳。
   Future<AppUpdateInfo?> _fetchAndRecord(SharedPreferences prefs) async {
-    final info = await _checker?.check(
-      country: await _resolveAppStoreCountry(),
-    );
+    final info = await _checker?.check();
     if (info != null) {
       await prefs.setString(
         _keyLastCheckedAt,
@@ -172,34 +160,6 @@ class AppUpdate extends _$AppUpdate {
     final raw = prefs.getString(_keyLastCheckedAt);
     if (raw == null || raw.isEmpty) return null;
     return DateTime.tryParse(raw);
-  }
-
-  /// 根据用户真实 App Store storefront 推断 iTunes Lookup 的区域代码。
-  ///
-  /// 口径与订阅价格一致：不用界面语言，而用商店账号所在 storefront。
-  /// storefront 国家码来自 [purchaseServiceProvider]（RevenueCat，返回 alpha-3），
-  /// 经 [appStoreCountryFromStorefront] 转成 Lookup 所需的 alpha-2 小写码。
-  /// 取不到 / 无法识别（非订阅渠道、SDK 未就绪、未知码等）返回 null →
-  /// [AppUpdateChecker.check] 不传 country → Lookup 默认走美区。
-  Future<String?> _resolveAppStoreCountry() async {
-    // AppUpdate 可能早于第三方启动被创建；必须等待 RevenueCat configure 完成，
-    // 否则 storefront getter 会触发 native fatalError。降级报告同样会完成 future，
-    // 因此第三方初始化失败时仍可回退默认区域继续检查更新。
-    await ref.read(thirdPartyStartupProvider.future);
-    try {
-      final raw = await ref
-          .read(purchaseServiceProvider)
-          .storefrontCountryCode();
-      final country = appStoreCountryFromStorefront(raw);
-      AppLogger.log(
-        _logTag,
-        'storefront=${raw ?? "(null)"} → lookup country=${country ?? "(default)"}',
-      );
-      return country;
-    } catch (e) {
-      AppLogger.log(_logTag, 'storefront country 获取失败，回退默认区: $e');
-      return null;
-    }
   }
 
   /// 根据远程信息构建检查结果

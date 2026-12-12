@@ -47,12 +47,11 @@ final remoteTranscriptionLimitsProvider = Provider<RemoteTranscriptionLimits>((
 class RemoteConfigController extends StateNotifier<RemoteConfig> {
   /// 创建远程配置控制器。
   RemoteConfigController({
-    required RemoteConfigService Function() readService,
+    required this._readService,
     required RemoteConfig initialConfig,
     DateTime Function()? now,
     RefreshCoordinator<String, RemoteConfig>? refreshCoordinator,
-  }) : _readService = readService,
-       _now = now ?? DateTime.now,
+  }) : _now = now ?? DateTime.now,
        _refresh =
            refreshCoordinator ??
            RefreshCoordinator<String, RemoteConfig>(now: now ?? DateTime.now),

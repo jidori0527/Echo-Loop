@@ -206,6 +206,7 @@ void main() {
                 playCount: 3,
                 difficultEstimatedDuration: const Duration(minutes: 2),
                 fullTextEstimatedDuration: const Duration(minutes: 5),
+                defaultScope: ListenAndRepeatScope.difficultOnly,
                 onStartPractice: (speed, _, scope) {
                   selectedSpeed = speed;
                   selectedScope = scope;
@@ -252,6 +253,7 @@ void main() {
               playCount: 3,
               difficultEstimatedDuration: const Duration(minutes: 2),
               fullTextEstimatedDuration: const Duration(minutes: 5),
+              defaultScope: ListenAndRepeatScope.difficultOnly,
               onScopeChanged: (scope) => changedScope = scope,
               onStartPractice: (_, _, _) {},
             ),
@@ -290,6 +292,7 @@ void main() {
               playCount: 3,
               difficultEstimatedDuration: Duration.zero,
               fullTextEstimatedDuration: const Duration(minutes: 5),
+              defaultScope: ListenAndRepeatScope.difficultOnly,
               onStartPractice: (_, _, _) => startCount++,
             ),
             child: const Text('Open'),

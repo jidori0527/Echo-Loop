@@ -10,10 +10,9 @@ import 'purchase_service.dart';
 /// 将 Paddle plans 接入现有 PurchaseService 契约，同时禁止误走 native purchase。
 class PaddlePurchaseService implements PurchaseService {
   PaddlePurchaseService({
-    required PaddleBillingRepository repository,
-    required String? Function() accessToken,
-  }) : _repository = repository,
-       _accessToken = accessToken;
+    required this._repository,
+    required this._accessToken,
+  });
 
   final PaddleBillingRepository _repository;
   final String? Function() _accessToken;

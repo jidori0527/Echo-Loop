@@ -53,12 +53,10 @@ abstract interface class BaiduCredentialRepository {
 class DefaultBaiduCredentialRepository implements BaiduCredentialRepository {
   /// 构造仓库。
   DefaultBaiduCredentialRepository({
-    required BaiduOAuthApi api,
-    required BaiduCredentialStore store,
+    required this._api,
+    required this._store,
     Clock? clock,
-  }) : _api = api,
-       _store = store,
-       _clock = clock ?? const Clock();
+  }) : _clock = clock ?? const Clock();
 
   final BaiduOAuthApi _api;
   final BaiduCredentialStore _store;

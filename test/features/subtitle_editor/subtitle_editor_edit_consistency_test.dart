@@ -78,7 +78,7 @@ String describeWords(List<WordTimestamp> words) => [
 ].join(' ');
 
 void main() {
-  const demo = 'assets/demo/B1 - Work-life balance';
+  const demo = 'assets/demo/B1 - Beim Arzt';
 
   // 多个固定种子：覆盖不同的操作组合，失败时可按种子复现。
   for (final seed in [20261117, 1, 42, 7, 2024]) {
@@ -111,7 +111,7 @@ void main() {
       final originalWords = describeWords(state().words);
 
       final random = Random(seed);
-      const vocabulary = ['really', 'very', 'and', 'so', 'well,', 'OK.'];
+      const vocabulary = ['sehr', 'wirklich', 'und', 'so', 'gut,', 'OK.'];
       String randomWord() => vocabulary[random.nextInt(vocabulary.length)];
       final operations = <String, void Function()>{
         'editWord': () {

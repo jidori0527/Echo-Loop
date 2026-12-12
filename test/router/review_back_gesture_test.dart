@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:echo_loop/database/app_database.dart';
 import 'package:echo_loop/models/bookmark_sentence.dart';
 import 'package:echo_loop/models/flashcard_item.dart';
 import 'package:echo_loop/models/sentence.dart';

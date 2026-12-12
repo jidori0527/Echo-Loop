@@ -148,6 +148,28 @@ void main() {
       expect(matchedWords(tester), equals(['anymore']));
     });
 
+    testWidgets('德语变音词高亮不被切碎', (tester) async {
+      await tester.pumpWidget(
+        createTestApp(
+          SenseGroupText(
+            chunks: const ['schöne Äpfel'],
+            timings: const [],
+            onTapGroup: (_) {},
+            highlightedSegments: [
+              word('schöne', matched: true),
+              const SpeechTranscriptSegment(text: ' ', isMatched: false),
+              word('Äpfel', matched: false),
+            ],
+          ),
+        ),
+      );
+
+      final matched = matchedWords(tester);
+      expect(matched, contains('schöne'));
+      expect(matched, isNot(contains('Äpfel')));
+      expect(matched, isNot(contains('sch')));
+    });
+
     testWidgets('连字符词按两个单词计数，游标不错位', (tester) async {
       // "well-being world" → well/being 是两个单词，错算成一个会让 world 错位
       await tester.pumpWidget(

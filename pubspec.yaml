@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.1.0
+version: 1.1.6
 
 environment:
   sdk: ^3.13.0
@@ -131,9 +131,10 @@ dependencies:
   # 端点，协议变更可能需随包升级；包很新，锁定精确版本，仅在 edge_tts_engine.dart 引用。
   # 注意：其 lib/src/utils/edge_tts_utils.dart 为 LGPL-3.0-or-later（其余 MIT）。
   flutter_edge_tts: 0.0.3
+  # 网络图片磁盘缓存清理（emptyCache）直接使用，上游未声明为直接依赖。
+  flutter_cache_manager: ^3.4.1
   toastification: ^3.2.2
   unorm_dart: ^0.3.3
-  flutter_onnxruntime: ^1.10.0
 
 dev_dependencies:
   flutter_test:
@@ -180,7 +181,6 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/models/silero_vad_v6.onnx
     - assets/demo/
     # 只打包运行时真正用到的图标（封面图/登录页经 rootBundle 读取）。
     # 目录内其余文件（app-icon-1024-rounded 仅构建期生成 launcher icon、
@@ -248,7 +248,6 @@ flutter:
     # 手动查词最近查询图标（fill 未指定，由 SvgActionIcon 着色）
     - assets/icon/history.svg
     # 手动查词的本地英文词表（查词页按需加载，离开页面即释放引用）
-    - assets/dictionary/wordlist-en_US.txt
     - assets/icon/sort.svg
     - assets/icon/plus.svg
     - assets/icon/edit.svg

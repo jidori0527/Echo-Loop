@@ -25,14 +25,11 @@ final class FavoriteReviewDeckItem<T> {
 /// 对一次联表查询返回的收藏内容复用同一套到期过滤和排序逻辑。
 final class FavoriteReviewDeckSource<T> implements FlashcardDeckSource<T> {
   FavoriteReviewDeckSource({
-    required List<FavoriteReviewDeckItem<T>> items,
-    required MemoryScheduler scheduler,
-    required FavoriteReviewSettings settings,
+    required this._items,
+    required this._scheduler,
+    required this._settings,
     DateTime Function()? now,
-  }) : _items = items,
-       _scheduler = scheduler,
-       _settings = settings,
-       _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now;
 
   final List<FavoriteReviewDeckItem<T>> _items;
   final MemoryScheduler _scheduler;

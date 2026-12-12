@@ -82,3 +82,12 @@
 - [ ] 逐步完善桌面端体验。
 
 路线图会随用户反馈和项目资源调整。欢迎通过 GitHub Issues 提交建议。
+
+## 德语版 fork 维护记录
+
+- [x] 自建网关补齐 `/api/v1/client/config`，`data/client_config.json` 可调 feature 开关；此前该端点缺失导致客户端每轮刷新 404、静默回退本地默认值。**完成时间**：2026-12-10
+- [x] 合并上游 `51e25642`（学习页动态横幅）。横幅槽在 `studyTabBanners` 为空时渲染空占位，行为与原先一致。**完成时间**：2026-12-10
+- [x] 泰语包与英文模板对齐：补 199 条缺失翻译、清理 257 条上游已废弃的死键；新增 `tool/th_arb_sync.py` 供下次同步复用。**完成时间**：2026-12-10
+- [x] 删除死代码：`dictionary_catalog.dart`（改在线查词后的残留）、`features/custom_api/` 与 `custom_api_settings_screen.dart`（无路由不可达）。**完成时间**：2026-12-10
+- [x] 测试排除清单瘦身：移除 6 条指向已删除文件的死项，并修好 3 条「合并 v1.1 后的测试基建问题」（favorites / retell_player / dictionary_panel_content），排除项回归为纯产品差异。**完成时间**：2026-12-10
+- [x] 设置页三处硬编码中文改走 l10n（德语发音人 / 云端 Whisper / 系统识别），并移除 collins 恒 0 导致的空文本死分支。**完成时间**：2026-12-10

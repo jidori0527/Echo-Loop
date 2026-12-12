@@ -35,6 +35,7 @@ import '../favorite_vocabulary_lifecycle_provider.dart';
 import '../pronunciation/pronunciation_providers.dart';
 import '../short_audio_player_provider.dart';
 import 'favorite_vocabulary_deck_source.dart';
+import 'german_hint_prefetch.dart';
 import '../../services/pronunciation/source_sentence_player.dart';
 
 part 'favorite_vocabulary_review_provider.g.dart';
@@ -167,6 +168,25 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
     return const FavoriteVocabularyReviewState();
   }
 
+  /// 批量提取「冠词 / 复数」提示：缓存优先，未命中在预算内按需补查 AI。
+  ///
+  /// 补查受 [kGermanHintPrefetchBudget]、[kGermanHintPrefetchConcurrency]、
+  /// [kGermanHintPrefetchMaxWords] 约束；任何异常/超时/离线都只退化为
+  /// 已拿到的部分，提示属于增强项，不能影响复习开始。
+  Future<Map<String, String>> _loadGermanHints(List<String> words) async {
+    if (words.isEmpty) return const <String, String>{};
+    try {
+      return await ref.read(germanHintPrefetcherProvider).load(words);
+    } catch (error, stackTrace) {
+      // 预取器本应自吞异常，这里只防未来改动把复习入口拖垮。
+      AppLogger.log(
+        'AI-Dict',
+        '复习提示预取异常 词数=${words.length} error=$error\n$stackTrace',
+      );
+      return const <String, String>{};
+    }
+  }
+
   /// 建立只含 FSRS 到期收藏词汇（单词 + 意群）的本次复习快照。
   Future<void> initialize() async {
     await _studySessionTimer?.dispose();
@@ -185,6 +205,7 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
         favoriteReviewDao: ref.read(favoriteReviewDaoProvider),
         scheduler: scheduler,
         settings: reviewSettings,
+        loadGermanHints: _loadGermanHints,
       ),
       ratingPort: MemorySchedulerFlashcardRatingPort(scheduler),
       operationIdGenerator: ref.read(memoryIdGeneratorProvider),
@@ -236,6 +257,7 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
         favoriteReviewDao: ref.read(favoriteReviewDaoProvider),
         scheduler: scheduler,
         settings: settings,
+        loadGermanHints: _loadGermanHints,
       ).loadForReordering();
       if (generation != _orderGeneration ||
           !identical(_controller, controller)) {

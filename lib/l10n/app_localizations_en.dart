@@ -81,12 +81,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiQuotaExceededDismiss => 'Got it';
 
   @override
-  String get aiQuotaExceededGenericTitle =>
-      'This month\'s free AI quota is used up';
+  String get aiQuotaExceededGenericTitle => 'Not enough AI credits';
 
   @override
   String get aiQuotaExceededMessage =>
-      'Upgrade to Premium for unlimited AI quota and AI features.';
+      'Upgrade to continue using this AI feature.';
 
   @override
   String get aiQuotaExceededSubscribe => 'Upgrade Now';
@@ -132,12 +131,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiQuotaPaidGenericTitle => 'High AI usage this period';
 
   @override
-  String get aiQuotaPaidMessage =>
-      'Your plan\'s AI usage has exceeded this period\'s limit. Please try again later.';
+  String get aiQuotaPaidMessage => 'Please try again later.';
 
   @override
   String aiQuotaPaidResetMessage(String resetDate) {
-    return 'Your plan\'s AI usage has exceeded this period\'s limit. It resets on $resetDate.';
+    return 'Your plan’s AI credits reset on $resetDate.';
   }
 
   @override
@@ -588,11 +586,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoCompletedNoDifficultReview => '0 saved sentence, skipped';
 
   @override
-  String get autoMergeShortSentences => 'Auto-merge short sentences';
+  String get autoMergeShortSentences => 'Merge short sentences';
 
   @override
-  String get autoMergeShortSentencesHint =>
-      'Targets 4-7s; turn off to keep shorter sentences';
+  String get autoMergeShortSentencesHint => 'Targets 3-7s';
 
   @override
   String get autoPlayRetellRecordingSubtitle =>
@@ -1818,7 +1815,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get favoritesExportFormatPdf => 'PDF document';
 
   @override
-  String get favoritesExportMenu => 'Export';
+  String get favoritesExportMenu => 'Export PDF';
 
   @override
   String favoritesExportSentencesOption(int count) {
@@ -2437,7 +2434,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listenAndRepeatRecognitionQuotaExceeded =>
-      'Cloud recognition quota used up. Recording saved.';
+      'Not enough AI credits. Recording saved.';
 
   @override
   String get listenAndRepeatRecognitionUnavailable =>
@@ -3519,29 +3516,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'An active subscription was found, but syncing failed. Tap Restore Purchases in the top-right corner.';
 
   @override
-  String get premiumBenefitAiAssistant => 'Unlimited AI assistant chats';
+  String get premiumBenefitAiAssistant => 'AI Chat Assistant';
 
   @override
-  String get premiumBenefitAnalysis => 'Unlimited AI sentence analysis';
+  String get premiumBenefitAnalysis => 'AI Sentence Analysis';
 
   @override
-  String get premiumBenefitPrioritySupport => 'Priority support';
+  String get premiumBenefitPrioritySupport => 'Priority Support';
 
   @override
-  String get premiumBenefitRetellReview => 'Unlimited AI retell reviews';
+  String get premiumBenefitRetellReview => 'AI Retelling Assessment';
 
   @override
-  String get premiumBenefitSenseGroups => 'Unlimited AI sentence chunking';
+  String get premiumBenefitSenseGroups => 'AI Sentence Chunking';
 
   @override
-  String get premiumBenefitTranscription => 'More AI subtitle transcriptions';
+  String get premiumBenefitTranscription => 'AI Subtitle Generation';
 
   @override
-  String get premiumBenefitTranslation => 'Unlimited AI translations';
+  String get premiumBenefitTranslation => 'AI Translation';
 
   @override
-  String get premiumBenefitWordAnalysis =>
-      'Unlimited AI word and phrase explanations';
+  String get premiumBenefitWordAnalysis => 'AI Vocabulary Explanation';
 
   @override
   String get premiumBuyOneYear => 'Buy one year';
@@ -3752,7 +3748,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumSubscribe => 'Subscribe';
 
   @override
-  String get premiumTagline => 'Unlimited AI to power your learning';
+  String get premiumTagline => 'AI tools to support your learning';
 
   @override
   String get premiumTermsShort => 'Terms';
@@ -4639,7 +4635,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sentenceTranslationQuotaExceeded =>
-      'AI translation quota used up. Tap to subscribe.';
+      'Not enough AI credits. Tap to upgrade.';
 
   @override
   String get settings => 'Settings';
@@ -5051,7 +5047,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stopPlayback => 'Stop playback';
 
   @override
-  String get storage => 'Other';
+  String get storage => 'Data & Storage';
 
   @override
   String streakDays(int count) {
@@ -5597,7 +5593,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageEntrySubtitle => 'See progress for each feature';
 
   @override
-  String get usageEntryTitle => 'This month\'s usage';
+  String get usageEntryTitle => 'AI usage';
 
   @override
   String get usageFeatureAnalyze => 'AI Analysis';
@@ -5799,4 +5795,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String favoriteReviewLearnAheadMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String get aiQuotaCurrentPlan => 'Current plan';
+
+  @override
+  String get aiQuotaPlusPlan => 'Plus plan';
+
+  @override
+  String get aiQuotaPlanUnknown => 'Plan unconfirmed';
+
+  @override
+  String get aiQuotaNextReset => 'Next reset';
+
+  @override
+  String get aiQuotaViewUsage => 'View usage';
+
+  @override
+  String get aiQuotaFreePlanLimitMessage =>
+      'Upgrade to Plus for more AI credits.';
+
+  @override
+  String get aiQuotaWaitForResetMessage =>
+      'You can use AI again after your credits reset.';
+
+  @override
+  String get premiumBenefitRealtimeSpeechRecognition =>
+      'Real-Time Speech Recognition';
+
+  @override
+  String get premiumBenefitPronunciationEvaluation => 'AI Shadowing Assessment';
+
+  @override
+  String get usageCurrentDay => 'Today';
+
+  @override
+  String get usageCurrentWeek => 'Current Week';
+
+  @override
+  String get usageCurrentMonth => 'Current Month';
 }

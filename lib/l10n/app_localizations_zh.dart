@@ -81,10 +81,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiQuotaExceededDismiss => '知道了';
 
   @override
-  String get aiQuotaExceededGenericTitle => '本月 AI 免费额度已用完';
+  String get aiQuotaExceededGenericTitle => 'AI 积分不足';
 
   @override
-  String get aiQuotaExceededMessage => '升级会员，获得无限 AI 额度和 AI 功能。';
+  String get aiQuotaExceededMessage => '升级会员即可继续使用此 AI 功能。';
 
   @override
   String get aiQuotaExceededSubscribe => '立即升级';
@@ -128,11 +128,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiQuotaPaidGenericTitle => '本周期 AI 使用过于频繁';
 
   @override
-  String get aiQuotaPaidMessage => '当前套餐的 AI 服务使用已超出本周期限制，请稍后再试。';
+  String get aiQuotaPaidMessage => '请稍后再试。';
 
   @override
   String aiQuotaPaidResetMessage(String resetDate) {
-    return '当前套餐的 AI 服务使用已超出本周期限制，将于 $resetDate 恢复。';
+    return '当前套餐的 AI 积分将于 $resetDate 重置。';
   }
 
   @override
@@ -562,10 +562,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autoCompletedNoDifficultReview => '0 个难句，已跳过';
 
   @override
-  String get autoMergeShortSentences => '自动合并短句';
+  String get autoMergeShortSentences => '合并短句';
 
   @override
-  String get autoMergeShortSentencesHint => '目标 4-7 秒，关闭后保留更短的句子';
+  String get autoMergeShortSentencesHint => '目标 3-7 秒';
 
   @override
   String get autoPlayRetellRecordingSubtitle => '复述结束后自动回听自己的录音，用于对照和纠音';
@@ -1745,7 +1745,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get favoritesExportFormatPdf => 'PDF 文档';
 
   @override
-  String get favoritesExportMenu => '导出';
+  String get favoritesExportMenu => '导出 PDF';
 
   @override
   String favoritesExportSentencesOption(int count) {
@@ -2327,7 +2327,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get listenAndRepeatRecognitionPermissionDenied => '需要麦克风和语音识别权限。';
 
   @override
-  String get listenAndRepeatRecognitionQuotaExceeded => '云端识别额度已用完，录音已保存';
+  String get listenAndRepeatRecognitionQuotaExceeded => 'AI 积分不足，录音已保存';
 
   @override
   String get listenAndRepeatRecognitionUnavailable => '当前设备暂不支持语音识别。';
@@ -3348,28 +3348,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get premiumAlreadyEntitledSyncFailed => '检测到已有有效订阅，但同步失败，请点击右上角恢复购买。';
 
   @override
-  String get premiumBenefitAiAssistant => '无限 AI 助手对话';
+  String get premiumBenefitAiAssistant => 'AI 助手对话';
 
   @override
-  String get premiumBenefitAnalysis => '无限 AI 句子解析';
+  String get premiumBenefitAnalysis => 'AI 句子解析';
 
   @override
   String get premiumBenefitPrioritySupport => '优先客户支持';
 
   @override
-  String get premiumBenefitRetellReview => '无限 AI 复述评估';
+  String get premiumBenefitRetellReview => 'AI 复述评估';
 
   @override
-  String get premiumBenefitSenseGroups => '无限 AI 句子意群拆分';
+  String get premiumBenefitSenseGroups => 'AI 句子意群拆分';
 
   @override
-  String get premiumBenefitTranscription => '更多 AI 字幕转录';
+  String get premiumBenefitTranscription => 'AI 字幕生成';
 
   @override
-  String get premiumBenefitTranslation => '无限 AI 翻译';
+  String get premiumBenefitTranslation => 'AI 翻译';
 
   @override
-  String get premiumBenefitWordAnalysis => '无限 AI 词汇解析';
+  String get premiumBenefitWordAnalysis => 'AI 词汇解析';
 
   @override
   String get premiumBuyOneYear => '购买一年会员';
@@ -3573,7 +3573,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get premiumSubscribe => '订阅';
 
   @override
-  String get premiumTagline => '无限 AI，学习更高效。';
+  String get premiumTagline => 'AI 辅助学习，提升效率。';
 
   @override
   String get premiumTermsShort => '服务条款';
@@ -4408,7 +4408,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sentenceTranslationLoadFailed => '翻译失败，点击重试';
 
   @override
-  String get sentenceTranslationQuotaExceeded => 'AI 翻译额度已用完，点此订阅';
+  String get sentenceTranslationQuotaExceeded => 'AI 积分不足，点此升级';
 
   @override
   String get settings => '设置';
@@ -4802,7 +4802,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stopPlayback => '停止播放';
 
   @override
-  String get storage => '其它';
+  String get storage => '数据';
 
   @override
   String streakDays(int count) {
@@ -5317,7 +5317,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usageEntrySubtitle => '查看各项功能的使用进度';
 
   @override
-  String get usageEntryTitle => '本月用量';
+  String get usageEntryTitle => 'AI 用量';
 
   @override
   String get usageFeatureAnalyze => 'AI 解析';
@@ -5513,4 +5513,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String favoriteReviewLearnAheadMinutes(int minutes) {
     return '$minutes 分钟';
   }
+
+  @override
+  String get aiQuotaCurrentPlan => '当前套餐';
+
+  @override
+  String get aiQuotaPlusPlan => 'Plus 会员';
+
+  @override
+  String get aiQuotaPlanUnknown => '套餐未确认';
+
+  @override
+  String get aiQuotaNextReset => '下次重置';
+
+  @override
+  String get aiQuotaViewUsage => '查看用量';
+
+  @override
+  String get aiQuotaFreePlanLimitMessage => '升级 Plus 会员可获得更多 AI 积分。';
+
+  @override
+  String get aiQuotaWaitForResetMessage => '积分重置后可继续使用 AI 功能。';
+
+  @override
+  String get premiumBenefitRealtimeSpeechRecognition => '实时语音识别';
+
+  @override
+  String get premiumBenefitPronunciationEvaluation => 'AI 跟读评估';
+
+  @override
+  String get usageCurrentDay => '今天';
+
+  @override
+  String get usageCurrentWeek => '本周';
+
+  @override
+  String get usageCurrentMonth => '本月';
 }

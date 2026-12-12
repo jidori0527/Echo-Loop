@@ -241,13 +241,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiQuotaExceededGenericTitle.
   ///
   /// In en, this message translates to:
-  /// **'This month\'s free AI quota is used up'**
+  /// **'Not enough AI credits'**
   String get aiQuotaExceededGenericTitle;
 
   /// No description provided for @aiQuotaExceededMessage.
   ///
   /// In en, this message translates to:
-  /// **'Upgrade to Premium for unlimited AI quota and AI features.'**
+  /// **'Upgrade to continue using this AI feature.'**
   String get aiQuotaExceededMessage;
 
   /// No description provided for @aiQuotaExceededSubscribe.
@@ -331,13 +331,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiQuotaPaidMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your plan\'s AI usage has exceeded this period\'s limit. Please try again later.'**
+  /// **'Please try again later.'**
   String get aiQuotaPaidMessage;
 
   /// No description provided for @aiQuotaPaidResetMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your plan\'s AI usage has exceeded this period\'s limit. It resets on {resetDate}.'**
+  /// **'Your plan’s AI credits reset on {resetDate}.'**
   String aiQuotaPaidResetMessage(String resetDate);
 
   /// No description provided for @aiQuotaPaidTitle.
@@ -1129,13 +1129,13 @@ abstract class AppLocalizations {
   /// No description provided for @autoMergeShortSentences.
   ///
   /// In en, this message translates to:
-  /// **'Auto-merge short sentences'**
+  /// **'Merge short sentences'**
   String get autoMergeShortSentences;
 
   /// No description provided for @autoMergeShortSentencesHint.
   ///
   /// In en, this message translates to:
-  /// **'Targets 4-7s; turn off to keep shorter sentences'**
+  /// **'Targets 3-7s'**
   String get autoMergeShortSentencesHint;
 
   /// No description provided for @autoPlayRetellRecordingSubtitle.
@@ -3319,7 +3319,7 @@ abstract class AppLocalizations {
   /// Favorites tab overflow menu item that opens the export dialog
   ///
   /// In en, this message translates to:
-  /// **'Export'**
+  /// **'Export PDF'**
   String get favoritesExportMenu;
 
   /// Checkbox to include saved sentences in the favorites export
@@ -4369,7 +4369,7 @@ abstract class AppLocalizations {
   /// No description provided for @listenAndRepeatRecognitionQuotaExceeded.
   ///
   /// In en, this message translates to:
-  /// **'Cloud recognition quota used up. Recording saved.'**
+  /// **'Not enough AI credits. Recording saved.'**
   String get listenAndRepeatRecognitionQuotaExceeded;
 
   /// No description provided for @listenAndRepeatRecognitionUnavailable.
@@ -6271,49 +6271,49 @@ abstract class AppLocalizations {
   /// No description provided for @premiumBenefitAiAssistant.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited AI assistant chats'**
+  /// **'AI Chat Assistant'**
   String get premiumBenefitAiAssistant;
 
   /// No description provided for @premiumBenefitAnalysis.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited AI sentence analysis'**
+  /// **'AI Sentence Analysis'**
   String get premiumBenefitAnalysis;
 
   /// No description provided for @premiumBenefitPrioritySupport.
   ///
   /// In en, this message translates to:
-  /// **'Priority support'**
+  /// **'Priority Support'**
   String get premiumBenefitPrioritySupport;
 
   /// No description provided for @premiumBenefitRetellReview.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited AI retell reviews'**
+  /// **'AI Retelling Assessment'**
   String get premiumBenefitRetellReview;
 
   /// No description provided for @premiumBenefitSenseGroups.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited AI sentence chunking'**
+  /// **'AI Sentence Chunking'**
   String get premiumBenefitSenseGroups;
 
   /// No description provided for @premiumBenefitTranscription.
   ///
   /// In en, this message translates to:
-  /// **'More AI subtitle transcriptions'**
+  /// **'AI Subtitle Generation'**
   String get premiumBenefitTranscription;
 
   /// No description provided for @premiumBenefitTranslation.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited AI translations'**
+  /// **'AI Translation'**
   String get premiumBenefitTranslation;
 
   /// No description provided for @premiumBenefitWordAnalysis.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited AI word and phrase explanations'**
+  /// **'AI Vocabulary Explanation'**
   String get premiumBenefitWordAnalysis;
 
   /// No description provided for @premiumBuyOneYear.
@@ -6667,7 +6667,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumTagline.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited AI to power your learning'**
+  /// **'AI tools to support your learning'**
   String get premiumTagline;
 
   /// No description provided for @premiumTermsShort.
@@ -8221,7 +8221,7 @@ abstract class AppLocalizations {
   /// No description provided for @sentenceTranslationQuotaExceeded.
   ///
   /// In en, this message translates to:
-  /// **'AI translation quota used up. Tap to subscribe.'**
+  /// **'Not enough AI credits. Tap to upgrade.'**
   String get sentenceTranslationQuotaExceeded;
 
   /// No description provided for @settings.
@@ -8953,7 +8953,7 @@ abstract class AppLocalizations {
   /// No description provided for @storage.
   ///
   /// In en, this message translates to:
-  /// **'Other'**
+  /// **'Data & Storage'**
   String get storage;
 
   /// No description provided for @streakDays.
@@ -9895,7 +9895,7 @@ abstract class AppLocalizations {
   /// No description provided for @usageEntryTitle.
   ///
   /// In en, this message translates to:
-  /// **'This month\'s usage'**
+  /// **'AI usage'**
   String get usageEntryTitle;
 
   /// No description provided for @usageFeatureAnalyze.
@@ -10263,6 +10263,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{minutes} min'**
   String favoriteReviewLearnAheadMinutes(int minutes);
+
+  /// No description provided for @aiQuotaCurrentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get aiQuotaCurrentPlan;
+
+  /// No description provided for @aiQuotaPlusPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus plan'**
+  String get aiQuotaPlusPlan;
+
+  /// No description provided for @aiQuotaPlanUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan unconfirmed'**
+  String get aiQuotaPlanUnknown;
+
+  /// No description provided for @aiQuotaNextReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Next reset'**
+  String get aiQuotaNextReset;
+
+  /// No description provided for @aiQuotaViewUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'View usage'**
+  String get aiQuotaViewUsage;
+
+  /// No description provided for @aiQuotaFreePlanLimitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Plus for more AI credits.'**
+  String get aiQuotaFreePlanLimitMessage;
+
+  /// No description provided for @aiQuotaWaitForResetMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You can use AI again after your credits reset.'**
+  String get aiQuotaWaitForResetMessage;
+
+  /// No description provided for @premiumBenefitRealtimeSpeechRecognition.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-Time Speech Recognition'**
+  String get premiumBenefitRealtimeSpeechRecognition;
+
+  /// No description provided for @premiumBenefitPronunciationEvaluation.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Shadowing Assessment'**
+  String get premiumBenefitPronunciationEvaluation;
+
+  /// No description provided for @usageCurrentDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get usageCurrentDay;
+
+  /// No description provided for @usageCurrentWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Week'**
+  String get usageCurrentWeek;
+
+  /// No description provided for @usageCurrentMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Month'**
+  String get usageCurrentMonth;
 }
 
 class _AppLocalizationsDelegate

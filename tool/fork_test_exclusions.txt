@@ -7,9 +7,7 @@
 test/features/auth/auth_providers_test.dart                  # 免登录：supabaseSessionProvider 固定返回自建 self-hosted session，不再有匿名 null 分支
 test/features/auth/sign_in_required_dialog_test.dart         # 免登录：登录引导弹窗不再触发
 test/widgets/sentence_explanation_view_auth_test.dart        # 免登录：AI 功能不再要求登录
-test/features/subscription/feature_access_provider_test.dart # 德语版 featureAccess() 恒为 true（免登录全开）
 test/features/subscription/paywall_screen_test.dart          # 免登录：付费墙未登录分支不可达
-test/features/chatbot/feature_access_ai_chat_test.dart       # 免登录全开：AI 聊天无配额与登录门禁
 test/features/chatbot/providers/chat_session_controller_test.dart # 免登录全开：quotaExceeded 分支不可达
 test/features/chatbot/widgets/chat_view_test.dart            # 免登录全开：升级引导不再出现
 test/widgets/manage_subtitles_sheet_test.dart                # 免登录全开：AI 字幕的登录/额度提示不可达

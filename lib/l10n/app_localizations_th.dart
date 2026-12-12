@@ -81,11 +81,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get aiQuotaExceededDismiss => 'เข้าใจแล้ว';
 
   @override
-  String get aiQuotaExceededGenericTitle => 'โควตา AI ฟรีเดือนนี้ใช้หมดแล้ว';
+  String get aiQuotaExceededGenericTitle => 'เครดิต AI ไม่เพียงพอ';
 
   @override
-  String get aiQuotaExceededMessage =>
-      'อัปเกรดเป็น Premium เพื่อรับโควตา AI และฟีเจอร์ AI แบบไม่จำกัด';
+  String get aiQuotaExceededMessage => 'อัปเกรดเพื่อใช้ฟีเจอร์ AI นี้ต่อ';
 
   @override
   String get aiQuotaExceededSubscribe => 'อัปเกรดเลย';
@@ -131,12 +130,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get aiQuotaPaidGenericTitle => 'การใช้งาน AI สูงในช่วงนี้';
 
   @override
-  String get aiQuotaPaidMessage =>
-      'การใช้งาน AI ของแพ็กเกจคุณเกินขีดจำกัดของช่วงนี้แล้ว โปรดลองใหม่ภายหลัง';
+  String get aiQuotaPaidMessage => 'โปรดลองใหม่ภายหลัง';
 
   @override
   String aiQuotaPaidResetMessage(String resetDate) {
-    return 'การใช้งาน AI ของแพ็กเกจคุณเกินขีดจำกัดของช่วงนี้แล้ว จะรีเซ็ตในวันที่ $resetDate';
+    return 'เครดิต AI ของแพ็กเกจคุณจะรีเซ็ตในวันที่ $resetDate';
   }
 
   @override
@@ -583,11 +581,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get autoCompletedNoDifficultReview => 'บันทึก 0 ประโยค, ข้ามแล้ว';
 
   @override
-  String get autoMergeShortSentences => 'รวมประโยคสั้นอัตโนมัติ';
+  String get autoMergeShortSentences => 'รวมประโยคสั้น';
 
   @override
-  String get autoMergeShortSentencesHint =>
-      'ตั้งเป้าที่ 4-7 วินาที; ปิดเพื่อคงประโยคให้สั้นลง';
+  String get autoMergeShortSentencesHint => 'ตั้งเป้า 3-7 วินาที';
 
   @override
   String get autoPlayRetellRecordingSubtitle =>
@@ -1810,7 +1807,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get favoritesExportFormatPdf => 'เอกสาร PDF';
 
   @override
-  String get favoritesExportMenu => 'ส่งออก';
+  String get favoritesExportMenu => 'ส่งออก PDF';
 
   @override
   String favoritesExportSentencesOption(int count) {
@@ -2427,7 +2424,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get listenAndRepeatRecognitionQuotaExceeded =>
-      'โควตาการรู้จำบนคลาวด์หมดแล้ว บันทึกเสียงแล้ว';
+      'เครดิต AI ไม่เพียงพอ บันทึกเสียงแล้ว';
 
   @override
   String get listenAndRepeatRecognitionUnavailable =>
@@ -3500,32 +3497,28 @@ class AppLocalizationsTh extends AppLocalizations {
       'พบการสมัครสมาชิกที่ใช้งานอยู่ แต่การซิงก์ล้มเหลว แตะกู้คืนการซื้อที่มุมขวาบน';
 
   @override
-  String get premiumBenefitAiAssistant => 'แชทกับผู้ช่วย AI แบบไม่จำกัด';
+  String get premiumBenefitAiAssistant => 'ผู้ช่วย AI สนทนา';
 
   @override
-  String get premiumBenefitAnalysis => 'การวิเคราะห์ประโยคด้วย AI แบบไม่จำกัด';
+  String get premiumBenefitAnalysis => 'การวิเคราะห์ประโยคด้วย AI';
 
   @override
   String get premiumBenefitPrioritySupport => 'บริการช่วยเหลือแบบเร่งด่วน';
 
   @override
-  String get premiumBenefitRetellReview =>
-      'การตรวจการเล่าใหม่ด้วย AI แบบไม่จำกัด';
+  String get premiumBenefitRetellReview => 'การประเมินการเล่าใหม่ด้วย AI';
 
   @override
-  String get premiumBenefitSenseGroups =>
-      'การแบ่งกลุ่มประโยคด้วย AI แบบไม่จำกัด';
+  String get premiumBenefitSenseGroups => 'การแบ่งกลุ่มประโยคด้วย AI';
 
   @override
-  String get premiumBenefitTranscription =>
-      'การถอดข้อความคำบรรยายด้วย AI เพิ่มขึ้น';
+  String get premiumBenefitTranscription => 'การสร้างคำบรรยายด้วย AI';
 
   @override
-  String get premiumBenefitTranslation => 'การแปลด้วย AI แบบไม่จำกัด';
+  String get premiumBenefitTranslation => 'การแปลด้วย AI';
 
   @override
-  String get premiumBenefitWordAnalysis =>
-      'คำอธิบายคำและวลีด้วย AI แบบไม่จำกัด';
+  String get premiumBenefitWordAnalysis => 'การอธิบายคำศัพท์ด้วย AI';
 
   @override
   String get premiumBuyOneYear => 'ซื้อหนึ่งปี';
@@ -3735,7 +3728,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get premiumSubscribe => 'สมัครสมาชิก';
 
   @override
-  String get premiumTagline => 'AI ไม่จำกัดเพื่อขับเคลื่อนการเรียนรู้ของคุณ';
+  String get premiumTagline => 'เครื่องมือ AI ช่วยเสริมการเรียนของคุณ';
 
   @override
   String get premiumTermsShort => 'ข้อกำหนด';
@@ -4619,7 +4612,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get sentenceTranslationQuotaExceeded =>
-      'โควตาการแปล AI หมดแล้ว แตะเพื่อสมัคร';
+      'เครดิต AI ไม่เพียงพอ แตะเพื่ออัปเกรด';
 
   @override
   String get settings => 'การตั้งค่า';
@@ -5030,7 +5023,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get stopPlayback => 'หยุดเล่น';
 
   @override
-  String get storage => 'อื่นๆ';
+  String get storage => 'ข้อมูลและการจัดเก็บ';
 
   @override
   String streakDays(int count) {
@@ -5575,7 +5568,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get usageEntrySubtitle => 'ดูความคืบหน้าของแต่ละฟีเจอร์';
 
   @override
-  String get usageEntryTitle => 'การใช้งานเดือนนี้';
+  String get usageEntryTitle => 'การใช้งาน AI';
 
   @override
   String get usageFeatureAnalyze => 'การวิเคราะห์ด้วย AI';
@@ -5763,17 +5756,57 @@ class AppLocalizationsTh extends AppLocalizations {
   String get appInformation => 'ข้อมูลแอป';
 
   @override
-  String get favoriteReviewLearnAhead => 'Learn ahead';
+  String get favoriteReviewLearnAhead => 'เรียนล่วงหน้า';
 
   @override
   String get favoriteReviewLearnAheadHint =>
-      'After the other cards, Missed cards due within this time show up early';
+      'หลังการ์ดอื่น การ์ดที่พลาดและครบกำหนดภายในช่วงนี้จะแสดงก่อน';
 
   @override
-  String get favoriteReviewLearnAheadOff => 'Off';
+  String get favoriteReviewLearnAheadOff => 'ปิด';
 
   @override
   String favoriteReviewLearnAheadMinutes(int minutes) {
-    return '$minutes min';
+    return '$minutes นาที';
   }
+
+  @override
+  String get aiQuotaCurrentPlan => 'แพ็กเกจปัจจุบัน';
+
+  @override
+  String get aiQuotaPlusPlan => 'แพ็กเกจ Plus';
+
+  @override
+  String get aiQuotaPlanUnknown => 'ยังไม่ยืนยันแพ็กเกจ';
+
+  @override
+  String get aiQuotaNextReset => 'รีเซ็ตครั้งถัดไป';
+
+  @override
+  String get aiQuotaViewUsage => 'ดูการใช้งาน';
+
+  @override
+  String get aiQuotaFreePlanLimitMessage =>
+      'อัปเกรดเป็น Plus เพื่อรับเครดิต AI เพิ่มเติม';
+
+  @override
+  String get aiQuotaWaitForResetMessage =>
+      'สามารถใช้ AI ได้อีกครั้งหลังเครดิตรีเซ็ต';
+
+  @override
+  String get premiumBenefitRealtimeSpeechRecognition =>
+      'การรู้จำเสียงแบบเรียลไทม์';
+
+  @override
+  String get premiumBenefitPronunciationEvaluation =>
+      'การประเมินการพูดตามด้วย AI';
+
+  @override
+  String get usageCurrentDay => 'วันนี้';
+
+  @override
+  String get usageCurrentWeek => 'สัปดาห์นี้';
+
+  @override
+  String get usageCurrentMonth => 'เดือนนี้';
 }

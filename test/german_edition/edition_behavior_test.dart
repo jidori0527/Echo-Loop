@@ -6,8 +6,6 @@ library;
 
 import 'package:echo_loop/config/api_config.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:echo_loop/features/subscription/models/premium_feature.dart';
-import 'package:echo_loop/features/subscription/providers/feature_access_provider.dart';
 import 'package:echo_loop/models/dictionary/dictionary_settings.dart';
 import 'package:echo_loop/providers/asr_backend_provider.dart';
 import 'package:echo_loop/providers/tts/german_voice_provider.dart';
@@ -28,22 +26,9 @@ void main() {
       expect(container.read(isAuthenticatedProvider), isTrue);
     });
 
-    test('所有高级功能对本机用户直接放行', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      for (final feature in [
-        PremiumFeature.aiTranslation,
-        PremiumFeature.aiAnalysis,
-        PremiumFeature.aiSenseGroup,
-      ]) {
-        expect(
-          container.read(featureAccessProvider(feature)),
-          isTrue,
-          reason: '德语版免登录全开：$feature',
-        );
-      }
-    });
+    // 上游 v1.1.6 起把付费 gate 从本地 featureAccess provider 移到「后端配额拒绝」：
+    // 客户端只按 402/quota rejection 弹引导，不再本地预判。德语版走自建网关、
+    // 网关不返回配额拒绝，因此免登录全开由网关侧保证，此处不再有本地断言点。
   });
 
   group('德语化默认值', () {

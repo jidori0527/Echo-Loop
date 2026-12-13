@@ -574,7 +574,7 @@ class SentenceAiApiClient {
           filename: 'retell-review.m4a',
         ),
         'originalText': originalText,
-        'language': 'en',
+        'language': 'de',
       }),
       options: Options(
         headers: {'Authorization': 'Bearer $accessToken'},

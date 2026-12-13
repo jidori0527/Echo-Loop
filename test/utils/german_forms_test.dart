@@ -85,4 +85,27 @@ void main() {
       expect(hint, 'das Kind · Plural: die Kinder');
     });
   });
+
+  group('germanLemma', () {
+    test('复数与屈折折叠到同一词元', () {
+      expect(germanLemma('Kinder'), germanLemma('Kind'));
+      expect(germanLemma('kind'), 'kind');
+      expect(germanLemma('Häuser'), germanLemma('Haus'));
+      expect(germanLemma('arbeitete'), germanLemma('arbeiten'));
+      expect(germanLemma('arbeitet'), germanLemma('arbeiten'));
+    });
+
+    test('变音折叠与 ß→ss', () {
+      expect(germanLemma('Straße'), 'strasse');
+      expect(germanLemma('schön'), 'schon');
+      expect(germanLemma('Äpfel'), germanLemma('Apfel'));
+    });
+
+    test('短词与例外词不被削空或误并', () {
+      expect(germanLemma('die'), 'die');
+      expect(germanLemma('ist'), 'ist');
+      expect(germanLemma('Basis'), 'basis');
+      expect(germanLemma('Virus'), 'virus');
+    });
+  });
 }

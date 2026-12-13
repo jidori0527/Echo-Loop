@@ -14,7 +14,6 @@ import '../models/dict_entry.dart';
 import 'dictionary/dictionary_registry.dart';
 import '../services/app_logger.dart';
 import '../services/dictionary/dictionary_source.dart';
-import '../features/auth/providers/auth_providers.dart';
 import '../utils/saved_text_index.dart';
 import '../utils/text_normalize.dart';
 import 'notification_permission_provider.dart';
@@ -91,12 +90,12 @@ class SavedWordList extends StreamNotifier<List<db.SavedWord>> {
       try {
         final source = ref.read(aiDictionarySourceProvider);
         final targetLanguage = ref.read(appSettingsProvider).nativeLanguage;
-        final accessToken = ref
-            .read(supabaseSessionProvider)
-            .value
-            ?.accessToken;
+        // 德语版免登录、Supabase token 恒空，自建网关查词不验 token；
+        // 以 token 为门槛会让预热永远短路（复习卡片冠词提示拿不到数据）。
+        // 传空串走网关流式请求，失败只记日志不回传收藏流程。
+        final accessToken = '';
         final query = normalizeWord(word);
-        if (query.isEmpty || accessToken == null || accessToken.isEmpty) {
+        if (query.isEmpty) {
           return;
         }
         final cached = await source.readCachedEntry(

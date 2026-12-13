@@ -23,7 +23,7 @@ jobs:
     # 改用 Intel 池：iOS 产物架构由交叉编译决定，与 runner 架构无关。
     runs-on: macos-15-intel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -55,7 +55,7 @@ jobs:
           zip -r -9 EchoLoop-de-unsigned.ipa Payload/
 
       - name: Upload IPA Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: EchoLoop-de-unsigned.ipa
           path: EchoLoop-de-unsigned.ipa
@@ -71,7 +71,7 @@ jobs:
 
       - name: Create GitHub Release
         if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.ver.outputs.version }}-de
           name: Echo Loop 德语版 (v${{ steps.ver.outputs.version }}-de)

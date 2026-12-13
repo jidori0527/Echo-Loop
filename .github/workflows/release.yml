@@ -44,7 +44,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.inputs.tag || github.ref }}
@@ -125,7 +125,7 @@ jobs:
 
       - name: Setup Java
         if: matrix.platform == 'android'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -204,7 +204,7 @@ jobs:
 
       - name: Upload APK artifact
         if: matrix.platform == 'android'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-apk
           path: build/release/Echo-Loop-*-arm64.apk
@@ -486,7 +486,7 @@ jobs:
 
     steps:
       - name: Download APK artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: android-apk
           path: ./artifacts
@@ -495,7 +495,7 @@ jobs:
         # 先发草稿，避免 iOS 还在 App Store 审核时 Android 这边就显示成"已正式发布"。
         # 等 App Store 审核通过并上线后，手动到 GitHub Releases 页面点 Publish；
         # 或用 `gh release edit <tag> --draft=false` 转正。
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           files: ./artifacts/Echo-Loop-*-arm64.apk

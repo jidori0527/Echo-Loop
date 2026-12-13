@@ -10,7 +10,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/auth/providers/auth_providers.dart';
 import '../../models/dictionary/dictionary_entry.dart';
 import '../../models/dictionary/dictionary_lookup_result.dart';
 import '../../services/app_logger.dart';
@@ -174,15 +173,17 @@ final germanHintCacheReaderProvider = Provider<GermanHintEntryReader>((ref) {
   return (word) => source.readCachedEntry(word, targetLanguage: targetLanguage);
 });
 
-/// 生产补查器：未登录直接视为未命中，已登录才走 AI 源的 L3 流式请求。
+/// 生产补查器：德语版免登录、Supabase token 恒空（自建网关不验 token），
+/// 故不再以 token 为门槛，传空串走网关流式查词；缓存命中由上层先读。
+/// 任何失败只当未命中，不阻塞复习。
 final germanHintLookupProvider = Provider<GermanHintEntryReader>((ref) {
   final source = ref.watch(aiDictionarySourceProvider);
   final targetLanguage = ref.watch(
     appSettingsProvider.select((settings) => settings.nativeLanguage),
   );
-  final accessToken = ref.watch(supabaseSessionProvider).value?.accessToken;
+  final accessToken = '';
   return (word) async {
-    if (accessToken == null || accessToken.isEmpty) return null;
+    if (word.trim().isEmpty) return null;
     final result = await source.lookup(
       DictionaryLookupRequest(
         word: word,

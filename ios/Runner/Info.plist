@@ -2,8 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CADisableMinimumFrameDurationOnPhone</key>
-	<true/>
+	<!-- 不声明 CADisableMinimumFrameDurationOnPhone：保持系统默认 60Hz 上限。
+	     本 App 的主要 GPU 负载是视频解码后的逐帧合成与波形绘制，放开到
+	     ProMotion 120Hz 会让合成工作量翻倍、显著增加发热；学习场景 60Hz
+	     足够，且播放页不掉帧比高刷更优先。恢复高刷时把该 key 置回 true 即可。 -->
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

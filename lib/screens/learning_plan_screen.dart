@@ -1039,13 +1039,19 @@ class _LearningPlanScreenState extends ConsumerState<LearningPlanScreen> {
           skipSilenceEnabled: ref.read(appSettingsProvider).skipSilenceEnabled,
         );
       case SubStageType.reviewDifficultPractice:
-        // 难句补练按实际盲听和跟读遍数估时；无限循环不显示有限估时。
+        // 难句补练按实际盲听和跟读遍数估时；没有难句时按全文估时。
         final lpState = ref.read(listeningPracticeProvider);
         final difficultDuration = lpState.sentences
             .where((s) => s.isBookmarked)
             .fold<Duration>(Duration.zero, (sum, s) => sum + s.duration);
+        final practiceDuration = difficultDuration > Duration.zero
+            ? difficultDuration
+            : lpState.sentences.fold<Duration>(
+                Duration.zero,
+                (sum, s) => sum + s.duration,
+              );
         return estimateDifficultPracticeDuration(
-          difficultSentenceDuration: difficultDuration,
+          difficultSentenceDuration: practiceDuration,
           blindListenRepeatCount: difficultBlindListenRepeatCount,
           shadowReadingRepeatCount: difficultShadowReadingRepeatCount,
         );
@@ -1185,27 +1191,8 @@ class _LearningPlanScreenState extends ConsumerState<LearningPlanScreen> {
       return;
     }
 
-    // 检查书签数量（难句数）
-    final bookmarkDao = ref.read(bookmarkDaoProvider);
-    final bookmarks = await BookmarkManager.loadBookmarks(
-      widget.audioItemId,
-      dao: bookmarkDao,
-    );
-    if (!context.mounted) return;
-
-    if (bookmarks.isEmpty) {
-      // 无难句 → 自动完成补练，推进到下一子阶段
-      await ref
-          .read(learningProgressProvider.notifier)
-          .completeCurrentSubStage(widget.audioItemId);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.reviewDifficultPracticeNone)));
-      // 推进后根据新位置自动进入下一子步骤（复述 / v2 review0 的全文盲听）
-      _navigateToNextReviewSubStageFromPlan(context);
-      return;
-    }
+    // 没有难句时不再自动跳过：进入后按全文补练（见
+    // enterReviewDifficultPracticeMode 的空书签兜底）。
 
     final route = AppRoutes.reviewDifficultPractice(
       widget.collectionId,
@@ -1231,34 +1218,6 @@ class _LearningPlanScreenState extends ConsumerState<LearningPlanScreen> {
       ),
     );
     await _resumeAfterPracticeContinue(result);
-  }
-
-  /// 自动完成难句补练后，按新的 `currentSubStage` 自动进入下一个子步骤。
-  ///
-  /// 处理：
-  /// - v1 review0：reviewRetellParagraph → 段落复述
-  /// - v2 review0：blindListen → 复习盲听
-  /// - 中间轮 review1~14：blindListen / reviewRetellParagraph
-  /// - 末轮 review28：blindListen / reviewRetellSummary
-  /// - 跨阶段推进到 completed / firstLearn 等其它情况：不导航，回到计划页。
-  void _navigateToNextReviewSubStageFromPlan(BuildContext context) {
-    final progress = ref
-        .read(learningProgressProvider)
-        .progressMap[widget.audioItemId];
-    if (progress == null) return;
-    if (!progress.isInReviewStage) return;
-
-    switch (progress.currentSubStage) {
-      case SubStageType.blindListen:
-        _startReviewBlindListen(context, stage: progress.currentStage);
-      case SubStageType.reviewRetellParagraph:
-        _startReviewRetell(context, isSummary: false);
-      case SubStageType.reviewRetellSummary:
-        _startReviewRetell(context, isSummary: true);
-      default:
-        // 推进后罕见落到难句补练等情况，回到计划页让用户重新选择
-        break;
-    }
   }
 
   /// 复习复述：复用 RetellPlayerScreen
@@ -2797,14 +2756,20 @@ class _FirstStudySection extends ConsumerWidget {
     return parts.isNotEmpty ? parts.join(' · ') : null;
   }
 
-  /// 构建跟读卡片副标题（实时难句数 + 总完成遍数）
+  /// 构建跟读卡片副标题（全文句数 + 总完成遍数）
   String? _buildShadowingSubtitle(WidgetRef ref, AppLocalizations l10n) {
     final parts = <String>[];
 
-    // 实时查询书签数量（难句数）
-    final bookmarkCount =
-        ref.watch(_bookmarkCountProvider(audioItemId)).value ?? 0;
-    parts.add(l10n.listenAndRepeatBriefingDifficultCount(bookmarkCount));
+    // 德语版默认全文跟读，卡片直接显示全文句数。
+    final totalSentences =
+        ref
+            .read(audioLibraryProvider.notifier)
+            .getItemById(audioItemId)
+            ?.sentenceCount ??
+        0;
+    if (totalSentences > 0) {
+      parts.add(l10n.listenAndRepeatBriefingSentenceCount(totalSentences));
+    }
 
     // 跟读总完成遍数
     if (progress?.shadowingPassCount case final count? when count > 0) {
@@ -3791,9 +3756,13 @@ class _ReviewRoundSection extends ConsumerWidget {
     if (sentences.isEmpty || !context.mounted) return;
 
     // 难句补练自由练习也按"先弹 briefing 含速度下拉"流程，与按计划学习对齐。
-    final difficultDuration = sentences
+    // 没有收藏句时按全文补练，预估时长也必须用全文，不能按 0 算。
+    final bookmarkedDuration = sentences
         .where((s) => s.isBookmarked)
         .fold<Duration>(Duration.zero, (sum, s) => sum + s.duration);
+    final difficultDuration = bookmarkedDuration > Duration.zero
+        ? bookmarkedDuration
+        : sentences.fold<Duration>(Duration.zero, (sum, s) => sum + s.duration);
     // 按当前难句书签数实时重算难度，难度降低后速度随之回升
     final liveDifficulty = await ref
         .read(learningProgressProvider.notifier)
@@ -4131,16 +4100,20 @@ class _ReviewRoundSection extends ConsumerWidget {
               final isSkipped =
                   progress?.isSubStageSkipped(review.stage, subStage) ?? false;
 
-              // 难句补练步骤：显示难句数量或自动完成提示
+              // 补练步骤：有难句显示难句数，没有难句按全文补练显示全文句数
               String? subtitle;
               if (subStage == SubStageType.reviewDifficultPractice) {
                 final bookmarkCount =
                     ref.watch(_bookmarkCountProvider(audioItemId)).value ?? 0;
-                if (isCompleted && bookmarkCount == 0) {
-                  subtitle = l10n.autoCompletedNoDifficultReview;
-                } else if (bookmarkCount > 0) {
-                  subtitle = l10n.difficultSentenceCount(bookmarkCount);
-                }
+                subtitle = bookmarkCount > 0
+                    ? l10n.difficultSentenceCount(bookmarkCount)
+                    : l10n.listenAndRepeatBriefingSentenceCount(
+                        ref
+                                .read(audioLibraryProvider.notifier)
+                                .getItemById(audioItemId)
+                                ?.sentenceCount ??
+                            0,
+                      );
               }
 
               // 已完成、已跳过（含当前阶段内跳过）或过去阶段的子步骤都支持点击进入自由练习。
@@ -4151,34 +4124,19 @@ class _ReviewRoundSection extends ConsumerWidget {
               final canFreePlay = isCompleted || isSkipped || isPast;
               VoidCallback? onTap;
               if (canFreePlay) {
-                // 无难句自动完成的补练步骤：点击只显示提示
-                final bookmarkCount =
-                    ref.watch(_bookmarkCountProvider(audioItemId)).value ?? 0;
-                if (subStage == SubStageType.reviewDifficultPractice &&
-                    bookmarkCount == 0) {
-                  onTap = () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(l10n.autoCompletedNoDifficultReview),
-                      ),
-                    );
-                  };
-                } else {
-                  onTap = switch (subStage) {
-                    SubStageType.blindListen => () => _startFreePlayBlindListen(
-                      context,
-                      ref,
-                    ),
-                    SubStageType.reviewDifficultPractice =>
-                      () => _startFreePlayDifficultPractice(context, ref),
-                    SubStageType.reviewRetellParagraph =>
-                      () =>
-                          _startFreePlayRetell(context, ref, isSummary: false),
-                    SubStageType.reviewRetellSummary =>
-                      () => _startFreePlayRetell(context, ref, isSummary: true),
-                    _ => null,
-                  };
-                }
+                onTap = switch (subStage) {
+                  SubStageType.blindListen => () => _startFreePlayBlindListen(
+                    context,
+                    ref,
+                  ),
+                  SubStageType.reviewDifficultPractice =>
+                    () => _startFreePlayDifficultPractice(context, ref),
+                  SubStageType.reviewRetellParagraph =>
+                    () => _startFreePlayRetell(context, ref, isSummary: false),
+                  SubStageType.reviewRetellSummary =>
+                    () => _startFreePlayRetell(context, ref, isSummary: true),
+                  _ => null,
+                };
               }
 
               // 当前进行中的步骤：点击等同底部「开始学习」

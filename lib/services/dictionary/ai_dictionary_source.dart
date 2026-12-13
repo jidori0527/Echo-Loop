@@ -41,10 +41,9 @@ class AiDictionarySource implements DictionarySource {
   static const _defaultLanguage = 'zh-CN';
 
   AiDictionarySource({
-    required ValueGetter<SentenceAiCacheDao> cacheDao,
-    required ValueGetter<SentenceAiApiClient> apiClient,
-  }) : _cacheDao = cacheDao,
-       _apiClient = apiClient;
+    required this._cacheDao,
+    required this._apiClient,
+  });
 
   /// 稳定源 id（供控制器等处引用，避免散落魔法字符串）
   static const sourceId = 'ai';

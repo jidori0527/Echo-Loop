@@ -89,15 +89,13 @@ class CommunitySyncService {
 
   CommunitySyncService({
     required db.AppDatabase database,
-    required CommunityCollectionApi api,
+    required this._api,
     CommunityFileLifecycleService? fileLifecycle,
-    SharedPreferences? preferences,
+    this._preferences,
     DateTime Function()? now,
   }) : _db = database,
-       _api = api,
        _fileLifecycle =
            fileLifecycle ?? CommunityFileLifecycleService(database: database),
-       _preferences = preferences,
        _now = now ?? DateTime.now {
     _refresh = RefreshCoordinator<String, CommunitySyncOutcome>(now: _now);
   }

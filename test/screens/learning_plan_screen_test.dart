@@ -884,7 +884,7 @@ void main() {
 
       expect(find.text('Listen without subtitles'), findsWidgets);
       expect(find.text('Listen sentence by sentence'), findsOneWidget);
-      expect(find.text('Listen & Repeat'), findsOneWidget);
+      expect(find.text('Full-text shadowing'), findsOneWidget);
       expect(find.text('Listen & Retell'), findsOneWidget);
     });
 
@@ -2307,7 +2307,7 @@ void main() {
         }
 
         if (isFreePlay) {
-          await tester.tap(find.text('Listen & Repeat').first);
+          await tester.tap(find.text('Full-text shadowing').first);
         } else {
           await tester.tap(find.text('Continue practicing'));
         }

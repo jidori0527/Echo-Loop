@@ -76,6 +76,9 @@ enum AppUpdateChannel {
   /// iOS App Store
   iosAppStore,
 
+  /// iOS 官网/GitHub Release 直装（德语版走这条）
+  iosDirect,
+
   /// Android Google Play
   androidGooglePlay,
 
@@ -104,14 +107,27 @@ class AppUpdatePlatforms {
 
 /// iOS App Store 更新配置
 class IosUpdateConfig {
+  /// 该渠道最新可下载版本；缺失时回退顶层 latestVersion。
+  final String? latestVersion;
+
+  /// 最低兼容版本；低于此版本强制更新。
   final String? minimumVersion;
 
-  const IosUpdateConfig({this.minimumVersion});
+  /// 该渠道下载地址；缺失时回退顶层 downloadUrl['ios']。
+  final String? downloadUrl;
+
+  const IosUpdateConfig({
+    this.latestVersion,
+    this.minimumVersion,
+    this.downloadUrl,
+  });
 
   factory IosUpdateConfig.fromJson(dynamic value) {
     if (value is! Map) return const IosUpdateConfig();
     return IosUpdateConfig(
+      latestVersion: _stringOrNull(value['latestVersion']),
       minimumVersion: _stringOrNull(value['minimumVersion']),
+      downloadUrl: _stringOrNull(value['downloadUrl']),
     );
   }
 }

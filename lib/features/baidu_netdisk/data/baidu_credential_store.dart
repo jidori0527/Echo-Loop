@@ -80,10 +80,9 @@ abstract interface class BaiduCredentialStore {
 class SecureBaiduCredentialStore implements BaiduCredentialStore {
   /// 构造 secure storage 实现。
   SecureBaiduCredentialStore({
-    FlutterSecureStorage storage = const FlutterSecureStorage(),
-    TargetPlatform? platform,
-  }) : _storage = storage,
-       _platform = platform;
+    this._storage = const FlutterSecureStorage(),
+    this._platform,
+  });
 
   final FlutterSecureStorage _storage;
   final TargetPlatform? _platform;

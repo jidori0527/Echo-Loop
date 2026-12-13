@@ -168,15 +168,11 @@ class BaiduNetdiskImportController
 
   /// 构造 Controller。
   BaiduNetdiskImportController({
-    required BaiduCredentialRepository credentialRepository,
-    required BaiduNetdiskApi api,
-    required BaiduOAuthLauncher launcher,
-    TargetPlatform? platform,
-  }) : _credentialRepository = credentialRepository,
-       _api = api,
-       _launcher = launcher,
-       _platform = platform,
-       super(const BaiduNetdiskImportState.idle());
+    required this._credentialRepository,
+    required this._api,
+    required this._launcher,
+    this._platform,
+  }) : super(const BaiduNetdiskImportState.idle());
 
   final BaiduCredentialRepository _credentialRepository;
   final BaiduNetdiskApi _api;

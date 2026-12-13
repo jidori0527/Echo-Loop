@@ -12,10 +12,15 @@ import '../database/app_database.dart' as db;
 import '../database/providers.dart';
 import '../models/dict_entry.dart';
 import 'dictionary/dictionary_registry.dart';
+import '../services/app_logger.dart';
+import '../services/dictionary/dictionary_source.dart';
+import '../features/auth/providers/auth_providers.dart';
 import '../utils/saved_text_index.dart';
+import '../utils/text_normalize.dart';
 import 'notification_permission_provider.dart';
 import 'favorite_vocabulary_lifecycle_provider.dart';
 import 'saved_sense_group_provider.dart';
+import 'settings_provider.dart';
 
 part 'saved_word_provider.g.dart';
 
@@ -71,6 +76,49 @@ class SavedWordList extends StreamNotifier<List<db.SavedWord>> {
     unawaited(
       ref.read(notificationPermissionServiceProvider).maybeTriggerPrompt(),
     );
+
+    // 收藏成功后预热词典，让复习卡片下次直接命中冠词/复数提示。
+    _prewarmGermanHint(word);
+  }
+
+  /// 收藏成功后后台预热 AI 词典条目（fire-and-forget）。
+  ///
+  /// 先读缓存，未命中才走一次流式请求，成功后由 AI 源自己落 L2；
+  /// 只在新收藏路径调用，取消收藏和失败事务都不预热。所有异常只记日志，
+  /// 绝不回传给收藏流程。
+  void _prewarmGermanHint(String word) {
+    unawaited(() async {
+      try {
+        final source = ref.read(aiDictionarySourceProvider);
+        final targetLanguage = ref.read(appSettingsProvider).nativeLanguage;
+        final accessToken = ref
+            .read(supabaseSessionProvider)
+            .value
+            ?.accessToken;
+        final query = normalizeWord(word);
+        if (query.isEmpty || accessToken == null || accessToken.isEmpty) {
+          return;
+        }
+        final cached = await source.readCachedEntry(
+          query,
+          targetLanguage: targetLanguage,
+        );
+        if (cached != null) return;
+        await source
+            .lookupStream(
+              DictionaryLookupRequest(
+                word: query,
+                accessToken: accessToken,
+                targetLanguage: targetLanguage,
+              ),
+            )
+            .drain<void>();
+        AppLogger.log('AI-Dict', '收藏后预热完成 词=$query');
+      } catch (error) {
+        // 预热是增强项，离线/未登录/网络失败都不影响收藏结果。
+        AppLogger.log('AI-Dict', '收藏后预热失败 词=$word error=$error');
+      }
+    }());
   }
 
   /// 取消收藏单词

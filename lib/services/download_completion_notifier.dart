@@ -27,12 +27,10 @@ abstract interface class DownloadCompletionNotifier {
 /// 系统通知权限由复习提醒的 pre-prompt 统一申请，未授权时 show 不会展示。
 class MacOSDownloadCompletionNotifier implements DownloadCompletionNotifier {
   MacOSDownloadCompletionNotifier({
-    required FlutterLocalNotificationsPlugin plugin,
-    required Future<void> Function() ensureInitialized,
-    required bool Function() isAppInForeground,
-  }) : _plugin = plugin,
-       _ensureInitialized = ensureInitialized,
-       _isAppInForeground = isAppInForeground;
+    required this._plugin,
+    required this._ensureInitialized,
+    required this._isAppInForeground,
+  });
 
   final FlutterLocalNotificationsPlugin _plugin;
 

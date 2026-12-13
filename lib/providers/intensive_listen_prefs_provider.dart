@@ -68,9 +68,9 @@ class IntensiveListenPrefsNotifier
     String slot, {
     required double smartSpeed,
     int smartRepeatCount = 1,
-  }) => prefsFor(
-    slot,
-  ).resolve(smartSpeed: smartSpeed, smartRepeatCount: smartRepeatCount);
+  }) =>
+      prefsFor(slot)
+          .resolve(smartSpeed: smartSpeed, smartRepeatCount: smartRepeatCount);
 
   Future<void> setPlaybackSpeed(String slot, double value) =>
       updateSlot(slot, prefsFor(slot).copyWith(playbackSpeed: value));
@@ -97,9 +97,9 @@ class IntensiveListenPrefsNotifier
         prefsFor(slot).copyWith(annotationReplayUsesRepeatCount: value),
       );
 
-  /// 读取难句跟读入口范围；缺省时保持既有“仅难句”行为。
+  /// 读取跟读入口范围；缺省为全文（德语版默认整篇跟读）。
   ListenAndRepeatScope listenAndRepeatScopeFor(String slot) =>
-      prefsFor(slot).listenAndRepeatScope ?? ListenAndRepeatScope.difficultOnly;
+      prefsFor(slot).listenAndRepeatScope ?? ListenAndRepeatScope.fullText;
 
   /// 记录难句跟读入口范围，不参与 [IntensiveListenSettings] 的解析。
   Future<void> setListenAndRepeatScope(

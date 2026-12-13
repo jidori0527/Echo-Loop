@@ -82,7 +82,7 @@ class CommunityCollectionCatalogService {
   final _filesWriteTails = <String, Future<void>>{};
 
   CommunityCollectionCatalogService({
-    required CommunityCollectionApi api,
+    required this._api,
     Future<Directory> Function()? resolveDir,
     DateTime Function()? now,
     RefreshCoordinator<
@@ -95,8 +95,7 @@ class CommunityCollectionCatalogService {
       CommunityCollectionCatalogPage<CommunityCollectionFile>
     >?
     filesRefresh,
-  }) : _api = api,
-       _resolveDir = resolveDir ?? _defaultDir,
+  }) : _resolveDir = resolveDir ?? _defaultDir,
        _now = now ?? DateTime.now {
     _collectionsRefresh =
         collectionsRefresh ??

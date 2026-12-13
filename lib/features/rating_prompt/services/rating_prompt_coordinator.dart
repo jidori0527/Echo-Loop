@@ -19,26 +19,17 @@ import 'in_app_review_gateway.dart';
 class RatingPromptCoordinator {
   /// 创建评分提醒协调器，并允许注入时间和商店来源以稳定验证规则。
   RatingPromptCoordinator({
-    required PackageInfo packageInfo,
-    required DailyStudyRecordDao studyRecordDao,
-    required RatingPromptAttemptStore attemptStore,
-    required RatingPromptTaskCompletionStore taskCompletionStore,
-    required InAppReviewGateway reviewGateway,
-    required AnalyticsService analytics,
-    required bool Function() isEnabled,
-    RatingPromptRules rules = RatingPromptRules.defaults,
-    bool Function()? storeInstallCheck,
+    required this._packageInfo,
+    required this._studyRecordDao,
+    required this._attemptStore,
+    required this._taskCompletionStore,
+    required this._reviewGateway,
+    required this._analytics,
+    required this._isEnabled,
+    this._rules = RatingPromptRules.defaults,
+    this._storeInstallCheck,
     DateTime Function()? clock,
-  }) : _packageInfo = packageInfo,
-       _studyRecordDao = studyRecordDao,
-       _attemptStore = attemptStore,
-       _taskCompletionStore = taskCompletionStore,
-       _reviewGateway = reviewGateway,
-       _analytics = analytics,
-       _isEnabled = isEnabled,
-       _rules = rules,
-       _storeInstallCheck = storeInstallCheck,
-       _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? DateTime.now;
 
   /// 评分提醒相关日志的标签；开发者选项据此筛选自动触发记录。
   static const logTag = 'RatingPrompt';

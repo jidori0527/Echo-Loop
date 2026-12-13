@@ -36,7 +36,11 @@ class SubtitleParser {
       }
 
       final content = await file.readAsString();
-      return parseSubtitleString(content, type: _getSubtitleType(filePath));
+      // 必须 await：否则 try 只包住 Future 的创建，解析异常会逃过 catch。
+      return await parseSubtitleString(
+        content,
+        type: _getSubtitleType(filePath),
+      );
     } catch (e) {
       print('Error parsing subtitle: $e');
       return [];

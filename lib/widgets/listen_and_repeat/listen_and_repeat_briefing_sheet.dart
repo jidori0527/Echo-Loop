@@ -33,7 +33,7 @@ Future<void> showListenAndRepeatBriefingSheet({
   required int playCount,
   required Duration? difficultEstimatedDuration,
   required Duration? fullTextEstimatedDuration,
-  ListenAndRepeatScope defaultScope = ListenAndRepeatScope.difficultOnly,
+  ListenAndRepeatScope defaultScope = ListenAndRepeatScope.fullText,
   double defaultPlaybackSpeed = 1.0,
   BriefingPauseChoice defaultPause = const BriefingPauseChoice.smart(),
   required void Function(
@@ -120,7 +120,7 @@ class ListenAndRepeatBriefingSheet extends StatefulWidget {
     required this.playCount,
     this.difficultEstimatedDuration,
     this.fullTextEstimatedDuration,
-    this.defaultScope = ListenAndRepeatScope.difficultOnly,
+    this.defaultScope = ListenAndRepeatScope.fullText,
     this.defaultPlaybackSpeed = 1.0,
     this.defaultPause = const BriefingPauseChoice.smart(),
     required this.onStartPractice,

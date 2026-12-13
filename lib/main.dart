@@ -103,7 +103,8 @@ void main() async {
   // 应用升级迁移由自身记录结构化日志，不包装成普通 StartupTrace 步骤，
   // 避免日志看起来像启动阶段重复执行了一次迁移。
   await runAppUpdateMigrations(prefs);
-  final isDemoMode = prefs.getBool('demo_mode') ?? false;
+  // 德语版关闭演示模式：上游 demo DB 是英文内容，德语版不再加载。
+  const isDemoMode = false;
 
   // 远程配置：启动期只同步读取本地缓存/默认值，不触发网络请求，避免网络慢阻塞首帧。
   // 下游 UI 只读取 provider 暴露的 resolved config；远端刷新由 MainShell 首帧后后台执行。
@@ -150,8 +151,8 @@ void main() async {
   final initialAiTranscriptionAutoMergeEnabled =
       readInitialAiTranscriptionAutoMergeEnabledSync(prefs);
 
-  // 初始化数据库（演示模式使用独立数据库文件）
-  final dbFileName = isDemoMode ? 'echo_loop_demo.db' : 'echo_loop.db';
+  // 初始化数据库（演示库命名策略已废弃：isDemoMode 恒为 false，直接固定正式库名）
+  const dbFileName = 'echo_loop.db';
   final database = AppDatabase(openConnectionWithName(dbFileName));
   initAppDatabase(database);
   startupTrace.mark(
@@ -526,7 +527,7 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
       darkTheme: AppTheme.dark(),
       themeMode: settings.themeMode,
       locale: settings.locale,
-      supportedLocales: const [Locale('en'), Locale('zh', 'CN')],
+      supportedLocales: const [Locale('en'), Locale('zh', 'CN'), Locale('th')],
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,

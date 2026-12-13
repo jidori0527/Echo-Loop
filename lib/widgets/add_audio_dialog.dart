@@ -4,7 +4,7 @@
 // - 有 collectionId：添加音频后自动关联到指定合集
 // - 无 collectionId：显示合集下拉框，可选择归入合集
 //
-// 支持选择一个音频文件添加。
+// 支持选择一个音频文件添加；也支持选择整个文件夹，批量导入其中的音频。
 // 添加成功后返回导入结果供调用方继续处理。
 import 'dart:async';
 import 'dart:typed_data';
@@ -56,7 +56,19 @@ typedef _SavedPickedAudio = ({
 });
 
 /// 内联错误提示种类
-enum _AudioErrorKind { unsupportedFormat, noAudioSelected, generic }
+enum _AudioErrorKind {
+  unsupportedFormat,
+  noAudioSelected,
+  folderEmpty,
+  generic,
+}
+
+/// 单次「选择文件夹」批量导入的音频数量上限。
+///
+/// 导入管线逐个做「复制进沙盒 + 内容指纹」，200 个文件已足够覆盖一整季播客，
+/// 又能把串行复制时间控制在可取消、可感知的范围内；超出时整批拒绝而不是截断，
+/// 避免用户以为全部入队、实际少了一半。
+const int _maxFolderAudioFiles = 200;
 
 /// 内联错误条数据
 class _InlineError {
@@ -84,6 +96,9 @@ class AddAudioDialog extends ConsumerStatefulWidget {
   final ValueChanged<bool>? onImportingChanged;
 
   /// 自动唤起的选择器被取消、且当前未选中任何文件时回调（供上层退回来源选择页）。
+  ///
+  /// embedded 流程不再触发：面板要留下来展示「选文件 / 选文件夹」两个入口，
+  /// 否则用户没有机会改用文件夹批量导入。
   final VoidCallback? onPickerDismissedEmpty;
 
   const AddAudioDialog({
@@ -232,9 +247,19 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
     if (widget.embedded && _pickedFiles.isEmpty) {
       return SizedBox(
         width: double.infinity,
-        child: FilledButton(
-          onPressed: _isPicking ? null : _pickAudioFiles,
-          child: Text(l10n.selectAudioFile),
+        child: Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                onPressed: _isPicking || _isLoading ? null : _pickAudioFiles,
+                child: Text(l10n.selectAudioFile),
+              ),
+            ),
+            if (!kIsWeb) ...[
+              const SizedBox(width: 8),
+              _buildSelectFolderButton(l10n),
+            ],
+          ],
         ),
       );
     }
@@ -276,7 +301,7 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
       children: [
         // embedded 流程由来源选择页直接唤起选择器，面板内不再展示选择按钮与网盘提示，
         // 只呈现已选文件列表。非 embedded（独立弹窗）仍保留手动选择入口。
-        if (!widget.embedded) _buildSelectAudioFileButton(l10n, colorScheme),
+        if (!widget.embedded) _buildSelectAudioEntry(l10n, colorScheme),
         // 选择器唤起中且尚无已选文件：展示占位加载态，避免空白面板。
         if (widget.embedded && _isPicking && _pickedFiles.isEmpty)
           const Padding(
@@ -394,34 +419,70 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
     });
   }
 
-  /// 构建本地音频选择入口，保留明确按钮语义并弱化相对底部主操作的层级。
-  Widget _buildSelectAudioFileButton(
+  /// 构建本地音频入口：主按钮选文件（音频 + 同名字幕多选），右侧图标按钮选整个文件夹。
+  ///
+  /// 文件夹入口只负责「批量选音频」，不放行字幕；因此单独一个图标按钮，不挤占主按钮文案，
+  /// 也不会让习惯逐个选文件的用户多点一次。
+  Widget _buildSelectAudioEntry(
     AppLocalizations l10n,
     ColorScheme colorScheme,
   ) {
-    return SizedBox(
-      key: const ValueKey('select-audio-file-button'),
-      width: double.infinity,
-      height: 56,
-      child: FilledButton.tonalIcon(
-        onPressed: _isLoading ? null : _pickAudioFiles,
-        style: FilledButton.styleFrom(
-          foregroundColor: colorScheme.onSecondaryContainer,
-          backgroundColor: colorScheme.secondaryContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            key: const ValueKey('select-audio-file-button'),
+            height: 56,
+            child: FilledButton.tonalIcon(
+              onPressed: _isLoading || _isPicking ? null : _pickAudioFiles,
+              style: FilledButton.styleFrom(
+                foregroundColor: colorScheme.onSecondaryContainer,
+                backgroundColor: colorScheme.secondaryContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                textStyle: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              icon: const Icon(Icons.audio_file_outlined),
+              label: Text(
+                l10n.selectAudioFile,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ),
-          textStyle: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
-        icon: const Icon(Icons.audio_file_outlined),
-        label: Text(
-          l10n.selectAudioFile,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        // Web 无法读取本地目录，不展示文件夹入口。
+        if (!kIsWeb) ...[
+          const SizedBox(width: 8),
+          SizedBox(
+            height: 56,
+            width: 56,
+            child: _buildSelectFolderButton(l10n),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 文件夹选择入口（图标按钮 + tooltip）；与主选择按钮同高，避免破坏按钮行节奏。
+  Widget _buildSelectFolderButton(AppLocalizations l10n) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return IconButton.outlined(
+      key: const ValueKey('select-audio-folder-button'),
+      onPressed: _isLoading || _isPicking ? null : _pickAudioFolder,
+      tooltip: l10n.selectAudioFolder,
+      style: IconButton.styleFrom(
+        foregroundColor: colorScheme.onSecondaryContainer,
+        backgroundColor: colorScheme.secondaryContainer,
+        side: BorderSide(color: colorScheme.outlineVariant),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
         ),
       ),
+      icon: const Icon(Icons.folder_open_outlined),
     );
   }
 
@@ -442,6 +503,10 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
       _AudioErrorKind.noAudioSelected => (
         Icons.audiotrack_outlined,
         l10n.audioErrorNoAudioTitle,
+      ),
+      _AudioErrorKind.folderEmpty => (
+        Icons.folder_off_outlined,
+        l10n.audioErrorFolderEmptyTitle,
       ),
       _AudioErrorKind.generic => (
         Icons.error_outline,
@@ -543,117 +608,11 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
   /// 选择器放行「音频 + 字幕」并集，用户一次把成对的音频和字幕都选上；App 在选中集合内
   /// 按去扩展名同名把字幕配对到音频，导入时一并入库，免去逐个手动上传字幕。
   Future<void> _pickAudioFiles() async {
+    if (_isLoading || _isPicking) return;
     if (mounted) setState(() => _isPicking = true);
     try {
       final result = await _showAudioFilePicker();
-      if (result == null || result.files.isEmpty) {
-        // 未选中任何文件：若当前也无已选文件，通知上层退回来源选择页。
-        if (_pickedFiles.isEmpty) widget.onPickerDismissedEmpty?.call();
-        return;
-      }
-
-      // 1. 建立文件名 → 文件映射，并按扩展名分类（音频 / 字幕 / 不支持）。
-      final byName = <String, PlatformFile>{
-        for (final f in result.files) f.name: f,
-      };
-      final classification = classifyImportFiles(byName.keys);
-      // 音频在前、视频在后，一并进入后续同名字幕配对与入库流程。
-      final audioFiles = [
-        for (final n in classification.audioNames) byName[n]!,
-        for (final n in classification.videoNames) byName[n]!,
-      ];
-      final subtitleFiles = <String, PlatformFile>{
-        for (final n in classification.subtitleNames) n: byName[n]!,
-      };
-      final rejectedExts = classification.rejectedExtensions;
-
-      // 2. 同名配对（音频文件名 → 字幕文件名）。
-      final pairing = matchSubtitlesForAudios(byName.keys);
-
-      // 3. 配对到的字幕就地解码（文本很小，文本+扩展名留到入库时转 SRT）。
-      //    音频不在此复制/算指纹——那些重活延后到点击「添加」时做，保证预览秒出。
-      final List<_PickedAudio> picked = [];
-      var matchedCount = 0;
-      for (final file in audioFiles) {
-        final sourcePath = file.path;
-        final sourceName = file.name.isNotEmpty
-            ? file.name
-            : sourcePath == null
-            ? 'file'
-            : path.basename(sourcePath);
-
-        String? subtitleText;
-        String? subtitleExt;
-        final matchedName = pairing[file.name];
-        final subtitleFile = matchedName == null
-            ? null
-            : subtitleFiles[matchedName];
-        if (matchedName != null && subtitleFile != null) {
-          try {
-            final bytes = await _readPlatformFileBytes(subtitleFile);
-            // 仅解码取文本；具体格式（srt/vtt/lrc）解析交给入库时按扩展名处理。
-            final decoded = await decodeTranscriptBytes(bytes);
-            subtitleText = decoded.text;
-            subtitleExt = _extOf(matchedName);
-            matchedCount++;
-          } catch (e) {
-            // 字幕解码失败不影响音频导入，仅记录。
-            AppLogger.log(
-              'AudioImport',
-              'decode subtitle "$matchedName" for "${file.name}" failed: $e',
-            );
-          }
-        }
-
-        picked.add((
-          file: file,
-          name: path.basenameWithoutExtension(sourceName),
-          displayName: sourceName,
-          fileSize: file.size,
-          subtitleText: subtitleText,
-          subtitleExt: subtitleExt,
-        ));
-      }
-
-      AppLogger.log(
-        'AudioImport',
-        'picked audios=${audioFiles.length} subtitles=${subtitleFiles.length} '
-            'matched=$matchedCount rejected=${rejectedExts.length}',
-      );
-
-      if (!mounted) return;
-      if (rejectedExts.isNotEmpty) {
-        final l10n = AppLocalizations.of(context)!;
-        final extList = rejectedExts.toSet().map((e) => '.$e').join(', ');
-        _showInlineError(
-          _InlineError(
-            _AudioErrorKind.unsupportedFormat,
-            l10n.audioUnsupportedFormat(extList),
-          ),
-        );
-      } else if (picked.isEmpty) {
-        // 只选中了字幕（字幕不能单独导入）：不给提示的话面板会一直空着，
-        // 用户不知道为什么什么都没发生。有不支持格式时上面那条已经解释过了，
-        // 两条错误只能显示一条，不叠加。
-        final l10n = AppLocalizations.of(context)!;
-        _showInlineError(
-          _InlineError(
-            _AudioErrorKind.noAudioSelected,
-            l10n.audioNoAudioSelected,
-          ),
-        );
-      }
-      if (picked.isNotEmpty) {
-        setState(() {
-          _pickedFiles = picked;
-          _processedCount = 0;
-          _importStatuses.clear();
-          _duplicateExistingNames.clear();
-          _addedSubtitleStates.clear();
-          _importSummary = null;
-          _completedOutcome = null;
-        });
-      }
+      await _applyPickedResult(result);
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
@@ -666,6 +625,244 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
       }
     } finally {
       if (mounted) setState(() => _isPicking = false);
+    }
+  }
+
+  /// 选择整个文件夹，批量导入其中的音频（不递归，避免混入子目录的封面/样本文件）。
+  ///
+  /// 与文件选择共用 [_applyPickedResult]：目录里的音频被包装成 [PlatformFile] 列表后
+  /// 走同一条分类、配对、入队路径。目录扫描只收当前层级的受支持音频扩展名，其他文件
+  /// （封面图、nfo、字幕等）静默忽略——按整个文件夹导入时逐个报「格式不支持」只会刷屏。
+  Future<void> _pickAudioFolder() async {
+    if (_isLoading || _isPicking || kIsWeb) return;
+    if (mounted) setState(() => _isPicking = true);
+    try {
+      // 桌面端与文件选择器一致：优先打开 Downloads，方便直接选刚下载的一季音频。
+      final initialDir =
+          widget.preferDownloadsDirectory && !kIsWeb && Platform.isMacOS
+          ? await _getDownloadsDirectory()
+          : null;
+      final dirPath = await FilePicker.platform.getDirectoryPath(
+        initialDirectory: initialDir,
+      );
+      if (dirPath == null) {
+        // 用户取消：沿用与文件选择相同的退回规则（embedded 自动唤起流程保留面板）。
+        if (!(widget.embedded && widget.autoPickOnStart) &&
+            _pickedFiles.isEmpty) {
+          widget.onPickerDismissedEmpty?.call();
+        }
+        return;
+      }
+
+      final dir = Directory(dirPath);
+      // 目录不存在 / 被系统保护（Android 受保护路径会回传 `/`，列目录直接抛异常）。
+      if (!await dir.exists()) {
+        _showFolderEmptyError();
+        return;
+      }
+
+      final audioPaths = <String>[];
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = path.basename(entity.path);
+        // 跳过隐藏文件（macOS 的 ._ 资源叉、.DS_Store 之类）。
+        if (name.startsWith('.')) continue;
+        if (!audioImportExtensions.contains(_extOf(name))) continue;
+        audioPaths.add(entity.path);
+      }
+
+      if (audioPaths.isEmpty) {
+        AppLogger.log('AudioImport', 'folder empty dir=$dirPath');
+        _showFolderEmptyError();
+        return;
+      }
+      if (audioPaths.length > _maxFolderAudioFiles) {
+        AppLogger.log(
+          'AudioImport',
+          'folder too large dir=$dirPath files=${audioPaths.length} '
+              'limit=$_maxFolderAudioFiles',
+        );
+        if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          _showInlineError(
+            _InlineError(
+              _AudioErrorKind.generic,
+              l10n.audioFolderTooManyFiles(
+                audioPaths.length,
+                _maxFolderAudioFiles,
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
+      // 目录遍历顺序由文件系统决定，按文件名排序让「第 1 集…第 20 集」稳定排列。
+      audioPaths.sort(
+        (a, b) => path
+            .basename(a)
+            .toLowerCase()
+            .compareTo(path.basename(b).toLowerCase()),
+      );
+
+      final files = <PlatformFile>[];
+      for (final filePath in audioPaths) {
+        try {
+          final file = File(filePath);
+          files.add(
+            PlatformFile(
+              path: filePath,
+              name: path.basename(filePath),
+              size: await file.length(),
+            ),
+          );
+        } catch (e) {
+          // 单个文件在扫描间隙被删除/移走：跳过，不拖垮整批。
+          AppLogger.log('AudioImport', 'folder skip file=$filePath error=$e');
+        }
+      }
+      if (files.isEmpty) {
+        _showFolderEmptyError();
+        return;
+      }
+
+      AppLogger.log(
+        'AudioImport',
+        'folder picked dir=$dirPath files=${files.length}',
+      );
+      await _applyPickedResult(FilePickerResult(files));
+    } catch (e) {
+      AppLogger.log('AudioImport', 'folder pick failed error=$e');
+      if (mounted) _showFolderEmptyError();
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
+    }
+  }
+
+  /// 文件夹不可读 / 无受支持音频时的统一提示。
+  void _showFolderEmptyError() {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    _showInlineError(
+      _InlineError(_AudioErrorKind.folderEmpty, l10n.audioFolderNoAudioFiles),
+    );
+  }
+
+  /// 把一次选择的文件列表落进待导入状态：按扩展名分类、同名字幕配对、重建选择列表。
+  ///
+  /// 文件选择与文件夹批量选择共用这条管线，确保两边导入行为、错误提示完全一致。
+  Future<void> _applyPickedResult(FilePickerResult? result) async {
+    if (result == null || result.files.isEmpty) {
+      // 自动唤起的选择器被取消：embedded 面板保留「选文件 / 选文件夹」两个入口，
+      // 否则会直接退回来源选择页，用户根本没有机会改用文件夹批量导入。
+      // 面板自带返回按钮，留在原地不会变成死路。
+      if (!(widget.embedded && widget.autoPickOnStart) && _pickedFiles.isEmpty) {
+        widget.onPickerDismissedEmpty?.call();
+      }
+      return;
+    }
+
+    // 1. 建立文件名 → 文件映射，并按扩展名分类（音频 / 字幕 / 不支持）。
+    final byName = <String, PlatformFile>{
+      for (final f in result.files) f.name: f,
+    };
+    final classification = classifyImportFiles(byName.keys);
+    // 音频在前、视频在后，一并进入后续同名字幕配对与入库流程。
+    final audioFiles = [
+      for (final n in classification.audioNames) byName[n]!,
+      for (final n in classification.videoNames) byName[n]!,
+    ];
+    final subtitleFiles = <String, PlatformFile>{
+      for (final n in classification.subtitleNames) n: byName[n]!,
+    };
+    final rejectedExts = classification.rejectedExtensions;
+
+    // 2. 同名配对（音频文件名 → 字幕文件名）。
+    final pairing = matchSubtitlesForAudios(byName.keys);
+
+    // 3. 配对到的字幕就地解码（文本很小，文本+扩展名留到入库时转 SRT）。
+    //    音频不在此复制/算指纹——那些重活延后到点击「添加」时做，保证预览秒出。
+    final List<_PickedAudio> picked = [];
+    var matchedCount = 0;
+    for (final file in audioFiles) {
+      final sourcePath = file.path;
+      final sourceName = file.name.isNotEmpty
+          ? file.name
+          : sourcePath == null
+          ? 'file'
+          : path.basename(sourcePath);
+
+      String? subtitleText;
+      String? subtitleExt;
+      final matchedName = pairing[file.name];
+      final subtitleFile = matchedName == null
+          ? null
+          : subtitleFiles[matchedName];
+      if (matchedName != null && subtitleFile != null) {
+        try {
+          final bytes = await _readPlatformFileBytes(subtitleFile);
+          // 仅解码取文本；具体格式（srt/vtt/lrc）解析交给入库时按扩展名处理。
+          final decoded = await decodeTranscriptBytes(bytes);
+          subtitleText = decoded.text;
+          subtitleExt = _extOf(matchedName);
+          matchedCount++;
+        } catch (e) {
+          // 字幕解码失败不影响音频导入，仅记录。
+          AppLogger.log(
+            'AudioImport',
+            'decode subtitle "$matchedName" for "${file.name}" failed: $e',
+          );
+        }
+      }
+
+      picked.add((
+        file: file,
+        name: path.basenameWithoutExtension(sourceName),
+        displayName: sourceName,
+        fileSize: file.size,
+        subtitleText: subtitleText,
+        subtitleExt: subtitleExt,
+      ));
+    }
+
+    AppLogger.log(
+      'AudioImport',
+      'picked audios=${audioFiles.length} subtitles=${subtitleFiles.length} '
+          'matched=$matchedCount rejected=${rejectedExts.length}',
+    );
+
+    if (!mounted) return;
+    if (rejectedExts.isNotEmpty) {
+      final l10n = AppLocalizations.of(context)!;
+      final extList = rejectedExts.toSet().map((e) => '.$e').join(', ');
+      _showInlineError(
+        _InlineError(
+          _AudioErrorKind.unsupportedFormat,
+          l10n.audioUnsupportedFormat(extList),
+        ),
+      );
+    } else if (picked.isEmpty) {
+      // 只选中了字幕（字幕不能单独导入）：不给提示的话面板会一直空着，
+      // 用户不知道为什么什么都没发生。有不支持格式时上面那条已经解释过了，
+      // 两条错误只能显示一条，不叠加。
+      final l10n = AppLocalizations.of(context)!;
+      _showInlineError(
+        _InlineError(
+          _AudioErrorKind.noAudioSelected,
+          l10n.audioNoAudioSelected,
+        ),
+      );
+    }
+    if (picked.isNotEmpty) {
+      setState(() {
+        _pickedFiles = picked;
+        _processedCount = 0;
+        _importStatuses.clear();
+        _duplicateExistingNames.clear();
+        _addedSubtitleStates.clear();
+        _importSummary = null;
+        _completedOutcome = null;
+      });
     }
   }
 

@@ -1,0 +1,86 @@
+name: Build iOS (German Edition)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'lib/**'
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+      - 'pubspec.yaml'
+
+env:
+  FLUTTER_VERSION: '3.47.9'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # arm64 macOS 池当前对本仓库不可用（macos-14/15 的 job 会被秒取消），
+    # 改用 Intel 池：iOS 产物架构由交叉编译决定，与 runner 架构无关。
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: CocoaPods Install
+        run: |
+          cd ios
+          pod install
+
+      - name: Build Unsigned iOS App
+        run: |
+          flutter build ios --release --no-codesign --flavor=prod \
+            --dart-define=API_BASE_URL=https://echoloop.1122275.xyz \
+            --dart-define=API_CHINA_BASE_URL=https://echoloop.1122275.xyz \
+            --dart-define=SUPABASE_URL= \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY= \
+            --dart-define=REVENUECAT_API_KEY_APPLE=
+
+      - name: Package Unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r -9 EchoLoop-de-unsigned.ipa Payload/
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EchoLoop-de-unsigned.ipa
+          path: EchoLoop-de-unsigned.ipa
+          retention-days: 14
+
+      - name: Resolve version
+        id: ver
+        run: |
+          v=$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "resolved version=$v"
+
+      - name: Create GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}-de
+          name: Echo Loop 德语版 (v${{ steps.ver.outputs.version }}-de)
+          body: |
+            ### Echo Loop 德语特化版
+            - 默认识别语言设为 Deutsch (德语)，支持转录语言选择
+            - 扩展德语特殊字符（ä/ö/ü/ß）跟读比对与词形宽容度匹配
+            - 全面解开会员与登录限制，支持免登录自建转录/AI 网关
+            - 预置自建网关：https://echoloop.1122275.xyz
+          files: EchoLoop-de-unsigned.ipa
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

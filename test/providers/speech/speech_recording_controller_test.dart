@@ -1004,9 +1004,11 @@ void main() {
       expect(reconciled, ['listenRepeat']);
     });
 
-    test('实时 ASR 额度用尽不取消跟读录音，结束后保留录音文件', () async {
+    test('德语版 premium 跟读不走实时 ASR，改走同步云端转录', () async {
       final backend = _FakeSpeechPracticeBackend(autoEmitFinal: false);
-      final client = FakeListenRepeatTranscriptionClient(transcript: 'unused');
+      final client = FakeListenRepeatTranscriptionClient(
+        transcript: 'Hello world',
+      );
       final rejection = AiQuotaRejection(
         resetAt: DateTime.utc(2027, 1),
         plan: 'paid',
@@ -1029,12 +1031,11 @@ void main() {
       final state = await recordAndStop(container, backend);
       final attempt = state.currentAttempt;
 
-      expect(backend.cancelSessionCalls, 0);
-      expect(attempt?.status, SpeechPracticeAttemptStatus.quotaExceeded);
+      expect(realtimeRepository.calls, 0);
+      expect(client.calls, 1);
+      expect(attempt?.status, SpeechPracticeAttemptStatus.passed);
       expect(attempt?.hasRecording, isTrue);
       expect(attempt?.errorMessage, isNull);
-      expect(attempt?.quotaRejection, rejection);
-      expect(client.calls, 0);
     });
 
     test('未登录时不上传音频，直接标记 authRequired', () async {
@@ -1091,6 +1092,7 @@ class _QuotaRealtimeAsrRepository extends RealtimeAsrRepository {
     : super(RealtimeAsrSessionService(Dio()), const IoRealtimeAsrTransport());
 
   final AiQuotaRejection rejection;
+  int calls = 0;
 
   @override
   Future<RealtimeAsrConnection> openSession({
@@ -1098,6 +1100,7 @@ class _QuotaRealtimeAsrRepository extends RealtimeAsrRepository {
     required String accessToken,
     String language = 'en',
   }) async {
+    calls += 1;
     expect(feature, RealtimeAsrFeature.listenRepeat);
     throw RealtimeAsrException(
       'quota_exceeded',

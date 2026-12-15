@@ -9,12 +9,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/speech_practice_models.dart';
+import '../providers/asr_backend_provider.dart';
 import 'app_logger.dart';
+import 'asr/server_asr_backend.dart';
 
-/// 使用平台录音桥接，转录与评分由云端链路负责。
-final speechPracticeBackendProvider = Provider<SpeechPracticeBackend>(
-  (ref) => SpeechPracticePlatform.instance,
-);
+/// 录音识别后端：默认自建网关 Whisper（德语打分最准），可切回系统识别。
+///
+/// 上层（跟读 / 复述 / 录音控制器）只认 [SpeechPracticeBackend]，切后端不动 UI。
+final speechPracticeBackendProvider = Provider<SpeechPracticeBackend>((ref) {
+  final backend = ref.watch(asrBackendProvider);
+  return switch (backend) {
+    AsrBackend.server => ServerAsrBackend(
+      platform: SpeechPracticePlatform.instance,
+    ),
+    AsrBackend.platform => SpeechPracticePlatform.instance,
+  };
+});
 
 /// 平台桥接异常。
 class SpeechPracticePlatformException implements Exception {

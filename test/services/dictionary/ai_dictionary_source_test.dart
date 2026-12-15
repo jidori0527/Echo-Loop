@@ -115,13 +115,25 @@ void main() {
     expect(source.requiresNetwork, isTrue);
   });
 
-  test('缓存未命中且无 accessToken → 抛登录异常', () {
+  test('缓存未命中且无 accessToken → 德语版空 token 直通网关（放行查词）', () async {
     stubCacheMissAndUpsert();
+    stubWordStream(word, [_entry(word)]);
 
-    expect(
-      source.lookup(const DictionaryLookupRequest(word: word)),
-      throwsA(isA<DictionaryAuthRequiredException>()),
+    final result = await source.lookup(
+      const DictionaryLookupRequest(word: word),
     );
+
+    expect(result, isA<AiDictResult>());
+    expect((result! as AiDictResult).entry.headword, word);
+    // 空 token 应原样传给网关（网关不验 Authorization）
+    verify(
+      () => api.lookupWordStreamFrames(
+        word,
+        accessToken: '',
+        targetLanguage: any(named: 'targetLanguage'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).called(1);
   });
 
   test('未登录命中 L1 内存缓存 → 返回缓存结果且不调用 API', () async {

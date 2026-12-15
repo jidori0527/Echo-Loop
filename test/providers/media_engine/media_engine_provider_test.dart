@@ -54,6 +54,26 @@ class _CommandOrderBackend extends FakeMediaPlayerBackend {
   }
 }
 
+/// 记录音频输出缓冲与 open 的先后顺序，验证缓冲在打开媒体前生效。
+class _AudioBufferOrderBackend extends FakeMediaPlayerBackend {
+  final loadOrder = <String>[];
+
+  @override
+  Future<void> setAudioOutputBuffer(Duration buffer) {
+    loadOrder.add('buffer:${buffer.inMilliseconds}');
+    return super.setAudioOutputBuffer(buffer);
+  }
+
+  @override
+  Future<void> open(
+    String filePath, {
+    Duration initialPosition = Duration.zero,
+  }) {
+    loadOrder.add('open');
+    return super.open(filePath, initialPosition: initialPosition);
+  }
+}
+
 void main() {
   late FakeMediaPlayerBackend backend;
   late MediaSessionRouter router;
@@ -107,6 +127,7 @@ void main() {
     expect(backend.openCalls, [mediaFile.path]);
     expect(backend.openInitialPositions, [const Duration(seconds: 4)]);
     expect(backend.rateCalls, [1.25]);
+    expect(backend.audioOutputBufferCalls, const [Duration(milliseconds: 50)]);
     expect(router.isRouted, isTrue);
     expect(router.mediaItem.value?.id, 'video-1');
     expect(router.mediaItem.value?.title, 'Video');
@@ -150,6 +171,16 @@ void main() {
       router.playbackState.value.processingState,
       AudioProcessingState.idle,
     );
+  });
+
+  test('loadMedia 在 open 前收紧音频输出缓冲，避免原生终点丢掉句尾', () async {
+    final ordered = _AudioBufferOrderBackend();
+    backend = ordered;
+    final engine = container.read(mediaEngineProvider.notifier);
+
+    await engine.loadMedia(item(), 1.0);
+
+    expect(ordered.loadOrder, ['buffer:50', 'open']);
   });
 
   test('前台播放可加载媒体但不发布系统媒体控制信息', () async {

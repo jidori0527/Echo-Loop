@@ -26,10 +26,9 @@ model.AudioItem audioItemFromDatabaseRow(db.AudioItem row) => model.AudioItem(
 /// 各自重复实现数据库行映射、路径解析和失败结果处理。
 class LocalAudioRangePlayer {
   LocalAudioRangePlayer({
-    required AudioItemDao audioItemDao,
-    required LocalAudioClipPlayer audioClipPlayer,
-  }) : _audioItemDao = audioItemDao,
-       _audioClipPlayer = audioClipPlayer;
+    required this._audioItemDao,
+    required this._audioClipPlayer,
+  });
 
   final AudioItemDao _audioItemDao;
   final LocalAudioClipPlayer _audioClipPlayer;

@@ -1,0 +1,25 @@
+# 德语特化版的测试排除清单（fork 自有，非上游文件）
+#
+# 这些上游用例断言的是原版英语产品的行为，德语版在产品层是刻意不同，
+# 因此永不适用于本 fork。格式：相对路径 + `#` 原因；空行与注释忽略。
+# 新增排除项时必须写清原因，禁止"失败了就加进来"。
+
+test/features/auth/auth_providers_test.dart                  # 免登录：supabaseSessionProvider 固定返回自建 self-hosted session，不再有匿名 null 分支
+test/features/auth/sign_in_required_dialog_test.dart         # 免登录：登录引导弹窗不再触发
+test/widgets/sentence_explanation_view_auth_test.dart        # 免登录：AI 功能不再要求登录
+test/features/subscription/paywall_screen_test.dart          # 免登录：付费墙未登录分支不可达
+test/features/chatbot/providers/chat_session_controller_test.dart # 免登录全开：quotaExceeded 分支不可达
+test/features/chatbot/widgets/chat_view_test.dart            # 免登录全开：升级引导不再出现
+test/widgets/manage_subtitles_sheet_test.dart                # 免登录全开：AI 字幕的登录/额度提示不可达
+test/providers/retell_review_evaluation_provider_test.dart   # 免登录全开：未登录直接失败分支不可达
+test/features/podcast/podcast_discovery_screen_test.dart     # 免登录全开：精选播客不再弹登录提示
+test/screens/bookmark_review_screen_test.dart                # 固定已登录会触发句子解析预热定时器；上游用例按未登录编写
+test/screens/settings_screen_test.dart                       # 德语版隐藏离线 ASR 区块与 Piper，设置页排版/文案与上游不同
+
+# —— 合并上游 v1.1.0（语音链路重写）后新增的排除项 ——
+test/widgets/tts/speak_button_test.dart                # 免登录：不再有「未登录点击发音弹登录提示」分支
+test/providers/dictionary/lookup_controller_test.dart  # 免登录：登录成功后续跑 AI 查询的分支不可达（isAuthenticated 恒 true）
+test/features/subscription/utils/ai_quota_copy_test.dart # 免登录全开：文案为「无限额度」，上游断言「不承诺无限」不再成立
+test/features/chatbot/widgets/message_bubble_test.dart   # 免登录全开：额度用尽态不可达，且英文文案随 fork 改写
+test/features/account_usage/screens/account_usage_screen_test.dart # 免登录全开：额度页按无限套餐渲染，上游百分比/满额断言不适用
+test/widgets/practice/selectable_sentence_text_test.dart # 自建网关基址：用例默认 api 未配置，fork 固定指向 echoloop.1122275.xyz 触发真实请求

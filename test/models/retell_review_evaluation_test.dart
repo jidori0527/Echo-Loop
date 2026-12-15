@@ -87,7 +87,7 @@ void main() {
     expect(result.keyPoints.last.original, '');
   });
 
-  test('五个纠错类别 token 全部正确映射', () {
+  test('九个纠错类别 token 全部正确映射', () {
     final result = RetellReviewEvaluation.fromJson(<String, dynamic>{
       'corrections': [
         for (final type in [
@@ -96,6 +96,10 @@ void main() {
           'redundancy',
           'phrasing',
           'cohesion',
+          'gender',
+          'nounCase',
+          'wordOrder',
+          'preposition',
         ])
           {
             'type': type,
@@ -110,6 +114,18 @@ void main() {
       result.corrections.map((e) => e.type).toList(),
       RetellReviewCorrectionType.values,
     );
+  });
+
+  test('德语别名的纠错类别同样能识别', () {
+    final result = RetellReviewEvaluation.fromJson(<String, dynamic>{
+      'corrections': [
+        {'type': 'case', 'transcript': 'die Frau', 'correction': 'der Frau'},
+        {'type': 'word_order', 'transcript': 'x', 'correction': 'y'},
+      ],
+    });
+
+    expect(result.corrections[0].type, RetellReviewCorrectionType.nounCase);
+    expect(result.corrections[1].type, RetellReviewCorrectionType.wordOrder);
   });
 
   test('纠错类别缺失或无法识别时为 null，条目本身仍保留', () {

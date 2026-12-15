@@ -16,17 +16,14 @@ import 'study_time_service.dart';
 /// 不推进已持久化游标，下一次 checkpoint 或 stop 会重试同一增量。
 final class StudySessionTimer {
   StudySessionTimer({
-    required StudyTimeService studyTimeService,
-    required StudyStage stage,
-    required StudyActivityGate activityGate,
+    required this._studyTimeService,
+    required this._stage,
+    required this._activityGate,
     this.allowBackgroundPlayback = false,
     this.checkpointInterval = const Duration(seconds: 30),
     this.idleTimeout,
     String? logScope,
-  }) : _studyTimeService = studyTimeService,
-       _stage = stage,
-       _activityGate = activityGate,
-       _studyStopwatch = clock.stopwatch(),
+  }) : _studyStopwatch = clock.stopwatch(),
        _inputStopwatch = clock.stopwatch(),
        _logScope = logScope ?? 'StudySessionTimer' {
     if (checkpointInterval <= Duration.zero) {

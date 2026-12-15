@@ -766,7 +766,8 @@ void main() {
           form.fields.map((field) => (field.key, field.value)),
           containsAll([
             ('originalText', 'Practice every day.'),
-            ('language', 'en'),
+            // 德语版：网关按 de 转写，请求语言须与转写口径一致（上游原为 en）。
+            ('language', 'de'),
           ]),
         );
         expect(form.files, hasLength(1));

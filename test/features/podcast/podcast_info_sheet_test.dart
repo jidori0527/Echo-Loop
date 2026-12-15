@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../helpers/shared/fake_notifiers.dart';
 import '../../helpers/test_app.dart';
 import '../../helpers/mock_providers.dart';
 

@@ -18,9 +18,8 @@ const _durationDebugLogTag = 'MediaDuration';
 class AudioRegistrationService {
   AudioRegistrationService({
     Uuid? uuid,
-    Future<int> Function(String relativePath)? readDurationSeconds,
-  }) : _uuid = uuid ?? const Uuid(),
-       _readDurationSeconds = readDurationSeconds;
+    this._readDurationSeconds,
+  }) : _uuid = uuid ?? const Uuid();
 
   final Uuid _uuid;
   final Future<int> Function(String relativePath)? _readDurationSeconds;

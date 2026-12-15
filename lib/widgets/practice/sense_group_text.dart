@@ -27,8 +27,9 @@ import 'sentence_word_selection.dart';
 /// 跟读匹配单词的高亮色（与非意群模式 [SentenceAnnotationCard] 保持一致）
 const _matchedColor = Color(0xFF2E9B51);
 
-/// 提取英文单词（与 [SpeechTranscriptMatcher] 规则一致，保留撇号）
-final _englishWordPattern = RegExp(r"[A-Za-z]+(?:'[A-Za-z]+)?");
+/// 提取德语单词（\p{L} 覆盖 ä/ö/ü/Ä/Ö/Ü/ß，保留撇号；连字符按分词边界处理，
+/// 与 SpeechTranscriptMatcher 的 token 规则一致）
+final _wordPattern = RegExp(r"[\p{L}]+(?:['’][\p{L}]+)*", unicode: true);
 final _playbackWordPattern = RegExp(r'\S+');
 
 /// 已收藏意群背景色（亮色主题）
@@ -255,7 +256,7 @@ class _SenseGroupTextState extends ConsumerState<SenseGroupText> {
     }
     final flags = <bool>[];
     for (final segment in segments) {
-      for (final _ in _englishWordPattern.allMatches(segment.text)) {
+      for (final _ in _wordPattern.allMatches(segment.text)) {
         flags.add(segment.isMatched);
       }
     }
@@ -293,9 +294,9 @@ class _SenseGroupTextState extends ConsumerState<SenseGroupText> {
         }
         playbackWordCursor++;
       }
-      // 与普通模式一致：只给纯英文单词上色，单词外字符（空格/标点/连字符）原样保留
+      // 与普通模式一致：只给纯单词上色，单词外字符（空格/标点/连字符）原样保留
       var last = 0;
-      for (final match in _englishWordPattern.allMatches(text)) {
+      for (final match in _wordPattern.allMatches(text)) {
         if (match.start > last) {
           spans.addAll(
             _activeAwareSpans(

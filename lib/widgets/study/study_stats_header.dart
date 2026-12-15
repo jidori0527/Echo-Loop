@@ -256,6 +256,7 @@ class _TodayCard extends StatelessWidget {
                       flex: 2,
                       child: _VocabItem(
                         todayNew: stats.todayNewWordForms,
+                        lemmaTotal: stats.learnedLemmaCount,
                         label: l10n.todayNewWordsShort,
                         onTap: () =>
                             showLearnedWordFormsSheet(context: context),
@@ -504,11 +505,13 @@ class _MetricLabel extends StatelessWidget {
 /// 只显示今日新增词数，点击可打开词汇列表弹窗查看全局数据。
 class _VocabItem extends StatelessWidget {
   final int todayNew;
+  final int lemmaTotal;
   final String label;
   final VoidCallback onTap;
 
   const _VocabItem({
     required this.todayNew,
+    required this.lemmaTotal,
     required this.label,
     required this.onTap,
   });
@@ -536,6 +539,22 @@ class _VocabItem extends StatelessWidget {
                 color: theme.colorScheme.onSurface,
               ),
             ),
+            if (lemmaTotal > 0 && lemmaTotal != todayNew) ...[
+              Text(
+                ' · ',
+                style: baseStyle.copyWith(
+                  fontSize: 10,
+                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                ),
+              ),
+              Text(
+                _formatWordCount(lemmaTotal),
+                style: baseStyle.copyWith(
+                  fontSize: 10,
+                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                ),
+              ),
+            ],
           ],
         ),
       ),

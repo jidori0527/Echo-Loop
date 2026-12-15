@@ -2342,6 +2342,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get listenAndRepeatScopeDifficultOnly => '仅收藏';
 
   @override
+  String get listenAndRepeatNoDifficultYetHint =>
+      '还没有难句。建议先完成「逐句精听」标记难句，或把跟读范围改为「全文」。';
+
+  @override
   String get listenAndRepeatScopeFullText => '全文';
 
   @override
@@ -2787,10 +2791,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nativeLanguageDescription => '翻译和解析使用的语言';
 
   @override
-  String get newCollectionOptionDescription => '添加音频或视频';
-
-  @override
-  String get newCollectionOptionTitle => '新建合集';
+  String get newCollectionOptionTitle => '新建本地合集';
 
   @override
   String get nextSentence => '下一句';
@@ -4846,9 +4847,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subscribePodcast => '订阅 Podcast';
-
-  @override
-  String get subscribePodcastOptionDescription => '通过 Apple Podcasts 或 RSS 添加';
 
   @override
   String get subtitleAddSentenceHere => '添加句子';

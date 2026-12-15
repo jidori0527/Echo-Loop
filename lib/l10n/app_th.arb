@@ -221,7 +221,6 @@
   "collection": "คอลเลกชัน",
   "createCollection": "สร้างคอลเลกชัน",
   "newCollectionOptionTitle": "คอลเลกชันใหม่",
-  "newCollectionOptionDescription": "เพิ่มเสียงหรือวิดีโอ",
   "collectionName": "ชื่อคอลเลกชัน",
   "enterCollectionName": "กรอกชื่อคอลเลกชัน",
   "noCollectionsYet": "ยังไม่มีคอลเลกชัน",
@@ -1267,7 +1266,6 @@
   "audioImportCanceled": "ยกเลิกการนำเข้าเสียงแล้ว",
   "cancelDownload": "ยกเลิกการดาวน์โหลด",
   "subscribePodcast": "สมัครรับพอดแคสต์",
-  "subscribePodcastOptionDescription": "เพิ่มด้วย Apple Podcasts หรือ RSS",
   "podcastUrlLabel": "URL ของ Apple Podcasts หรือ RSS",
   "podcastUrlHint": "https://podcasts.apple.com/... หรือ https://…/feed.xml",
   "podcastSearchHint": "ค้นหาพอดแคสต์หรือวางลิงก์",
@@ -1712,5 +1710,6 @@
   "premiumBenefitRealtimeSpeechRecognition": "การรู้จำเสียงแบบเรียลไทม์",
   "usageCurrentDay": "วันนี้",
   "usageCurrentMonth": "เดือนนี้",
-  "usageCurrentWeek": "สัปดาห์นี้"
+  "usageCurrentWeek": "สัปดาห์นี้",
+  "listenAndRepeatNoDifficultYetHint": "ยังไม่มีประโยคยาก แนะนำให้ทำ \"ฟังทีละประโยค\" ให้เสร็จเพื่อบันทึกประโยคยากก่อน หรือเปลี่ยนขอบเขตการพูดตามเป็น \"ข้อความเต็ม\""
 }

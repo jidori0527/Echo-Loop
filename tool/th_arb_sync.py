@@ -76,6 +76,7 @@ TH_TRANSLATIONS = {
     "librarySearchEmpty": "ไม่พบคอลเลกชันหรือไฟล์เสียงที่ตรงกัน",
     "librarySearchHint": "ค้นหาคอลเลกชันและไฟล์เสียง",
     "librarySearchTooltip": "ค้นหา",
+    "listenAndRepeatNoDifficultYetHint": "ยังไม่มีประโยคยาก แนะนำให้ทำ \"ฟังทีละประโยค\" ให้เสร็จเพื่อบันทึกประโยคยากก่อน หรือเปลี่ยนขอบเขตการพูดตามเป็น \"ข้อความเต็ม\"",
     "listenAndRepeatRecognitionAuthRequired": "เข้าสู่ระบบเพื่อใช้การรู้จำบนคลาวด์ บันทึกเสียงแล้ว",
     "listenAndRepeatRecognitionQuotaExceeded": "โควตาการรู้จำบนคลาวด์หมดแล้ว บันทึกเสียงแล้ว",
     "listenAndRepeatSignInRequiredMessage": "คะแนนการพูดตามและการเล่าใหม่ใช้การรู้จำบนคลาวด์ เข้าสู่ระบบเพื่อรับคะแนน",

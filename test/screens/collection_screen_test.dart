@@ -327,14 +327,31 @@ void main() {
           find.byKey(const ValueKey('collection-option-local')),
           findsOneWidget,
         );
-        // 订阅 Podcast 入口保留：德语版走自建网关的精选列表（按级别分组）
+        // 发现资源入口（德语版副标题为本地化文案）
         expect(
-          find.byKey(const ValueKey('collection-option-podcast')),
+          find.byKey(const ValueKey('collection-option-discover')),
           findsOneWidget,
         );
-        expect(find.text('New Collection'), findsOneWidget);
-        expect(find.text('Add audio or video'), findsOneWidget);
-        expect(find.text('Subscribe Podcast'), findsOneWidget);
+        expect(find.text('New Local Collection'), findsOneWidget);
+        final discoverTile = find.byKey(
+          const ValueKey('collection-option-discover'),
+        );
+        expect(
+          find.descendant(
+            of: discoverTile,
+            matching: find.text('Discover Resources'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: discoverTile,
+            matching: find.text(
+              "Podcasts, news, slow German, kids' shows...",
+            ),
+          ),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(const ValueKey('collection-option-local')));
         await tester.pumpAndSettle();
@@ -368,18 +385,23 @@ void main() {
         expect(enabledButton.onPressed, isNotNull);
       });
 
-      testWidgets('点击「订阅 Podcast」关闭 sheet 并进入统一订阅页', (tester) async {
+      testWidgets('点击「发现资源」关闭 sheet 并进入发现页', (tester) async {
         await tester.pumpWidget(createTestScreen(const LibraryScreen()));
         await tester.pumpAndSettle();
 
         await tester.tap(svgIcon('assets/icon/plus.svg').first);
         await tester.pumpAndSettle();
         await tester.tap(
-          find.byKey(const ValueKey('collection-option-podcast')),
+          find.byKey(const ValueKey('collection-option-discover')),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Podcast Subscribe'), findsOneWidget);
+        // sheet 关闭并跳转到发现页（stub）。
+        expect(find.text('Discover Page'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('collection-option-discover')),
+          findsNothing,
+        );
       });
 
       testWidgets('点击排序按钮显示排序选项', (tester) async {

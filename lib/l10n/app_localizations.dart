@@ -4396,6 +4396,12 @@ abstract class AppLocalizations {
   /// **'Saved Only'**
   String get listenAndRepeatScopeDifficultOnly;
 
+  /// No description provided for @listenAndRepeatNoDifficultYetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No difficult sentences yet. Finish \"Listen sentence by sentence\" to mark some first, or set the repeat scope to \"Full Text\".'**
+  String get listenAndRepeatNoDifficultYetHint;
+
   /// No description provided for @listenAndRepeatScopeFullText.
   ///
   /// In en, this message translates to:
@@ -5206,16 +5212,10 @@ abstract class AppLocalizations {
   /// **'translations & analysis language'**
   String get nativeLanguageDescription;
 
-  /// No description provided for @newCollectionOptionDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Add audio or video'**
-  String get newCollectionOptionDescription;
-
   /// No description provided for @newCollectionOptionTitle.
   ///
   /// In en, this message translates to:
-  /// **'New Collection'**
+  /// **'New Local Collection'**
   String get newCollectionOptionTitle;
 
   /// No description provided for @nextSentence.
@@ -9021,12 +9021,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Subscribe Podcast'**
   String get subscribePodcast;
-
-  /// No description provided for @subscribePodcastOptionDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Add with Apple Podcasts or RSS'**
-  String get subscribePodcastOptionDescription;
 
   /// No description provided for @subtitleAddSentenceHere.
   ///

@@ -2450,6 +2450,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listenAndRepeatScopeDifficultOnly => 'Saved Only';
 
   @override
+  String get listenAndRepeatNoDifficultYetHint =>
+      'No difficult sentences yet. Finish \"Listen sentence by sentence\" to mark some first, or set the repeat scope to \"Full Text\".';
+
+  @override
   String get listenAndRepeatScopeFullText => 'Full Text';
 
   @override
@@ -2918,10 +2922,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nativeLanguageDescription => 'translations & analysis language';
 
   @override
-  String get newCollectionOptionDescription => 'Add audio or video';
-
-  @override
-  String get newCollectionOptionTitle => 'New Collection';
+  String get newCollectionOptionTitle => 'New Local Collection';
 
   @override
   String get nextSentence => 'Next Sentence';
@@ -5091,10 +5092,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscribePodcast => 'Subscribe Podcast';
-
-  @override
-  String get subscribePodcastOptionDescription =>
-      'Add with Apple Podcasts or RSS';
 
   @override
   String get subtitleAddSentenceHere => 'Add sentence';

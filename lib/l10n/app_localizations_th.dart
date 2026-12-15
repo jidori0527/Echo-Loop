@@ -2440,6 +2440,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get listenAndRepeatScopeDifficultOnly => 'เฉพาะที่บันทึกไว้';
 
   @override
+  String get listenAndRepeatNoDifficultYetHint =>
+      'ยังไม่มีประโยคยาก แนะนำให้ทำ \"ฟังทีละประโยค\" ให้เสร็จเพื่อบันทึกประโยคยากก่อน หรือเปลี่ยนขอบเขตการพูดตามเป็น \"ข้อความเต็ม\"';
+
+  @override
   String get listenAndRepeatScopeFullText => 'ข้อความเต็ม';
 
   @override
@@ -2901,9 +2905,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get nativeLanguageDescription => 'ภาษาสำหรับคำแปลและการวิเคราะห์';
-
-  @override
-  String get newCollectionOptionDescription => 'เพิ่มเสียงหรือวิดีโอ';
 
   @override
   String get newCollectionOptionTitle => 'คอลเลกชันใหม่';
@@ -5067,10 +5068,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get subscribePodcast => 'สมัครรับพอดแคสต์';
-
-  @override
-  String get subscribePodcastOptionDescription =>
-      'เพิ่มด้วย Apple Podcasts หรือ RSS';
 
   @override
   String get subtitleAddSentenceHere => 'เพิ่มประโยค';

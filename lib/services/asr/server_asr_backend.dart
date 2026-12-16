@@ -1,12 +1,11 @@
-/// 独服云端 Whisper 大模型打分后端 (Large-v3-Turbo)。
+/// 独服云端 Whisper 打分后端。
 ///
-/// 组合 Native 录音 + 自建独服 `/api/v2/speech/transcribe` 同步 ASR。
+/// 组合 Native 录音 + 自建网关同步接口：录音本身由平台桥接完成，转写与打分
+/// 由控制器直接调 `/api/v1/evaluate-listen-repeat` / `evaluate-review-basic`
+/// （带音频的那一次请求已完成转写），本后端只转发平台事件，不再额外转写一遍。
 library;
 
 import 'dart:async';
-import 'dart:io';
-
-import 'package:dio/dio.dart';
 
 import '../../models/speech_practice_models.dart';
 import '../app_logger.dart';
@@ -14,24 +13,11 @@ import '../speech_practice_platform.dart';
 
 class ServerAsrBackend implements SpeechPracticeBackend {
   final SpeechPracticePlatform _platform;
-  final Dio _dio;
-  final String _serverUrl;
-
-  String? _currentFilePath;
-  int _generation = 0;
 
   StreamController<SpeechPracticeEvent>? _mergedController;
   StreamSubscription<SpeechPracticeEvent>? _platformSubscription;
 
-  ServerAsrBackend({
-    required this._platform,
-    this._serverUrl = 'https://echoloop.1122275.xyz/api/v2/speech/transcribe',
-  })  : _dio = Dio(
-          BaseOptions(
-            connectTimeout: const Duration(seconds: 5),
-            receiveTimeout: const Duration(seconds: 15),
-          ),
-        );
+  ServerAsrBackend({required this._platform});
 
   @override
   bool get isSupported => _platform.isSupported;
@@ -63,8 +49,10 @@ class ServerAsrBackend implements SpeechPracticeBackend {
     final controller = StreamController<SpeechPracticeEvent>.broadcast();
     _mergedController = controller;
 
+    // 直接透传平台事件：转写由控制器的云端 evaluate-* 请求完成，
+    // 这里不再调用 /api/v2/speech/transcribe（结果没人消费，属于重复转写）。
     _platformSubscription = _platform.events.listen(
-      (event) => _handlePlatformEvent(event, controller),
+      controller.add,
       onError: controller.addError,
     );
 
@@ -81,27 +69,21 @@ class ServerAsrBackend implements SpeechPracticeBackend {
     String locale = 'de-DE',
     bool streamAudio = false,
   }) async {
-    _generation++;
     AppLogger.log(
       'ServerASR',
-      '┌ startSession promptId=$promptId locale=$locale generation=$_generation',
+      '┌ startSession promptId=$promptId locale=$locale',
     );
     final filePath = await _platform.startSession(
       promptId: promptId,
       locale: locale,
       streamAudio: streamAudio,
     );
-    _currentFilePath = filePath;
     AppLogger.log('ServerASR', '└ startSession filePath=$filePath');
     return filePath;
   }
 
   @override
   Future<SpeechPracticeStopResult> stopSession() async {
-    AppLogger.log(
-      'ServerASR',
-      '┌ stopSession currentFilePath=${_currentFilePath ?? '(null)'} generation=$_generation',
-    );
     final result = await _platform.stopSession();
     AppLogger.log(
       'ServerASR',
@@ -111,12 +93,7 @@ class ServerAsrBackend implements SpeechPracticeBackend {
   }
 
   @override
-  Future<void> cancelSession() {
-    _generation++;
-    _currentFilePath = null;
-    AppLogger.log('ServerASR', '● cancelSession generation=$_generation');
-    return _platform.cancelSession();
-  }
+  Future<void> cancelSession() => _platform.cancelSession();
 
   @override
   Future<void> deleteRecording(String filePath) =>
@@ -124,85 +101,10 @@ class ServerAsrBackend implements SpeechPracticeBackend {
 
   @override
   Future<void> shutdown() async {
-    _generation++;
-    _currentFilePath = null;
-    AppLogger.log('ServerASR', '● shutdown generation=$_generation');
     await _platformSubscription?.cancel();
     _platformSubscription = null;
     await _mergedController?.close();
     _mergedController = null;
     await _platform.shutdown();
-  }
-
-  void _handlePlatformEvent(
-    SpeechPracticeEvent event,
-    StreamController<SpeechPracticeEvent> controller,
-  ) {
-    if (controller.isClosed) return;
-
-    if (event.type != SpeechPracticeEventType.finalTranscriptReady) {
-      controller.add(event);
-      return;
-    }
-
-    final filePath = _currentFilePath;
-    if (filePath == null) {
-      controller.add(event);
-      return;
-    }
-
-    final generation = _generation;
-    AppLogger.log(
-      'ServerASR',
-      '⏳ 独服 Large-v3 实时转录开始 promptId=${event.promptId} filePath=$filePath generation=$generation',
-    );
-
-    _transcribeViaServer(filePath)
-        .then((text) {
-          if (_generation != generation || controller.isClosed) return;
-
-          AppLogger.log(
-            'ServerASR',
-            '✓ 独服转录完成 promptId=${event.promptId} text="$text"',
-          );
-          controller.add(
-            SpeechPracticeEvent(
-              type: SpeechPracticeEventType.finalTranscriptReady,
-              promptId: event.promptId,
-              transcript: text,
-            ),
-          );
-        })
-        .catchError((Object error) {
-          if (_generation != generation || controller.isClosed) return;
-
-          AppLogger.log(
-            'ServerASR',
-            '✗ 独服转录失败 promptId=${event.promptId}: $error',
-          );
-          controller.add(event);
-        });
-  }
-
-  Future<String> _transcribeViaServer(String filePath) async {
-    final file = File(filePath);
-    if (!await file.exists()) {
-      throw StateError('Audio file not found: $filePath');
-    }
-    final bytes = await file.readAsBytes();
-
-    final resp = await _dio.post<Map<String, dynamic>>(
-      _serverUrl,
-      data: bytes,
-      options: Options(
-        headers: {'Content-Type': 'audio/wav'},
-      ),
-    );
-
-    final data = resp.data;
-    if (data != null && data['transcript'] != null) {
-      return (data['transcript'] as String).trim();
-    }
-    return '';
   }
 }

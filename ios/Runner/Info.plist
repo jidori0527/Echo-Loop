@@ -99,6 +99,8 @@
 	<string>This app needs access to your music library to select audio files.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>This app needs microphone access so you can record your spoken English practice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Echo Loop uses speech recognition to transcribe your spoken German for pronunciation practice.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>This app does not use your location for any feature.</string>
 	<key>UTExportedTypeDeclarations</key>

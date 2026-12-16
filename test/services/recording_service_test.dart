@@ -30,8 +30,19 @@ class _Backend implements SpeechPracticeBackend {
       );
 
   @override
-  Future<SpeechPracticePermissionState> requestPermissions() =>
-      getPermissionStatus();
+  Future<SpeechPracticePermissionState> requestPermissions({
+    bool onlyMic = false,
+  }) => getPermissionStatus();
+
+  bool recognitionSetting = false;
+
+  @override
+  bool get supportsOnDeviceRecognition => false;
+
+  @override
+  Future<void> setRecognitionEnabled(bool enabled) async {
+    recognitionSetting = enabled;
+  }
 
   @override
   Future<int> getDeviceRamBytes() async => 0;
@@ -118,6 +129,30 @@ void main() {
       ),
       isTrue,
     );
+
+    await service.dispose();
+    await backend.dispose();
+  });
+
+  test('系统识别：waitForTranscript 等到 finalTranscriptReady 并返回文本', () async {
+    final backend = _Backend();
+    final service = RecordingService(backend);
+    await service.startRecording(promptId: 'p1', recognitionEnabled: true);
+    expect(backend.recognitionSetting, isTrue);
+
+    await service.stopSession(promptId: 'p1');
+    scheduleMicrotask(() {
+      backend.eventsController.add(
+        SpeechPracticeEvent(
+          type: SpeechPracticeEventType.finalTranscriptReady,
+          promptId: 'p1',
+          transcript: 'Hallo Welt',
+        ),
+      );
+    });
+
+    final result = await service.waitForTranscript(filePath: '/tmp/p1.caf');
+    expect(result.finalTranscript, 'Hallo Welt');
 
     await service.dispose();
     await backend.dispose();

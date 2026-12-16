@@ -41,8 +41,16 @@ class ServerAsrBackend implements SpeechPracticeBackend {
       _platform.getPermissionStatus();
 
   @override
-  Future<SpeechPracticePermissionState> requestPermissions() =>
-      _platform.requestPermissions();
+  Future<SpeechPracticePermissionState> requestPermissions({
+    bool onlyMic = false,
+  }) => _platform.requestPermissions(onlyMic: onlyMic);
+
+  @override
+  bool get supportsOnDeviceRecognition => false;
+
+  @override
+  Future<void> setRecognitionEnabled(bool enabled) =>
+      _platform.setRecognitionEnabled(enabled);
 
   @override
   Future<int> getDeviceRamBytes() => _platform.getDeviceRamBytes();

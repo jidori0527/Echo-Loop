@@ -51,6 +51,7 @@ import '../services/orphan_file_cleanup_service.dart';
 import '../services/temp_cleanup_service.dart';
 import '../utils/file_size.dart';
 import '../services/demo_data_seeder.dart';
+import '../services/custom_ai_config.dart';
 import '../models/dict_entry.dart';
 import '../services/app_logger.dart';
 import '../services/dictionary_service.dart';
@@ -59,6 +60,7 @@ import '../providers/asr_backend_provider.dart';
 import '../providers/tts/german_voice_provider.dart';
 import 'asr_backend_settings_screen.dart';
 import 'german_voice_settings_screen.dart';
+import 'custom_ai_settings_screen.dart';
 
 import '../providers/dictionary/dictionary_registry.dart';
 import '../providers/dictionary/visible_sources_provider.dart';
@@ -431,6 +433,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               builder: (_) => const AsrBackendSettingsScreen(),
             ),
           ),
+        ),
+        ValueListenableBuilder<CustomAiConfig?>(
+          valueListenable: CustomAiConfigStore.notifier,
+          builder: (context, customAi, _) {
+            final active = customAi != null && customAi.isComplete;
+            return ListTile(
+              leading: _settingsMaterialIcon(Icons.tune),
+              title: const Text('自定义 AI 模型'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 120),
+                    child: Text(
+                      active ? customAi.model : '默认模型',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CustomAiSettingsScreen(),
+                ),
+              ),
+            );
+          },
         ),
         ListTile(
           leading: _settingsSvgIcon('assets/icon/locale-1.svg'),

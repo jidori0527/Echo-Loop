@@ -38,6 +38,7 @@ import 'services/app_deep_link_router.dart';
 import 'services/app_window_service.dart';
 import 'services/startup_trace.dart';
 import 'services/app_update_migration.dart';
+import 'services/custom_ai_config.dart';
 import 'services/media_kit_debug_initializer.dart';
 import 'services/user_id_service.dart';
 import 'widgets/app_notice_presenter.dart';
@@ -82,6 +83,8 @@ void main() async {
   // SecureStorage 在新装设备上可能较慢。立即并行启动匿名 ID 初始化，但不能让它
   // 阻塞 PostHog channel ready 或首帧；完成后再注册为事件 super property。
   final anonymousIdReady = startUserIdService(prefs);
+  // 自定义 AI 配置（SecureStorage）：同样不阻塞首帧，AI 请求前即已就绪。
+  unawaited(CustomAiConfigStore.load());
   final analyticsService = await startupTrace.run(
     'analytics_initialize',
     () => initializeAnalyticsWithFallback(prefs),

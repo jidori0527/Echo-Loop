@@ -4861,6 +4861,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subtitleEditsSaved => '字幕修改已保存。';
 
   @override
+  String get subtitleStripDialogueDashes => '去掉行首破折号';
+
+  @override
+  String get subtitleStripDialogueDashesDone => '已去掉行首破折号';
+
+  @override
+  String get subtitleStripDialogueDashesNone => '没有需要去掉的行首破折号';
+
+  @override
   String get subtitleErrorEmptyTitle => '未发现字幕内容';
 
   @override

@@ -9046,6 +9046,24 @@ abstract class AppLocalizations {
   /// **'Subtitle changes saved.'**
   String get subtitleEditsSaved;
 
+  /// No description provided for @subtitleStripDialogueDashes.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove leading dashes'**
+  String get subtitleStripDialogueDashes;
+
+  /// No description provided for @subtitleStripDialogueDashesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Leading dashes removed'**
+  String get subtitleStripDialogueDashesDone;
+
+  /// No description provided for @subtitleStripDialogueDashesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No leading dashes to remove'**
+  String get subtitleStripDialogueDashesNone;
+
   /// No description provided for @subtitleErrorEmptyTitle.
   ///
   /// In en, this message translates to:

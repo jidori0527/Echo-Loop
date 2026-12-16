@@ -5107,6 +5107,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subtitleEditsSaved => 'Subtitle changes saved.';
 
   @override
+  String get subtitleStripDialogueDashes => 'Remove leading dashes';
+
+  @override
+  String get subtitleStripDialogueDashesDone => 'Leading dashes removed';
+
+  @override
+  String get subtitleStripDialogueDashesNone => 'No leading dashes to remove';
+
+  @override
   String get subtitleErrorEmptyTitle => 'No subtitle entries found';
 
   @override

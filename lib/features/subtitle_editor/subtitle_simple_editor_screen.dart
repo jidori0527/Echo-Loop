@@ -257,6 +257,14 @@ class _SubtitleSimpleEditorScreenState
             onPressed: state.canRedo ? _redo : null,
             icon: const SvgActionIcon(assetName: 'assets/icon/redo.svg'),
           ),
+          IconButton(
+            key: const ValueKey('subtitle-editor-strip-dashes'),
+            tooltip: l10n.subtitleStripDialogueDashes,
+            onPressed: state.sentences.isEmpty
+                ? null
+                : () => _stripLeadingDialogueDashes(context, l10n),
+            icon: const Icon(Icons.auto_fix_high),
+          ),
           const SizedBox(width: AppSpacing.xs),
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.m - 4),
@@ -386,6 +394,27 @@ class _SubtitleSimpleEditorScreenState
   void _redo() {
     _closeTextEditors();
     _controller.redo();
+  }
+
+  /// 去掉所有句子行首的对白破折号（影视字幕的 "- " 对话标记）。
+  void _stripLeadingDialogueDashes(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    _closeTextEditors();
+    final count = _controller.stripLeadingDialogueDashes();
+    AppLogger.log('SubtitleEditor', 'strip dialogue dashes count=$count');
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            count > 0
+                ? l10n.subtitleStripDialogueDashesDone
+                : l10n.subtitleStripDialogueDashesNone,
+          ),
+        ),
+      );
   }
 
   void _closeTextEditors() {

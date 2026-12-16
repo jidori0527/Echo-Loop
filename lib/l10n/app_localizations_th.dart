@@ -5083,6 +5083,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get subtitleEditsSaved => 'บันทึกการเปลี่ยนแปลงคำบรรยายแล้ว';
 
   @override
+  String get subtitleStripDialogueDashes => 'ลบขีดนำหน้า';
+
+  @override
+  String get subtitleStripDialogueDashesDone => 'ลบขีดนำหน้าแล้ว';
+
+  @override
+  String get subtitleStripDialogueDashesNone => 'ไม่มีขีดนำหน้าให้ลบ';
+
+  @override
   String get subtitleErrorEmptyTitle => 'ไม่พบรายการคำบรรยาย';
 
   @override

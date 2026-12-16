@@ -6,6 +6,7 @@ import 'package:ffmpeg_kit_flutter_new_min/return_code.dart';
 import 'package:path/path.dart' as p;
 
 import '../utils/app_data_dir.dart';
+import '../utils/subtitle_dialogue_dash.dart';
 
 /// 容器内嵌字幕轨（区别于外挂 srt/ass 文件）。
 class EmbeddedSubtitleTrack {
@@ -198,7 +199,8 @@ class EmbeddedSubtitleExtractor {
     if (!await output.exists()) {
       throw const EmbeddedSubtitleException('empty-output');
     }
-    final srt = await output.readAsString();
+    // 影视字幕的行首 "- " 是对白标记，不是正文；入库前去掉。
+    final srt = stripDialogueDashPrefix(await output.readAsString());
     await _deleteIfExists(output);
     if (srt.trim().isEmpty) {
       throw const EmbeddedSubtitleException('empty-output');

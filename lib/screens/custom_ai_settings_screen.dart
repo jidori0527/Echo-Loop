@@ -1,344 +1,209 @@
-/// 自定义 AI 模型设置页（BYOK）。
+/// 自定义 AI 模型设置页（多套配置，随时切换）。
 ///
-/// 填自己的 OpenAI 兼容端点：Base URL / API Key / 模型名；模型列表可点
-/// 「刷新模型列表」从 `{Base URL}/models` 拉取后选择。保存后 AI 请求会附带
+/// 用户可保存多套 OpenAI 兼容端点（Base URL / API Key / 模型名），
+/// 点一下列表中的配置即切换当前生效的一套；发往自建网关的 AI 请求附带
 /// `x-custom-ai-*` 头，网关按这套配置直连用户模型。
 library;
 
 import 'package:flutter/material.dart';
 
 import '../services/custom_ai_config.dart';
-import '../services/custom_ai_model_catalog.dart';
 import '../theme/app_theme.dart';
+import 'custom_ai_profile_editor_screen.dart';
 
-class CustomAiSettingsScreen extends StatefulWidget {
+class CustomAiSettingsScreen extends StatelessWidget {
   const CustomAiSettingsScreen({super.key});
 
-  @override
-  State<CustomAiSettingsScreen> createState() => _CustomAiSettingsScreenState();
-}
-
-class _CustomAiSettingsScreenState extends State<CustomAiSettingsScreen> {
-  final TextEditingController _baseUrlController = TextEditingController();
-  final TextEditingController _apiKeyController = TextEditingController();
-  final TextEditingController _modelController = TextEditingController();
-
-  List<String> _models = const [];
-  bool _loadingModels = false;
-  bool _obscureApiKey = true;
-  bool _saving = false;
-  String? _notice;
-  bool _noticeIsError = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _fillFromStore();
-    CustomAiConfigStore.load().then((_) {
-      if (mounted) _fillFromStore();
-    });
-  }
-
-  void _fillFromStore() {
-    final current = CustomAiConfigStore.current;
-    if (current == null) return;
-    if (_baseUrlController.text.isNotEmpty ||
-        _apiKeyController.text.isNotEmpty ||
-        _modelController.text.isNotEmpty) {
-      return;
-    }
-    _baseUrlController.text = current.baseUrl;
-    _apiKeyController.text = current.apiKey;
-    _modelController.text = current.model;
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    _baseUrlController.dispose();
-    _apiKeyController.dispose();
-    _modelController.dispose();
-    super.dispose();
-  }
-
-  void _showNotice(String message, {bool error = false}) {
-    if (!mounted) return;
-    setState(() {
-      _notice = message;
-      _noticeIsError = error;
-    });
-  }
-
-  Future<void> _refreshModels() async {
-    final baseUrl = normalizeCustomAiBaseUrl(_baseUrlController.text);
-    if (baseUrl.isEmpty) {
-      _showNotice('请先填写 Base URL', error: true);
-      return;
-    }
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _loadingModels = true;
-      _notice = null;
-    });
-    try {
-      final models = await CustomAiModelCatalog.fetch(
-        baseUrl: baseUrl,
-        apiKey: _apiKeyController.text,
-      );
-      if (!mounted) return;
-      final currentModel = _modelController.text.trim();
-      setState(() {
-        _models = models;
-        _loadingModels = false;
-        if (models.isEmpty) {
-          _notice = '接口返回了空的模型列表';
-          _noticeIsError = true;
-        } else {
-          _notice = '已获取 ${models.length} 个模型，在下方选择';
-          _noticeIsError = false;
-          if (!models.contains(currentModel)) {
-            final saved = CustomAiConfigStore.current?.model;
-            _modelController.text = (saved != null && models.contains(saved))
-                ? saved
-                : models.first;
-          }
-        }
-      });
-    } on CustomAiModelFetchException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _loadingModels = false;
-        _notice = error.message;
-        _noticeIsError = true;
-      });
-    }
-  }
-
-  Future<void> _save() async {
-    final config = CustomAiConfig(
-      baseUrl: _baseUrlController.text,
-      apiKey: _apiKeyController.text,
-      model: _modelController.text,
-    ).normalizedConfig;
-    if (config.baseUrl.isEmpty || config.model.isEmpty) {
-      _showNotice('请填写 Base URL 和模型', error: true);
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _notice = null;
-    });
-    try {
-      await CustomAiConfigStore.save(config);
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _baseUrlController.text = config.baseUrl;
-        _modelController.text = config.model;
-        _notice = '已保存：AI 请求将使用 ${config.model}';
-        _noticeIsError = false;
-      });
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _notice = '保存失败：$error';
-        _noticeIsError = true;
-      });
-    }
-  }
-
-  Future<void> _clear() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('清除自定义 AI 模型？'),
-        content: const Text('清除后 AI 功能回到默认模型。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('清除'),
-          ),
-        ],
+  Future<void> _openEditor(
+    BuildContext context, [
+    CustomAiProfile? profile,
+  ]) async {
+    final saved = await Navigator.of(context).push<CustomAiProfile>(
+      MaterialPageRoute<CustomAiProfile>(
+        builder: (_) => CustomAiProfileEditorScreen(profile: profile),
       ),
     );
-    if (confirmed != true) return;
-    await CustomAiConfigStore.clear();
-    if (!mounted) return;
-    setState(() {
-      _baseUrlController.clear();
-      _apiKeyController.clear();
-      _modelController.clear();
-      _models = const [];
-      _notice = '已清除，AI 功能回到默认模型';
-      _noticeIsError = false;
-    });
+    if (saved != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('已保存并切换到「${saved.label}」')),
+        );
+    }
+  }
+
+  Future<void> _activate(BuildContext context, CustomAiProfile profile) async {
+    if (CustomAiConfigStore.snapshot.activeId == profile.id) return;
+    await CustomAiConfigStore.setActiveProfile(profile.id);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('已切换到「${profile.label}」')));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasSaved = CustomAiConfigStore.current?.isComplete ?? false;
-    final selectedModel = _modelController.text.trim();
-
     return Scaffold(
-      appBar: AppBar(title: const Text('自定义 AI 模型')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s,
-              0,
-              AppSpacing.s,
-              AppSpacing.m,
-            ),
-            child: Text(
-              '填入自己的 OpenAI 兼容端点（Base URL / API Key / 模型）后，'
-              '翻译、解析、意群、查词、评测和 AI 助教都会直接用你的模型。'
-              '填好 Base URL 与 API Key 后点「刷新模型列表」可从接口拉取可选模型。',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.m),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _baseUrlController,
-                    keyboardType: TextInputType.url,
-                    autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Base URL',
-                      hintText: 'https://api.deepseek.com',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s),
-                  TextField(
-                    controller: _apiKeyController,
-                    obscureText: _obscureApiKey,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(
-                      labelText: 'API Key',
-                      hintText: 'sk-...',
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        tooltip: _obscureApiKey ? '显示' : '隐藏',
-                        icon: Icon(
-                          _obscureApiKey
-                              ? Icons.visibility_off
-                              : Icons.visibility,
-                        ),
-                        onPressed: () => setState(
-                          () => _obscureApiKey = !_obscureApiKey,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s),
-                  TextField(
-                    controller: _modelController,
-                    autocorrect: false,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: '模型',
-                      hintText: 'deepseek-chat',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s),
-                  OutlinedButton.icon(
-                    onPressed: _loadingModels ? null : _refreshModels,
-                    icon: _loadingModels
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.refresh),
-                    label: Text(_loadingModels ? '刷新中…' : '刷新模型列表'),
-                  ),
-                  if (_models.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.s),
-                    InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: '从列表选择模型',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 2,
-                        ),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _models.contains(selectedModel)
-                              ? selectedModel
-                              : null,
-                          isExpanded: true,
-                          hint: const Text('选择模型'),
-                          items: [
-                            for (final model in _models)
-                              DropdownMenuItem<String>(
-                                value: model,
-                                child: Text(
-                                  model,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: (value) {
-                            if (value == null) return;
-                            setState(() => _modelController.text = value);
-                          },
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_notice != null) ...[
-                    const SizedBox(height: AppSpacing.s),
-                    Text(
-                      _notice!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: _noticeIsError
-                            ? theme.colorScheme.error
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.m),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: _saving ? null : _save,
-                          child: Text(_saving ? '保存中…' : '保存'),
-                        ),
-                      ),
-                      if (hasSaved) ...[
-                        const SizedBox(width: AppSpacing.s),
-                        TextButton(
-                          onPressed: _saving ? null : _clear,
-                          child: const Text('清除'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
+      appBar: AppBar(
+        title: const Text('自定义 AI 模型'),
+        actions: [
+          IconButton(
+            key: const ValueKey('custom-ai-add-button'),
+            tooltip: '新增配置',
+            onPressed: () => _openEditor(context),
+            icon: const Icon(Icons.add),
           ),
         ],
+      ),
+      body: ValueListenableBuilder<CustomAiProfilesSnapshot>(
+        valueListenable: CustomAiConfigStore.profilesNotifier,
+        builder: (context, snapshot, _) {
+          final profiles = snapshot.profiles;
+          return ListView(
+            padding: const EdgeInsets.all(AppSpacing.m),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s,
+                  0,
+                  AppSpacing.s,
+                  AppSpacing.m,
+                ),
+                child: Text(
+                  '可以保存多套 OpenAI 兼容端点（Base URL / API Key / 模型）。'
+                  '点一下列表中的配置即可切换，翻译、解析、意群、查词、评测和 '
+                  'AI 助教马上改用当前选中这套。',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              if (profiles.isEmpty)
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.m),
+                    child: Column(
+                      children: [
+                        Text('还没有保存的配置', style: theme.textTheme.titleMedium),
+                        const SizedBox(height: AppSpacing.s),
+                        Text(
+                          '新增一套后，AI 功能会直接使用你的模型。',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.m),
+                        FilledButton.icon(
+                          key: const ValueKey('custom-ai-empty-add-button'),
+                          onPressed: () => _openEditor(context),
+                          icon: const Icon(Icons.add),
+                          label: const Text('新增配置'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else ...[
+                for (final profile in profiles)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s),
+                    child: _ProfileCard(
+                      profile: profile,
+                      active: profile.id == snapshot.activeId,
+                      onTap: () => _activate(context, profile),
+                      onEdit: () => _openEditor(context, profile),
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.s),
+                OutlinedButton.icon(
+                  onPressed: () => _openEditor(context),
+                  icon: const Icon(Icons.add),
+                  label: const Text('新增配置'),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({
+    required this.profile,
+    required this.active,
+    required this.onTap,
+    required this.onEdit,
+  });
+
+  final CustomAiProfile profile;
+  final bool active;
+  final VoidCallback onTap;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: active
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: primary, width: 1.5),
+            )
+          : null,
+      child: ListTile(
+        key: ValueKey('custom-ai-profile-${profile.id}'),
+        leading: Icon(
+          active ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+          color: active ? primary : theme.colorScheme.onSurfaceVariant,
+        ),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                profile.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (active) ...[
+              const SizedBox(width: AppSpacing.xs),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 1,
+                ),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  '当前',
+                  style: theme.textTheme.labelSmall?.copyWith(color: primary),
+                ),
+              ),
+            ],
+          ],
+        ),
+        subtitle: Text(
+          '${profile.config.model}\n${profile.config.baseUrl}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        isThreeLine: true,
+        trailing: IconButton(
+          key: ValueKey('custom-ai-profile-edit-${profile.id}'),
+          tooltip: '编辑',
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: onEdit,
+        ),
+        onTap: onTap,
       ),
     );
   }

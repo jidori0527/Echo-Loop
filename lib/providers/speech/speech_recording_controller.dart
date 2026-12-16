@@ -401,7 +401,11 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       _eventSub = service.events.listen(
         (event) => _handleRecordingEvent(event, generation),
       );
-      await service.startRecording(promptId: promptId, streamAudio: true);
+      await service.startRecording(
+        promptId: promptId,
+        streamAudio: true,
+        recognitionEnabled: backend.supportsOnDeviceRecognition,
+      );
       if (generation != _roundGeneration) {
         await service.cancelRecording();
         return;
@@ -651,6 +655,16 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     // ── 阶段 2：进入 processing（显示"分析中..."）──
     _enterProcessing(promptId);
 
+    if (backend.supportsOnDeviceRecognition) {
+      await _evaluateWithOnDeviceTranscript(
+        promptId: promptId,
+        referenceText: referenceText,
+        filePath: filePath,
+        generation: generation,
+      );
+      return;
+    }
+
     await service.shutdown();
     if (!_isCurrentRound(generation, promptId)) return;
     await _evaluateWithCloudTranscript(
@@ -658,6 +672,61 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       referenceText: referenceText,
       filePath: filePath,
       generation: generation,
+    );
+  }
+
+  /// 系统识别（Apple Speech）：等待原生 final transcript 后本地打分，不调云端。
+  Future<void> _evaluateWithOnDeviceTranscript({
+    required String promptId,
+    required String referenceText,
+    required String filePath,
+    required int generation,
+  }) async {
+    final service = _recordingService;
+    if (service == null) return;
+    final result = await service.waitForTranscript(filePath: filePath);
+    if (!_isCurrentRound(generation, promptId)) return;
+
+    final transcript = (result.finalTranscript ?? '').trim();
+    if (transcript.isEmpty) {
+      final live = (_lastKnownTranscript ?? '').trim();
+      if (live.isNotEmpty) {
+        AppLogger.log(
+          'SpeechRec',
+          '⚠ 系统识别无 final 文本，用 live 文本评估: "$live"',
+        );
+        _applyTranscript(
+          promptId: promptId,
+          referenceText: referenceText,
+          filePath: filePath,
+          transcript: live,
+        );
+        return;
+      }
+      if (result.errorCode != null) {
+        _finishWithCloudFailure(
+          promptId: promptId,
+          filePath: filePath,
+          status: _statusFromError(result.errorCode),
+          errorMessage: result.errorMessage,
+        );
+        return;
+      }
+      // 空文本：与云端空转写一致，标记 noEnglishDetected。
+      _applyTranscript(
+        promptId: promptId,
+        referenceText: referenceText,
+        filePath: filePath,
+        transcript: '',
+      );
+      return;
+    }
+
+    _applyTranscript(
+      promptId: promptId,
+      referenceText: referenceText,
+      filePath: filePath,
+      transcript: transcript,
     );
   }
 

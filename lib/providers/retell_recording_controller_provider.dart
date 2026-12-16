@@ -334,6 +334,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       await _recordingService.startRecording(
         promptId: promptId,
         streamAudio: true,
+        recognitionEnabled: backend.supportsOnDeviceRecognition,
       );
       // 页面可能在 warmup 或原生启动期间切段；旧回合不得接管事件流。
       if (generation != _roundGeneration) {
@@ -553,6 +554,16 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     // ── 阶段 2：进入 processing ──
     _enterProcessing(promptId);
 
+    if (backend.supportsOnDeviceRecognition) {
+      await _evaluateWithOnDeviceTranscript(
+        promptId: promptId,
+        referenceText: referenceText,
+        filePath: filePath,
+        generation: generation,
+      );
+      return;
+    }
+
     await _recordingService.shutdown();
     if (generation != _roundGeneration) return;
     await _evaluateWithCloudTranscript(
@@ -563,14 +574,57 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     );
   }
 
-  /// 用云端基础评分结果更新本回合匹配与评级。
+  /// 系统识别（Apple Speech）：等待原生 final transcript 后本地打分，不调云端。
+  Future<void> _evaluateWithOnDeviceTranscript({
+    required String promptId,
+    required String referenceText,
+    required String filePath,
+    required int generation,
+  }) async {
+    final result = await _recordingService.waitForTranscript(
+      filePath: filePath,
+    );
+    if (generation != _roundGeneration) return;
+
+    var transcript = (result.finalTranscript ?? '').trim();
+    if (transcript.isEmpty) {
+      final live = (_lastKnownTranscript ?? '').trim();
+      if (live.isNotEmpty) {
+        AppLogger.log(
+          'RetellRec',
+          '⚠ 系统识别无 final 文本，用 live 文本评估: "$live"',
+        );
+        transcript = live;
+      } else if (result.errorCode != null) {
+        _finishWithCloudFailure(
+          promptId: promptId,
+          filePath: filePath,
+          status: _statusFromError(result.errorCode),
+          errorMessage: result.errorMessage,
+        );
+        return;
+      }
+    }
+
+    _applyTranscript(
+      promptId: promptId,
+      referenceText: referenceText,
+      filePath: filePath,
+      transcript: transcript,
+      generation: generation,
+    );
+  }
+
+  /// 用转写文本更新本回合匹配与评级。
+  ///
+  /// [scoreOverride] 为 null 时用本地覆盖率作为分数（系统识别路径）。
   void _applyTranscript({
     required String promptId,
     required String referenceText,
     required String filePath,
     required String transcript,
     required int generation,
-    required double scoreOverride,
+    double? scoreOverride,
   }) {
     final matcher = ref.read(speechTranscriptMatcherProvider);
     AppLogger.log(
@@ -583,7 +637,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       transcript: transcript,
     );
 
-    final effectiveScore = scoreOverride;
+    final effectiveScore = scoreOverride ?? matchResult.score;
     if (generation != _roundGeneration) return;
     final effectiveStatus = effectiveScore >= 0.2
         ? SpeechPracticeAttemptStatus.passed

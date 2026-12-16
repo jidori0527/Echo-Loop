@@ -49,8 +49,13 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
   int startSessionCalls = 0;
   int stopSessionCalls = 0;
   int shutdownCalls = 0;
+  bool onDeviceRecognition = false;
+  String finalTranscript = 'done';
 
   _FakeSpeechPracticeBackend({this.autoEmitFinal = true});
+
+  @override
+  bool get supportsOnDeviceRecognition => onDeviceRecognition;
 
   @override
   bool get isSupported => true;
@@ -67,9 +72,14 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
   }
 
   @override
-  Future<SpeechPracticePermissionState> requestPermissions() {
+  Future<SpeechPracticePermissionState> requestPermissions({
+    bool onlyMic = false,
+  }) async {
     return getPermissionStatus();
   }
+
+  @override
+  Future<void> setRecognitionEnabled(bool enabled) async {}
 
   @override
   Future<void> warmup({String locale = 'en-US'}) async {
@@ -107,7 +117,7 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
           SpeechPracticeEvent(
             type: SpeechPracticeEventType.finalTranscriptReady,
             promptId: promptId,
-            transcript: 'done',
+            transcript: finalTranscript,
           ),
         );
       });
@@ -1036,6 +1046,34 @@ void main() {
       expect(attempt?.status, SpeechPracticeAttemptStatus.passed);
       expect(attempt?.hasRecording, isTrue);
       expect(attempt?.errorMessage, isNull);
+    });
+
+    test('系统识别后端：停止录音后用平台转写本地评分，不调云端', () async {
+      final backend = _FakeSpeechPracticeBackend()
+        ..onDeviceRecognition = true
+        ..finalTranscript = 'Hello world';
+      final client = FakeListenRepeatTranscriptionClient(
+        transcript: 'unused',
+      );
+      final container = cloudContainer(
+        backend: backend,
+        client: client,
+        session: FakeSession(),
+        pro: true,
+      );
+      addTearDown(() async {
+        await container
+            .read(speechRecordingControllerProvider.notifier)
+            .fullReset();
+        await backend.dispose();
+      });
+
+      final state = await recordAndStop(container, backend);
+
+      expect(client.calls, 0);
+      expect(state.phase, SpeechRecordingPhase.idle);
+      expect(state.currentAttempt?.status, SpeechPracticeAttemptStatus.passed);
+      expect(state.currentAttempt?.finalTranscript, 'Hello world');
     });
 
     test('未登录时不上传音频，直接标记 authRequired', () async {

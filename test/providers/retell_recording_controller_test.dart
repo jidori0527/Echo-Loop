@@ -37,9 +37,14 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
   int counter = 0;
   bool failStopSession = false;
   bool emitFinalTranscript = true;
+  bool onDeviceRecognition = false;
+  String finalTranscript = 'retell transcript';
   int cancelSessionCalls = 0;
   int shutdownCalls = 0;
   final List<String> deletedRecordings = [];
+
+  @override
+  bool get supportsOnDeviceRecognition => onDeviceRecognition;
 
   @override
   bool get isSupported => true;
@@ -56,9 +61,14 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
   }
 
   @override
-  Future<SpeechPracticePermissionState> requestPermissions() {
+  Future<SpeechPracticePermissionState> requestPermissions({
+    bool onlyMic = false,
+  }) async {
     return getPermissionStatus();
   }
+
+  @override
+  Future<void> setRecognitionEnabled(bool enabled) async {}
 
   @override
   Future<void> warmup({String locale = 'en-US'}) async {
@@ -98,7 +108,7 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
           SpeechPracticeEvent(
             type: SpeechPracticeEventType.finalTranscriptReady,
             promptId: promptId,
-            transcript: 'retell transcript',
+            transcript: finalTranscript,
           ),
         );
       });
@@ -866,6 +876,36 @@ void main() {
       expect(state.currentAttempt?.score, isNull);
       expect(state.currentAttempt?.errorMessage, isNull);
       expect(reconciled, ['retellReview']);
+    });
+
+    test('系统识别后端：停止录音后用平台转写本地评分，不调云端', () async {
+      final backend = _FakeSpeechPracticeBackend()
+        ..onDeviceRecognition = true
+        ..finalTranscript = 'Hello world';
+      final client = _FakeReviewBasicApiClient();
+      final container = cloudContainer(
+        backend: backend,
+        client: client,
+        session: FakeSession(),
+        pro: true,
+      );
+      final controller = container.read(
+        retellRecordingControllerProvider.notifier,
+      );
+      addTearDown(
+        () => disposeTestResources(
+          controller: controller,
+          container: container,
+          backend: backend,
+        ),
+      );
+
+      final state = await recordAndStop(controller, container, backend);
+
+      expect(client.calls, 0);
+      expect(client.transcriptCalls, 0);
+      expect(state.currentAttempt?.status, SpeechPracticeAttemptStatus.passed);
+      expect(state.currentAttempt?.score, 1.0);
     });
 
     test('未登录时不上传音频，直接标记 authRequired', () async {

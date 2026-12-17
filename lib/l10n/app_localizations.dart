@@ -3703,7 +3703,7 @@ abstract class AppLocalizations {
   /// No description provided for @importAudio.
   ///
   /// In en, this message translates to:
-  /// **'Import Audio'**
+  /// **'Import Media'**
   String get importAudio;
 
   /// No description provided for @importAudioAndSubtitleCount.
@@ -3715,13 +3715,13 @@ abstract class AppLocalizations {
   /// No description provided for @importAudioFromCloudDrive.
   ///
   /// In en, this message translates to:
-  /// **'Import from Cloud Storage'**
+  /// **'Import from Cloud Drive'**
   String get importAudioFromCloudDrive;
 
   /// No description provided for @importAudioFromFile.
   ///
   /// In en, this message translates to:
-  /// **'Import from File'**
+  /// **'Import from Files'**
   String get importAudioFromFile;
 
   /// No description provided for @importAudioFromUrl.

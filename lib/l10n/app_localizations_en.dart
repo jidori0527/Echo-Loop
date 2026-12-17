@@ -2040,7 +2040,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get importAudio => 'Import Audio';
+  String get importAudio => 'Import Media';
 
   @override
   String importAudioAndSubtitleCount(int audioCount, int subtitleCount) {
@@ -2062,10 +2062,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get importAudioFromCloudDrive => 'Import from Cloud Storage';
+  String get importAudioFromCloudDrive => 'Import from Cloud Drive';
 
   @override
-  String get importAudioFromFile => 'Import from File';
+  String get importAudioFromFile => 'Import from Files';
 
   @override
   String get importAudioFromUrl => 'Import from Link';

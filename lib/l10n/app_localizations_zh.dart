@@ -1956,7 +1956,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get importAudio => '导入音频';
+  String get importAudio => '导入音视频';
 
   @override
   String importAudioAndSubtitleCount(int audioCount, int subtitleCount) {
@@ -1979,7 +1979,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importAudioFromCloudDrive => '从网盘导入';
 
   @override
-  String get importAudioFromFile => '从本地文件导入';
+  String get importAudioFromFile => '从文件导入';
 
   @override
   String get importAudioFromUrl => '从链接导入';

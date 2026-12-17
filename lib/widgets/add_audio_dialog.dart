@@ -769,6 +769,11 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
   /// 文件选择与文件夹批量选择共用这条管线，确保两边导入行为、错误提示完全一致。
   Future<void> _applyPickedResult(FilePickerResult? result) async {
     if (result == null || result.files.isEmpty) {
+      // 相册模式取消：直接退回来源选择页，用户还能重选相册或改走别的来源。
+      if (widget.galleryPicker != null) {
+        widget.onPickerDismissedEmpty?.call();
+        return;
+      }
       // 自动唤起的选择器被取消：embedded 面板保留「选文件 / 选文件夹」两个入口，
       // 否则会直接退回来源选择页，用户根本没有机会改用文件夹批量导入。
       // 面板自带返回按钮，留在原地不会变成死路。

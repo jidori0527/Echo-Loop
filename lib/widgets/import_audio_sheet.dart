@@ -20,6 +20,13 @@ import '../features/remote_config/remote_config_providers.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import 'add_audio_dialog.dart';
+import 'package:flutter/services.dart';
+import '../features/audio_import/audio_import_models.dart';
+import '../features/audio_import/audio_import_provider.dart';
+import '../features/podcast/german_podcast_presets.dart';
+import 'common/form_input_style.dart';
+import 'media_type_icon.dart';
+import 'common/secondary_action_button.dart';
 
 /// 显示统一的音频导入流程。
 Future<void> showImportAudioSheet(
@@ -34,7 +41,15 @@ Future<void> showImportAudioSheet(
   );
 }
 
-enum _ImportStep { chooseSource, localFile, gallery, cloudDrive, baiduNetdisk }
+enum _ImportStep {
+  chooseSource,
+  localFile,
+  directUrl,
+  gallery,
+  cloudDrive,
+  baiduNetdisk,
+  completed,
+}
 
 class ImportAudioFlowSheet extends ConsumerStatefulWidget {
   const ImportAudioFlowSheet({super.key, this.collectionId});
@@ -48,7 +63,9 @@ class ImportAudioFlowSheet extends ConsumerStatefulWidget {
 
 class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
   final _sheetScrollController = ScrollController();
+  final _urlController = TextEditingController();
   _ImportStep _step = _ImportStep.chooseSource;
+  AudioImportOutcome _outcome = (added: const [], duplicates: const []);
   bool _localImporting = false;
 
   @override
@@ -64,12 +81,14 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
   @override
   void dispose() {
     _sheetScrollController.dispose();
+    _urlController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final state = ref.watch(audioImportControllerProvider);
     final baiduState = ref.watch(baiduNetdiskImportControllerProvider);
     final baiduController = ref.read(
       baiduNetdiskImportControllerProvider.notifier,
@@ -79,8 +98,8 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
     final cloudDriveImportEnabled = ref.watch(
       remoteFeatureEnabledProvider(RemoteFeature.cloudDriveImport),
     );
-    final busy = baiduState.isBusy || _localImporting;
-    final importing = _localImporting;
+    final busy = _isBusy(state) || baiduState.isBusy || _localImporting;
+    final importing = _isBusy(state) || _localImporting;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return PopScope(
@@ -121,6 +140,8 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
                     controller: _sheetScrollController,
                     primary: false,
                     child: _buildStep(
+                      l10n,
+                      state,
                       cloudDriveImportEnabled: cloudDriveImportEnabled,
                     ),
                   ),
@@ -228,13 +249,19 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
     return switch (_step) {
       _ImportStep.chooseSource => l10n.importAudio,
       _ImportStep.localFile => l10n.importAudioFromFile,
+      _ImportStep.directUrl => l10n.importAudioFromUrl,
       _ImportStep.gallery => l10n.importVideoFromGallery,
       _ImportStep.cloudDrive => l10n.importAudioFromCloudDrive,
       _ImportStep.baiduNetdisk => _directoryName(l10n, baiduState.currentPath),
+      _ImportStep.completed => l10n.audioImportComplete,
     };
   }
 
-  Widget _buildStep({required bool cloudDriveImportEnabled}) {
+  Widget _buildStep(
+    AppLocalizations l10n,
+    AudioImportState state, {
+    required bool cloudDriveImportEnabled,
+  }) {
     final galleryPicker = ref.watch(galleryVideoPickerProvider);
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 180),
@@ -249,6 +276,7 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
               ? null
               : () => setState(() => _step = _ImportStep.gallery),
           onCloudDrive: () => setState(() => _step = _ImportStep.cloudDrive),
+          onDirectUrl: () => setState(() => _step = _ImportStep.directUrl),
         ),
         _ImportStep.localFile || _ImportStep.gallery => AddAudioDialog(
           key: ValueKey(_step),
@@ -262,6 +290,14 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
           },
           onPickerDismissedEmpty: _goBackToSource,
         ),
+        _ImportStep.directUrl => _DirectUrlPanel(
+          key: const ValueKey('direct-url'),
+          controller: _urlController,
+          state: state,
+          onSubmit: _submitUrl,
+          onBackIdle: _goBackToSource,
+          onCancelBusy: _cancelUrlImport,
+        ),
         _ImportStep.cloudDrive => CloudDriveSourcePanel(
           key: const ValueKey('cloud-drive-source'),
           onBaiduNetdisk: () =>
@@ -272,11 +308,17 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
           collectionId: widget.collectionId,
           onBack: _goBackFromBaiduNetdisk,
         ),
+        _ImportStep.completed => _CompletedPanel(
+          key: const ValueKey('completed'),
+          outcome: _outcome,
+          onDone: () => Navigator.pop(context),
+        ),
       },
     );
   }
 
   void _goBackToSource() {
+    ref.read(audioImportControllerProvider.notifier).reset();
     ref.read(baiduNetdiskImportControllerProvider.notifier).reset();
     setState(() {
       _step = _ImportStep.chooseSource;
@@ -306,6 +348,44 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
       return;
     }
     _goBackToSource();
+  }
+
+  /// 切到独立完成页。
+  ///
+  /// 只服务链接导入：它一次只导一个文件、没有列表可展示结果。本地文件与网盘导入
+  /// 都把成功/跳过状态就地渲染在各自的已选列表里，不经过这里。
+  void _handleImported(AudioImportOutcome outcome) {
+    // 无任何结果（既没成功也没跳过）时不前进，停留原页供用户重选。
+    if (outcome.added.isEmpty && outcome.duplicates.isEmpty) return;
+    setState(() {
+      _outcome = outcome;
+      _step = _ImportStep.completed;
+    });
+  }
+
+  Future<void> _submitUrl() async {
+    final input = _urlController.text.trim();
+    if (input.isEmpty) {
+      ref.read(audioImportControllerProvider.notifier).reset();
+      return;
+    }
+    final item = await ref
+        .read(audioImportControllerProvider.notifier)
+        .importFromUrl(input, collectionId: widget.collectionId);
+    if (!mounted || item == null) return;
+    _handleImported((added: [item], duplicates: const []));
+  }
+
+  Future<void> _cancelUrlImport() async {
+    await ref.read(audioImportControllerProvider.notifier).cancel();
+    if (!mounted) return;
+    setState(() => _step = _ImportStep.directUrl);
+  }
+
+  bool _isBusy(AudioImportState state) {
+    return state is AudioImportResolving ||
+        state is AudioImportDownloading ||
+        state is AudioImportSaving;
   }
 }
 
@@ -640,12 +720,14 @@ class _ChooseSourcePanel extends StatelessWidget {
     required this.onLocalFile,
     required this.onGallery,
     required this.onCloudDrive,
+    required this.onDirectUrl,
   });
 
   final bool showCloudDrive;
   final VoidCallback onLocalFile;
   final VoidCallback? onGallery;
   final VoidCallback onCloudDrive;
+  final VoidCallback onDirectUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -681,6 +763,14 @@ class _ChooseSourcePanel extends StatelessWidget {
             onTap: onCloudDrive,
           ),
         ],
+        const SizedBox(height: 8),
+        _ImportOptionTile(
+          key: const ValueKey('import-option-direct-url'),
+          leading: _importOptionSvgIcon(context, 'assets/icon/link.svg'),
+          title: l10n.importAudioFromUrl,
+          description: l10n.importAudioFromUrlDescription,
+          onTap: onDirectUrl,
+        ),
       ],
     );
   }
@@ -1327,6 +1417,7 @@ class _ImportOptionTile extends StatelessWidget {
     super.key,
     required this.leading,
     required this.title,
+    this.description,
     required this.onTap,
   });
 
@@ -1334,6 +1425,8 @@ class _ImportOptionTile extends StatelessWidget {
   final Widget leading;
   final String title;
 
+  /// 可选说明文案，为 null 时不显示说明行。
+  final String? description;
   final VoidCallback onTap;
 
   @override
@@ -1357,11 +1450,25 @@ class _ImportOptionTile extends StatelessWidget {
               SizedBox(width: 34, height: 34, child: leading),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (description != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        description!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
@@ -1941,3 +2048,447 @@ class _CloudFolderPickerState extends ConsumerState<_CloudFolderPicker> {
     );
   }
 }
+
+class _DirectUrlPanel extends StatefulWidget {
+  const _DirectUrlPanel({
+    super.key,
+    required this.controller,
+    required this.state,
+    required this.onSubmit,
+    required this.onBackIdle,
+    required this.onCancelBusy,
+  });
+
+  final TextEditingController controller;
+  final AudioImportState state;
+  final VoidCallback onSubmit;
+  final VoidCallback onBackIdle;
+  final VoidCallback onCancelBusy;
+
+  @override
+  State<_DirectUrlPanel> createState() => _DirectUrlPanelState();
+}
+
+class _DirectUrlPanelState extends State<_DirectUrlPanel> {
+  String? _clipboardError;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final state = widget.state;
+    final busy =
+        state is AudioImportResolving ||
+        state is AudioImportDownloading ||
+        state is AudioImportSaving;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: widget.controller,
+          enabled: !busy,
+          autofocus: false,
+          style: compactFormTextStyle(context),
+          keyboardType: TextInputType.url,
+          textInputAction: TextInputAction.done,
+          decoration: compactFormInputDecoration(
+            context,
+            labelText: l10n.audioUrlLabel,
+            hintText: l10n.audioUrlHint,
+            suffixIcon: widget.controller.text.isEmpty || busy
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(widget.controller.clear),
+                  ),
+          ),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: busy ? null : (_) => widget.onSubmit(),
+        ),
+        const SizedBox(height: 8),
+        // 德语播客预设：点一下填入 RSS，不自动提交（用户可改 URL）
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final preset in kGermanPodcastPresets)
+              ActionChip(
+                visualDensity: VisualDensity.compact,
+                label: Text(preset.name),
+                onPressed: busy
+                    ? null
+                    : () {
+                        widget.controller.text = preset.url;
+                        setState(() {});
+                      },
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            const Spacer(),
+            TextButton.icon(
+              onPressed: busy ? null : () => _pasteFromClipboard(l10n),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+              ),
+              icon: const Icon(Icons.content_paste, size: 18),
+              label: Text(l10n.pasteAudioLink),
+            ),
+          ],
+        ),
+        if (_clipboardError != null) ...[
+          const SizedBox(height: 8),
+          _InlineInfoCard(message: _clipboardError!),
+        ],
+        if (state is AudioImportFailed) ...[
+          const SizedBox(height: 12),
+          _ImportErrorCard(error: state.error),
+        ],
+        if (state is AudioImportDownloading) ...[
+          const SizedBox(height: 16),
+          LinearProgressIndicator(
+            value: state.progress < 0 ? null : state.progress,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _progressLabel(l10n, state),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.l),
+        if (busy)
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: widget.onCancelBusy,
+              child: Text(l10n.cancelImport),
+            ),
+          )
+        else
+          Row(
+            children: [
+              Expanded(
+                child: SecondaryActionButton(
+                  onPressed: widget.onBackIdle,
+                  label: l10n.back,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: widget.controller.text.trim().isEmpty
+                      ? null
+                      : widget.onSubmit,
+                  child: Text(l10n.downloadAndImportAudio),
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Future<void> _pasteFromClipboard(AppLocalizations l10n) async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+
+    final text = data?.text?.trim() ?? '';
+    if (!_isHttpUrl(text)) {
+      setState(() => _clipboardError = l10n.audioClipboardNoValidLink);
+      return;
+    }
+
+    widget.controller.text = text;
+    widget.controller.selection = TextSelection.collapsed(offset: text.length);
+    setState(() => _clipboardError = null);
+  }
+
+  bool _isHttpUrl(String text) {
+    final uri = Uri.tryParse(text);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return false;
+    return uri.scheme == 'http' || uri.scheme == 'https';
+  }
+
+  String _progressLabel(AppLocalizations l10n, AudioImportDownloading state) {
+    final received = state.receivedBytes;
+    final total = state.totalBytes;
+    if (received == null || total == null || total <= 0) {
+      return l10n.audioDownloadInProgress;
+    }
+    return '${l10n.audioDownloadInProgress} '
+        '${(state.progress * 100).clamp(0, 100).toStringAsFixed(0)}%';
+  }
+}
+
+class _CompletedPanel extends StatelessWidget {
+  const _CompletedPanel({
+    super.key,
+    required this.outcome,
+    required this.onDone,
+  });
+
+  final AudioImportOutcome outcome;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final added = outcome.added;
+    final duplicates = outcome.duplicates;
+    // 成功导入数（含 0）与其中带字幕的数量。
+    final addedCount = added.length;
+    final subtitleCount = added.where((a) => a.hasTranscript).length;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 成功入库摘要（始终显示，哪怕 0 个）。
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SvgActionIcon(
+              assetName: 'assets/icon/check-circle-3.svg',
+              color: colorScheme.primary,
+              size: 24,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.audioImportedCount(addedCount),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  // 成功导入数不为 0 时，再显示其中多少个带字幕。
+                  if (addedCount > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        l10n.audioImportedWithSubtitleCount(subtitleCount),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        // 跳过的重复项列表（有跳过项才显示）。
+        if (duplicates.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.l),
+          Row(
+            children: [
+              Icon(
+                Icons.skip_next_rounded,
+                color: colorScheme.onSurfaceVariant,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.duplicatesSkipped(duplicates.length),
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.duplicatesSkippedDetail,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Flexible(child: _DuplicatesList(duplicates: duplicates)),
+        ],
+        const SizedBox(height: AppSpacing.l),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(onPressed: onDone, child: Text(l10n.done)),
+        ),
+      ],
+    );
+  }
+}
+
+/// 重复项限高滚动列表：单条为音频图标 + 导入名（+ 与哪个已有音频内容相同）。
+class _DuplicatesList extends StatefulWidget {
+  const _DuplicatesList({required this.duplicates});
+
+  final List<AudioImportDuplicate> duplicates;
+
+  @override
+  State<_DuplicatesList> createState() => _DuplicatesListState();
+}
+
+class _DuplicatesListState extends State<_DuplicatesList> {
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Container(
+      constraints: const BoxConstraints(maxHeight: 240),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Scrollbar(
+        controller: _scrollController,
+        child: ListView.separated(
+          controller: _scrollController,
+          primary: false,
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          itemCount: widget.duplicates.length,
+          separatorBuilder: (_, __) => Divider(
+            height: 1,
+            thickness: 1,
+            indent: 44,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+          ),
+          itemBuilder: (_, i) =>
+              _buildRow(theme, context, widget.duplicates[i]),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRow(
+    ThemeData theme,
+    BuildContext context,
+    AudioImportDuplicate dup,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MediaTypeIcon(
+            isVideo: isVideoImportExtension(dup.attempted),
+            size: 18,
+            color: colorScheme.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  dup.attempted,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                // 仅当导入名与已有名不同时，标注与哪个已有音频内容相同。
+                if (dup.existing != dup.attempted)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      l10n.duplicateOfExisting(dup.existing),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.75,
+                        ),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ImportErrorCard extends StatelessWidget {
+  const _ImportErrorCard({required this.error});
+
+  final AudioImportException error;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final message = _messageFor(l10n, error);
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      label: message,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: colorScheme.outlineVariant),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline, color: colorScheme.error, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _messageFor(AppLocalizations l10n, AudioImportException error) {
+    return switch (error.code) {
+      AudioImportFailureCode.invalidUrl ||
+      AudioImportFailureCode.unsupportedScheme => l10n.audioUrlInvalid,
+      AudioImportFailureCode.unsupportedFormat => l10n.audioUrlUnsupported,
+      AudioImportFailureCode.notAudio => l10n.audioUrlNotDirectAudio,
+      AudioImportFailureCode.duplicate => l10n.audioUrlDuplicate,
+      AudioImportFailureCode.canceled => l10n.audioImportCanceled,
+      AudioImportFailureCode.network ||
+      AudioImportFailureCode.storage ||
+      AudioImportFailureCode.unknown => l10n.audioDownloadFailed,
+    };
+  }
+}
+

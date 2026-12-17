@@ -5,7 +5,6 @@ import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 
 import 'package:echo_loop/features/rating_prompt/data/rating_prompt_task_completion_store.dart';
 import 'package:echo_loop/features/rating_prompt/rating_prompt_providers.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_rating.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_model_adapter.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_scheduler_results.dart';
@@ -199,9 +198,6 @@ class _PrewarmRecorder {
   /// 单词发音预热的（词，所有者）记录，用于区分页面窗口与当前卡的预热。
   final List<({String word, Object owner})> wordPrewarms = [];
 
-  /// 例句 CDN 预热的文本与所有者。
-  final List<({List<String> texts, Object owner})> sentencePrewarms = [];
-
   /// 被取消预热的所有者。
   final List<Object> cancelledOwners = [];
 }
@@ -215,11 +211,6 @@ class _RecordingTextPlaybackController extends TextPlaybackController {
   TextPlaybackState build() => const TextPlaybackState();
 
   @override
-  Future<void> prewarmWord(String word, {required Object owner}) async {
-    recorder.wordPrewarms.add((word: word, owner: owner));
-  }
-
-  @override
   Future<void> prewarmText(String text, {required Object owner}) async {
     recorder.wordPrewarms.add((word: text, owner: owner));
   }
@@ -228,9 +219,7 @@ class _RecordingTextPlaybackController extends TextPlaybackController {
   Future<void> prewarmTexts(
     Iterable<String> texts, {
     required Object owner,
-  }) async {
-    recorder.sentencePrewarms.add((texts: texts.toList(), owner: owner));
-  }
+  }) async {}
 
   @override
   void cancelTextPrewarm({required Object owner}) {
@@ -241,7 +230,6 @@ class _RecordingTextPlaybackController extends TextPlaybackController {
   Future<AudioPlaybackResult> speakWithResult(
     String text, {
     String? key,
-    bool promptIfModelMissing = true,
   }) async => AudioPlaybackResult.completed;
 }
 
@@ -251,12 +239,14 @@ class _TestFavoriteVocabularyReview extends FavoriteVocabularyReview {
     this.vocabulary = 'apple',
     this.upcomingWords = const [],
     this.disposeSessionWaiter,
+    this.germanHint,
   });
 
   final bool withSource;
   final String vocabulary;
   final List<String> upcomingWords;
   final Future<void> Function()? disposeSessionWaiter;
+  final String? germanHint;
 
   @override
   FavoriteVocabularyReviewState build() {
@@ -269,6 +259,7 @@ class _TestFavoriteVocabularyReview extends FavoriteVocabularyReview {
           memorySubjectId: 'w-1',
           sentenceText: withSource ? 'I ate an apple this morning.' : null,
         ),
+        germanHint: germanHint,
       ),
       upcomingCards: [
         for (final word in upcomingWords)
@@ -395,6 +386,7 @@ Widget _app({
   bool showWordDefinitionOnFront = false,
   _WordDefinitionFixture? wordDefinition,
   bool withSource = false,
+  String? germanHint,
   String vocabulary = 'apple',
   List<String> upcomingWords = const [],
   _PrewarmRecorder? prewarmRecorder,
@@ -434,6 +426,7 @@ Widget _app({
           vocabulary: vocabulary,
           upcomingWords: upcomingWords,
           disposeSessionWaiter: disposeSessionWaiter,
+          germanHint: germanHint,
         ),
       ),
       if (prewarmRecorder != null) ...[
@@ -450,7 +443,6 @@ Widget _app({
         ),
       ),
       sharedPreferencesProvider.overrideWithValue(_sharedPreferences),
-      isAuthenticatedProvider.overrideWithValue(true),
       ratingPromptTaskCompletionStoreProvider.overrideWithValue(
         _lastCompletionStore = _RecordingCompletionStore(_sharedPreferences),
       ),
@@ -556,6 +548,27 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('apple'), findsOneWidget);
+  });
+
+  testWidgets('front shows the German article hint when present', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(showVocabularyOnFront: true, germanHint: 'die Tasche · Plural: die Taschen'),
+    );
+    await tester.pump();
+    final hint = find.byKey(
+      const Key('favorite-vocabulary-review-front-hint'),
+    );
+    expect(hint, findsOneWidget);
+    expect(find.text('die Tasche · Plural: die Taschen'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('favorite-vocabulary-review-listen-zone')),
+        matching: hint,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('front hides word definition by default', (tester) async {

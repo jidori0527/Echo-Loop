@@ -567,7 +567,7 @@ class RetellPlayer extends _$RetellPlayer {
     if (effectiveRepeatCount == 0 ||
         state.currentRepeatCount < effectiveRepeatCount) {
       state = state.copyWith(currentRepeatCount: state.currentRepeatCount + 1);
-      unawaited(_playCurrentParagraph());
+      unawaited(_startParagraphForUser());
     } else {
       await goToNextParagraph();
     }
@@ -634,13 +634,26 @@ class RetellPlayer extends _$RetellPlayer {
       settings: state.settings,
       displayMode: RetellDisplayMode.hideAll,
     );
-    await _playCurrentParagraph();
+    await _startParagraphForUser();
   }
 
   /// 开始播放当前段落
   Future<void> startPlaying() async {
     if (_paragraphs.isEmpty) return;
     await _playCurrentParagraph();
+  }
+
+  /// 按当前设置进入一个段落。
+  ///
+  /// [RetellSettings.autoPlayOnEnter] 为 false（德语版默认）时不自动播放：
+  /// 直接停在复述状态，用户想听原文自己点播放，想复述就点录音。
+  Future<void> _startParagraphForUser() async {
+    if (_paragraphs.isEmpty) return;
+    if (state.settings.autoPlayOnEnter) {
+      await _playCurrentParagraph();
+      return;
+    }
+    enterWaitingForUser(stopImmediately: true);
   }
 
   /// 暂停播放
@@ -793,7 +806,7 @@ class RetellPlayer extends _$RetellPlayer {
     );
 
     // 与 seekToSentence 一致：等待取消完成后启动播放，立即返回以接受后续切段。
-    unawaited(_playCurrentParagraph());
+    unawaited(_startParagraphForUser());
   }
 
   /// 跳转到上一段
@@ -815,7 +828,7 @@ class RetellPlayer extends _$RetellPlayer {
     );
 
     // 播放完成由 session 校验处理，切段入口不等待整段音频结束。
-    unawaited(_playCurrentParagraph());
+    unawaited(_startParagraphForUser());
   }
 
   /// 暂停倒计时
@@ -1450,7 +1463,7 @@ class RetellPlayer extends _$RetellPlayer {
         state.currentRepeatCount < effectiveRepeatCount) {
       // 还有遍数 → 直接回到 listening phase，不经过 isRetellCountdown=false 中间状态
       state = state.copyWith(currentRepeatCount: state.currentRepeatCount + 1);
-      await _playCurrentParagraph();
+      await _startParagraphForUser();
     } else {
       // 推进下一段（goToNextParagraph 内部会设 isRetellCountdown: false）
       await goToNextParagraph();

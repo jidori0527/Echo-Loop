@@ -26,6 +26,8 @@ typedef EdgeSynthesize = Future<Uint8List> Function({
 });
 
 class EdgeTtsEngine implements TtsEngine {
+  // 测试注入用的合成函数；命名为公开参数、字段私有，故显式忽略该 lint。
+  // ignore: prefer_initializing_formals
   EdgeTtsEngine({EdgeSynthesize? synthesizer}) : _synthesizer = synthesizer;
 
   /// 建连超时。库默认 20s；协调器总超时有限，这里收紧以便失败后还有余量重试一次。

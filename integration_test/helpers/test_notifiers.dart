@@ -185,13 +185,16 @@ class TestSpeechPracticePlatform implements SpeechPracticeBackend {
   }) async => permissions;
 
   @override
-  Future<void> warmup({String locale = 'en-US'}) async {}
-
-  @override
-  Future<int> getDeviceRamBytes() async => 0;
+  bool get supportsOnDeviceRecognition => false;
 
   @override
   Future<void> setRecognitionEnabled(bool enabled) async {}
+
+  @override
+  Future<void> warmup({String locale = 'de-DE'}) async {}
+
+  @override
+  Future<int> getDeviceRamBytes() async => 0;
 
   @override
   Future<void> shutdown() async {}

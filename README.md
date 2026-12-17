@@ -2,6 +2,13 @@
   <a href="./README.en.md">English</a> | <strong>简体中文</strong>
 </div>
 
+> **本仓库是 Echo Loop 的德语学习分支（German edition fork）。**
+> 上游：[echo-loop/Echo-Loop](https://github.com/echo-loop/Echo-Loop)。
+> 相对上游的主要差异：目标语言改为德语、语音链路改为自建网关（云端 ASR + TTS）、
+> 免登录、补充德语特化练习功能与泰语界面。
+> 下文功能描述与截图沿用上游（英语版）说明，仅作能力参考；德语版实际行为以代码为准。
+> 构建产物为**未签名 IPA**，通过本仓库的 `ios.yml` 工作流产出。
+
 <div align="center">
   <img src="assets/icon/app-icon-1024-rounded.png" alt="Echo Loop" width="128" />
 

@@ -2,6 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/utils/stopwords.dart';
 
 void main() {
+  group('德语停用词', () {
+    test('德语冠词/代词/介词/连词被过滤', () {
+      expect(isStopword('der'), isTrue);
+      expect(isStopword('die'), isTrue);
+      expect(isStopword('das'), isTrue);
+      expect(isStopword('und'), isTrue);
+      expect(isStopword('ich'), isTrue);
+      expect(isStopword('für'), isTrue);
+      expect(isStopword('über'), isTrue);
+    });
+
+    test('ü 不会被标点正则剥掉', () {
+      expect(isStopword('über,'), isTrue);
+      expect(isStopword('Über'), isTrue);
+      expect(isStopword('Kaffee'), isFalse);
+      expect(isStopword('Straße'), isFalse);
+    });
+  });
+
   group('isStopword', () {
     test('小写停用词返回 true', () {
       expect(isStopword('the'), isTrue);

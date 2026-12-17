@@ -11,8 +11,7 @@ typedef EntitlementRefresh = Future<void> Function();
 /// Deep Link 只表示用户从浏览器回到了 App，不代表支付已经完成；支付状态
 /// 必须由后端校验 Paddle Webhook 后，再由 [refreshEntitlements] 回源确认。
 class PaddleDeepLinkHandler {
-  PaddleDeepLinkHandler({required EntitlementRefresh refreshEntitlements})
-    : _refreshEntitlements = refreshEntitlements;
+  PaddleDeepLinkHandler({required this._refreshEntitlements});
 
   static const scheme = 'echo-loop';
   static const host = 'paddle-success';

@@ -1,7 +1,8 @@
 /// 收藏导出预览页
 ///
-/// 从收藏页「导出」进入：按选项只读加载本地数据并生成 PDF，再用 [PdfBytesPreview] 预览。
-/// 顶栏下载（另存为）与分享，与学习材料预览页共用同一套保存 / 分享实现。
+/// 从收藏页「导出」进入：按选项只读加载本地数据并按格式生成产物。
+/// - PDF：用 [PdfBytesPreview] 预览，顶栏下载 / 分享复用 PDF 落盘实现；
+/// - Anki TSV：不渲染 PDF，展示摘要卡与保存 / 分享按钮，产出 `.txt` 文件。
 library;
 
 import 'dart:async';
@@ -18,6 +19,7 @@ import '../models/favorites_export/favorites_export_data.dart';
 import '../models/favorites_export/favorites_export_options.dart';
 import '../providers/dictionary/dictionary_registry.dart';
 import '../providers/settings_provider.dart';
+import '../services/favorites_export/favorites_anki_file_actions.dart';
 import '../services/favorites_export/favorites_export_loader.dart';
 import '../services/favorites_export/favorites_export_service.dart';
 import '../services/favorites_export/favorites_pdf_builder.dart';
@@ -59,14 +61,22 @@ class _FavoritesExportPreviewScreenState
     extends ConsumerState<FavoritesExportPreviewScreen> {
   late final FavoritesExportService _service;
 
-  /// 生成好的 PDF 字节（下载 / 分享 / 预览共用）
+  /// 生成好的导出字节（下载 / 分享 / 预览共用）
   Uint8List? _bytes;
+
+  /// 句子卡 / 词汇卡数量（TSV 摘要用；由 buildLabels 回调带回）
+  int _sentenceCount = 0;
+  int _wordCount = 0;
 
   /// 生成失败信息（非 null 时显示错误态 + 重试）
   Object? _error;
 
   /// 生成代际：重试时递增，过期结果不覆盖新状态
   int _generation = 0;
+
+  /// 当前是否 Anki TSV 格式
+  bool get _isAnkiTsv =>
+      widget.request.format == FavoritesExportFormat.ankiTsv;
 
   @override
   void initState() {
@@ -124,10 +134,14 @@ class _FavoritesExportPreviewScreenState
   }
 
   /// PDF 内文案（isolate 内拿不到 l10n，在主 isolate 组装）
+  ///
+  /// 同时缓存句子 / 词汇数量，供 Anki TSV 摘要卡使用。
   FavoritesExportLabels _labelsFor(
     AppLocalizations l10n,
     FavoritesExportDocument document,
   ) {
+    _sentenceCount = document.sentenceCount;
+    _wordCount = document.vocabularyCount;
     return FavoritesExportLabels(
       title: l10n.favoritesExportTitle,
       sentencesSection: l10n.favoritesExportSentencesSection,
@@ -146,11 +160,17 @@ class _FavoritesExportPreviewScreenState
     final bytes = _bytes;
     if (bytes == null) return;
     try {
-      final saved = await savePdfBytes(
-        bytes: bytes,
-        title: _documentTitle(l10n),
-        dialogTitle: l10n.exportPdf,
-      );
+      final saved = _isAnkiTsv
+          ? await saveAnkiTsvBytes(
+              bytes: bytes,
+              title: _documentTitle(l10n),
+              dialogTitle: l10n.favoritesExportAnkiSave,
+            )
+          : await savePdfBytes(
+              bytes: bytes,
+              title: _documentTitle(l10n),
+              dialogTitle: l10n.exportPdf,
+            );
       if (!saved || !mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.exportSuccess)));
@@ -167,13 +187,22 @@ class _FavoritesExportPreviewScreenState
     try {
       // iPad 弹出框 / macOS 分享 popover 需要锚点位置
       final box = context.findRenderObject() as RenderBox?;
-      await sharePdfBytes(
-        bytes: bytes,
-        title: _documentTitle(l10n),
-        sharePositionOrigin: box != null
-            ? box.localToGlobal(Offset.zero) & box.size
-            : Rect.zero,
-      );
+      final origin = box != null
+          ? box.localToGlobal(Offset.zero) & box.size
+          : Rect.zero;
+      if (_isAnkiTsv) {
+        await shareAnkiTsvBytes(
+          bytes: bytes,
+          title: _documentTitle(l10n),
+          sharePositionOrigin: origin,
+        );
+      } else {
+        await sharePdfBytes(
+          bytes: bytes,
+          title: _documentTitle(l10n),
+          sharePositionOrigin: origin,
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -187,7 +216,11 @@ class _FavoritesExportPreviewScreenState
     final hasBytes = _bytes != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.pdfPreviewTitle),
+        title: Text(
+          _isAnkiTsv
+              ? l10n.favoritesExportAnkiPreviewTitle
+              : l10n.pdfPreviewTitle,
+        ),
         actions: [
           IconButton(
             icon: const SvgActionIcon(
@@ -242,9 +275,75 @@ class _FavoritesExportPreviewScreenState
     if (bytes == null) {
       return const Center(child: CircularProgressIndicator());
     }
+    if (_isAnkiTsv) {
+      return _buildAnkiSummary(l10n);
+    }
     final builder = widget.previewBuilder;
     return builder != null
         ? builder(context, bytes)
         : PdfBytesPreview(bytes: bytes);
+  }
+
+  /// Anki TSV 摘要卡：不渲染 PDF，只展示数量、导入提示与保存 / 分享
+  Widget _buildAnkiSummary(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final hintStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.style_outlined,
+                  size: 40,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.favoritesExportAnkiPreviewTitle,
+                  style: theme.textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.favoritesExportAnkiSummary(_sentenceCount, _wordCount),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.favoritesExportAnkiImportHint,
+                  style: hintStyle,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => unawaited(_download(l10n)),
+                      icon: const Icon(Icons.save_alt, size: 18),
+                      label: Text(l10n.favoritesExportAnkiSave),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => unawaited(_share(l10n)),
+                      icon: const Icon(Icons.share_outlined, size: 18),
+                      label: Text(l10n.favoritesExportAnkiShare),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

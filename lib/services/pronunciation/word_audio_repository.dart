@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../app_logger.dart';
+import '../../utils/audio_bytes_probe.dart';
 import '../reliable_http_downloader.dart';
 import '../runtime_endpoint_router.dart';
 import '../../utils/file_size.dart';
@@ -20,7 +21,8 @@ import 'word_audio_identity.dart';
 const _logTag = 'WordAudio';
 
 /// CDN 上单词音频所在的路径前缀（locale 目录与生成端一致）。
-const _cdnDirectory = 'words/en-US';
+/// 德语版：单词音频按 de-DE 目录生成与命中（与网关侧生成端一致）。
+const _cdnDirectory = 'words/de-DE';
 
 class WordAudioRepository {
   WordAudioRepository({
@@ -133,6 +135,9 @@ class WordAudioRepository {
       );
       final audioBytes = audio.audioBytes;
       if (audioBytes != null) {
+        if (!looksLikeAudioBytes(audioBytes)) {
+          throw const FormatException('单词发音 API 返回的内容不是音频');
+        }
         await cachedFile.writeAsBytes(audioBytes, flush: true);
         AppLogger.log(
           _logTag,
@@ -185,7 +190,10 @@ class WordAudioRepository {
     final file = File(
       p.join(cacheDirectory.path, 'speak_word', locale, '$digest.mp3'),
     );
-    if (!await file.exists() || await file.length() == 0) return null;
+    if (!await isValidAudioFile(file)) {
+      if (await file.exists()) await file.delete();
+      return null;
+    }
     AppLogger.log(_logTag, '单词发音 API 本地缓存命中：$digest.mp3');
     return file.path;
   }
@@ -194,9 +202,8 @@ class WordAudioRepository {
     final fileName = wordAudioFileName(text);
     if (fileName == null || _missingFileNames.contains(fileName)) return null;
     final file = File(p.join(await _localDirectory(), fileName));
-    if (!await file.exists()) return null;
-    if (await file.length() == 0) {
-      await file.delete();
+    if (!await isValidAudioFile(file)) {
+      if (await file.exists()) await file.delete();
       return null;
     }
     AppLogger.log(_logTag, 'M4A 本地缓存命中：$fileName');
@@ -217,6 +224,12 @@ class WordAudioRepository {
         savePath: savePath,
         allowResume: false,
       );
+      if (!await isValidAudioFile(File(savePath))) {
+        await File(savePath).delete();
+        _missingSpeakWordMp3Names.add('$locale|$fileName');
+        AppLogger.log(_logTag, 'MP3 CDN 返回非音频内容，已废弃：$fileName');
+        return null;
+      }
       AppLogger.log(
         _logTag,
         'MP3 CDN 下载完成：locale=$locale file=$fileName '
@@ -246,9 +259,9 @@ class WordAudioRepository {
       uri.userInfo.isEmpty &&
       uri.fragment.isEmpty;
 
-  /// API 接受 1–5 个 ASCII 英文词，总长度不超过 100 字符。
+  /// API 接受 1–5 个词（拉丁字母含德语变音符），总长度不超过 100 字符。
   static bool supportsSpeakWordText(String text) {
-    const wordPattern = r"^[A-Za-z]+(?:[.'’-][A-Za-z]+)*$";
+    const wordPattern = r"^[A-Za-zÄÖÜäöüßẞ]+(?:[.'’-][A-Za-zÄÖÜäöüßẞ]+)*$";
     if (text.length > 100) return false;
     final normalized = text.trim();
     if (normalized.isEmpty) return false;
@@ -259,11 +272,11 @@ class WordAudioRepository {
   Future<String?> _fetch(String fileName) async {
     final file = File(p.join(await _localDirectory(), fileName));
     if (await file.exists()) {
-      if (await file.length() > 0) {
+      if (await isValidAudioFile(file)) {
         AppLogger.log(_logTag, '本地缓存命中：$fileName');
         return file.path;
       }
-      // 空文件通常来自中断或磁盘异常，留着只会永久命中一个无法播放的文件。
+      // 空文件或非音频内容（如网关兜底 JSON）会永久占据缓存位，直接清掉。
       await file.delete();
     }
     final uri = _endpointRouter.staticCdnUri('/$_cdnDirectory/$fileName');
@@ -273,6 +286,12 @@ class WordAudioRepository {
         savePath: file.path,
         allowResume: false,
       );
+      if (!await isValidAudioFile(file)) {
+        await file.delete();
+        _missingFileNames.add(fileName);
+        AppLogger.log(_logTag, 'CDN 返回非音频内容，已废弃：$fileName');
+        return null;
+      }
       AppLogger.log(_logTag, 'CDN 下载完成：$fileName bytes=${result.bytesWritten}');
       return file.path;
     } on ReliableDownloadException catch (error) {
@@ -292,7 +311,7 @@ class WordAudioRepository {
 
   Future<String> _localDirectory() async {
     final base = await _resolveCacheDir();
-    final directory = Directory(p.join(base.path, 'word_audio', 'en-US'));
+    final directory = Directory(p.join(base.path, 'word_audio', 'de-DE'));
     if (!await directory.exists()) {
       await directory.create(recursive: true);
     }

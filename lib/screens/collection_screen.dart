@@ -244,7 +244,7 @@ class _CreateCollectionTypeSheetState
     );
   }
 
-  /// 「新建合集」：关闭本 sheet，在其所在 Navigator 上弹出名称 + 封面对话框。
+  /// 「新建本地合集」：关闭本 sheet，在其所在 Navigator 上弹出名称 + 封面对话框。
   void _openLocalCollectionDialog(BuildContext context) {
     final navigator = Navigator.of(context);
     navigator.pop();

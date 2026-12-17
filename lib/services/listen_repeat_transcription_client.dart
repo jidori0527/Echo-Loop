@@ -79,7 +79,8 @@ class ListenRepeatTranscriptionClient {
             upload.path,
             filename: 'listen-repeat.m4a',
           ),
-          'language': 'en',
+          // 德语版：识别语种固定 de（上游默认 en）。
+          'language': 'de',
           if (originalText != null) 'originalText': originalText,
         }),
         options: Options(headers: {'Authorization': 'Bearer $accessToken'}),

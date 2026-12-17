@@ -15,7 +15,6 @@ import '../services/system_proxy.dart';
 import '../services/download/download_resource.dart';
 import '../services/download/download_task_coordinator.dart';
 import '../services/download/download_task_store.dart';
-import '../services/resource_download_registry.dart';
 import '../features/onboarding_survey/providers/onboarding_survey_provider.dart'
     show sharedPreferencesProvider;
 import 'developer_options_provider.dart';

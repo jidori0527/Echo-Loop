@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:sqlite3/common.dart' as sqlite3;
 
 import '../utils/app_data_dir.dart';
+import '../utils/german_forms.dart';
 
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -112,7 +113,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   /// 当前 schema 版本（静态访问，用于导入前版本检查）
-  static const currentSchemaVersion = 73;
+  static const currentSchemaVersion = 74;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -961,6 +962,38 @@ class AppDatabase extends _$AppDatabase {
             'cloud_folder_path',
           ]) {
             await _addColumnIfNotExists('collections', column, 'TEXT');
+          }
+        }
+        // v73→v74：已学词形表加词元列 lemma（启发式归一），存量行回填；
+        // 同时补一遍网盘来源三列：德语版 v73 用同一版本号加过 lemma，
+        // 从德语版 v73 升上来的库不会走 from < 73 分支。
+        if (from < 74) {
+          for (final column in [
+            'cloud_provider',
+            'cloud_account_id',
+            'cloud_folder_path',
+          ]) {
+            await _addColumnIfNotExists('collections', column, 'TEXT');
+          }
+          await _addColumnIfNotExists(
+            'learned_word_forms',
+            'lemma',
+            'TEXT',
+          );
+          if (await _tableExists('learned_word_forms')) {
+            final rows = await customSelect(
+              'SELECT id, word_form FROM learned_word_forms WHERE lemma IS NULL',
+            ).get();
+            for (final row in rows) {
+              await customUpdate(
+                'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
+                variables: [
+                  Variable<String>(germanLemma(row.read<String>('word_form'))),
+                  Variable<int>(row.read<int>('id')),
+                ],
+                updates: {learnedWordForms},
+              );
+            }
           }
         }
       },

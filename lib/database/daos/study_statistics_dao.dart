@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../models/study_stage.dart';
+import '../../utils/german_forms.dart';
 import '../app_database.dart';
 import '../tables/daily_stage_study_records.dart';
 import '../tables/daily_study_records.dart';
@@ -164,13 +165,13 @@ final class StudyStatisticsDao extends DatabaseAccessor<AppDatabase>
     for (final entry in wordForms.entries) {
       await customStatement(
         '''
-        INSERT INTO learned_word_forms (word_form, first_learned_at)
-        VALUES (?, ?)
+        INSERT INTO learned_word_forms (word_form, lemma, first_learned_at)
+        VALUES (?, ?, ?)
         ON CONFLICT(word_form) DO UPDATE SET
           first_learned_at = MIN(learned_word_forms.first_learned_at,
                                  excluded.first_learned_at)
         ''',
-        [entry.key, entry.value.millisecondsSinceEpoch ~/ 1000],
+        [entry.key, germanLemma(entry.key), entry.value.millisecondsSinceEpoch ~/ 1000],
       );
     }
   }

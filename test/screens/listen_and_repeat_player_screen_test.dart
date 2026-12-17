@@ -608,7 +608,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('Listen & Repeat'), findsOneWidget);
+      expect(find.text('Full-text shadowing'), findsOneWidget);
       expect(find.text('Sentence 2/5'), findsOneWidget);
     });
 

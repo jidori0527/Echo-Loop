@@ -327,6 +327,7 @@ void main() {
           find.byKey(const ValueKey('collection-option-local')),
           findsOneWidget,
         );
+        // 发现资源入口（德语版副标题为本地化文案）
         expect(
           find.byKey(const ValueKey('collection-option-discover')),
           findsOneWidget,
@@ -356,7 +357,7 @@ void main() {
           find.descendant(
             of: discoverTile,
             matching: find.text(
-              'Podcasts, TOEFL, IELTS, CET-4/6, Interpreting...',
+              "Podcasts, news, slow German, kids' shows...",
             ),
           ),
           findsOneWidget,

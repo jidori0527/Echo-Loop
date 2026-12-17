@@ -117,7 +117,7 @@ class _CollectionDetailScreenState
     if (collection == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Collection not found')),
+        body: Center(child: Text(l10n.collectionNotFound)),
       );
     }
 

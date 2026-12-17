@@ -41,10 +41,9 @@ class AiDictionarySource implements DictionarySource {
   static const _defaultLanguage = 'zh-CN';
 
   AiDictionarySource({
-    required ValueGetter<SentenceAiCacheDao> cacheDao,
-    required ValueGetter<SentenceAiApiClient> apiClient,
-  }) : _cacheDao = cacheDao,
-       _apiClient = apiClient;
+    required this._cacheDao,
+    required this._apiClient,
+  });
 
   /// 稳定源 id（供控制器等处引用，避免散落魔法字符串）
   static const sourceId = 'ai';
@@ -150,11 +149,9 @@ class AiDictionarySource implements DictionarySource {
 
     final cacheDao = _cacheDao();
 
-    // L3 网络请求需要登录；缓存读取不受登录状态限制。
-    if (token == null || token.isEmpty) {
-      AppLogger.log('AI-Dict', '未命中缓存且未登录，跳过网络请求 词=$cacheWord');
-      throw const DictionaryAuthRequiredException();
-    }
+    // L3 网络请求：德语版免登录、基址钉死自建网关且网关不验 token，
+    // 空 token 仍放行走网关（上游原版在此抛未登录）。缓存读取不受登录限制。
+    final effectiveToken = token ?? '';
     AppLogger.log(
       'AI-Dict',
       '未命中缓存，发起流式请求 词=$cacheWord 类型=${isPhrase ? '词组' : '单词'} 语言=$language',
@@ -165,13 +162,13 @@ class AiDictionarySource implements DictionarySource {
     final stream = isPhrase
         ? apiClient.lookupPhraseStreamFrames(
             word,
-            accessToken: token,
+            accessToken: effectiveToken,
             targetLanguage: language,
             cancelToken: cancelToken,
           )
         : apiClient.lookupWordStreamFrames(
             word,
-            accessToken: token,
+            accessToken: effectiveToken,
             targetLanguage: language,
             cancelToken: cancelToken,
           );

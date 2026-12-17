@@ -2,46 +2,39 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:echo_loop/database/app_database.dart';
-import 'package:echo_loop/utils/german_forms.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
-  test('v72 → v73 learned_word_forms 补列并回填词元', () async {
-    final directory = await Directory.systemTemp.createTemp('db-v73-test-');
-    addTearDown(() async {
-      if (await directory.exists()) await directory.delete(recursive: true);
-    });
-    final file = File('${directory.path}/legacy.db');
-
-    final seed = AppDatabase(
-      NativeDatabase(file, setup: configureAppDatabaseConnection),
-    );
-    await seed.customSelect('SELECT 1').get();
-    await seed.learnedWordFormDao.insertIfAbsentAll({
-      'kinder': DateTime(2026, 3, 12, 10),
-      'haus': DateTime(2026, 3, 12, 10),
-    });
-    await seed.close();
-
+  test('v72 → v73 新增网盘字段，保留播客和本地合集', () async {
+    final dir = await Directory.systemTemp.createTemp('cloud-v72-');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/legacy.db');
     final raw = sqlite.sqlite3.open(file.path);
-    raw.execute('PRAGMA user_version = 72');
-    raw.execute('ALTER TABLE learned_word_forms DROP COLUMN lemma');
+    raw.execute('''
+      CREATE TABLE collections (id TEXT PRIMARY KEY,source TEXT,podcast_feed_url TEXT);
+      INSERT INTO collections VALUES
+        ('podcast','podcast','https://example.org/feed'),
+        ('local','local',NULL);
+      PRAGMA user_version = 72;
+    ''');
     raw.close();
-
-    final migrated = AppDatabase(
+    final db = AppDatabase(
       NativeDatabase(file, setup: configureAppDatabaseConnection),
     );
-    await migrated.customSelect('SELECT 1').get();
-    final rows = await migrated
-        .customSelect('SELECT word_form, lemma FROM learned_word_forms')
-        .get();
-    final byForm = {for (final r in rows) r.read<String>('word_form'): r.read<String?>('lemma')};
-
-    expect(migrated.schemaVersion, 73);
-    expect(byForm['kinder'], germanLemma('kinder'));
-    expect(byForm['haus'], germanLemma('haus'));
-    expect(await migrated.learnedWordFormDao.countLemmas(), 2);
-    await migrated.close();
+    addTearDown(db.close);
+    expect(db.schemaVersion, 74);
+    final rows = await db.customSelect('''
+      SELECT id, podcast_feed_url, cloud_provider, cloud_account_id, cloud_folder_path
+      FROM collections ORDER BY id
+    ''').get();
+    expect(rows.map((row) => row.read<String>('id')), ['local', 'podcast']);
+    expect(rows.first.data['podcast_feed_url'], isNull);
+    expect(rows.last.data['podcast_feed_url'], 'https://example.org/feed');
+    for (final row in rows) {
+      expect(row.data['cloud_provider'], isNull);
+      expect(row.data['cloud_account_id'], isNull);
+      expect(row.data['cloud_folder_path'], isNull);
+    }
   });
 }

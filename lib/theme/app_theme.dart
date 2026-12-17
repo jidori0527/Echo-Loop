@@ -180,6 +180,9 @@ class AppTheme {
   /// 语义色：共享合集角标（绿色，配白字）。
   static const Color communityBadgeColor = successColor;
 
+  /// 网盘合集角标（深橙，配白字）。
+  static const Color cloudCollectionBadgeColor = Color(0xFF9A3412);
+
   /// 语义色：Podcast 合集角标（深紫，配白字）。
   static const Color podcastCollectionBadgeColor = Color(0xFF6A1B9A);
 
@@ -241,6 +244,14 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      // Flutter #188018：被全屏页覆盖的分支仍可能接收预测式返回，
+      // 导致合集和上层页面一起出栈。暂由 Router 将返回交给最上层页面。
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          ...const PageTransitionsTheme().builders,
+          TargetPlatform.android: const ZoomPageTransitionsBuilder(),
+        },
+      ),
       colorScheme: colorScheme,
       scaffoldBackgroundColor: isLight ? _scaffoldBg : _pureBlack,
 

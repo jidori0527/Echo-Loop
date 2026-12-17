@@ -5815,4 +5815,91 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get usageCurrentMonth => 'เดือนนี้';
+
+  @override
+  String get importCloudSubtitle => 'นำเข้าจากคลาวด์ไดรฟ์';
+
+  @override
+  String get importVideoFromGallery => 'นำเข้าจากแกลเลอรี';
+
+  @override
+  String get selectVideo => 'เลือกวิดีโอ';
+
+  @override
+  String get pickVideoFailed =>
+      'ไม่สามารถอ่านวิดีโอได้ โปรดตรวจสอบสิทธิ์เข้าถึงคลังภาพแล้วลองอีกครั้ง';
+
+  @override
+  String get cloudBadge => 'คลาวด์';
+
+  @override
+  String get cloudConnectHint =>
+      'เลือกโฟลเดอร์เพื่อสร้างคอลเลกชัน เสียงและวิดีโอใหม่จะปรากฏขึ้นอัตโนมัติ ไฟล์จะดาวน์โหลดเมื่อคุณแตะเท่านั้น';
+
+  @override
+  String get cloudCreate => 'สร้างจาก Cloud Drive';
+
+  @override
+  String get cloudSubscribe => 'สมัครสมาชิกโฟลเดอร์นี้';
+
+  @override
+  String get cloudRefreshHint => 'แตะชื่อเรื่องสองครั้งเพื่อรีเฟรช';
+
+  @override
+  String get cloudEmpty => 'ยังไม่มีเสียงหรือวิดีโอในโฟลเดอร์นี้';
+
+  @override
+  String get cloudError =>
+      'ไม่สามารถอ่านโฟลเดอร์คลาวด์ได้ โปรดลองอีกครั้งภายหลัง';
+
+  @override
+  String get cloudConnected => 'เชื่อมต่อแล้ว';
+
+  @override
+  String get cloudDisconnected => 'ยกเลิกการเชื่อมต่อแล้ว';
+
+  @override
+  String get cloudBoundAccount => 'บัญชีที่เชื่อมอยู่';
+
+  @override
+  String get cloudLoginHint =>
+      'ลงชื่อเข้าใช้ Baidu Netdisk ด้วยบัญชีด้านล่าง บัญชีอื่นไม่สามารถใช้แทนได้';
+
+  @override
+  String get cloudDisconnectHint =>
+      'คอลเลกชัน Baidu Netdisk ทั้งหมดบนอุปกรณ์นี้จะหยุดซิงก์ ไฟล์ที่ดาวน์โหลดไว้จะยังคงอยู่ในอุปกรณ์นี้';
+
+  @override
+  String get cloudDisconnectFailed =>
+      'ยกเลิกการเชื่อมต่อไม่สำเร็จ โปรดลองอีกครั้ง';
+
+  @override
+  String get cloudWrongLogin =>
+      'บัญชีไม่ถูกต้อง ลงชื่อเข้าใช้ด้วยบัญชีด้านล่าง';
+
+  @override
+  String get cloudReconnect =>
+      'เชื่อมต่อบัญชี Baidu Netdisk ที่ใช้สร้างคอลเลกชันนี้';
+
+  @override
+  String get cloudNetwork =>
+      'ไม่สามารถเชื่อมต่อไดรฟ์ได้ โปรดตรวจสอบเครือข่ายแล้วลองใหม่';
+
+  @override
+  String get cloudMissingFolder =>
+      'ไม่พบโฟลเดอร์ ตรวจสอบว่าโฟลเดอร์ถูกย้ายหรือลบหรือไม่';
+
+  @override
+  String get cloudRateLimited => 'คำขอมากเกินไป โปรดลองอีกครั้งภายหลัง';
+
+  @override
+  String get cloudAccountChanged => 'กลับไปใช้บัญชีที่สร้างคอลเลกชันนี้';
+
+  @override
+  String get cloudAuthFailed =>
+      'การอนุญาตไม่สมบูรณ์ โปรดเชื่อมต่อ Baidu Netdisk อีกครั้ง';
+
+  @override
+  String get cloudRemove =>
+      'ลบข้อมูลในเครื่องและการดาวน์โหลดหรือไม่? ไฟล์บนคลาวด์จะยังอยู่';
 }

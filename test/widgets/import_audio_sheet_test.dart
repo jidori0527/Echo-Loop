@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:echo_loop/l10n/app_localizations.dart';
+import 'package:echo_loop/theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+
 import 'package:dio/dio.dart';
 import 'package:echo_loop/features/baidu_netdisk/data/baidu_credential_repository.dart';
 import 'package:echo_loop/features/baidu_netdisk/data/baidu_netdisk_api.dart';
@@ -20,6 +24,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
 import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
+import 'package:echo_loop/features/audio_import/gallery_video_picker.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/models/collection.dart';
@@ -102,7 +107,10 @@ class _TokenCredentialRepository implements BaiduCredentialRepository {
   }
 
   @override
-  Future<BaiduOAuthSession> createSession(BaiduNetdiskPlatform platform) {
+  Future<BaiduOAuthSession> createSession(
+    BaiduNetdiskPlatform platform, {
+    bool forceLogin = false,
+  }) {
     throw UnimplementedError();
   }
 
@@ -457,6 +465,88 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
+  for (final (size, dark, scale) in [
+    (const Size(375, 667), false, 1.0),
+    (const Size(667, 375), true, 2.0),
+    (const Size(1024, 768), false, 1.0),
+    (const Size(430, 932), true, 1.0),
+    (const Size(768, 1024), true, 3.2),
+  ]) {
+    testWidgets('网盘授权弹窗留白、滚动和关闭 $size 字号 $scale', (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final theme = dark ? AppTheme.dark() : AppTheme.light();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            baiduCredentialRepositoryProvider.overrideWithValue(
+              _NoTokenCredentialRepository(),
+            ),
+          ],
+          child: MaterialApp(
+            theme: theme,
+            locale: const Locale('zh'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(scale),
+                disableAnimations: true,
+                padding: const EdgeInsets.only(bottom: 24),
+              ),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => chooseCloudFolder(context),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.text('/'), findsNothing);
+      expect(find.text('从网盘创建'), findsOneWidget);
+      expect(find.text('连接百度网盘'), findsOneWidget);
+      final button = find.byType(FilledButton);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      final rect = tester.getRect(button);
+      expect(rect.left - sheet.left, greaterThanOrEqualTo(20));
+      expect(sheet.right - rect.right, greaterThanOrEqualTo(20));
+      expect(rect.height, greaterThanOrEqualTo(48));
+      expect(rect.bottom, lessThanOrEqualTo(size.height - 24));
+      if (scale == 1) expect(sheet.height, lessThan(400));
+      final colors = theme.colorScheme;
+      final bg =
+          (theme.bottomSheetTheme.modalBackgroundColor ??
+                  theme.bottomSheetTheme.backgroundColor ??
+                  colors.surfaceContainerLow)
+              .computeLuminance();
+      for (final color in [colors.onSurface, colors.onSurfaceVariant]) {
+        final fg = color.computeLuminance();
+        expect(
+          (fg > bg ? (fg + .05) / (bg + .05) : (bg + .05) / (fg + .05)),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+      final close = find.byTooltip(
+        MaterialLocalizations.of(tester.element(button)).closeButtonTooltip,
+      );
+      await tester.ensureVisible(close);
+      await tester.pumpAndSettle();
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('导入列表在固定高度内滚动且不溢出', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -635,15 +725,16 @@ void main() {
     expect(removedIds, ['local-audio']);
   });
 
-  testWidgets('导入方式 sheet 提供本地文件、链接和网盘入口', (tester) async {
+  testWidgets('导入方式 sheet 提供本地文件、相册、网盘和链接入口', (tester) async {
     await tester.pumpWidget(_buildApp());
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Import Audio'), findsOneWidget);
-    expect(find.text('Import from File'), findsOneWidget);
+    expect(find.text('Import Media'), findsNothing);
+    expect(find.byTooltip('Close'), findsNothing);
+    expect(find.text('Import from Files'), findsOneWidget);
     expect(find.text('Import from Link'), findsOneWidget);
-    expect(find.text('Import from Cloud Storage'), findsOneWidget);
+    expect(find.text('Import from Cloud Drive'), findsOneWidget);
     expect(find.text('Choose a cloud drive provider'), findsNothing);
     expect(find.text('Baidu Netdisk'), findsNothing);
 
@@ -653,11 +744,26 @@ void main() {
     final cloudTop = tester
         .getTopLeft(find.byKey(const ValueKey('import-option-cloud-drive')))
         .dy;
+    final galleryTop = tester
+        .getTopLeft(find.byKey(const ValueKey('import-option-gallery')))
+        .dy;
     final linkTop = tester
         .getTopLeft(find.byKey(const ValueKey('import-option-direct-url')))
         .dy;
-    expect(localTop, lessThan(cloudTop));
+    expect(localTop, lessThan(galleryTop));
+    expect(galleryTop, lessThan(cloudTop));
     expect(cloudTop, lessThan(linkTop));
+  });
+
+  testWidgets('桌面端保留文件入口且不重复展示相册', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await tester.pumpWidget(_buildApp());
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    expect(find.text('Import from Files'), findsOneWidget);
+    expect(find.text('Import from Gallery'), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('远程配置关闭时隐藏网盘导入入口', (tester) async {
@@ -665,10 +771,11 @@ void main() {
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Import Audio'), findsOneWidget);
-    expect(find.text('Import from File'), findsOneWidget);
+    expect(find.text('Import Media'), findsNothing);
+    expect(find.byTooltip('Close'), findsNothing);
+    expect(find.text('Import from Files'), findsOneWidget);
     expect(find.text('Import from Link'), findsOneWidget);
-    expect(find.text('Import from Cloud Storage'), findsNothing);
+    expect(find.text('Import from Cloud Drive'), findsNothing);
     expect(
       find.byKey(const ValueKey('import-option-cloud-drive')),
       findsNothing,
@@ -683,7 +790,7 @@ void main() {
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('从本地文件导入'));
+    await tester.tap(find.text('从文件导入'));
     await tester.pumpAndSettle();
 
     expect(picker.lastAllowMultiple, isTrue);
@@ -699,7 +806,7 @@ void main() {
       find.text('Choose media files from your phone or cloud drive'),
       findsNothing,
     );
-    expect(find.text('Import from File'), findsOneWidget);
+    expect(find.text('Import from Files'), findsOneWidget);
     expect(find.text('Import from Link'), findsOneWidget);
   });
 
@@ -708,10 +815,10 @@ void main() {
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Import from Cloud Storage'));
+    await tester.tap(find.text('Import from Cloud Drive'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Import from Cloud Storage'), findsOneWidget);
+    expect(find.text('Import from Cloud Drive'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('cloud-drive-option-baidu-netdisk')),
       findsOneWidget,
@@ -743,7 +850,7 @@ void main() {
     );
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Import from Cloud Storage'));
+    await tester.tap(find.text('Import from Cloud Drive'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Baidu Netdisk'));
     await tester.pumpAndSettle();
@@ -1254,7 +1361,7 @@ void main() {
     );
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Import from Cloud Storage'));
+    await tester.tap(find.text('Import from Cloud Drive'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Baidu Netdisk'));
     await tester.pumpAndSettle();
@@ -1296,7 +1403,7 @@ void main() {
     );
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Import from Cloud Storage'));
+    await tester.tap(find.text('Import from Cloud Drive'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Baidu Netdisk'));
     await tester.pumpAndSettle();
@@ -1355,7 +1462,7 @@ void main() {
     );
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Import from Cloud Storage'));
+    await tester.tap(find.text('Import from Cloud Drive'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Baidu Netdisk'));
     await tester.pumpAndSettle();
@@ -1367,22 +1474,6 @@ void main() {
     expect(find.text('Not provided'), findsNothing);
   });
 
-  testWidgets('链接入口显示 URL 表单且空输入禁用提交', (tester) async {
-    await tester.pumpWidget(_buildApp());
-    await tester.tap(find.text('Open Import'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Import from Link'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Audio link'), findsOneWidget);
-    expect(find.text('Paste Link'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).autofocus, isFalse);
-    final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Download and Import'),
-    );
-    expect(button.onPressed, isNull);
-  });
-
   testWidgets('本地文件入口进入后不再展示选择按钮与网盘提示', (tester) async {
     // 选择器取消（回传 null）且无已选文件时会退回来源选择页，此处正是该路径。
     FilePicker.platform = _RecordingFilePicker();
@@ -1390,7 +1481,7 @@ void main() {
     await tester.pumpWidget(_buildApp());
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Import from File'));
+    await tester.tap(find.text('Import from Files'));
     await tester.pumpAndSettle();
 
     // 点入口即自动唤起选择器，面板内不再有独立的手动选择按钮和网盘提示。
@@ -1417,7 +1508,7 @@ void main() {
     await tester.pumpWidget(_buildApp());
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Import from File'));
+    await tester.tap(find.text('Import from Files'));
     await tester.pumpAndSettle();
 
     expect(find.text('No audio file selected'), findsOneWidget);
@@ -1443,7 +1534,7 @@ void main() {
     await tester.pumpWidget(_buildApp());
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Import from File'));
+    await tester.tap(find.text('Import from Files'));
     await tester.pumpAndSettle();
 
     expect(find.text('talk.mp3'), findsOneWidget);
@@ -1459,6 +1550,70 @@ void main() {
     final button = find.widgetWithText(FilledButton, 'Select Audio File');
     expect(button, findsOneWidget);
     expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+  });
+
+  testWidgets('相册取消返回来源，重新选择 MOV 后等待确认导入', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      _buildApp(
+        overrides: [
+          galleryVideoPickerProvider.overrideWithValue(() async {
+            if (++calls == 1) return null;
+            return FilePickerResult([
+              PlatformFile(
+                name: 'lesson.MOV',
+                path: '/tmp/lesson.MOV',
+                size: 120,
+              ),
+            ]);
+          }),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Gallery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Import from Files'), findsOneWidget);
+    await tester.tap(find.text('Import from Gallery'));
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+    expect(find.textContaining('lesson'), findsOneWidget);
+    expect(find.text('Import (1 item)'), findsOneWidget);
+  });
+
+  testWidgets('相册授权失败后允许重选视频', (tester) async {
+    await tester.pumpWidget(
+      _buildApp(
+        overrides: [
+          galleryVideoPickerProvider.overrideWithValue(
+            () async => throw PlatformException(code: 'photo_access_denied'),
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Gallery'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not read the video'), findsOneWidget);
+    expect(find.text('Select Video'), findsOneWidget);
+  });
+
+  testWidgets('链接入口显示 URL 表单且空输入禁用提交', (tester) async {
+    await tester.pumpWidget(_buildApp());
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Link'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Audio link'), findsOneWidget);
+    expect(find.text('Paste Link'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).autofocus, isFalse);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Download and Import'),
+    );
+    expect(button.onPressed, isNull);
   });
 
   testWidgets('链接导入页可从剪切板粘贴链接并启用提交', (tester) async {
@@ -1505,7 +1660,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
     await tester.pumpAndSettle();
 
-    expect(find.text('Import from File'), findsOneWidget);
+    expect(find.text('Import from Files'), findsOneWidget);
     expect(find.text('Import from Link'), findsOneWidget);
     expect(find.text('Audio link'), findsNothing);
   });
@@ -1521,8 +1676,8 @@ void main() {
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Import Audio'), findsOneWidget);
-    expect(find.text('Import from File'), findsOneWidget);
+    // 回到来源选择页：新设计下该页不显示顶部标题，直接看三个入口即可。
+    expect(find.text('Import from Files'), findsOneWidget);
     expect(find.text('Import from Link'), findsOneWidget);
     expect(find.text('Audio link'), findsNothing);
   });

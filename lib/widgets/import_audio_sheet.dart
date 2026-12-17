@@ -1,11 +1,14 @@
+import '../features/baidu_netdisk/providers/baidu_connection.dart';
+import '../features/cloud_drive/cloud_failure.dart';
+import '../features/cloud_drive/cloud_subscriptions.dart';
+import '../services/app_logger.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 
-import '../features/audio_import/audio_import_models.dart';
-import '../features/audio_import/audio_import_provider.dart';
+import '../features/audio_import/gallery_video_picker.dart';
 import '../features/audio_import/subtitle_pairing.dart';
 import '../features/baidu_netdisk/models/cloud_drive_models.dart';
 import '../features/baidu_netdisk/models/baidu_account_profile.dart';
@@ -14,13 +17,16 @@ import '../features/baidu_netdisk/providers/baidu_netdisk_import_tasks_provider.
 import '../features/baidu_netdisk/providers/baidu_netdisk_providers.dart';
 import '../features/remote_config/remote_config.dart';
 import '../features/remote_config/remote_config_providers.dart';
-import '../features/podcast/german_podcast_presets.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import 'add_audio_dialog.dart';
+import 'package:flutter/services.dart';
+import '../features/audio_import/audio_import_models.dart';
+import '../features/audio_import/audio_import_provider.dart';
+import '../features/podcast/german_podcast_presets.dart';
 import 'common/form_input_style.dart';
-import 'common/secondary_action_button.dart';
 import 'media_type_icon.dart';
+import 'common/secondary_action_button.dart';
 
 /// 显示统一的音频导入流程。
 Future<void> showImportAudioSheet(
@@ -39,6 +45,7 @@ enum _ImportStep {
   chooseSource,
   localFile,
   directUrl,
+  gallery,
   cloudDrive,
   baiduNetdisk,
   completed,
@@ -108,24 +115,26 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _ImportHeader(
-                  title: _titleFor(l10n, baiduState),
-                  showBack: _step != _ImportStep.chooseSource && !busy,
-                  showClose: !importing,
-                  titleSmall: _step == _ImportStep.baiduNetdisk,
-                  onBack: _goBack,
-                  trailing: _baiduHeaderTrailing(
-                    l10n: l10n,
-                    state: baiduState,
-                    busy: busy,
-                    unavailableFsIds: unavailableFsIds,
-                    onToggleSelectAll: () => baiduController.toggleSelectAll(
+                if (_step != _ImportStep.chooseSource) ...[
+                  _ImportHeader(
+                    title: _titleFor(l10n, baiduState),
+                    showBack: !busy,
+                    showClose: !importing,
+                    titleSmall: _step == _ImportStep.baiduNetdisk,
+                    onBack: _goBack,
+                    trailing: _baiduHeaderTrailing(
+                      l10n: l10n,
+                      state: baiduState,
+                      busy: busy,
                       unavailableFsIds: unavailableFsIds,
+                      onToggleSelectAll: () => baiduController.toggleSelectAll(
+                        unavailableFsIds: unavailableFsIds,
+                      ),
                     ),
+                    onClose: () => Navigator.pop(context),
                   ),
-                  onClose: () => Navigator.pop(context),
-                ),
-                const SizedBox(height: AppSpacing.m),
+                  const SizedBox(height: AppSpacing.m),
+                ],
                 Flexible(
                   child: SingleChildScrollView(
                     controller: _sheetScrollController,
@@ -143,12 +152,6 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
         ),
       ),
     );
-  }
-
-  bool _isBusy(AudioImportState state) {
-    return state is AudioImportResolving ||
-        state is AudioImportDownloading ||
-        state is AudioImportSaving;
   }
 
   Widget? _baiduHeaderTrailing({
@@ -206,6 +209,7 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
           }
           ref.read(baiduNetdiskImportTasksProvider.notifier).cancelAll();
           await ref.read(baiduCredentialRepositoryProvider).disconnect();
+          if (mounted) ref.invalidate(baiduConnectionProvider);
           if (!dialogContext.mounted) return;
           Navigator.pop(dialogContext);
           if (mounted) Navigator.pop(context);
@@ -246,6 +250,7 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
       _ImportStep.chooseSource => l10n.importAudio,
       _ImportStep.localFile => l10n.importAudioFromFile,
       _ImportStep.directUrl => l10n.importAudioFromUrl,
+      _ImportStep.gallery => l10n.importVideoFromGallery,
       _ImportStep.cloudDrive => l10n.importAudioFromCloudDrive,
       _ImportStep.baiduNetdisk => _directoryName(l10n, baiduState.currentPath),
       _ImportStep.completed => l10n.audioImportComplete,
@@ -257,6 +262,7 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
     AudioImportState state, {
     required bool cloudDriveImportEnabled,
   }) {
+    final galleryPicker = ref.watch(galleryVideoPickerProvider);
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 180),
       switchInCurve: Curves.easeOutCubic,
@@ -266,11 +272,15 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
           key: const ValueKey('choose-source'),
           showCloudDrive: cloudDriveImportEnabled,
           onLocalFile: () => setState(() => _step = _ImportStep.localFile),
-          onDirectUrl: () => setState(() => _step = _ImportStep.directUrl),
+          onGallery: galleryPicker == null
+              ? null
+              : () => setState(() => _step = _ImportStep.gallery),
           onCloudDrive: () => setState(() => _step = _ImportStep.cloudDrive),
+          onDirectUrl: () => setState(() => _step = _ImportStep.directUrl),
         ),
-        _ImportStep.localFile => AddAudioDialog(
-          key: const ValueKey('local-file'),
+        _ImportStep.localFile || _ImportStep.gallery => AddAudioDialog(
+          key: ValueKey(_step),
+          galleryPicker: _step == _ImportStep.gallery ? galleryPicker : null,
           collectionId: widget.collectionId,
           embedded: true,
           autoPickOnStart: true,
@@ -288,7 +298,7 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
           onBackIdle: _goBackToSource,
           onCancelBusy: _cancelUrlImport,
         ),
-        _ImportStep.cloudDrive => _CloudDriveSourcePanel(
+        _ImportStep.cloudDrive => CloudDriveSourcePanel(
           key: const ValueKey('cloud-drive-source'),
           onBaiduNetdisk: () =>
               setState(() => _step = _ImportStep.baiduNetdisk),
@@ -370,6 +380,12 @@ class _ImportAudioFlowSheetState extends ConsumerState<ImportAudioFlowSheet> {
     await ref.read(audioImportControllerProvider.notifier).cancel();
     if (!mounted) return;
     setState(() => _step = _ImportStep.directUrl);
+  }
+
+  bool _isBusy(AudioImportState state) {
+    return state is AudioImportResolving ||
+        state is AudioImportDownloading ||
+        state is AudioImportSaving;
   }
 }
 
@@ -530,7 +546,7 @@ class _BaiduAvatarButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      icon: _BaiduAvatar(
+      icon: BaiduAvatar(
         profile: profile,
         loading: loading,
         diameter: 40,
@@ -541,8 +557,8 @@ class _BaiduAvatarButton extends StatelessWidget {
 }
 
 /// 以固定正方形边界裁切百度账户头像，防止图片被拉伸为椭圆。
-class _BaiduAvatar extends StatelessWidget {
-  const _BaiduAvatar({
+class BaiduAvatar extends StatelessWidget {
+  const BaiduAvatar({
     required this.profile,
     required this.loading,
     required this.diameter,
@@ -603,37 +619,55 @@ class _BaiduAccountDialog extends StatelessWidget {
       title: Text(l10n.baiduNetdiskAccountTitle),
       content: SizedBox(
         width: 360,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _BaiduAvatar(
-              profile: value,
-              loading: loading,
-              diameter: 72,
-              avatarKey: const ValueKey('baidu-dialog-avatar'),
-            ),
-            const SizedBox(height: AppSpacing.m),
-            _accountRow(
-              context,
-              l10n.baiduNetdiskUsername,
-              value?.baiduName ?? l10n.baiduNetdiskUnavailable,
-            ),
-            if (value?.netdiskName case final netdiskName?
-                when netdiskName.trim().isNotEmpty)
-              _accountRow(context, l10n.baiduNetdiskNetdiskName, netdiskName),
-            _accountRow(
-              context,
-              l10n.baiduNetdiskMembership,
-              value?.membershipLabel ?? l10n.baiduNetdiskUnavailable,
-            ),
-          ],
-        ),
+        child: BaiduAccountDetails(profile: value, loading: loading),
       ),
       actions: [
         TextButton(
           onPressed: onDisconnect,
           style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
           child: Text(l10n.baiduNetdiskDisconnect),
+        ),
+      ],
+    );
+  }
+}
+
+class BaiduAccountDetails extends StatelessWidget {
+  const BaiduAccountDetails({
+    super.key,
+    required this.profile,
+    this.loading = false,
+  });
+  final BaiduAccountProfile? profile;
+  final bool loading;
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final value = profile;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        BaiduAvatar(
+          profile: value,
+          loading: loading,
+          diameter: 72,
+          avatarKey: const ValueKey('baidu-dialog-avatar'),
+        ),
+        const SizedBox(height: AppSpacing.m),
+        _accountRow(
+          context,
+          l10n.baiduNetdiskUsername,
+          value?.baiduName ?? l10n.baiduNetdiskUnavailable,
+        ),
+        if (value?.netdiskName case final netdiskName?
+            when netdiskName.trim().isNotEmpty)
+          _accountRow(context, l10n.baiduNetdiskNetdiskName, netdiskName),
+        _accountRow(
+          context,
+          l10n.baiduNetdiskMembership,
+          value?.vipType == null
+              ? l10n.baiduNetdiskUnavailable
+              : value!.membershipLabel,
         ),
       ],
     );
@@ -646,7 +680,8 @@ class _BaiduAccountDialog extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 110, child: Text(label, style: style.bodySmall)),
+          Expanded(child: Text(label, style: style.bodySmall)),
+          const SizedBox(width: 12),
           Expanded(child: Text(value, textAlign: TextAlign.end)),
         ],
       ),
@@ -683,14 +718,16 @@ class _ChooseSourcePanel extends StatelessWidget {
     super.key,
     required this.showCloudDrive,
     required this.onLocalFile,
-    required this.onDirectUrl,
+    required this.onGallery,
     required this.onCloudDrive,
+    required this.onDirectUrl,
   });
 
   final bool showCloudDrive;
   final VoidCallback onLocalFile;
-  final VoidCallback onDirectUrl;
+  final VoidCallback? onGallery;
   final VoidCallback onCloudDrive;
+  final VoidCallback onDirectUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -705,6 +742,15 @@ class _ChooseSourcePanel extends StatelessWidget {
           title: l10n.importAudioFromFile,
           onTap: onLocalFile,
         ),
+        if (onGallery != null) ...[
+          const SizedBox(height: 8),
+          _ImportOptionTile(
+            key: const ValueKey('import-option-gallery'),
+            leading: _importOptionSvgIcon(context, 'assets/icon/video-2.svg'),
+            title: l10n.importVideoFromGallery,
+            onTap: onGallery!,
+          ),
+        ],
         if (showCloudDrive) ...[
           const SizedBox(height: 8),
           _ImportOptionTile(
@@ -730,8 +776,8 @@ class _ChooseSourcePanel extends StatelessWidget {
   }
 }
 
-class _CloudDriveSourcePanel extends StatelessWidget {
-  const _CloudDriveSourcePanel({super.key, required this.onBaiduNetdisk});
+class CloudDriveSourcePanel extends StatelessWidget {
+  const CloudDriveSourcePanel({super.key, required this.onBaiduNetdisk});
 
   final VoidCallback onBaiduNetdisk;
 
@@ -1369,17 +1415,14 @@ Widget _importOptionSvgIcon(BuildContext context, String assetPath) {
 class _ImportOptionTile extends StatelessWidget {
   const _ImportOptionTile({
     super.key,
-    this.icon,
-    this.leading,
+    required this.leading,
     required this.title,
     this.description,
     required this.onTap,
-  }) : assert(icon != null || leading != null);
-
-  final IconData? icon;
+  });
 
   /// 自定义入口图标。用于保留品牌 SVG 原始形态。
-  final Widget? leading;
+  final Widget leading;
   final String title;
 
   /// 可选说明文案，为 null 时不显示说明行。
@@ -1404,11 +1447,7 @@ class _ImportOptionTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              SizedBox(
-                width: 34,
-                height: 34,
-                child: leading ?? Icon(icon, color: colorScheme.primary),
-              ),
+              SizedBox(width: 34, height: 34, child: leading),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1437,6 +1476,574 @@ class _ImportOptionTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _InlineInfoCard extends StatelessWidget {
+  const _InlineInfoCard({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      label: message,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: colorScheme.outlineVariant),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, color: colorScheme.primary, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 导入完成页：统一展示成功入库的音频与因内容重复被跳过的项。
+///
+/// 成功与跳过结果合并到同一页，替代原先独立的重复项提示弹窗。
+String _parentPath(String path) {
+  if (path == '/' || path.isEmpty) return '/';
+  final trimmed = path.endsWith('/') && path.length > 1
+      ? path.substring(0, path.length - 1)
+      : path;
+  final slash = trimmed.lastIndexOf('/');
+  if (slash <= 0) return '/';
+  return trimmed.substring(0, slash);
+}
+
+String _directoryName(AppLocalizations l10n, String path) {
+  if (path == '/' || path.isEmpty) return l10n.baiduNetdiskAllFiles;
+  return _lastPathSegment(path);
+}
+
+String _lastPathSegment(String path) {
+  final trimmed = path.endsWith('/') && path.length > 1
+      ? path.substring(0, path.length - 1)
+      : path;
+  final slash = trimmed.lastIndexOf('/');
+  if (slash < 0 || slash == trimmed.length - 1) return trimmed;
+  return trimmed.substring(slash + 1);
+}
+
+String? _entrySubtitle(CloudDriveEntry entry) {
+  final parts = <String>[];
+  final modifiedAt = entry.modifiedAt;
+  if (modifiedAt != null) {
+    parts.add(_formatDate(modifiedAt));
+  }
+  if (!entry.isDirectory) {
+    parts.add(_formatBytes(entry.size));
+  }
+  if (parts.isEmpty) return null;
+  return parts.join(' · ');
+}
+
+String _formatDate(DateTime dateTime) {
+  final local = dateTime.toLocal();
+  return '${local.year}/${local.month}/${local.day}';
+}
+
+bool _isImportableAudio(CloudDriveEntry entry) {
+  return !entry.isDirectory &&
+      isImportablePrimaryMediaExtension(entry.extension);
+}
+
+bool _isImportableSubtitle(CloudDriveEntry entry) {
+  return !entry.isDirectory &&
+      subtitleImportExtensions.contains(entry.extension);
+}
+
+String _formatBytes(int bytes) {
+  if (bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  var value = bytes.toDouble();
+  var unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  final digits = value >= 10 || unit == 0 ? 0 : 1;
+  return '${value.toStringAsFixed(digits)} ${units[unit]}';
+}
+
+String cloudFailureMessage(AppLocalizations l10n, CloudFailure failure) =>
+    switch (failure) {
+      CloudFailure.authorization => l10n.cloudAuthFailed,
+      CloudFailure.network => l10n.cloudNetwork,
+      CloudFailure.missingFolder => l10n.cloudMissingFolder,
+      CloudFailure.accountChanged => l10n.cloudAccountChanged,
+      CloudFailure.rateLimited => l10n.cloudRateLimited,
+      CloudFailure.unknown => l10n.cloudError,
+    };
+
+Future<bool?> reconnectCloudDrive(
+  BuildContext context, {
+  String? expectedAccount,
+}) => showModalBottomSheet<bool>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  constraints: const BoxConstraints(maxWidth: 520),
+  builder: (_) =>
+      _CloudFolderPicker(reconnect: true, expectedAccount: expectedAccount),
+);
+
+Future<String?> chooseCloudFolder(BuildContext context) =>
+    showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 520),
+      builder: (_) => const _CloudFolderPicker(),
+    );
+
+class _CloudFolderPicker extends ConsumerStatefulWidget {
+  const _CloudFolderPicker({this.reconnect = false, this.expectedAccount});
+  final bool reconnect;
+  final String? expectedAccount;
+  @override
+  ConsumerState<_CloudFolderPicker> createState() => _CloudFolderPickerState();
+}
+
+class _CloudFolderPickerState extends ConsumerState<_CloudFolderPicker> {
+  bool saving = false;
+  CloudFailure? failure;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.reconnect) return;
+    Future<void>.microtask(() async {
+      if (mounted) {
+        await ref
+            .read(baiduNetdiskImportControllerProvider.notifier)
+            .loadInitial();
+      }
+    });
+  }
+
+  Future<void> subscribe(BaiduNetdiskImportState state) async {
+    setState(() {
+      saving = true;
+      failure = null;
+    });
+    final path = state.currentPath;
+    final folder = (
+      provider: 'baidu',
+      accountId: state.accountProfile!.uk.toString(),
+      path: path,
+    );
+    try {
+      final collection = await ref
+          .read(cloudSubscriptionsProvider)
+          .subscribe(
+            folder,
+            path == '/'
+                ? AppLocalizations.of(context)!.baiduNetdisk
+                : path.split('/').last,
+          );
+      await rememberBaiduProfile(state.accountProfile!);
+      if (mounted) Navigator.pop(context, collection.id);
+    } catch (error) {
+      AppLogger.log('CloudDrive', '订阅失败 类型=${error.runtimeType}');
+      if (mounted) {
+        setState(() {
+          saving = false;
+          failure = CloudFailure.from(error);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(baiduNetdiskImportControllerProvider);
+    return SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final inset = bounds.maxWidth >= 480 ? 32.0 : 20.0;
+          final browsing =
+              state.phase == BaiduNetdiskImportPhase.ready ||
+              state.phase == BaiduNetdiskImportPhase.loading;
+          return browsing &&
+                  !widget.reconnect &&
+                  failure != CloudFailure.authorization
+              ? _buildDirectory(state, bounds, inset)
+              : _buildConnection(state, inset);
+        },
+      ),
+    );
+  }
+
+  BaiduNetdiskImportController get controller =>
+      ref.read(baiduNetdiskImportControllerProvider.notifier);
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
+  ThemeData get theme => Theme.of(context);
+  ColorScheme get colors => theme.colorScheme;
+  MaterialLocalizations get labels => MaterialLocalizations.of(context);
+  Widget get close => IconButton(
+    tooltip: labels.closeButtonTooltip,
+    constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+    onPressed: saving ? null : () => Navigator.pop(context),
+    icon: const Icon(Icons.close_rounded),
+  );
+  ButtonStyle get actionStyle => FilledButton.styleFrom(
+    minimumSize: const Size.fromHeight(48),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+  );
+
+  Widget _buildConnection(BaiduNetdiskImportState state, double inset) {
+    final id = widget.expectedAccount;
+    final boundName = id == null
+        ? null
+        : ref.watch(baiduBoundProfileProvider(id)).value?.baiduName;
+    final connect =
+        state.phase == BaiduNetdiskImportPhase.authorizationRequired ||
+        failure == CloudFailure.authorization ||
+        (widget.reconnect && !state.isBusy);
+    final retry = state.phase == BaiduNetdiskImportPhase.failed;
+    final waiting = state.phase == BaiduNetdiskImportPhase.authorizing;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(inset, 0, inset, 24),
+      child: Column(
+        children: [
+          Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              Align(alignment: AlignmentDirectional.topEnd, child: close),
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: colors.primaryContainer,
+                foregroundColor: colors.onPrimaryContainer,
+                child: Icon(
+                  retry ? Icons.cloud_off_outlined : Icons.cloud_outlined,
+                  size: 30,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Semantics(
+            header: true,
+            child: Text(
+              widget.reconnect
+                  ? l10n.baiduNetdiskConnectTitle
+                  : l10n.cloudCreate,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              retry ||
+                      state.errorMessage != null ||
+                      failure == CloudFailure.accountChanged
+                  ? connect
+                        ? failure == CloudFailure.accountChanged
+                              ? l10n.cloudWrongLogin
+                              : l10n.cloudAuthFailed
+                        : _directoryError(state)
+                  : connect
+                  ? widget.reconnect
+                        ? boundName == null
+                              ? l10n.cloudReconnect
+                              : l10n.cloudLoginHint
+                        : l10n.cloudConnectHint
+                  : waiting
+                  ? l10n.baiduNetdiskWaitingAuthorization
+                  : l10n.baiduNetdiskLoadingFiles,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                height: 1.5,
+                color:
+                    retry ||
+                        state.errorMessage != null ||
+                        failure == CloudFailure.accountChanged
+                    ? colors.error
+                    : colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          if (boundName != null) ...[
+            Text(l10n.cloudBoundAccount, textAlign: TextAlign.center),
+            Text(
+              boundName,
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (connect || retry)
+            FilledButton(
+              style: actionStyle,
+              onPressed: connect ? _authorize : controller.loadInitial,
+              child: Text(
+                retry ? l10n.retry : l10n.baiduNetdiskConnectAction,
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            const SizedBox.square(
+              dimension: 24,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _directoryError(BaiduNetdiskImportState state) {
+    final kind = state.failureKind;
+    final reason = failure ?? CloudFailure.fromKind(kind);
+    return cloudFailureMessage(l10n, reason);
+  }
+
+  Future<void> _authorize() async {
+    setState(() => failure = null);
+    try {
+      await controller.authorizeAndLoad(
+        authorizationOnly: widget.reconnect,
+        expectedAccount: widget.expectedAccount,
+      );
+    } on BaiduAccountMismatch {
+      AppLogger.log('CloudDrive', '登录账号与绑定账号不一致，未保存凭据');
+      if (mounted) setState(() => failure = CloudFailure.accountChanged);
+      return;
+    }
+    if (!mounted || !widget.reconnect) return;
+    if (ref.read(baiduNetdiskImportControllerProvider).phase ==
+        BaiduNetdiskImportPhase.idle) {
+      ref.invalidate(baiduConnectionProvider);
+      Navigator.pop(context, true);
+    }
+  }
+
+  void openFolder(String path) {
+    setState(() => failure = null);
+    controller.loadDirectory(path);
+  }
+
+  Widget _buildHeader(BaiduNetdiskImportState state, double inset) {
+    final root = state.currentPath == '/';
+    return Row(
+      children: [
+        if (!root)
+          IconButton(
+            tooltip: labels.backButtonTooltip,
+            onPressed: saving || state.isBusy
+                ? null
+                : () => openFolder(_parentPath(state.currentPath)),
+            icon: const BackButtonIcon(),
+          ),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(start: root ? inset : 4),
+            child: Tooltip(
+              message: root ? l10n.baiduNetdiskAllFiles : state.currentPath,
+              child: Text(
+                root
+                    ? l10n.baiduNetdiskAllFiles
+                    : state.currentPath.split('/').last,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+        close,
+      ],
+    );
+  }
+
+  Widget _buildFooter(BaiduNetdiskImportState state, double inset) {
+    final hasError = failure != null || state.accountProfileFailed;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(inset, 16, inset, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (hasError) ...[
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _directoryError(state),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.error,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          FilledButton(
+            style: actionStyle,
+            onPressed: state.accountProfileFailed
+                ? controller.loadInitial
+                : saving || state.isBusy || state.accountProfile == null
+                ? null
+                : () => subscribe(state),
+            child: saving
+                ? SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      semanticsLabel: l10n.baiduNetdiskLoadingFiles,
+                    ),
+                  )
+                : Text(
+                    state.accountProfileFailed
+                        ? l10n.retry
+                        : l10n.cloudSubscribe,
+                    textAlign: TextAlign.center,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDirectory(
+    BaiduNetdiskImportState state,
+    BoxConstraints bounds,
+    double inset,
+  ) {
+    final loading = state.phase == BaiduNetdiskImportPhase.loading;
+    final header = _buildHeader(state, inset);
+    final footer = _buildFooter(state, inset);
+    final folders = state.entries.where((entry) => entry.isDirectory).toList();
+    final files = state.entries.where(
+      (entry) => !entry.isDirectory && entry.fsId > 0,
+    );
+    final media = files.where(_isImportableAudio).toList();
+    final subtitles = matchSubtitlesForAudios(files.map((entry) => entry.name));
+    // 小窗口和大字号时让操作区一起滚动，避免遮住目录。
+    final compact =
+        bounds.maxHeight < 400 ||
+        MediaQuery.textScalerOf(context).scale(16) > 22;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: bounds.maxHeight * .88),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!compact) header,
+          Flexible(
+            child: CustomScrollView(
+              shrinkWrap: true,
+              key: ValueKey(state.currentPath),
+              slivers: [
+                if (compact) SliverToBoxAdapter(child: header),
+                if (loading)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: inset,
+                        vertical: 20,
+                      ),
+                      child: LinearProgressIndicator(
+                        semanticsLabel: l10n.baiduNetdiskLoadingFiles,
+                      ),
+                    ),
+                  )
+                else ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(inset, 12, inset, 8),
+                      child: Text(
+                        l10n.audioCount(media.length),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SliverList.builder(
+                    itemCount: folders.length,
+                    itemBuilder: (context, index) {
+                      final folder = folders[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.symmetric(horizontal: inset),
+                        leading: Icon(
+                          Icons.folder_outlined,
+                          color: colors.primary,
+                        ),
+                        title: Text(folder.name),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: saving ? null : () => openFolder(folder.path),
+                      );
+                    },
+                  ),
+                  SliverList.builder(
+                    itemCount: media.length,
+                    itemBuilder: (context, index) {
+                      final file = media[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.symmetric(horizontal: inset),
+                        leading: SvgActionIcon(
+                          assetName: isVideoImportExtension(file.extension)
+                              ? 'assets/icon/video-2.svg'
+                              : 'assets/icon/waveform-6.svg',
+                          size: 22,
+                          color: colors.primary,
+                        ),
+                        title: Text(
+                          file.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: subtitles[file.name] == null
+                            ? null
+                            : Semantics(
+                                label: 'CC',
+                                child: SvgActionIcon(
+                                  assetName: 'assets/icon/closed-captions.svg',
+                                  size: 20,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                      );
+                    },
+                  ),
+                ],
+                if (compact) SliverToBoxAdapter(child: footer),
+              ],
+            ),
+          ),
+          if (!compact) footer,
+        ],
       ),
     );
   }
@@ -1619,50 +2226,6 @@ class _DirectUrlPanelState extends State<_DirectUrlPanel> {
   }
 }
 
-class _InlineInfoCard extends StatelessWidget {
-  const _InlineInfoCard({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      label: message,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: colorScheme.outlineVariant),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.info_outline, color: colorScheme.primary, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                message,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurface,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 导入完成页：统一展示成功入库的音频与因内容重复被跳过的项。
-///
-/// 成功与跳过结果合并到同一页，替代原先独立的重复项提示弹窗。
 class _CompletedPanel extends StatelessWidget {
   const _CompletedPanel({
     super.key,
@@ -1929,67 +2492,3 @@ class _ImportErrorCard extends StatelessWidget {
   }
 }
 
-String _parentPath(String path) {
-  if (path == '/' || path.isEmpty) return '/';
-  final trimmed = path.endsWith('/') && path.length > 1
-      ? path.substring(0, path.length - 1)
-      : path;
-  final slash = trimmed.lastIndexOf('/');
-  if (slash <= 0) return '/';
-  return trimmed.substring(0, slash);
-}
-
-String _directoryName(AppLocalizations l10n, String path) {
-  if (path == '/' || path.isEmpty) return l10n.baiduNetdiskAllFiles;
-  return _lastPathSegment(path);
-}
-
-String _lastPathSegment(String path) {
-  final trimmed = path.endsWith('/') && path.length > 1
-      ? path.substring(0, path.length - 1)
-      : path;
-  final slash = trimmed.lastIndexOf('/');
-  if (slash < 0 || slash == trimmed.length - 1) return trimmed;
-  return trimmed.substring(slash + 1);
-}
-
-String? _entrySubtitle(CloudDriveEntry entry) {
-  final parts = <String>[];
-  final modifiedAt = entry.modifiedAt;
-  if (modifiedAt != null) {
-    parts.add(_formatDate(modifiedAt));
-  }
-  if (!entry.isDirectory) {
-    parts.add(_formatBytes(entry.size));
-  }
-  if (parts.isEmpty) return null;
-  return parts.join(' · ');
-}
-
-String _formatDate(DateTime dateTime) {
-  final local = dateTime.toLocal();
-  return '${local.year}/${local.month}/${local.day}';
-}
-
-bool _isImportableAudio(CloudDriveEntry entry) {
-  return !entry.isDirectory &&
-      isImportablePrimaryMediaExtension(entry.extension);
-}
-
-bool _isImportableSubtitle(CloudDriveEntry entry) {
-  return !entry.isDirectory &&
-      subtitleImportExtensions.contains(entry.extension);
-}
-
-String _formatBytes(int bytes) {
-  if (bytes <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB'];
-  var value = bytes.toDouble();
-  var unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  final digits = value >= 10 || unit == 0 ? 0 : 1;
-  return '${value.toStringAsFixed(digits)} ${units[unit]}';
-}

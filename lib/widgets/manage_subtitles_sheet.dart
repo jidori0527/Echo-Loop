@@ -15,6 +15,7 @@ import '../features/auth/providers/auth_providers.dart';
 import '../features/auth/sign_in_required_dialog.dart';
 import '../features/subscription/models/ai_quota_rejection.dart';
 import '../features/subscription/models/premium_feature.dart';
+import '../features/cloud_drive/cloud_subtitles.dart';
 import '../features/podcast/podcast_transcript_downloader.dart';
 import '../features/subscription/widgets/ai_quota_exceeded_dialog.dart';
 import '../features/remote_config/remote_config_providers.dart';
@@ -50,7 +51,13 @@ enum _SubtitleAction {
 }
 
 /// 内联错误提示的种类（决定图标和标题，文案外部传入）。
-enum _UploadErrorKind { unsupportedFormat, formatInvalid, empty, generic }
+enum _UploadErrorKind {
+  unsupportedFormat,
+  formatInvalid,
+  empty,
+  download,
+  generic,
+}
 
 /// 内联错误条的数据载体。
 class _InlineError {
@@ -94,11 +101,11 @@ class ManageSubtitlesSheet extends ConsumerStatefulWidget {
 }
 
 class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
-  /// 默认选中首位「AI 转录」（与选项排序一致，避免高亮落在末尾）。
+  /// 网盘优先导入同名字幕，其他来源保持原有默认选项。
   _SubtitleAction _selectedAction = _SubtitleAction.aiTranscription;
   String _selectedLanguage = 'en';
 
-  /// 播客字幕下载进行中（防重复点击，并在按钮上显示加载态）。
+  /// 远程字幕下载进行中（防重复点击，并在按钮上显示加载态）。
   bool _isDownloadingSubtitle = false;
 
   /// 内嵌字幕提取进行中（防重复点击，并在按钮上显示加载态）。
@@ -121,6 +128,9 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   @override
   void initState() {
     super.initState();
+    if (widget.audioItem.hasCloudSubtitle) {
+      _selectedAction = _SubtitleAction.podcastDownload;
+    }
     // 取上次记住的「自动合并短句」选择作为默认值
     _autoMergeShortSentences = ref
         .read(appSettingsProvider)
@@ -564,6 +574,10 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         Icons.inbox_outlined,
         l10n.subtitleErrorEmptyTitle,
       ),
+      _UploadErrorKind.download => (
+        Icons.cloud_off_outlined,
+        l10n.downloadSubtitleFailed,
+      ),
       _UploadErrorKind.generic => (
         Icons.error_outline,
         l10n.subtitleErrorGenericTitle,
@@ -573,7 +587,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     return Semantics(
       liveRegion: true,
       container: true,
-      label: '$title. ${err.message}',
+      label: err.message.isEmpty ? title : '$title. ${err.message}',
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
@@ -601,7 +615,8 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
                       text: title,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    TextSpan(text: ' · ${err.message}'),
+                    if (err.message.isNotEmpty)
+                      TextSpan(text: ' · ${err.message}'),
                   ],
                 ),
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -692,16 +707,17 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 播客 RSS 已提供字幕：排在最前，直接下载入库。
+          // 网盘或播客已提供字幕：排在最前，直接下载入库。
           if (_hasPodcastTranscript(audioItem)) ...[
             _buildOptionTile(
               theme: theme,
-              icon: const SvgActionIcon(
-                assetName: 'assets/icon/closed-captions.svg',
-                size: 18,
-              ),
-              title: l10n.downloadPodcastSubtitle,
-              subtitle: l10n.downloadPodcastSubtitleSubtitle,
+              icon: Icons.closed_caption_outlined,
+              title: audioItem.hasCloudSubtitle
+                  ? l10n.importCloudSubtitle
+                  : l10n.downloadPodcastSubtitle,
+              subtitle: audioItem.hasCloudSubtitle
+                  ? audioItem.podcastTranscriptFormat!.toUpperCase()
+                  : l10n.downloadPodcastSubtitleSubtitle,
               selected: _selectedAction == _SubtitleAction.podcastDownload,
               onTap: () => setState(
                 () => _selectedAction = _SubtitleAction.podcastDownload,
@@ -713,7 +729,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
           if (audioItem.isVideo) ...[
             _buildOptionTile(
               theme: theme,
-              icon: const Icon(Icons.subtitles_outlined),
+              icon: Icons.subtitles_outlined,
               title: l10n.extractEmbeddedSubtitle,
               subtitle: l10n.extractEmbeddedSubtitleSubtitle,
               selected: _selectedAction == _SubtitleAction.embeddedExtract,
@@ -726,7 +742,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
           // 排序：AI 转录（推荐默认）→ 本地上传（进阶手动）。
           _buildOptionTile(
             theme: theme,
-            icon: const Icon(Icons.auto_awesome_outlined),
+            icon: Icons.auto_awesome_outlined,
             title: l10n.aiTranscription,
             subtitle: l10n.aiTranscriptionSubtitle,
             selected: _selectedAction == _SubtitleAction.aiTranscription,
@@ -748,7 +764,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
           // 本地上传（手动导入已有字幕文件）
           _buildOptionTile(
             theme: theme,
-            icon: const Icon(Icons.folder_open_outlined),
+            icon: Icons.folder_open_outlined,
             title: l10n.localUpload,
             selected: _selectedAction == _SubtitleAction.localUpload,
             onTap: () =>
@@ -940,7 +956,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   /// 构建选项卡片（带图标 + 选中态边框高亮）
   Widget _buildOptionTile({
     required ThemeData theme,
-    required Widget icon,
+    required IconData icon,
     required String title,
     String? subtitle,
     required bool selected,
@@ -979,14 +995,12 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
                       : colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: IconTheme(
-                  data: IconThemeData(
-                    size: 18,
-                    color: selected
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                  child: icon,
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: selected
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1036,7 +1050,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     );
   }
 
-  /// 播客 RSS 是否提供了可下载的字幕（地址与格式同时存在）。
+  /// 是否提供了可下载的字幕（地址与格式同时存在）。
   bool _hasPodcastTranscript(AudioItem audioItem) {
     return audioItem.podcastTranscriptUrl != null &&
         audioItem.podcastTranscriptFormat != null;
@@ -1114,7 +1128,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     }
   }
 
-  /// 下载播客 RSS 提供的字幕，并以本地字幕主干入库。
+  /// 下载网盘或播客提供的字幕，并以本地字幕主干入库。
   ///
   /// 已有字幕时先弹覆盖确认。任何失败（网络、非 2xx、空字幕、解析错误）都以内联错误
   /// 提示，且不写入数据库，原有字幕保持不变。
@@ -1133,7 +1147,8 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     }
 
     // 播客字幕质量参差不齐：首次下载前提醒一次，之后不再打扰。
-    if (!ref.read(learningSettingsProvider).podcastTranscriptReminderShown) {
+    if (!audioItem.hasCloudSubtitle &&
+        !ref.read(learningSettingsProvider).podcastTranscriptReminderShown) {
       if (!context.mounted) return;
       await showPodcastTranscriptReminderDialog(context);
       if (!mounted) return;
@@ -1148,13 +1163,14 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       _error = null;
     });
     try {
-      AppLogger.log(
-        'SubtitleDownload',
-        'start audioId=${audioItem.id} format=$format',
-      );
-      final text = await ref
-          .read(podcastTranscriptDownloaderProvider)
-          .download(url, format: format);
+      AppLogger.log('SubtitleDownload', '开始下载字幕 条目=${audioItem.id} 格式=$format');
+      final text = audioItem.hasCloudSubtitle
+          ? await ref
+                .read(cloudSubtitlesProvider)
+                .download(Uri.parse(url), format)
+          : await ref
+                .read(podcastTranscriptDownloaderProvider)
+                .download(url, format: format);
       if (!mounted) return;
       // 解析后无句子视为空字幕，不入库。
       final sentences = await parseSupportedSubtitle(text, ext: format);
@@ -1162,21 +1178,46 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       if (sentences.isEmpty) {
         throw const SubtitleParseException(SubtitleParseErrorKind.empty);
       }
-      await importLocalSubtitle(ref, audioItem, text: text, ext: format);
+      final latest = ref
+          .read(audioLibraryProvider.notifier)
+          .getItemById(audioItem.id);
+      if (audioItem.hasCloudSubtitle &&
+          (latest == null ||
+              latest.podcastTranscriptUrl != url ||
+              (!audioItem.hasTranscript && latest.hasTranscript))) {
+        throw StateError('字幕状态已变更');
+      }
+      await importLocalSubtitle(
+        ref,
+        latest ?? audioItem,
+        text: text,
+        ext: format,
+      );
+      if (!mounted) return;
       ref.invalidate(audioSentencesProvider(audioItem.id));
       AppLogger.log(
         'SubtitleDownload',
-        'saved audioId=${audioItem.id} sentences=${sentences.length}',
+        '字幕入库完成 条目=${audioItem.id} 句数=${sentences.length}',
       );
       if (context.mounted) Navigator.pop(context);
     } on SubtitleParseException catch (e) {
       AppLogger.log(
         'SubtitleDownload',
-        'parse failed audioId=${audioItem.id} kind=${e.kind} detail=${e.detail}',
+        '字幕解析失败 条目=${audioItem.id} 类型=${e.kind}',
       );
       if (!mounted) return;
       _showInlineError(_inlineErrorFromParseException(l10n, e));
     } catch (e, st) {
+      if (audioItem.hasCloudSubtitle) {
+        AppLogger.log(
+          'CloudDrive',
+          '字幕导入失败 条目=${audioItem.id} 类型=${e.runtimeType}',
+        );
+        if (mounted) {
+          _showInlineError(const _InlineError(_UploadErrorKind.download, ''));
+        }
+        return;
+      }
       AppLogger.log(
         'SubtitleDownload',
         'failed audioId=${audioItem.id} errorType=${e.runtimeType} error=$e',
@@ -1399,10 +1440,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       );
       if (context.mounted) Navigator.pop(context);
     } on SubtitleParseException catch (e) {
-      AppLogger.log(
-        'SubtitleUpload',
-        'parse failed audioId=${audioItem.id} kind=${e.kind} detail=${e.detail}',
-      );
+      AppLogger.log('SubtitleUpload', '字幕解析失败 条目=${audioItem.id} 类型=${e.kind}');
       if (!mounted) return;
       _showInlineError(_inlineErrorFromParseException(l10n, e));
     } catch (e, st) {

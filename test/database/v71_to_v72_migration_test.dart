@@ -40,7 +40,7 @@ void main() {
         .getSingleOrNull();
 
     expect(table, isNull);
-    expect(migrated.schemaVersion, 73);
+    expect(migrated.schemaVersion, AppDatabase.currentSchemaVersion);
     await migrated.close();
   });
 }

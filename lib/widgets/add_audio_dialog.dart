@@ -13,15 +13,16 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:universal_io/io.dart';
-import '../utils/app_data_dir.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as path;
+
 import '../features/audio_import/audio_finalization_service.dart';
 import '../features/audio_import/audio_import_cancel.dart';
 import '../features/audio_import/audio_import_file_copy.dart';
 import '../features/audio_import/audio_import_models.dart';
 import '../features/audio_import/audio_registration_service.dart';
+import '../features/audio_import/gallery_video_picker.dart';
 import '../features/audio_import/local_audio_file_picker.dart';
 import '../features/audio_import/subtitle_pairing.dart';
 import '../models/audio_item.dart';
@@ -29,6 +30,7 @@ import '../providers/collection_provider.dart';
 import '../providers/audio_library_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_logger.dart';
+import '../utils/app_data_dir.dart';
 import '../utils/transcript_picker.dart';
 import 'import_audio_selection_list.dart';
 
@@ -91,6 +93,7 @@ class AddAudioDialog extends ConsumerStatefulWidget {
 
   /// 面板创建后是否立即唤起文件选择器（用于「点入口即选择」的流程）。
   final bool autoPickOnStart;
+  final GalleryVideoPicker? galleryPicker;
 
   /// 通知嵌入式导入流程的宿主：本地文件处理是否正在运行。
   final ValueChanged<bool>? onImportingChanged;
@@ -108,6 +111,7 @@ class AddAudioDialog extends ConsumerStatefulWidget {
     this.importSourceType = AudioImportSourceType.local,
     this.preferDownloadsDirectory = true,
     this.autoPickOnStart = false,
+    this.galleryPicker,
     this.onImportingChanged,
     this.onPickerDismissedEmpty,
   });
@@ -156,6 +160,7 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
 
   /// 文件选择器是否正在唤起中（用于展示占位加载态）
   bool _isPicking = false;
+  String? _gallerySelectionId;
 
   @override
   void initState() {
@@ -252,10 +257,14 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
             Expanded(
               child: FilledButton(
                 onPressed: _isPicking || _isLoading ? null : _pickAudioFiles,
-                child: Text(l10n.selectAudioFile),
+                child: Text(
+                  widget.galleryPicker == null
+                      ? l10n.selectAudioFile
+                      : l10n.selectVideo,
+                ),
               ),
             ),
-            if (!kIsWeb) ...[
+            if (!kIsWeb && widget.galleryPicker == null) ...[
               const SizedBox(width: 8),
               _buildSelectFolderButton(l10n),
             ],
@@ -610,16 +619,23 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
   Future<void> _pickAudioFiles() async {
     if (_isLoading || _isPicking) return;
     if (mounted) setState(() => _isPicking = true);
+    final galleryPicker = widget.galleryPicker;
+    final selectionId = DateTime.now().microsecondsSinceEpoch.toRadixString(16);
     try {
-      final result = await _showAudioFilePicker();
+      final result = await (galleryPicker ?? _showAudioFilePicker)();
       await _applyPickedResult(result);
+      if (galleryPicker != null && _pickedFiles.isNotEmpty && mounted) {
+        setState(() => _gallerySelectionId = selectionId);
+      }
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
         _showInlineError(
           _InlineError(
             _AudioErrorKind.generic,
-            '${l10n.pickAudioFileFailed}: $e',
+            galleryPicker == null
+                ? '${l10n.pickAudioFileFailed}: $e'
+                : l10n.pickVideoFailed,
           ),
         );
       }
@@ -753,6 +769,11 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
   /// 文件选择与文件夹批量选择共用这条管线，确保两边导入行为、错误提示完全一致。
   Future<void> _applyPickedResult(FilePickerResult? result) async {
     if (result == null || result.files.isEmpty) {
+      // 相册模式取消：直接退回来源选择页，用户还能重选相册或改走别的来源。
+      if (widget.galleryPicker != null) {
+        widget.onPickerDismissedEmpty?.call();
+        return;
+      }
       // 自动唤起的选择器被取消：embedded 面板保留「选文件 / 选文件夹」两个入口，
       // 否则会直接退回来源选择页，用户根本没有机会改用文件夹批量导入。
       // 面板自带返回按钮，留在原地不会变成死路。
@@ -1148,7 +1169,8 @@ class _AddAudioDialogState extends ConsumerState<AddAudioDialog> {
     widget.onImportingChanged?.call(true);
     AppLogger.log(
       'AudioImportLocal',
-      'start trace=$traceId files=${selectedFiles.length} '
+      '开始导入 trace=$traceId 来源=${widget.galleryPicker == null ? '文件' : '相册'} '
+          'selection=${_gallerySelectionId ?? '-'} 指定合集=${collectionId != null} files=${selectedFiles.length} '
           'bytes=${selectedFiles.fold<int>(0, (sum, item) => sum + item.file.file.size)}',
     );
 

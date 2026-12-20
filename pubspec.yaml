@@ -166,6 +166,9 @@ dev_dependencies:
 dependency_overrides:
   charset_converter:
     path: third_party/charset_converter
+  # connectivity_plus 7.1+ 在 SDK 26 分支调用 NWPath.isUltraConstrained，
+  # 当前 Xcode 16 的 iOS SDK 编不过（上游修掉该符号后解钉）。
+  connectivity_plus: 7.0.0
   # printing 5.15.1 要求 xml 7；通知插件的 Windows 依赖仍声明 xml 6，当前使用的 API 兼容。
   xml: ^7.0.1
 

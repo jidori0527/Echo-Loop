@@ -13,7 +13,6 @@ import 'package:go_router/go_router.dart';
 
 import '../analytics/analytics_observer.dart';
 import '../analytics/analytics_providers.dart';
-import '../features/account_usage/screens/account_usage_screen.dart';
 import '../features/auth/screens/account_screen.dart';
 import '../features/subscription/screens/paywall_screen.dart';
 import '../features/auth/screens/check_email_screen.dart';
@@ -53,7 +52,7 @@ import '../screens/review_difficult_practice_screen.dart';
 import '../screens/bookmark_review_screen.dart';
 import '../screens/sentence_detail_screen.dart';
 import '../screens/pdf_preview_screen.dart';
-import '../screens/backup_restore_screen.dart';
+import '../features/user_sync/screens/user_sync_settings_screen.dart';
 import '../screens/favorite_vocabulary_review_screen.dart';
 import '../screens/dictionary_lookup_screen.dart';
 import '../screens/activity_calendar_screen.dart';
@@ -83,7 +82,6 @@ abstract class AppRoutes {
   /// 隐藏的邮箱密码登录入口（App Store / Google Play 审核员专用）。
   static const passwordSignIn = '/login/password';
   static const account = '/account';
-  static const accountUsage = '/account/usage';
 
   /// Podcast 搜索与订阅统一页，位于资源库主导航壳中。
   static const podcastSubscribeSegment = 'podcast-subscribe';
@@ -186,7 +184,9 @@ abstract class AppRoutes {
 
   /// 音频详情页路径段（挂在计划页之下的相对子路由）
   static const audioDetailSegment = 'audio-detail';
-  static const backupRestore = '/backup-restore';
+
+  /// 多端同步设置页
+  static const userSyncSettings = '/user-sync-settings';
 
   /// 收藏词汇（单词+意群）调度式复习页路径
   static const favoriteVocabularyReview = '/favorite-vocabulary-review';
@@ -352,9 +352,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (isAuthenticated && isAuthRoute) {
         return AppRoutes.settings;
       }
-      if (!isAuthenticated &&
-          (state.uri.path == AppRoutes.account ||
-              state.uri.path == AppRoutes.accountUsage)) {
+      if (!isAuthenticated && state.uri.path == AppRoutes.account) {
         return AppRoutes.settings;
       }
       // /onboarding/survey 自身路径必须早返，否则在拦截路径上产生死循环
@@ -579,11 +577,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      // Onboarding 问卷（首启新用户全屏，无 tab bar / 不可返回）
       GoRoute(
-        path: AppRoutes.backupRestore,
-        builder: (context, state) => const BackupRestoreScreen(),
+        path: AppRoutes.userSyncSettings,
+        builder: (context, state) => const UserSyncSettingsScreen(),
       ),
+      // Onboarding 问卷（首启新用户全屏，无 tab bar / 不可返回）
       GoRoute(
         path: AppRoutes.onboardingSurvey,
         parentNavigatorKey: rootNavigatorKey,
@@ -622,11 +620,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.account,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const AccountScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.accountUsage,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const AccountUsageScreen(),
       ),
       GoRoute(
         path: AppRoutes.paywall,

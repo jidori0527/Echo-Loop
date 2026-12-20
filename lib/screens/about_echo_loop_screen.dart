@@ -83,7 +83,7 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
             ),
             ListTile(
               leading: _svgIcon(context, 'assets/icon/feedback.svg'),
-              title: Text(l10n.writeFeedback),
+              title: Text(l10n.feedback),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => launchUrl(
                 Uri.parse(_feedbackUrl),

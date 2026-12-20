@@ -93,6 +93,10 @@ class ServerAsrBackend implements SpeechPracticeBackend {
   }
 
   @override
+  Future<String> trimRecording(String filePath, SpeechTrimRange range) =>
+      _platform.trimRecording(filePath, range);
+
+  @override
   Future<void> cancelSession() => _platform.cancelSession();
 
   @override

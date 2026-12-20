@@ -52,12 +52,17 @@ import '../intensive_listen_prefs_provider.dart';
 import '../../models/stage_settings_overrides.dart';
 import 'listen_and_repeat_session_state.dart';
 import 'listen_and_repeat_settings_provider.dart';
+import '../../models/sentence_playback_ranges.dart';
+import '../sentence_playback_ranges_resolver.dart';
 
 part 'listen_and_repeat_controller.g.dart';
 
 /// 跟读会话控制器
 @riverpod
 class ListenAndRepeatController extends _$ListenAndRepeatController {
+  SentencePlaybackRanges _playbackRanges =
+      const SentencePlaybackRanges.disabled();
+
   /// 跟读流程引擎
   late final RepeatFlowEngine _engine;
 
@@ -133,6 +138,8 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
       }
     });
 
+    // 页面状态变化（自动推进、快捷键操作等）都算学习活动，空闲时长从最后一次变化起算。
+    listenSelf((previous, next) => markStudyActivity());
     ref.onDispose(() {
       _playback.unbindLockScreen();
       _engine.dispose();
@@ -265,7 +272,17 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
     _sessionPrepared = false;
     _isFreePlay = isFreePlay;
     _hasVideo = hasVideo;
-    _playback = MediaSentencePlaybackDriver(mediaEngine);
+    _playbackRanges = resolveSentencePlaybackRanges(
+      settings: ref.read(appSettingsProvider),
+      mediaType: hasVideo ? MediaType.video : MediaType.audio,
+      itemId: audioItemId,
+      sentences: allSentences,
+      source: 'listenAndRepeat',
+    );
+    _playback = MediaSentencePlaybackDriver(
+      mediaEngine,
+      ranges: _playbackRanges,
+    );
     _senseGroupRangePlayback = MediaSenseGroupRangePlayback(
       engine: mediaEngine,
       playbackSpeed: () =>
@@ -375,7 +392,11 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
       studyTimeService: _studyTimeService,
       stage: StudyStage.listenAndRepeat,
       activityGate: ref.read(studyActivityGateProvider),
+      // 自动流程在后台（含桌面窗口失焦或被遮挡）仍会继续播放，播放期间照常计时。
+      allowBackgroundPlayback: true,
       idleTimeout: const Duration(minutes: 2),
+      hasOngoingActivity: _hasOngoingStudyActivity,
+      isMediaPlaying: _isStudyMediaPlaying,
       logScope: 'ListenAndRepeatTimer',
     );
     _studySessionTimer = timer;
@@ -467,10 +488,16 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
     _pausedPromptPosition = null;
     final sentence = currentSentence;
     final position = _playback.currentPosition;
+    AppLogger.log(
+      'PlayGap',
+      'event=pause-position source=listenAndRepeat gap=${_playbackRanges.isEnabled ? 'on' : 'off'} '
+          'positionMs=${position.inMilliseconds} '
+          'sentenceIndex=${sentence?.index ?? 'none'} '
+          'inRange=${sentence != null && _playbackRanges.contains(sentence, position)}',
+    );
     if (state.phase is PlayingPrompt &&
         sentence != null &&
-        position >= sentence.startTime &&
-        position < sentence.endTime) {
+        _playbackRanges.contains(sentence, position)) {
       final resumeFromSentenceStart = ref
           .read(appSettingsProvider)
           .resumeFromSentenceStartEnabled;
@@ -614,6 +641,19 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
 
   /// 标记跟读页面仍有用户活动，使页面级学习计时器恢复计时。
   void markStudyActivity() => _studySessionTimer?.markActivity();
+
+  /// 媒体是否实际在播放；后台只在播放期间累计学习时长。
+  bool _isStudyMediaPlaying() => ref.mounted && state.phase is PlayingPrompt;
+
+  /// 页面是否仍在自动播放、录音或遍间倒计时；自动流程不需要手势，空闲判断不能截断它。
+  bool _hasOngoingStudyActivity() {
+    if (!ref.mounted) return false;
+    return switch (state.phase) {
+      PlayingPrompt() || Recording() => true,
+      WaitingInterval(:final isPaused) => !isPaused,
+      _ => false,
+    };
+  }
 
   /// 暂停完成弹窗期间的页面计时，不影响跟读流程状态。
   void pauseStudySession() => _studySessionTimer?.pause();

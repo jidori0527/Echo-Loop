@@ -45,14 +45,6 @@ class CreditPeriodUsage {
   final int? limit;
   final int used;
   final DateTime resetAt;
-
-  /// 进度按已结算用量计算，展示范围为 0 到 100%。
-  double? get progress {
-    final limit = this.limit;
-    if (limit == null) return null;
-    if (limit == 0) return 1;
-    return (used / limit).clamp(0.0, 1.0);
-  }
 }
 
 String _text(Object? value) {

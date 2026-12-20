@@ -985,7 +985,9 @@ class AudioListTile extends ConsumerWidget {
                 size: 20,
                 color: theme.colorScheme.error,
               ),
-              label: l10n.delete,
+              label: collectionId == null
+                  ? l10n.delete
+                  : l10n.removeFromCollection,
               destructive: true,
             ),
           // 社区/播客音频：item 由后端 / RSS 管理不可删除，但已下载的音频文件可回收。
@@ -1042,38 +1044,12 @@ class AudioListTile extends ConsumerWidget {
     }
   }
 
+  /// 与编辑字幕保存走同一条换字幕路径：收藏与学习断点按时间换算到新字幕，不清空，无需确认。
   Future<void> _handleUpdateCommunitySubtitle(
     BuildContext context,
     WidgetRef ref,
     AppLocalizations l10n,
   ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: Icon(
-          Icons.warning_amber_rounded,
-          color: Theme.of(ctx).colorScheme.error,
-        ),
-        title: Text(l10n.updateCommunitySubtitleConfirm),
-        content: Text(l10n.updateCommunitySubtitleWarning),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-              foregroundColor: Theme.of(ctx).colorScheme.onError,
-            ),
-            child: Text(l10n.updateCommunitySubtitle),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-
     try {
       final result = await ref
           .read(communityDownloadProvider.notifier)

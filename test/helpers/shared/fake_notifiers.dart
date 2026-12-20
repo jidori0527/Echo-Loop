@@ -53,6 +53,7 @@ import 'package:echo_loop/providers/learning_session/paragraph_playback_driver.d
 import 'package:echo_loop/models/playback_settings.dart';
 import 'package:echo_loop/models/retell_settings.dart';
 import 'package:echo_loop/models/sentence.dart';
+import 'package:echo_loop/models/sentence_playback_ranges.dart';
 import 'package:echo_loop/models/sentence_playback_result.dart';
 import 'package:echo_loop/models/sense_group_range_playback.dart';
 import 'package:echo_loop/models/study_stage.dart';
@@ -1172,6 +1173,8 @@ class FakeBlindListenPlayer extends BlindListenPlayer {
     int startSentenceLocalIndex = 0,
     String? settingsSlot,
     required ParagraphPlaybackDriver playbackDriver,
+    SentencePlaybackRanges playbackRanges =
+        const SentencePlaybackRanges.disabled(),
   }) async {
     lastPlaybackDriver = playbackDriver;
     final safeIndex = paragraphs.isEmpty
@@ -1242,6 +1245,8 @@ class FakeIntensiveListenPlayer extends IntensiveListenPlayer {
     IntensiveListenPlaybackDriver? playbackDriver,
     SenseGroupRangePlayback? senseGroupRangePlayback,
     bool hasVideo = false,
+    SentencePlaybackRanges playbackRanges =
+        const SentencePlaybackRanges.disabled(),
   }) async {
     testSentences = List.of(sentences);
     this.playbackDriver = playbackDriver;
@@ -1486,6 +1491,8 @@ class FakeRetellPlayer extends RetellPlayer {
     RetellSettings settings = const RetellSettings(),
     String? settingsSlot,
     required ParagraphPlaybackDriver playbackDriver,
+    SentencePlaybackRanges playbackRanges =
+        const SentencePlaybackRanges.disabled(),
   }) async {
     lastPlaybackDriver = playbackDriver;
     testParagraphs = paragraphs;
@@ -1762,6 +1769,8 @@ class FakeReviewDifficultPractice extends ReviewDifficultPractice {
     SentencePlaybackDriver? playbackDriver,
     SenseGroupRangePlayback? senseGroupRangePlayback,
     bool hasVideo = false,
+    SentencePlaybackRanges playbackRanges =
+        const SentencePlaybackRanges.disabled(),
   }) async {
     testSentences = List.of(sentences);
     final validIndex = testSentences.isEmpty
@@ -2260,6 +2269,12 @@ class FakeStudyTimeService implements StudyTimeService {
   Stream<DateTime> get studySessionRecorded => const Stream<DateTime>.empty();
 
   @override
+  Stream<StudyStage> get studySessionEnded => const Stream<StudyStage>.empty();
+
+  @override
+  void notifySessionEnded(StudyStage stage) {}
+
+  @override
   Future<void> dispose() async {}
 
   @override
@@ -2282,6 +2297,10 @@ class FakeStudyTimeService implements StudyTimeService {
   Future<int> getStudyTime(DateTime date) async => 0;
   @override
   Future<int> getTodayStudyTime() async => 0;
+  @override
+  Future<int> getNewWordCount(DateTime date) async => 0;
+  @override
+  Future<int> getTodayNewWordCount() async => 0;
   @override
   Future<void> recordActiveDuration(
     Duration duration, {

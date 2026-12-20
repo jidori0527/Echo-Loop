@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/user_sync/widgets/user_sync_entry.dart';
 import '../providers/new_user_guide_provider.dart';
 import '../providers/collection_provider.dart';
 import '../l10n/app_localizations.dart';
@@ -58,7 +59,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         GuideFlow(
           flowId: GuideFlowIds.libraryCreateCollection,
           // 搜索态下创建按钮不在 AppBar 上，引导目标不可见，不启动。
-          shouldRun: !collectionState.isLoading && !_isSearching,
+          shouldRun: !collectionState.isLoadingWithoutContent && !_isSearching,
           steps: [stepCreateCollection],
         ),
       ],
@@ -80,7 +81,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   onCancel: _exitSearch,
                 )
               : AppBar(
-                  title: Text(l10n.myLibrary),
+                  // 双击标题触发同步（快捷方式），同步进行中显示旋转图标。
+                  title: UserSyncShortcutTitle(title: l10n.myLibrary),
                   actions: _buildActions(l10n, stepCreateCollection),
                 ),
           // 搜索结果与合集列表共用 IndexedStack：仅在需要时挂载结果页，避免无关过滤计算。
@@ -157,10 +159,11 @@ class _CollectionListBody extends ConsumerWidget {
   }
 
   Widget _buildInner(CollectionState state) {
-    if (state.isLoading) {
+    if (state.isLoadingWithoutContent) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (state.isEmpty) return const CollectionEmptyState();
-    return CollectionListView(collections: state.collections);
+    final collections = state.libraryCollections;
+    if (collections.isEmpty) return const CollectionEmptyState();
+    return CollectionListView(collections: collections);
   }
 }

@@ -8,10 +8,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../widgets/common/collection_content_empty_state.dart';
 import '../widgets/common/search_app_bar.dart';
 import '../widgets/common/svg_action_icon.dart';
 import '../models/audio_item.dart';
 import '../models/collection.dart';
+import '../models/collection_content_status.dart';
 import '../providers/collection_provider.dart';
 import '../providers/audio_library_provider.dart';
 import '../providers/new_user_guide_provider.dart';
@@ -32,6 +34,7 @@ import '../features/podcast/podcast_info_sheet.dart';
 import '../features/podcast/widgets/podcast_feed_summary_header.dart';
 import '../features/community_collections/data/community_sync_service.dart';
 import '../features/community_collections/data/trigger_community_sync.dart';
+import '../features/community_collections/providers/community_content_failure_provider.dart';
 import '../features/community_collections/widgets/community_collection_header.dart';
 import '../services/app_logger.dart';
 import '../utils/audio_search.dart';
@@ -120,6 +123,12 @@ class _CollectionDetailScreenState
         body: Center(child: Text(l10n.collectionNotFound)),
       );
     }
+
+    // 资料加载状态只决定空态文案，与音频列表本身的数据来源无关。
+    final contentStatus = collectionContentStatus(
+      collection,
+      failedCommunityIds: ref.watch(communityContentFailuresProvider),
+    );
 
     // 获取合集中的音频项（从 junction 表缓存中读取）
     final audioIds = collectionState.getAudioIds(widget.collectionId);
@@ -243,6 +252,7 @@ class _CollectionDetailScreenState
                   searchEmptyState: _hasSearchKeyword
                       ? _buildSearchEmptyState(l10n)
                       : null,
+                  contentStatus: contentStatus,
                 )
               : _buildCollectionAudioBody(
                   context: context,
@@ -252,6 +262,7 @@ class _CollectionDetailScreenState
                   canMultiSelect: canMultiSelect,
                   menuGuideStep: stepAudioMenu,
                   l10n: l10n,
+                  contentStatus: contentStatus,
                   // 搜索时隐藏合集介绍，把空间让给结果列表。
                   header: _isSearching || !collection.isCommunity
                       ? null
@@ -277,6 +288,7 @@ class _CollectionDetailScreenState
     required bool canMultiSelect,
     required GuideStep menuGuideStep,
     required AppLocalizations l10n,
+    required CollectionContentStatus contentStatus,
     Widget? header,
   }) {
     final audioList = _buildAudioList(
@@ -287,6 +299,7 @@ class _CollectionDetailScreenState
       canMultiSelect,
       menuGuideStep,
       l10n,
+      contentStatus: contentStatus,
       header: header,
       // 列表挂载了外部 scrollController，不再是 primary，Flutter 不会再默认
       // 使用 AlwaysScrollable 物理属性；这里显式保持原有行为（短列表也可下拉、回弹）。
@@ -308,6 +321,7 @@ class _CollectionDetailScreenState
     bool canMultiSelect,
     GuideStep menuGuideStep,
     AppLocalizations l10n, {
+    required CollectionContentStatus contentStatus,
     Widget? header,
     ScrollPhysics? scrollPhysics,
   }) {
@@ -329,21 +343,32 @@ class _CollectionDetailScreenState
       emptyState: _hasSearchKeyword
           ? _buildSearchEmptyState(l10n)
           : collection.isCommunity
-          ? Center(
-              child: Text(
-                // 区分「已下架」vs「暂无音频」：前者是后端主动下线，后者
-                // 是合集刚建还没上内容，两种文案语义不同不能复用。
-                collection.isDeprecated
-                    ? l10n.communityCollectionDeprecated
-                    : l10n.communityCollectionEmpty,
-                textAlign: TextAlign.center,
-              ),
-            )
+          ? _buildCommunityEmptyState(l10n, collection, contentStatus)
           : _CollectionEmptyState(
               l10n: l10n,
               onAdd: () =>
                   showImportAudioSheet(context, collectionId: collection.id),
             ),
+    );
+  }
+
+  /// 社区合集无音频时的空状态。已下架优先说明下架原因（它不再补全资料）；
+  /// 否则按资料加载状态区分「加载中 / 加载失败 / 暂无文件」。
+  Widget _buildCommunityEmptyState(
+    AppLocalizations l10n,
+    Collection collection,
+    CollectionContentStatus contentStatus,
+  ) {
+    if (collection.isDeprecated) {
+      // 已下架的合集不再补全资料，按已完成处理，只说明下架原因。
+      return CollectionContentEmptyState(
+        status: CollectionContentStatus.ready,
+        emptyText: l10n.communityCollectionDeprecated,
+      );
+    }
+    return CollectionContentEmptyState(
+      status: contentStatus,
+      emptyText: l10n.communityCollectionEmpty,
     );
   }
 
@@ -458,7 +483,7 @@ class _CollectionDetailScreenState
           tooltip: l10n.delete,
           onPressed: selectedCount == 0
               ? null
-              : () => _confirmBatchDelete(context, l10n, currentIds),
+              : () => _confirmBatchDelete(context, currentIds),
         ),
         const SizedBox(width: 8),
       ],
@@ -504,10 +529,9 @@ class _CollectionDetailScreenState
     setState(_selectedIds.clear);
   }
 
-  /// 批量删除：弹二选一确认，执行「仅从合集移除」或「彻底删除」。
+  /// 批量从当前合集移除，并清理不再被其它合集引用的音频。
   Future<void> _confirmBatchDelete(
     BuildContext context,
-    AppLocalizations l10n,
     Set<String> currentIds,
   ) async {
     // 与当前列表求交，剔除删除前可能已失效的选中项。
@@ -516,19 +540,14 @@ class _CollectionDetailScreenState
       _exitSelection();
       return;
     }
-    final choice = await showDialog<_BatchDeleteChoice>(
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => _BatchDeleteDialog(count: ids.length),
     );
-    if (choice == null) return;
-    switch (choice) {
-      case _BatchDeleteChoice.removeFromCollection:
-        await ref
-            .read(collectionListProvider.notifier)
-            .removeAudiosFromCollection(widget.collectionId, ids);
-      case _BatchDeleteChoice.deletePermanently:
-        await ref.read(audioLibraryProvider.notifier).removeAudioItems(ids);
-    }
+    if (confirmed != true) return;
+    await ref
+        .read(collectionListProvider.notifier)
+        .removeAudiosFromCollectionAndCleanupOrphans(widget.collectionId, ids);
     if (mounted) _exitSelection();
   }
 
@@ -680,8 +699,12 @@ class _PodcastCollectionBody extends StatelessWidget {
   final Widget? searchEmptyState;
 
   final GlobalKey<RefreshIndicatorState>? refreshKey;
+  /// Feed 元信息与单集的加载状态，决定无单集时的空态文案。
+  final CollectionContentStatus contentStatus;
+
   const _PodcastCollectionBody({
     this.refreshKey,
+    required this.contentStatus,
     required this.collection,
     required this.audioItems,
     required this.guideFirstAudioMenu,
@@ -721,13 +744,11 @@ class _PodcastCollectionBody extends StatelessWidget {
               children: [
                 SizedBox(
                   height: MediaQuery.of(context).size.height * 0.5,
-                  child: Center(
-                    child: Text(
-                      collection.isCloudDrive
-                          ? l10n.cloudEmpty
-                          : l10n.communityCollectionEmpty,
-                      textAlign: TextAlign.center,
-                    ),
+                  child: CollectionContentEmptyState(
+                    status: contentStatus,
+                    emptyText: collection.isCloudDrive
+                        ? l10n.cloudEmpty
+                        : l10n.communityCollectionEmpty,
                   ),
                 ),
               ],
@@ -788,58 +809,22 @@ class _PodcastFeedHeaderState extends State<_PodcastFeedHeader> {
   }
 }
 
-/// 批量删除的用户选择。
-enum _BatchDeleteChoice { removeFromCollection, deletePermanently }
-
-/// 批量删除确认弹窗。
-///
-/// 与单条删除弹窗（`audio_list_view.dart` 的 `_DeleteFromCollectionDialog`）保持一致：
-/// 默认「从合集移除」，勾选「彻底删除」复选框后主按钮切换为破坏色的彻底删除。
-/// 批量场景下音频可能分属多个合集，故默认不勾选彻底删除。
-class _BatchDeleteDialog extends StatefulWidget {
+/// 批量从当前合集移除，并按剩余引用自动清理孤立音频。
+class _BatchDeleteDialog extends StatelessWidget {
   const _BatchDeleteDialog({required this.count});
 
   /// 待删除音频数量。
   final int count;
 
   @override
-  State<_BatchDeleteDialog> createState() => _BatchDeleteDialogState();
-}
-
-class _BatchDeleteDialogState extends State<_BatchDeleteDialog> {
-  // 默认彻底删除：多选删除的主诉求通常是清理音频，勾掉才退化为仅移除。
-  bool _permanently = true;
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final count = widget.count;
-
     return AlertDialog(
-      title: Text(l10n.removeFromCollectionBatch(count)),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 始终展示当前选择的影响范围提示，风格与单条删除弹窗一致。
-          Text(
-            _permanently
-                ? l10n.permanentlyDeleteBatchHint
-                : l10n.removeFromCollectionBatchHint,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          // 彻底删除选项：复用单条删除弹窗的紧凑可点整行。
-          PermanentlyDeleteOption(
-            value: _permanently,
-            label: l10n.permanentlyDeleteBatch(count),
-            onChanged: (v) => setState(() => _permanently = v),
-          ),
-        ],
+      title: Text(
+        l10n.removeFromCollectionBatchConfirm(count),
+        style: theme.textTheme.titleMedium,
       ),
       actions: [
         TextButton(
@@ -847,21 +832,12 @@ class _BatchDeleteDialogState extends State<_BatchDeleteDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(
-            context,
-            _permanently
-                ? _BatchDeleteChoice.deletePermanently
-                : _BatchDeleteChoice.removeFromCollection,
+          onPressed: () => Navigator.pop(context, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: colorScheme.error,
+            foregroundColor: colorScheme.onError,
           ),
-          style: _permanently
-              ? FilledButton.styleFrom(
-                  backgroundColor: colorScheme.error,
-                  foregroundColor: colorScheme.onError,
-                )
-              : null,
-          child: Text(
-            _permanently ? l10n.delete : l10n.removeFromCollectionBatch(count),
-          ),
+          child: Text(l10n.delete),
         ),
       ],
     );

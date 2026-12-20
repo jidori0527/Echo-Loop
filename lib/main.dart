@@ -1,3 +1,6 @@
+import 'features/local_account/providers/local_account_providers.dart';
+import 'features/user_sync/providers/user_sync_providers.dart';
+
 import 'package:flutter/material.dart';
 
 import 'dart:async';
@@ -21,6 +24,7 @@ import 'providers/download_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/startup_bootstrap_provider.dart';
 import 'router/app_router.dart';
+import 'features/account_usage/ai_pace_presenter.dart';
 import 'theme/app_theme.dart';
 import 'providers/review_reminder_provider.dart';
 import 'services/notification_tap_router_bridge.dart';
@@ -380,6 +384,21 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
       ProviderScope.containerOf(context),
       onChanged: (previous, next) {
         if (next.hasValue) {
+          final sync = ref.read(userSyncServiceProvider);
+          final lifecycle = WidgetsBinding.instance.lifecycleState;
+          unawaited(
+            sync.setForeground(
+              lifecycle == null ||
+                  lifecycle == AppLifecycleState.resumed ||
+                  lifecycle == AppLifecycleState.inactive,
+            ),
+          );
+          // 只有本机数据归属的账号才启动同步；登录其它账号时等待用户确认清空本机数据，
+          // 由 AccountSwitchGate 完成清空后再为新账号启动同步。
+          final syncUserId = ref
+              .read(localAccountProvider.notifier)
+              .resolveSession(next.value);
+          unawaited(sync.onSessionChanged(syncUserId));
           unawaited(
             ref
                 .read(onboardingSyncProvider)
@@ -451,6 +470,9 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
     switch (state) {
       case AppLifecycleState.resumed:
         if (ref.read(localStartupProvider).hasValue) {
+          unawaited(ref.read(userSyncServiceProvider).setForeground(true));
+        }
+        if (ref.read(localStartupProvider).hasValue) {
           _triggerCommunitySync();
         }
         final session = ref.read(supabaseSessionProvider).value;
@@ -478,13 +500,19 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
         }
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
+        if (ref.read(localStartupProvider).hasValue) {
+          unawaited(ref.read(userSyncServiceProvider).setForeground(false));
+        }
         // 立即刷新 PostHog 埋点队列，避免 Application Backgrounded 等事件
         // 卡在内存队列里，App 被 OS 挂起 / 杀进程时丢失。
         // PostHog 默认 flushAt=20 / flushInterval=30s，单纯依赖默认策略
         // 在快速切后台场景容易丢。
         unawaited(Posthog().flush());
-      case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
+        if (ref.read(localStartupProvider).hasValue) {
+          unawaited(ref.read(userSyncServiceProvider).setForeground(false));
+        }
+      case AppLifecycleState.inactive:
       // no-op
     }
   }
@@ -540,7 +568,12 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
       routerConfig: router,
       builder: (context, child) => DailyGoalCheckInPresenter(
         child: AppStartupGate(
-          child: AppNoticePresenter(child: child ?? const SizedBox.shrink()),
+          child: AppNoticePresenter(
+            child: AiPacePresenter(
+              router: router,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
       ),
       scaffoldMessengerKey: communityDownloadScaffoldMessengerKey,

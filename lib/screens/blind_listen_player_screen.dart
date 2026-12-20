@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/providers/auth_providers.dart';
+import '../features/auth/sign_in_required_dialog.dart';
 import '../features/rating_prompt/rating_prompt_providers.dart';
 import '../router/app_router.dart';
 import '../database/enums.dart';
@@ -180,6 +181,21 @@ class _BlindListenPlayerScreenState
   /// 完成立即返回，_playCurrentParagraph 是 unawaited 异步执行）。
   /// 用 guard 隔离与 _handleSentenceDetail 的 pause+navigate 并发：避免 pause 写完
   /// state 后被 _playCurrentParagraph 同步部分覆盖。
+  /// 收藏句需要登录；取消收藏不经过登录门槛。
+  Future<void> _handleSentenceBookmarkToggle(Sentence sentence) async {
+    final isBookmarked = ref
+        .read(blindListenPlayerProvider)
+        .bookmarkedSentenceIndices
+        .contains(sentence.index);
+    if (!isBookmarked &&
+        !await ensureSignedInForFavorite(context: context, ref: ref)) {
+      return;
+    }
+    await ref
+        .read(blindListenPlayerProvider.notifier)
+        .toggleBookmark(widget.audioItemId, sentence);
+  }
+
   Future<void> _handleSentencePlayFrom(Sentence sentence) async {
     if (_isSeeking) return;
     _isSeeking = true;
@@ -272,7 +288,8 @@ class _BlindListenPlayerScreenState
     if (session.isFreePlay) {
       _showFreePlayCompleteDialog();
     } else if (session.hasRemainingPasses) {
-      // 未达目标遍数 → 再来一遍
+      // 未达目标遍数 → 再来一遍。没有弹窗，立即复位标记，否则最后一遍播完不会再弹窗。
+      _isShowingDialog = false;
       ref.read(learningSessionProvider.notifier).replayBlindListen();
     } else {
       _showCompleteDialog();
@@ -284,11 +301,15 @@ class _BlindListenPlayerScreenState
   /// 自由练习完成对话框
   Future<void> _showFreePlayCompleteDialog() async {
     final l10n = AppLocalizations.of(context)!;
+    // 完成弹窗期间不计学习时长；关闭弹窗或重新练习时恢复，确认完成后随退出停止。
+    final player = ref.read(blindListenPlayerProvider.notifier)
+      ..pauseStudySession();
 
     await handleFreePlayComplete(
       context: context,
       title: l10n.blindListenComplete,
       onStudyAgain: () async {
+        player.resumeStudySession();
         await ref.read(learningSessionProvider.notifier).replayBlindListen();
       },
       onExit: () async {
@@ -308,6 +329,8 @@ class _BlindListenPlayerScreenState
         await ref.read(learningSessionProvider.notifier).exitLearningMode();
       },
     );
+    // 弹窗被关闭按钮或系统返回关闭时继续留在页面学习，恢复计时。
+    if (!_isExiting && mounted) player.resumeStudySession();
     _isShowingDialog = false;
   }
 
@@ -316,6 +339,9 @@ class _BlindListenPlayerScreenState
     if (!mounted) return;
 
     final stepCtx = _getStepContext();
+    // 完成弹窗期间不计学习时长；关闭弹窗时恢复，确认完成后随退出停止。
+    final player = ref.read(blindListenPlayerProvider.notifier)
+      ..pauseStudySession();
 
     final l10n = AppLocalizations.of(context)!;
     final result = await showStepCompleteDialog(
@@ -327,7 +353,9 @@ class _BlindListenPlayerScreenState
       isLastStep: stepCtx.isLastStep,
     );
 
-    if (!mounted || result == null) {
+    if (!mounted) return;
+    if (result == null) {
+      player.resumeStudySession();
       _isShowingDialog = false;
       return;
     }
@@ -720,9 +748,7 @@ class _BlindListenPlayerScreenState
               bookmarkedSentenceIndices: playerState.bookmarkedSentenceIndices,
               onSentenceExplanationTap: _handleSentenceDetail,
               onSentencePlayFrom: _handleSentencePlayFrom,
-              onSentenceBookmarkToggle: (sentence) => ref
-                  .read(blindListenPlayerProvider.notifier)
-                  .toggleBookmark(widget.audioItemId, sentence),
+              onSentenceBookmarkToggle: _handleSentenceBookmarkToggle,
               // 显示字幕时，收藏句原文下方附弱化译文；未登录不显示。
               sentenceSecondaryTextBuilder:
                   playerState.displayMode == BlindListenDisplayMode.showAll &&
@@ -831,6 +857,7 @@ class _BlindListenPlayerScreenState
               }
             },
             onCenter: () => _handleBlindMainTap(playerState, player),
+            studyElapsed: () => player.elapsed,
             isManualMode: playerState.settings.isManualMode,
             playCountText: formatPracticePlayCount(
               l10n,

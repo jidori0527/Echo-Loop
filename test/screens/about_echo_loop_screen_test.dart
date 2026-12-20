@@ -68,7 +68,7 @@ void main() {
       await pumpAbout(tester);
 
       expect(find.text('FAQ'), findsOneWidget);
-      expect(find.text(l10n.writeFeedback), findsOneWidget);
+      expect(find.text(l10n.feedback), findsOneWidget);
       expect(find.text(l10n.checkForUpdate), findsOneWidget);
     });
 

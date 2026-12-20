@@ -1,0 +1,570 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:echo_loop/database/app_database.dart'
+    show AudioItemsCompanion, SyncClientStatesCompanion;
+import 'package:echo_loop/features/memory_scheduler/domain/memory_rating.dart';
+import 'package:echo_loop/features/memory_scheduler/domain/memory_schedule.dart';
+import 'package:echo_loop/features/user_sync/domain/favorite_review_sync_model.dart';
+import 'package:echo_loop/features/user_sync/domain/favorite_sync_model.dart';
+import 'package:echo_loop/features/user_sync/domain/initial_sync_plan.dart';
+import 'package:echo_loop/features/user_sync/domain/user_sync_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'memory_sync_server.dart';
+import 'review_sync_device.dart';
+import 'sync_log_recorder.dart';
+
+const _sentence = '40ad060f-0437-450a-b148-1a9be31e0684';
+const _snapshotKey = 'sentence/$_sentence';
+
+/// 收藏复习进度的多设备集成场景：真实 Drift、真实记忆调度与同步服务、共享模拟服务端，
+/// 按结构化日志与两端数据核对。不访问真实数据库或后端。
+void favoriteReviewSyncScenarios() {
+  group('收藏复习进度多设备场景', () {
+    late MemoryServer server;
+    late SyncLogRecorder logs;
+    final devices = <ReviewSyncDevice>[];
+
+    Future<ReviewSyncDevice> device(
+      String name, {
+      bool enabled = true,
+      bool withAudio = true,
+    }) async {
+      final created = ReviewSyncDevice(name, server: server, enabled: enabled);
+      await created.open();
+      if (withAudio) await created.addAudio();
+      devices.add(created);
+      return created;
+    }
+
+    /// 两台设备的调度快照（同步字段）一致。
+    void expectSameSchedule(MemorySchedule? a, MemorySchedule? b) {
+      expect(a, isNotNull);
+      expect(b, isNotNull);
+      expect(b!.reviewCount, a!.reviewCount);
+      expect(b.lapseCount, a.lapseCount);
+      expect(b.phase, a.phase);
+      expect(b.dueAt, a.dueAt);
+      expect(b.lastReviewedAt, a.lastReviewedAt);
+      expect(b.modelState, a.modelState);
+    }
+
+    setUp(() {
+      server = MemoryServer();
+      logs = SyncLogRecorder();
+    });
+
+    tearDown(() async {
+      for (final item in devices) {
+        await item.close();
+      }
+      devices.clear();
+      logs.dispose();
+      // 场景都在网络正常时同步，任何循环失败都说明协议或投影出错。
+      expect(logs.count('cycle_failed'), 0, reason: logs.describe());
+    });
+
+    test('设备 A 复习收藏后，设备 B 得到相同的调度快照并独立评分', () async {
+      final a = await device('A');
+      await a.start();
+      final subject = await a.favoriteSentence(_sentence);
+      a.now = a.now.add(const Duration(hours: 1));
+      await a.review(subject);
+      await a.sync();
+
+      expect(server.dataOf(favoriteReviewEntityType, _snapshotKey), isNotNull);
+      expect(await a.pendingCount(), 0);
+
+      final b = await device('B');
+      final mark = logs.mark;
+      await b.start();
+
+      final remote = await b.scheduleOf(b.sentenceSubject(_sentence));
+      expectSameSchedule(await a.scheduleOf(subject), remote);
+      expect(remote!.status, MemoryScheduleStatus.active);
+      final eventsA = await a.eventsOf(subject);
+      final eventsB = await b.eventsOf(b.sentenceSubject(_sentence));
+      expect(eventsA, hasLength(1));
+      expect(eventsB, isEmpty);
+      logs.expectInOrder([
+        ('progress_projected', {'entityType': favoriteReviewEntityType}),
+      ], from: mark);
+      // 当前设备声明支持复习快照。
+      expect(
+        server.declaredEntityTypes.last,
+        contains(favoriteReviewEntityType),
+      );
+      // 无变化的轮询不再重复投影。
+      final idle = logs.mark;
+      await b.sync();
+      expect(logs.count('progress_projected', from: idle), 0);
+      b.now = a.now.add(const Duration(days: 1));
+      final subjectB = b.sentenceSubject(_sentence);
+      await b.review(subjectB);
+      await b.sync();
+      expect((await b.scheduleOf(subjectB))!.reviewCount, 2);
+      expect(await b.eventsOf(subjectB), hasLength(1));
+      await a.sync();
+      expectSameSchedule(
+        await a.scheduleOf(subject),
+        await b.scheduleOf(subjectB),
+      );
+      expect(await a.eventsOf(subject), hasLength(1));
+    });
+
+    test('关闭同步期间取消收藏：重新开启后删除上传，不被云端基线恢复', () async {
+      final a = await device('A');
+      await a.start();
+      await a.favoriteSentence(_sentence);
+      await a.sync();
+      final b = await device('B');
+      await b.start();
+      expect(await b.favorites.bookmarkByMemorySubjectId(_sentence), isNotNull);
+
+      a.enabled = false;
+      await a.service.setEnabled(false);
+      await a.removeSentence(_sentence);
+      // 关闭期间收藏修改不入队，由重新开启后的会话对账补传。
+      expect(await a.pendingCount(), 0);
+
+      a.enabled = true;
+      final mark = logs.mark;
+      await a.service.setEnabled(true);
+      await a.sync();
+
+      expect(server.dataOf(favoriteSentenceEntityType, _sentence), isNull);
+      // 删除经 Pull 确认后与其它设备一致：本机收藏行移除，不再从基线恢复。
+      expect(await a.favorites.bookmarkByMemorySubjectId(_sentence), isNull);
+      expect(
+        (await a.scheduleOf(a.sentenceSubject(_sentence)))!.status,
+        MemoryScheduleStatus.archived,
+      );
+      expect(await a.pendingCount(), 0);
+      logs.expectInOrder([
+        ('favorite_reconciled', {'deletes': '1'}),
+        ('push_result', {'entityType': favoriteSentenceEntityType}),
+      ], from: mark);
+
+      await b.sync();
+      expect(await b.favorites.bookmarkByMemorySubjectId(_sentence), isNull);
+    });
+
+    test('单词的记忆主体各设备不同，复习仍按收藏键对应', () async {
+      final a = await device('A');
+      await a.start();
+      final subject = await a.favoriteWord('serendipity');
+      await a.review(subject, rating: MemoryRating.easy);
+      await a.sync();
+
+      final b = await device('B');
+      await b.start();
+      final remoteSubject = await b.wordSubject('serendipity');
+      expect(remoteSubject, isNotNull);
+      expect(remoteSubject!.subjectId, isNot(subject.subjectId));
+      expectSameSchedule(
+        await a.scheduleOf(subject),
+        await b.scheduleOf(remoteSubject),
+      );
+      expect(await b.eventsOf(remoteSubject), isEmpty);
+    });
+
+    test('两台设备离线各自复习：快照取排序键较大者，评分只保留在各自设备', () async {
+      final a = await device('A');
+      await a.start();
+      final subject = await a.favoriteSentence(_sentence);
+      await a.sync();
+      final b = await device('B');
+      await b.start();
+      final subjectB = b.sentenceSubject(_sentence);
+      expect(await b.scheduleOf(subjectB), isNotNull);
+
+      server.offline = true;
+      a.now = a.now.add(const Duration(hours: 1));
+      await a.review(subject);
+      a.now = a.now.add(const Duration(hours: 1));
+      await a.review(subject);
+      b.now = a.now.subtract(const Duration(minutes: 30));
+      await b.review(subjectB, rating: MemoryRating.again);
+      server.offline = false;
+
+      await a.sync();
+      final mark = logs.mark;
+      await b.sync();
+      await a.sync();
+
+      logs.expectInOrder([
+        ('push_result', {'status': 'conflict', 'currentState': 'present'}),
+        (
+          'progress_conflict',
+          {'entityType': favoriteReviewEntityType, 'currentState': 'present'},
+        ),
+      ], from: mark);
+      final cloud = server.dataOf(favoriteReviewEntityType, _snapshotKey)!;
+      expect(cloud['reviewCount'], 2);
+      final scheduleA = await a.scheduleOf(subject);
+      expect(scheduleA!.reviewCount, 2);
+      expectSameSchedule(scheduleA, await b.scheduleOf(subjectB));
+
+      final eventsA = await a.eventsOf(subject);
+      final eventsB = await b.eventsOf(subjectB);
+      expect(eventsA, hasLength(2));
+      expect(eventsB.single.rating, MemoryRating.again);
+      expect(await a.pendingCount(), 0);
+      expect(await b.pendingCount(), 0);
+    });
+
+    test('A 删除收藏后：云端级联删除快照，B 归档调度且没有远端评分事件', () async {
+      final a = await device('A');
+      await a.start();
+      final subject = await a.favoriteSentence(_sentence);
+      await a.review(subject);
+      await a.sync();
+      final b = await device('B');
+      await b.start();
+      final subjectB = b.sentenceSubject(_sentence);
+      expect(
+        (await b.scheduleOf(subjectB))!.status,
+        MemoryScheduleStatus.active,
+      );
+
+      await a.removeSentence(_sentence);
+      await a.sync();
+      expect(server.dataOf(favoriteReviewEntityType, _snapshotKey), isNull);
+
+      final mark = logs.mark;
+      await b.sync();
+      logs.expectInOrder([
+        (
+          'progress_projected',
+          {'entityType': favoriteReviewEntityType, 'action': 'delete'},
+        ),
+      ], from: mark);
+      final archived = await b.scheduleOf(subjectB);
+      expect(archived!.status, MemoryScheduleStatus.archived);
+      expect(archived.reviewCount, 1);
+      expect(await b.eventsOf(subjectB), isEmpty);
+      expect(await b.favorites.bookmarkByMemorySubjectId(_sentence), isNull);
+    });
+
+    test('A 取消订阅合集：随音频删除的收藏句同步删除，B 移除收藏，音频再到达也不恢复', () async {
+      const collectionRemoteId = '5d6e7f80-91a2-4b3c-8d4e-5f6a7b8c9d0e';
+      final a = await device('A');
+      await a.addCommunityCollection('collection-a', collectionRemoteId);
+      await a.start();
+      await a.favoriteSentence(_sentence);
+      await a.sync();
+      final b = await device('B');
+      await b.start();
+      expect(await b.favorites.bookmarkByMemorySubjectId(_sentence), isNotNull);
+
+      final mark = logs.mark;
+      await a.service.unsubscribe('collection-a');
+      // 收藏句随音频级联删除，删除前已入队云端删除。
+      expect(await a.favorites.bookmarkByMemorySubjectId(_sentence), isNull);
+      logs.expectInOrder([
+        ('favorite_audio_removal_enqueued', {'audios': '1', 'deletes': '1'}),
+      ], from: mark);
+      await a.sync();
+      expect(server.dataOf('favorite_sentence', _sentence), isNull);
+      expect(server.dataOf(favoriteReviewEntityType, _snapshotKey), isNull);
+      expect(await a.pendingCount(), 0);
+
+      await b.sync();
+      expect(await b.favorites.bookmarkByMemorySubjectId(_sentence), isNull);
+      expect(
+        (await b.scheduleOf(b.sentenceSubject(_sentence)))!.status,
+        MemoryScheduleStatus.archived,
+      );
+
+      // A 重新订阅、音频再次到达：云端已无该收藏，不会被待挂载补投影复活。
+      await a.addAudio();
+      await a.sync();
+      expect(await a.favorites.bookmarkByMemorySubjectId(_sentence), isNull);
+    });
+
+    test('收藏尚未到达时复习进度待挂载，音频到达后随收藏补投影', () async {
+      final a = await device('A');
+      await a.start();
+      final subject = await a.favoriteSentence(_sentence);
+      await a.review(subject);
+      await a.sync();
+
+      final b = await device('B', withAudio: false);
+      final mark = logs.mark;
+      await b.start();
+      final subjectB = b.sentenceSubject(_sentence);
+      expect(await b.scheduleOf(subjectB), isNull);
+      logs.expectInOrder([
+        (
+          'progress_pending',
+          {
+            'entityType': favoriteReviewEntityType,
+            'reason': 'favorite-unavailable',
+          },
+        ),
+      ], from: mark);
+
+      await b.addAudio();
+      await b.sync();
+      expect(await b.favorites.bookmarkByMemorySubjectId(_sentence), isNotNull);
+      expectSameSchedule(
+        await a.scheduleOf(subject),
+        await b.scheduleOf(subjectB),
+      );
+      expect(await b.eventsOf(subjectB), isEmpty);
+    });
+
+    test('云端收藏已删除：快照被拒绝不重试，保留本机调度，评分仅保留在本机', () async {
+      final a = await device('A');
+      await a.start();
+      final subject = await a.favoriteSentence(_sentence);
+      await a.sync();
+
+      // 其它设备删除了该收藏，A 尚未拉取时离线复习。
+      server.applyRemoteData('favorite_sentence', _sentence, null);
+      a.now = a.now.add(const Duration(hours: 1));
+      await a.review(subject);
+      final mark = logs.mark;
+      await a.sync();
+
+      logs.expectInOrder([
+        ('push_result', {'status': 'rejected', 'code': favoriteNotFoundCode}),
+        (
+          'progress_rejected',
+          {
+            'entityType': favoriteReviewEntityType,
+            'code': favoriteNotFoundCode,
+          },
+        ),
+      ], from: mark);
+      expect(server.dataOf(favoriteReviewEntityType, _snapshotKey), isNull);
+      expect((await a.scheduleOf(subject))!.reviewCount, 1);
+      expect(await a.pendingCount(), 0);
+      final pushes = server.sent.length;
+      await a.sync();
+      expect(server.sent.length, pushes);
+    });
+
+    test('本地导入音频上的收藏只留本机：复习不入队', () async {
+      final a = await device('A');
+      await a.start();
+      await a.database
+          .into(a.database.audioItems)
+          .insert(
+            AudioItemsCompanion.insert(
+              id: 'audio-local',
+              name: '本地音频',
+              addedDate: DateTime.utc(2026),
+              updatedAt: DateTime.utc(2026),
+            ),
+          );
+      final subject = await a.favoriteSentence(
+        _sentence,
+        audioId: 'audio-local',
+      );
+      final mark = logs.mark;
+      await a.review(subject);
+
+      expect(await a.pendingCount(), 0);
+      expect(
+        logs.count(
+          'progress_local_only',
+          where: {'reason': 'unsyncable'},
+          from: mark,
+        ),
+        1,
+      );
+      expect((await a.scheduleOf(subject))!.reviewCount, 1);
+    });
+
+    test('同步开关关闭时复习只写本机，不入队也不请求服务端', () async {
+      final a = await device('A', enabled: false);
+      await a.start();
+      final subject = await a.favoriteSentence(_sentence);
+      await a.review(subject);
+
+      expect(server.calls, isEmpty);
+      expect(await a.pendingCount(), 0);
+      expect((await a.scheduleOf(subject))!.reviewCount, 1);
+      expect(await a.eventsOf(subject), hasLength(1));
+    });
+
+    test('升级补录：旧计划没有收藏复习实体时完整拉取并上传本机存量，重启不重复上传', () async {
+      final a = await device('A');
+      await a.start();
+      final subject = await a.favoriteSentence(_sentence);
+      await a.sync();
+      // 模拟升级前：复习发生在计划纳入收藏复习之前，因此没有入队。
+      final client = await a.repository.getOrCreateClient('user-a');
+      final legacyPlan = InitialSyncPlan(
+        strategy: InitialSyncStrategy.merge,
+        entityTypes: {
+          'collection_subscription',
+          'favorite_sentence',
+          'favorite_word',
+          'favorite_sense_group',
+        },
+      );
+      await (a.database.update(
+        a.database.syncClientStates,
+      )..where((row) => row.userId.equals('user-a'))).write(
+        SyncClientStatesCompanion(
+          initialSyncPlanJson: Value(legacyPlan.encode()),
+        ),
+      );
+      await a.review(subject);
+      await a.review(subject, rating: MemoryRating.hard);
+      expect(await a.pendingCount(), 0);
+
+      final mark = logs.mark;
+      await a.restartService();
+      await a.start();
+
+      logs.expectInOrder([
+        ('entity_bootstrap', {'count': '1'}),
+        (
+          'progress_backfill_planned',
+          {'entityType': favoriteReviewEntityType, 'snapshots': '1'},
+        ),
+        ('entity_backfill_planned', {'count': '1'}),
+      ], from: mark);
+      expect(
+        server.dataOf(favoriteReviewEntityType, _snapshotKey)!['reviewCount'],
+        2,
+      );
+      expect(await a.eventsOf(subject), hasLength(2));
+      final plan = InitialSyncPlan.decode(
+        (await a.repository.requireClient(client.scope)).initialSyncPlanJson!,
+      );
+      expect(plan.entityTypes, contains(favoriteReviewEntityType));
+
+      final pushes = server.sent.length;
+      await a.restartService();
+      await a.start();
+      expect(server.sent.length, pushes);
+      expect(logs.count('entity_bootstrap', from: mark), 1);
+    });
+
+    test('计划残留已关闭的收藏实体：会话建立时移出计划，新收藏与对账都只留本机，重新开启后补传', () async {
+      const second = '5b6f0c1a-2d3e-4f5a-8b9c-0d1e2f3a4b5c';
+      final a = await device('A');
+      await a.start();
+      await a.favoriteSentence(_sentence);
+      await a.sync();
+      expect(server.dataOf(favoriteSentenceEntityType, _sentence), isNotNull);
+
+      // 早于类别开关的旧计划包含全部实体，设置却只开启合集：重启时不经过 setCategories。
+      a.categories = {UserSyncCategory.collections};
+      final mark = logs.mark;
+      await a.restartService();
+      await a.start();
+      logs.expectInOrder([
+        ('entities_excluded', {'count': '4'}),
+        ('session_start', {}),
+      ], from: mark);
+      final client = await a.repository.getOrCreateClient('user-a');
+      expect(
+        InitialSyncPlan.decode(client.initialSyncPlanJson!).entityTypes,
+        isNot(contains(favoriteSentenceEntityType)),
+      );
+
+      await a.favoriteSentence(second);
+      expect(await a.pendingCount(), 0);
+      // 重启后的会话对账同样不能上传关闭类别的本机数据。
+      await a.restartService();
+      await a.start();
+      await a.sync();
+      expect(await a.pendingCount(), 0);
+      expect(server.dataOf(favoriteSentenceEntityType, second), isNull);
+
+      a.categories = UserSyncCategory.values.toSet();
+      await a.restartService();
+      await a.start();
+      await a.sync();
+      expect(server.dataOf(favoriteSentenceEntityType, second), isNotNull);
+      expect(await a.pendingCount(), 0);
+    });
+
+    test('重新开启收藏同步只补拉收藏实体，其它类别的基线与 Cursor 不受影响', () async {
+      const collection = '0d6f3c2a-8b1e-4c5d-9a7f-2e3b4c5d6e7f';
+      const second = '5b6f0c1a-2d3e-4f5a-8b9c-0d1e2f3a4b5c';
+      server.applyRemote(collection, subscribe: true);
+      final a = await device('A');
+      await a.start();
+      await a.favoriteSentence(_sentence);
+      await a.sync();
+
+      a.categories = {UserSyncCategory.collections};
+      await a.restartService();
+      await a.start();
+      // 关闭期间其它设备新增收藏，A 的共享 Cursor 越过这条变化。
+      final b = await device('B');
+      await b.start();
+      await b.favoriteSentence(second);
+      await b.sync();
+      await a.sync();
+      final scope = (await a.repository.getOrCreateClient('user-a')).scope;
+      Future<(int, bool)> baselineOf(String entityType, String key) async {
+        final record = (await a.repository.authoritativeRecords(scope))
+            .singleWhere(
+              (record) =>
+                  record.entityType == entityType && record.naturalKey == key,
+            );
+        return (record.serverVersion, record.deleted);
+      }
+
+      final collectionBaseline = await baselineOf(
+        'collection_subscription',
+        collection,
+      );
+      final cursor = (await a.repository.requireClient(scope)).pullCursor;
+      final bootstraps = server.bootstrapEntityTypes.length;
+      final pushes = server.sent.length;
+
+      a.categories = UserSyncCategory.values.toSet();
+      await a.restartService();
+      await a.start();
+      await a.sync();
+
+      expect(server.bootstrapEntityTypes.sublist(bootstraps), [
+        UserSyncCategory.favorites.entityTypes,
+      ]);
+      expect(
+        (await a.repository.requireClient(scope)).pullCursor,
+        greaterThanOrEqualTo(cursor),
+      );
+      expect(
+        await baselineOf('collection_subscription', collection),
+        collectionBaseline,
+      );
+      expect(
+        (await baselineOf(favoriteSentenceEntityType, second)).$2,
+        isFalse,
+      );
+      expect(await a.scheduleOf(a.sentenceSubject(second)), isNotNull);
+      expect(server.sent.length, pushes);
+      expect(await a.pendingCount(), 0);
+    });
+
+    test('退出登录只清凭证，保留收藏复习状态，不生成云端删除', () async {
+      final a = await device('A');
+      await a.start();
+      final subject = await a.favoriteSentence(_sentence);
+      await a.review(subject);
+      await a.sync();
+      final pushes = server.sent.length;
+
+      await a.service.signOut(
+        syncFirst: false,
+        signOut: () async => a.userId = null,
+      );
+
+      expect(await a.scheduleOf(subject), isNotNull);
+      expect(
+        await a.database.select(a.database.memoryReviewEvents).get(),
+        hasLength(1),
+      );
+      expect(server.sent.length, pushes);
+      expect(server.dataOf(favoriteReviewEntityType, _snapshotKey), isNotNull);
+    });
+  });
+}

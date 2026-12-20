@@ -33,7 +33,7 @@ void main() {
   test('付费套餐显示共享积分恢复时间', () {
     expect(
       AppLocalizationsEn().aiQuotaPaidResetMessage('Friday, January 1'),
-      'Your plan’s AI credits reset on Friday, January 1.',
+      'AI assistance is paused until Friday, January 1.',
     );
   });
 
@@ -46,8 +46,13 @@ void main() {
       en.aiQuotaExceededMessage,
       'Upgrade to continue using this AI feature.',
     );
-    expect(zh.premiumTagline, 'AI 辅助学习，提升效率。');
-    expect(en.premiumTagline, 'AI tools to support your learning');
+    expect(zh.premiumTagline, '畅享 AI，学习无忧。');
+    expect(en.premiumTagline, 'Enjoy AI. Learn worry-free.');
+    expect(zh.premiumFairUseNote, '为保障公平使用，系统设有防滥用机制，正常学习不受影响。');
+    expect(
+      en.premiumFairUseNote,
+      'Fair use limits apply to prevent abuse and ensure a reliable experience for everyone. Normal learning is unaffected.',
+    );
   });
 
   test('免费版禁用态按功能生成中英文标题与说明', () {

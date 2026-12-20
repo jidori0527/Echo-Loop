@@ -337,7 +337,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiQuotaPaidResetMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your plan’s AI credits reset on {resetDate}.'**
+  /// **'AI assistance is paused until {resetDate}.'**
   String aiQuotaPaidResetMessage(String resetDate);
 
   /// No description provided for @aiQuotaPaidTitle.
@@ -751,7 +751,7 @@ abstract class AppLocalizations {
   /// No description provided for @audioMenuMoreActions.
   ///
   /// In en, this message translates to:
-  /// **'More actions'**
+  /// **'More'**
   String get audioMenuMoreActions;
 
   /// No description provided for @audioName.
@@ -6205,7 +6205,7 @@ abstract class AppLocalizations {
   /// No description provided for @podcastUnsubscribeConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'All episodes and downloaded audio files in this collection will be deleted.'**
+  /// **'This removes the podcast, its unshared episodes, downloaded audio and transcripts, and related learning records. Saved words and chunks are kept.'**
   String get podcastUnsubscribeConfirmMessage;
 
   /// No description provided for @podcastUnsubscribeConfirmTitle.
@@ -6667,7 +6667,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumTagline.
   ///
   /// In en, this message translates to:
-  /// **'AI tools to support your learning'**
+  /// **'Enjoy AI. Learn worry-free.'**
   String get premiumTagline;
 
   /// No description provided for @premiumTermsShort.
@@ -6979,7 +6979,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeFromCollection.
   ///
   /// In en, this message translates to:
-  /// **'Remove from Collection'**
+  /// **'Delete'**
   String get removeFromCollection;
 
   /// No description provided for @removeFromCollectionBatch.
@@ -6997,7 +6997,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeFromCollectionConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Remove \"{name}\" from this collection?'**
+  /// **'Delete \"{name}\"?'**
   String removeFromCollectionConfirm(String name);
 
   /// No description provided for @removeFromMyCollections.
@@ -10261,7 +10261,7 @@ abstract class AppLocalizations {
   /// No description provided for @favoriteReviewLearnAheadHint.
   ///
   /// In en, this message translates to:
-  /// **'After the other cards, Missed cards due within this time show up early'**
+  /// **'Review upcoming cards early after finishing other cards'**
   String get favoriteReviewLearnAheadHint;
 
   /// No description provided for @favoriteReviewLearnAheadOff.
@@ -10497,6 +10497,630 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove local records and downloads? Cloud files will be kept.'**
   String get cloudRemove;
+
+  /// No description provided for @premiumFairUseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair use limits apply to prevent abuse and ensure a reliable experience for everyone. Normal learning is unaffected.'**
+  String get premiumFairUseNote;
+
+  /// No description provided for @aiQuotaFreePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Free plan'**
+  String get aiQuotaFreePlan;
+
+  /// No description provided for @aiQuotaPaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use AI explanations on demand'**
+  String get aiQuotaPaceTitle;
+
+  /// No description provided for @aiQuotaPaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistance has been used frequently lately. Turn off automatic display for items you use less often to reduce AI requests. You can still open them manually.'**
+  String get aiQuotaPaceBody;
+
+  /// No description provided for @aiQuotaPaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic display is off in Learning Settings. You can still open AI explanations manually.'**
+  String get aiQuotaPaceHint;
+
+  /// No description provided for @aiQuotaPauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistance is taking a short break'**
+  String get aiQuotaPauseTitle;
+
+  /// No description provided for @aiQuotaPauseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistance has been paused due to frequent use. It will resume automatically.'**
+  String get aiQuotaPauseBody;
+
+  /// No description provided for @aiQuotaResumeAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Resumes at'**
+  String get aiQuotaResumeAt;
+
+  /// No description provided for @aiQuotaPauseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistance is temporarily paused and will resume automatically.'**
+  String get aiQuotaPauseMessage;
+
+  /// No description provided for @aiQuotaPausedRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud recognition is paused. Your recording has been saved.'**
+  String get aiQuotaPausedRecording;
+
+  /// No description provided for @premiumBenefitMultiDeviceSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-device sync'**
+  String get premiumBenefitMultiDeviceSync;
+
+  /// No description provided for @collectionContentLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading content…'**
+  String get collectionContentLoading;
+
+  /// No description provided for @collectionContentLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load content. Pull down to retry.'**
+  String get collectionContentLoadFailed;
+
+  /// No description provided for @collectionContentLoadFailedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Load failed'**
+  String get collectionContentLoadFailedBadge;
+
+  /// No description provided for @podcastRefreshFailedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh failed'**
+  String get podcastRefreshFailedBadge;
+
+  /// No description provided for @removeFromCollectionBatchConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete 1 item?} other{Delete {count} items?}}'**
+  String removeFromCollectionBatchConfirm(int count);
+
+  /// No description provided for @favoriteReviewAdvanceMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Review mode'**
+  String get favoriteReviewAdvanceMode;
+
+  /// No description provided for @favoriteReviewAdvanceModeManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get favoriteReviewAdvanceModeManual;
+
+  /// No description provided for @favoriteReviewAdvanceModeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get favoriteReviewAdvanceModeAuto;
+
+  /// No description provided for @favoriteReviewAutoAdvanceDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait Time'**
+  String get favoriteReviewAutoAdvanceDelay;
+
+  /// No description provided for @favoriteReviewAutoAdvanceDelayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delay before the next automatic action'**
+  String get favoriteReviewAutoAdvanceDelayHint;
+
+  /// No description provided for @favoriteReviewAutoAdvanceDelaySeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String favoriteReviewAutoAdvanceDelaySeconds(int seconds);
+
+  /// No description provided for @favoriteReviewAutoAdvanceCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs automatically when the countdown ends'**
+  String get favoriteReviewAutoAdvanceCountdown;
+
+  /// No description provided for @feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback & Suggestions'**
+  String get feedback;
+
+  /// No description provided for @feedbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your suggestions or describe any issues you\'ve encountered.'**
+  String get feedbackHint;
+
+  /// No description provided for @feedbackAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add attachments'**
+  String get feedbackAdd;
+
+  /// No description provided for @feedbackPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 10 attachments, 100 MB in total.'**
+  String get feedbackPrivacy;
+
+  /// No description provided for @feedbackLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to send feedback'**
+  String get feedbackLogin;
+
+  /// No description provided for @feedbackSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send feedback'**
+  String get feedbackSubmit;
+
+  /// No description provided for @feedbackSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting…'**
+  String get feedbackSubmitting;
+
+  /// No description provided for @feedbackSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your feedback!'**
+  String get feedbackSuccess;
+
+  /// No description provided for @feedbackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission failed. Please try again.'**
+  String get feedbackFailed;
+
+  /// No description provided for @feedbackInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check file access, count and size.'**
+  String get feedbackInvalid;
+
+  /// No description provided for @rateOnAppStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate on the App Store'**
+  String get rateOnAppStore;
+
+  /// No description provided for @rateOnGooglePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate on Google Play'**
+  String get rateOnGooglePlay;
+
+  /// No description provided for @favoriteSignInRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save favorites'**
+  String get favoriteSignInRequiredTitle;
+
+  /// No description provided for @favoriteSignInRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites sync to your account. Sign in to save them.'**
+  String get favoriteSignInRequiredMessage;
+
+  /// No description provided for @playGapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Gaps Between Sentences'**
+  String get playGapTitle;
+
+  /// No description provided for @playGapDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the picture and sound between sentences so the video does not jump'**
+  String get playGapDescription;
+
+  /// No description provided for @playGapVideoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Video materials'**
+  String get playGapVideoTitle;
+
+  /// No description provided for @playGapAudioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio materials'**
+  String get playGapAudioTitle;
+
+  /// No description provided for @skipSilenceTakenOverByPlayGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced by gap playback for video and audio, so silence is not skipped'**
+  String get skipSilenceTakenOverByPlayGap;
+
+  /// No description provided for @userSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable sync'**
+  String get userSyncTitle;
+
+  /// No description provided for @userSyncDeferredSetupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue later from Settings.'**
+  String get userSyncDeferredSetupHint;
+
+  /// No description provided for @userSyncStartFromSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Start sync'**
+  String get userSyncStartFromSettings;
+
+  /// No description provided for @userSyncResetStateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset sync state'**
+  String get userSyncResetStateTitle;
+
+  /// No description provided for @userSyncResetStateMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This clears sync progress and pending uploads on this device, keeps local data, and starts sync setup again. Changes that have not reached the cloud will be lost.'**
+  String get userSyncResetStateMessage;
+
+  /// No description provided for @userSyncResetStateConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get userSyncResetStateConfirm;
+
+  /// No description provided for @userSyncResetStateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync state reset. Sync is initializing again.'**
+  String get userSyncResetStateDone;
+
+  /// No description provided for @userSyncResetStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reset sync state. Check the logs.'**
+  String get userSyncResetStateFailed;
+
+  /// No description provided for @userSyncScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions and learning data for shared collections and podcasts sync; local collections do not.'**
+  String get userSyncScope;
+
+  /// No description provided for @userSyncCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Use cloud subscriptions'**
+  String get userSyncCloud;
+
+  /// No description provided for @userSyncMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge both'**
+  String get userSyncMerge;
+
+  /// No description provided for @userSyncLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this device'**
+  String get userSyncLocal;
+
+  /// No description provided for @userSyncStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start syncing'**
+  String get userSyncStart;
+
+  /// No description provided for @userSyncLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get userSyncLater;
+
+  /// No description provided for @userSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed. Retry, or update the app if the protocol is unsupported.'**
+  String get userSyncFailed;
+
+  /// No description provided for @userSyncCollectionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared collection (details pending)'**
+  String get userSyncCollectionPending;
+
+  /// No description provided for @userSyncSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-device sync'**
+  String get userSyncSettingsTitle;
+
+  /// No description provided for @userSyncSettingsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get userSyncSettingsOn;
+
+  /// No description provided for @userSyncSettingsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get userSyncSettingsOff;
+
+  /// No description provided for @userSyncMasterSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync across devices'**
+  String get userSyncMasterSwitchTitle;
+
+  /// No description provided for @userSyncMasterSwitchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync data across devices signed in to the same account'**
+  String get userSyncMasterSwitchSubtitle;
+
+  /// No description provided for @userSyncMembersOnlySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A Plus feature. Upgrade to sync across your devices'**
+  String get userSyncMembersOnlySubtitle;
+
+  /// No description provided for @userSyncMembersOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-device sync is a Plus feature'**
+  String get userSyncMembersOnlyTitle;
+
+  /// No description provided for @userSyncMembersOnlyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Plus to sync subscriptions, favorites, learning progress, and study time across your devices.'**
+  String get userSyncMembersOnlyMessage;
+
+  /// No description provided for @userSyncViewMembership.
+  ///
+  /// In en, this message translates to:
+  /// **'See Plus'**
+  String get userSyncViewMembership;
+
+  /// No description provided for @userSyncSignInRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync'**
+  String get userSyncSignInRequiredTitle;
+
+  /// No description provided for @userSyncSignInRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-device sync requires an account.'**
+  String get userSyncSignInRequiredMessage;
+
+  /// No description provided for @userSyncMembershipPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Plus membership has ended, so sync is paused. It resumes when you renew.'**
+  String get userSyncMembershipPaused;
+
+  /// No description provided for @userSyncContentSection.
+  ///
+  /// In en, this message translates to:
+  /// **'What to sync'**
+  String get userSyncContentSection;
+
+  /// No description provided for @userSyncCategoryCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribed collections'**
+  String get userSyncCategoryCollections;
+
+  /// No description provided for @userSyncCategoryCollectionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared collections, podcasts, and cloud drive collections'**
+  String get userSyncCategoryCollectionsSubtitle;
+
+  /// No description provided for @userSyncCategoryFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get userSyncCategoryFavorites;
+
+  /// No description provided for @userSyncCategoryFavoritesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sentences, words, phrases, and their review progress'**
+  String get userSyncCategoryFavoritesSubtitle;
+
+  /// No description provided for @userSyncCategoryLearningProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning progress'**
+  String get userSyncCategoryLearningProgress;
+
+  /// No description provided for @userSyncCategoryStudyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Study time'**
+  String get userSyncCategoryStudyTime;
+
+  /// No description provided for @userSyncContentFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio and saved sentences in local collections are not synced.'**
+  String get userSyncContentFooter;
+
+  /// No description provided for @userSyncStatusSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get userSyncStatusSection;
+
+  /// No description provided for @userSyncNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get userSyncNeverSynced;
+
+  /// No description provided for @userSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get userSyncNow;
+
+  /// No description provided for @userSyncSyncingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get userSyncSyncingNow;
+
+  /// No description provided for @userSyncRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed. Retrying automatically.'**
+  String get userSyncRetrying;
+
+  /// No description provided for @userSyncSignInExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in has expired. Please sign in again.'**
+  String get userSyncSignInExpired;
+
+  /// No description provided for @userSyncSignOutPendingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Some learning data hasn\'t synced to the cloud yet. We recommend syncing before you sign out.'**
+  String get userSyncSignOutPendingMessage;
+
+  /// No description provided for @userSyncSyncAndSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and sign out'**
+  String get userSyncSyncAndSignOut;
+
+  /// No description provided for @userSyncSignOutDirectly.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out anyway'**
+  String get userSyncSignOutDirectly;
+
+  /// No description provided for @userSyncSignOutSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync didn\'t finish. Check your connection and try again.'**
+  String get userSyncSignOutSyncFailed;
+
+  /// No description provided for @authWelcomeBackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get authWelcomeBackTitle;
+
+  /// No description provided for @authWelcomeBackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to continue learning German'**
+  String get authWelcomeBackSubtitle;
+
+  /// No description provided for @authLastSignedInAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Last signed-in account'**
+  String get authLastSignedInAccount;
+
+  /// No description provided for @authContinueSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get authContinueSignIn;
+
+  /// No description provided for @authUseAnotherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another account'**
+  String get authUseAnotherAccount;
+
+  /// No description provided for @authSwitchAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with another account'**
+  String get authSwitchAccountTitle;
+
+  /// No description provided for @authSwitchAccountMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with another account erases all learning data on this device (collections, audio, favorites, and study records) and restores it to a fresh install. This cannot be undone, and data not yet synced to the cloud will be lost.'**
+  String get authSwitchAccountMessage;
+
+  /// No description provided for @authSwitchAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get authSwitchAccountConfirm;
+
+  /// No description provided for @authAccountMismatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch account'**
+  String get authAccountMismatchTitle;
+
+  /// No description provided for @authAccountMismatchMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is different from the one you last signed in with ({account}). Continuing will erase all learning data on this device and restore it to a fresh install. This cannot be undone.'**
+  String authAccountMismatchMessage(String account);
+
+  /// No description provided for @authAccountMismatchConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase and continue'**
+  String get authAccountMismatchConfirm;
+
+  /// No description provided for @authAccountMismatchCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel sign-in'**
+  String get authAccountMismatchCancel;
+
+  /// No description provided for @authResettingLocalData.
+  ///
+  /// In en, this message translates to:
+  /// **'Erasing data on this device…'**
+  String get authResettingLocalData;
+
+  /// No description provided for @authResetLocalDataDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched accounts. Data on this device was erased.'**
+  String get authResetLocalDataDone;
+
+  /// No description provided for @authResetLocalDataFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t erase data on this device. Signed out of the new account; please try again.'**
+  String get authResetLocalDataFailed;
+
+  /// No description provided for @userSyncLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced: {time}'**
+  String userSyncLastSynced(String time);
 }
 
 class _AppLocalizationsDelegate

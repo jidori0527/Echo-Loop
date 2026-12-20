@@ -135,7 +135,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String aiQuotaPaidResetMessage(String resetDate) {
-    return 'Your plan’s AI credits reset on $resetDate.';
+    return 'AI assistance is paused until $resetDate.';
   }
 
   @override
@@ -383,7 +383,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioMenuExport => 'Export';
 
   @override
-  String get audioMenuMoreActions => 'More actions';
+  String get audioMenuMoreActions => 'More';
 
   @override
   String get audioName => 'Audio Name';
@@ -3480,7 +3480,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get podcastUnsubscribeConfirmMessage =>
-      'All episodes and downloaded audio files in this collection will be deleted.';
+      'This removes the podcast, its unshared episodes, downloaded audio and transcripts, and related learning records. Saved words and chunks are kept.';
 
   @override
   String podcastUnsubscribeConfirmTitle(String name) {
@@ -3749,7 +3749,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumSubscribe => 'Subscribe';
 
   @override
-  String get premiumTagline => 'AI tools to support your learning';
+  String get premiumTagline => 'Enjoy AI. Learn worry-free.';
 
   @override
   String get premiumTermsShort => 'Terms';
@@ -3932,7 +3932,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeFile => 'Remove';
 
   @override
-  String get removeFromCollection => 'Remove from Collection';
+  String get removeFromCollection => 'Delete';
 
   @override
   String removeFromCollectionBatch(int count) {
@@ -3945,7 +3945,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String removeFromCollectionConfirm(String name) {
-    return 'Remove \"$name\" from this collection?';
+    return 'Delete \"$name\"?';
   }
 
   @override
@@ -5792,7 +5792,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get favoriteReviewLearnAheadHint =>
-      'After the other cards, Missed cards due within this time show up early';
+      'Review upcoming cards early after finishing other cards';
 
   @override
   String get favoriteReviewLearnAheadOff => 'Off';
@@ -5926,4 +5926,362 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cloudRemove =>
       'Remove local records and downloads? Cloud files will be kept.';
+
+  @override
+  String get premiumFairUseNote =>
+      'Fair use limits apply to prevent abuse and ensure a reliable experience for everyone. Normal learning is unaffected.';
+
+  @override
+  String get aiQuotaFreePlan => 'Free plan';
+
+  @override
+  String get aiQuotaPaceTitle => 'Use AI explanations on demand';
+
+  @override
+  String get aiQuotaPaceBody =>
+      'AI assistance has been used frequently lately. Turn off automatic display for items you use less often to reduce AI requests. You can still open them manually.';
+
+  @override
+  String get aiQuotaPaceHint =>
+      'Automatic display is off in Learning Settings. You can still open AI explanations manually.';
+
+  @override
+  String get aiQuotaPauseTitle => 'AI assistance is taking a short break';
+
+  @override
+  String get aiQuotaPauseBody =>
+      'AI assistance has been paused due to frequent use. It will resume automatically.';
+
+  @override
+  String get aiQuotaResumeAt => 'Resumes at';
+
+  @override
+  String get aiQuotaPauseMessage =>
+      'AI assistance is temporarily paused and will resume automatically.';
+
+  @override
+  String get aiQuotaPausedRecording =>
+      'Cloud recognition is paused. Your recording has been saved.';
+
+  @override
+  String get premiumBenefitMultiDeviceSync => 'Multi-device sync';
+
+  @override
+  String get collectionContentLoading => 'Loading content…';
+
+  @override
+  String get collectionContentLoadFailed =>
+      'Failed to load content. Pull down to retry.';
+
+  @override
+  String get collectionContentLoadFailedBadge => 'Load failed';
+
+  @override
+  String get podcastRefreshFailedBadge => 'Refresh failed';
+
+  @override
+  String removeFromCollectionBatchConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count items?',
+      one: 'Delete 1 item?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get favoriteReviewAdvanceMode => 'Review mode';
+
+  @override
+  String get favoriteReviewAdvanceModeManual => 'Manual';
+
+  @override
+  String get favoriteReviewAdvanceModeAuto => 'Auto';
+
+  @override
+  String get favoriteReviewAutoAdvanceDelay => 'Wait Time';
+
+  @override
+  String get favoriteReviewAutoAdvanceDelayHint =>
+      'Delay before the next automatic action';
+
+  @override
+  String favoriteReviewAutoAdvanceDelaySeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get favoriteReviewAutoAdvanceCountdown =>
+      'Runs automatically when the countdown ends';
+
+  @override
+  String get feedback => 'Feedback & Suggestions';
+
+  @override
+  String get feedbackHint =>
+      'Share your suggestions or describe any issues you\'ve encountered.';
+
+  @override
+  String get feedbackAdd => 'Add attachments';
+
+  @override
+  String get feedbackPrivacy => 'Up to 10 attachments, 100 MB in total.';
+
+  @override
+  String get feedbackLogin => 'Sign in to send feedback';
+
+  @override
+  String get feedbackSubmit => 'Send feedback';
+
+  @override
+  String get feedbackSubmitting => 'Submitting…';
+
+  @override
+  String get feedbackSuccess => 'Thanks for your feedback!';
+
+  @override
+  String get feedbackFailed => 'Submission failed. Please try again.';
+
+  @override
+  String get feedbackInvalid => 'Check file access, count and size.';
+
+  @override
+  String get rateOnAppStore => 'Rate on the App Store';
+
+  @override
+  String get rateOnGooglePlay => 'Rate on Google Play';
+
+  @override
+  String get favoriteSignInRequiredTitle => 'Sign in to save favorites';
+
+  @override
+  String get favoriteSignInRequiredMessage =>
+      'Favorites sync to your account. Sign in to save them.';
+
+  @override
+  String get playGapTitle => 'Play Gaps Between Sentences';
+
+  @override
+  String get playGapDescription =>
+      'Play the picture and sound between sentences so the video does not jump';
+
+  @override
+  String get playGapVideoTitle => 'Video materials';
+
+  @override
+  String get playGapAudioTitle => 'Audio materials';
+
+  @override
+  String get skipSilenceTakenOverByPlayGap =>
+      'Replaced by gap playback for video and audio, so silence is not skipped';
+
+  @override
+  String get userSyncTitle => 'Enable sync';
+
+  @override
+  String get userSyncDeferredSetupHint => 'Continue later from Settings.';
+
+  @override
+  String get userSyncStartFromSettings => 'Start sync';
+
+  @override
+  String get userSyncResetStateTitle => 'Reset sync state';
+
+  @override
+  String get userSyncResetStateMessage =>
+      'This clears sync progress and pending uploads on this device, keeps local data, and starts sync setup again. Changes that have not reached the cloud will be lost.';
+
+  @override
+  String get userSyncResetStateConfirm => 'Reset';
+
+  @override
+  String get userSyncResetStateDone =>
+      'Sync state reset. Sync is initializing again.';
+
+  @override
+  String get userSyncResetStateFailed =>
+      'Could not reset sync state. Check the logs.';
+
+  @override
+  String get userSyncScope =>
+      'Subscriptions and learning data for shared collections and podcasts sync; local collections do not.';
+
+  @override
+  String get userSyncCloud => 'Use cloud subscriptions';
+
+  @override
+  String get userSyncMerge => 'Merge both';
+
+  @override
+  String get userSyncLocal => 'Use this device';
+
+  @override
+  String get userSyncStart => 'Start syncing';
+
+  @override
+  String get userSyncLater => 'Later';
+
+  @override
+  String get userSyncFailed =>
+      'Sync failed. Retry, or update the app if the protocol is unsupported.';
+
+  @override
+  String get userSyncCollectionPending => 'Shared collection (details pending)';
+
+  @override
+  String get userSyncSettingsTitle => 'Multi-device sync';
+
+  @override
+  String get userSyncSettingsOn => 'On';
+
+  @override
+  String get userSyncSettingsOff => 'Off';
+
+  @override
+  String get userSyncMasterSwitchTitle => 'Sync across devices';
+
+  @override
+  String get userSyncMasterSwitchSubtitle =>
+      'Sync data across devices signed in to the same account';
+
+  @override
+  String get userSyncMembersOnlySubtitle =>
+      'A Plus feature. Upgrade to sync across your devices';
+
+  @override
+  String get userSyncMembersOnlyTitle => 'Multi-device sync is a Plus feature';
+
+  @override
+  String get userSyncMembersOnlyMessage =>
+      'Upgrade to Plus to sync subscriptions, favorites, learning progress, and study time across your devices.';
+
+  @override
+  String get userSyncViewMembership => 'See Plus';
+
+  @override
+  String get userSyncSignInRequiredTitle => 'Sign in to sync';
+
+  @override
+  String get userSyncSignInRequiredMessage =>
+      'Multi-device sync requires an account.';
+
+  @override
+  String get userSyncMembershipPaused =>
+      'Your Plus membership has ended, so sync is paused. It resumes when you renew.';
+
+  @override
+  String get userSyncContentSection => 'What to sync';
+
+  @override
+  String get userSyncCategoryCollections => 'Subscribed collections';
+
+  @override
+  String get userSyncCategoryCollectionsSubtitle =>
+      'Shared collections, podcasts, and cloud drive collections';
+
+  @override
+  String get userSyncCategoryFavorites => 'Favorites';
+
+  @override
+  String get userSyncCategoryFavoritesSubtitle =>
+      'Sentences, words, phrases, and their review progress';
+
+  @override
+  String get userSyncCategoryLearningProgress => 'Learning progress';
+
+  @override
+  String get userSyncCategoryStudyTime => 'Study time';
+
+  @override
+  String get userSyncContentFooter =>
+      'Audio and saved sentences in local collections are not synced.';
+
+  @override
+  String get userSyncStatusSection => 'Status';
+
+  @override
+  String get userSyncNeverSynced => 'Not synced yet';
+
+  @override
+  String get userSyncNow => 'Sync now';
+
+  @override
+  String get userSyncSyncingNow => 'Syncing…';
+
+  @override
+  String get userSyncRetrying => 'Sync failed. Retrying automatically.';
+
+  @override
+  String get userSyncSignInExpired =>
+      'Your sign-in has expired. Please sign in again.';
+
+  @override
+  String get userSyncSignOutPendingMessage =>
+      'Some learning data hasn\'t synced to the cloud yet. We recommend syncing before you sign out.';
+
+  @override
+  String get userSyncSyncAndSignOut => 'Sync and sign out';
+
+  @override
+  String get userSyncSignOutDirectly => 'Sign out anyway';
+
+  @override
+  String get userSyncSignOutSyncFailed =>
+      'Sync didn\'t finish. Check your connection and try again.';
+
+  @override
+  String get authWelcomeBackTitle => 'Welcome back';
+
+  @override
+  String get authWelcomeBackSubtitle => 'Sign in to continue learning German';
+
+  @override
+  String get authLastSignedInAccount => 'Last signed-in account';
+
+  @override
+  String get authContinueSignIn => 'Continue';
+
+  @override
+  String get authUseAnotherAccount => 'Use another account';
+
+  @override
+  String get authSwitchAccountTitle => 'Sign in with another account';
+
+  @override
+  String get authSwitchAccountMessage =>
+      'Signing in with another account erases all learning data on this device (collections, audio, favorites, and study records) and restores it to a fresh install. This cannot be undone, and data not yet synced to the cloud will be lost.';
+
+  @override
+  String get authSwitchAccountConfirm => 'Continue';
+
+  @override
+  String get authAccountMismatchTitle => 'Switch account';
+
+  @override
+  String authAccountMismatchMessage(String account) {
+    return 'This account is different from the one you last signed in with ($account). Continuing will erase all learning data on this device and restore it to a fresh install. This cannot be undone.';
+  }
+
+  @override
+  String get authAccountMismatchConfirm => 'Erase and continue';
+
+  @override
+  String get authAccountMismatchCancel => 'Cancel sign-in';
+
+  @override
+  String get authResettingLocalData => 'Erasing data on this device…';
+
+  @override
+  String get authResetLocalDataDone =>
+      'Switched accounts. Data on this device was erased.';
+
+  @override
+  String get authResetLocalDataFailed =>
+      'Couldn\'t erase data on this device. Signed out of the new account; please try again.';
+
+  @override
+  String userSyncLastSynced(String time) {
+    return 'Last synced: $time';
+  }
 }

@@ -41,6 +41,7 @@ import 'countdown_controller.dart';
 import '../learning_progress_provider.dart';
 import 'learning_session_provider.dart';
 import 'paragraph_playback_driver.dart';
+import '../../models/sentence_playback_ranges.dart';
 
 part 'retell_player_provider.g.dart';
 
@@ -177,6 +178,9 @@ class RetellPlayerState {
 /// 复述专用播放器 Provider
 @Riverpod(keepAlive: true)
 class RetellPlayer extends _$RetellPlayer {
+  SentencePlaybackRanges _playbackRanges =
+      const SentencePlaybackRanges.disabled();
+
   /// 段落列表
   List<List<Sentence>> _paragraphs = [];
 
@@ -259,6 +263,8 @@ class RetellPlayer extends _$RetellPlayer {
     final lifecycleListener = AppLifecycleListener(
       onStateChange: _handleAppLifecycleChange,
     );
+    // 页面状态变化（自动推进、快捷键操作等）都算学习活动，空闲时长从最后一次变化起算。
+    listenSelf((previous, next) => markStudyActivity());
     ref.onDispose(() {
       _initializationGeneration += 1;
       lifecycleListener.dispose();
@@ -353,8 +359,17 @@ class RetellPlayer extends _$RetellPlayer {
     RetellSettings settings = const RetellSettings(),
     String? settingsSlot,
     required ParagraphPlaybackDriver playbackDriver,
+    SentencePlaybackRanges playbackRanges =
+        const SentencePlaybackRanges.disabled(),
   }) async {
     final initializationGeneration = ++_initializationGeneration;
+    _playbackRanges = playbackRanges;
+    if (playbackRanges.isEnabled) {
+      AppLogger.log(
+        'PlayGap',
+        'event=silence-skip-suppressed source=retell reason=play-gap',
+      );
+    }
     if (_playbackDriver != null) {
       await _cancelAll();
     }
@@ -415,7 +430,11 @@ class RetellPlayer extends _$RetellPlayer {
       studyTimeService: _studyTimeService,
       stage: StudyStage.retell,
       activityGate: ref.read(studyActivityGateProvider),
+      // 自动流程在后台（含桌面窗口失焦或被遮挡）仍会继续播放，播放期间照常计时。
+      allowBackgroundPlayback: true,
       idleTimeout: const Duration(minutes: 2),
+      hasOngoingActivity: _hasOngoingStudyActivity,
+      isMediaPlaying: _isStudyMediaPlaying,
       logScope: 'RetellTimer',
     );
     _studySessionTimer = timer;
@@ -683,8 +702,10 @@ class RetellPlayer extends _$RetellPlayer {
       final resumeFromSentenceStart = ref
           .read(appSettingsProvider)
           .resumeFromSentenceStartEnabled;
-      final pausedSentenceIndex = sentences.lastIndexWhere(
-        (sentence) => sentence.startTime <= snapshotPosition,
+      // 与高亮使用同一套归属：句间空隙归下一句，续播才不会回退到上一句。
+      final pausedSentenceIndex = _findSentenceIndex(
+        sentences,
+        snapshotPosition,
       );
       _resumePosition = resumeFromSentenceStart
           ? sentences[pausedSentenceIndex].startTime
@@ -1022,6 +1043,19 @@ class RetellPlayer extends _$RetellPlayer {
   /// 标记复述页面仍有用户活动，使页面级学习计时器恢复计时。
   void markStudyActivity() => _studySessionTimer?.markActivity();
 
+  /// 媒体是否实际在播放；后台只在播放期间累计学习时长。
+  bool _isStudyMediaPlaying() => ref.mounted && state.isPlaying;
+
+  /// 页面是否仍在自动播放、复述倒计时或录音；自动流程不需要手势，空闲判断不能截断它。
+  bool _hasOngoingStudyActivity() {
+    if (!ref.mounted) return false;
+    final current = state;
+    return current.isPlaying ||
+        (current.isRetellCountdown && !current.isCountdownPaused) ||
+        ref.read(retellRecordingControllerProvider).phase !=
+            RetellRecordingPhase.idle;
+  }
+
   /// 暂停完成弹窗期间的页面学习计时。
   void pauseStudySession() => _studySessionTimer?.pause();
 
@@ -1173,9 +1207,7 @@ class RetellPlayer extends _$RetellPlayer {
       _resumeStartLocalSentenceIndex = 0;
       _resumePosition = null;
     } else if (canResumePosition) {
-      startLocalIdx = sentences
-          .lastIndexWhere((sentence) => sentence.startTime <= resumePosition)
-          .clamp(0, sentences.length - 1);
+      startLocalIdx = _findSentenceIndex(sentences, resumePosition);
       _resumeStartLocalSentenceIndex = 0;
       _resumePosition = null;
     } else {
@@ -1211,8 +1243,17 @@ class RetellPlayer extends _$RetellPlayer {
 
     final start = canResumePosition
         ? resumePosition
-        : sentences[startLocalIdx].startTime;
-    final end = sentences.last.endTime;
+        : _playbackRanges.rangeOf(sentences[startLocalIdx]).start;
+    final end = _playbackRanges.rangeOf(sentences.last).end;
+    AppLogger.log(
+      'PlayGap',
+      'event=paragraph-clip source=retell gap=${_playbackRanges.isEnabled ? 'on' : 'off'} '
+          'rangeMs=${start.inMilliseconds}-${end.inMilliseconds} '
+          'originalMs=${sentences[startLocalIdx].startTime.inMilliseconds}-'
+          '${sentences.last.endTime.inMilliseconds} '
+          'resumed=$canResumePosition '
+          'sentenceIndex=${sentences[startLocalIdx].index}',
+    );
 
     // seek 命令返回后、播放前订阅句子位置流。命令回执不代表时间轴已更新；
     // MediaEngine 会等起点位置事件确认后才开启逐词高亮。
@@ -1352,6 +1393,8 @@ class RetellPlayer extends _$RetellPlayer {
   /// 仅在 listening 阶段触发；段落 clip 范围 = [first.start, last.end]，
   /// 因此 detector 的末尾分支永远不会命中——这里只会在中间 gap 触发。
   void _maybeSkipSilence(List<Sentence> sentences, Duration position, int idx) {
+    // 播放间隔已接管该素材：间隔会完整播放，不再跳过。
+    if (_playbackRanges.isEnabled) return;
     final settings = ref.read(appSettingsProvider);
     if (!settings.skipSilenceEnabled) return;
 
@@ -1366,6 +1409,11 @@ class RetellPlayer extends _$RetellPlayer {
     if (_lastSkippedSilenceKey == result.dedupKey) return;
 
     _lastSkippedSilenceKey = result.dedupKey;
+    AppLogger.log(
+      'PlayGap',
+      'event=silence-skip fromMs=${position.inMilliseconds} '
+          'toMs=${result.skipTo.inMilliseconds} gapMs=${result.gapDuration.inMilliseconds}',
+    );
     unawaited(_playback.seek(result.skipTo));
 
     if (result.gapDuration.inSeconds > 5) {

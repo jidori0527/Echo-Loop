@@ -41,7 +41,7 @@ final class CollectionListProvider
   }
 }
 
-String _$collectionListHash() => r'95d73a89046723e8374e78124e0364736968f94c';
+String _$collectionListHash() => r'b1ab215f9f4c0e4447359803b06aaf07557e879d';
 
 abstract class _$CollectionList extends $Notifier<CollectionState> {
   CollectionState build();

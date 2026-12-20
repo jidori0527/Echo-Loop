@@ -15,6 +15,10 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+import 'package:echo_loop/features/user_sync/application/sync_manager.dart';
+import 'package:echo_loop/features/user_sync/application/user_sync_service.dart';
+import 'package:echo_loop/features/user_sync/providers/user_sync_providers.dart';
+import 'package:echo_loop/features/user_sync/providers/user_sync_settings_providers.dart';
 import 'package:echo_loop/providers/app_update_provider.dart';
 import 'package:echo_loop/providers/developer_options_provider.dart';
 import 'package:echo_loop/providers/favorite_review_settings_provider.dart';
@@ -176,6 +180,80 @@ void main() {
         expect(findSvgAsset('assets/icon/china_flag.svg'), findsNothing);
       });
 
+      testWidgets('开发者选项移除同步数据，仅同步启用时显示重置同步状态', (tester) async {
+        const resetTitle = 'Reset sync state';
+        await tester.pumpWidget(
+          createTestScreen(
+            const SettingsScreen(),
+            overrides: [
+              ...buildOverrides(),
+              userSyncStateProvider.overrideWithValue(
+                const AsyncData(
+                  UserSyncState(userId: 'user-a', phase: SyncPhase.idle),
+                ),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text('Time Machine'), 200);
+        expect(find.text('Sync data'), findsNothing);
+        expect(find.text(resetTitle), findsOneWidget);
+
+        await tester.pumpWidget(
+          createTestScreen(
+            const SettingsScreen(),
+            overrides: [
+              ...buildOverrides(),
+              userSyncStateProvider.overrideWithValue(
+                const AsyncData(
+                  UserSyncState(userId: 'user-a', phase: SyncPhase.stopped),
+                ),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Sync data'), findsNothing);
+        expect(find.text(resetTitle), findsNothing);
+      });
+
+      testWidgets('数据分组显示多端同步入口及其开启状态', (tester) async {
+        Future<void> pumpWith({required bool running}) async {
+          await tester.pumpWidget(
+            createTestScreen(
+              const SettingsScreen(),
+              overrides: [
+                ...buildOverrides(showDeveloperOptions: false),
+                userSyncFeatureAvailableProvider.overrideWithValue(true),
+                userSyncRunEnabledProvider.overrideWithValue(running),
+              ],
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(find.text('Multi-device sync'), 200);
+        }
+
+        await pumpWith(running: false);
+        final entry = find.widgetWithText(ListTile, 'Multi-device sync');
+        expect(entry, findsOneWidget);
+        expect(
+          find.descendant(of: entry, matching: find.text('Off')),
+          findsOneWidget,
+        );
+        // 首次同步选择已移到多端同步页，设置页不再单独显示启动同步入口。
+        expect(find.text('Start sync'), findsNothing);
+
+        await pumpWith(running: true);
+        expect(
+          find.descendant(
+            of: find.widgetWithText(ListTile, 'Multi-device sync'),
+            matching: find.text('On'),
+          ),
+          findsOneWidget,
+        );
+      });
+
       testWidgets('显示主题设置项', (tester) async {
         await tester.pumpWidget(
           createTestScreen(const SettingsScreen(), overrides: buildOverrides()),
@@ -226,9 +304,8 @@ void main() {
         expect(findSvgAsset('assets/icon/play-pause.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/locale-1.svg'), findsOneWidget);
 
-        await tester.scrollUntilVisible(find.text('Backup & Restore'), 200);
+        await tester.scrollUntilVisible(find.text('Clear Cache'), 200);
         await tester.pumpAndSettle();
-        expect(findSvgAsset('assets/icon/diskette.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/trash-bin.svg'), findsOneWidget);
 
         await tester.scrollUntilVisible(find.text('About Echo Loop'), 200);
@@ -323,7 +400,7 @@ void main() {
           createTestScreen(const SettingsScreen(), overrides: buildOverrides()),
         );
         await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(find.text('Backup & Restore'), 200);
+        await tester.scrollUntilVisible(find.text('Clear Cache'), 200);
         await tester.pumpAndSettle();
 
         expect(find.text('Data & Storage'), findsOneWidget);
@@ -338,7 +415,7 @@ void main() {
           isNull,
         );
         expect(find.text('FAQ'), findsNothing);
-        expect(find.text('Write Feedback'), findsNothing);
+        expect(find.text('Feedback & Suggestions'), findsNothing);
 
         await tester.tap(find.text('About Echo Loop'));
         await tester.pumpAndSettle();
@@ -350,7 +427,7 @@ void main() {
         expect(find.text('Terms of Service'), findsOneWidget);
         expect(find.text('Privacy Policy'), findsOneWidget);
         expect(find.text('FAQ'), findsOneWidget);
-        expect(find.text('Write Feedback'), findsOneWidget);
+        expect(find.text('Feedback & Suggestions'), findsOneWidget);
         expect(find.text('Open Source Project'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.text('Version 1.0.0+1 (Debug)'),
@@ -387,9 +464,12 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.scrollUntilVisible(find.text('Rate Us'), 200);
+          await tester.scrollUntilVisible(
+            find.text('Rate on the App Store'),
+            200,
+          );
 
-          expect(find.text('Rate Us'), findsOneWidget);
+          expect(find.text('Rate on the App Store'), findsOneWidget);
         } finally {
           debugDefaultTargetPlatformOverride = null;
         }
@@ -406,7 +486,8 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          expect(find.text('Rate Us'), findsNothing);
+          expect(find.text('Rate on the App Store'), findsNothing);
+          expect(find.text('Rate on Google Play'), findsNothing);
         } finally {
           debugDefaultTargetPlatformOverride = null;
         }
@@ -725,15 +806,13 @@ void main() {
       });
 
       testWidgets('版本号显示在开发者选项之前', (tester) async {
+        // 高视口让版本号与开发者入口同时构建，直接比较两者位置。
+        await tester.binding.setSurfaceSize(const Size(800, 4000));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
         await tester.pumpWidget(
           createTestScreen(const SettingsScreen(), overrides: buildOverrides()),
         );
         await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text('Version 1.0.0+1 (Debug)'),
-          200,
-        );
-        await tester.scrollUntilVisible(find.text('Developer'), 200);
 
         expect(
           tester.getCenter(find.text('Version 1.0.0+1 (Debug)')).dy,
@@ -758,6 +837,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(find.text('About Echo Loop'), 200);
+        await tester.ensureVisible(find.text('About Echo Loop'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('About Echo Loop'));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
@@ -819,6 +900,43 @@ void main() {
           }),
           isEmpty,
         );
+      });
+
+      testWidgets('开发者可反复预览高频和停用提醒', (tester) async {
+        await tester.pumpWidget(
+          createTestScreen(const SettingsScreen(), overrides: buildOverrides()),
+        );
+        await tester.pumpAndSettle();
+        for (final title in ['模拟 AI 高频使用提醒', '模拟 AI 暂时停用提醒']) {
+          await tester.scrollUntilVisible(find.text(title), 200);
+          await tester.pumpAndSettle();
+          for (var i = 0; i < 2; i++) {
+            await tester.tap(find.text(title));
+            await tester.pumpAndSettle();
+            if (title == '模拟 AI 高频使用提醒') {
+              expect(
+                find.text('Use AI explanations on demand'),
+                findsOneWidget,
+              );
+              expect(
+                find.descendant(
+                  of: find.byType(AlertDialog),
+                  matching: find.byType(SwitchListTile),
+                ),
+                findsNWidgets(3),
+              );
+            } else {
+              expect(
+                find.text('AI assistance is taking a short break'),
+                findsOneWidget,
+              );
+              expect(find.text('Resumes at'), findsOneWidget);
+              expect(find.text('Upgrade Now'), findsNothing);
+            }
+            await tester.tap(find.text('Got it'));
+            await tester.pumpAndSettle();
+          }
+        }
       });
 
       testWidgets('开发者选项可切换收藏复习到期「听不懂」卡插队，默认开启', (tester) async {

@@ -5902,4 +5902,361 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get cloudRemove =>
       'ลบข้อมูลในเครื่องและการดาวน์โหลดหรือไม่? ไฟล์บนคลาวด์จะยังอยู่';
+
+  @override
+  String get premiumFairUseNote =>
+      'ข้อจำกัดการใช้งานตามสมควรมีไว้เพื่อป้องกันการใช้ในทางที่ผิดและรักษาประสบการณ์ที่เชื่อถือได้สำหรับทุกคน การเรียนรู้ตามปกติไม่ได้รับผลกระทบ';
+
+  @override
+  String get aiQuotaFreePlan => 'แพ็กเกจฟรี';
+
+  @override
+  String get aiQuotaPaceTitle => 'ใช้คำอธิบาย AI ตามต้องการ';
+
+  @override
+  String get aiQuotaPaceBody =>
+      'ช่วงนี้มีการใช้ AI บ่อยครั้ง ปิดการแสดงอัตโนมัติสำหรับรายการที่คุณใช้ไม่บ่อยเพื่อลดคำขอ AI คุณยังเปิดเองได้';
+
+  @override
+  String get aiQuotaPaceHint =>
+      'ปิดการแสดงอัตโนมัติในการตั้งค่าการเรียนรู้แล้ว คุณยังเปิดคำอธิบาย AI เองได้';
+
+  @override
+  String get aiQuotaPauseTitle => 'AI กำลังพักสักครู่';
+
+  @override
+  String get aiQuotaPauseBody =>
+      'AI ถูกพักชั่วคราวเนื่องจากใช้งานบ่อย จะกลับมาทำงานอัตโนมัติ';
+
+  @override
+  String get aiQuotaResumeAt => 'กลับมาใช้งานได้เมื่อ';
+
+  @override
+  String get aiQuotaPauseMessage => 'AI ถูกพักชั่วคราวและจะกลับมาอัตโนมัติ';
+
+  @override
+  String get aiQuotaPausedRecording =>
+      'การรู้จำบนคลาวด์ถูกพัก บันทึกเสียงของคุณแล้ว';
+
+  @override
+  String get premiumBenefitMultiDeviceSync => 'ซิงก์หลายอุปกรณ์';
+
+  @override
+  String get collectionContentLoading => 'กำลังโหลดเนื้อหา…';
+
+  @override
+  String get collectionContentLoadFailed =>
+      'โหลดเนื้อหาไม่สำเร็จ ดึงลงเพื่อลองใหม่';
+
+  @override
+  String get collectionContentLoadFailedBadge => 'โหลดไม่สำเร็จ';
+
+  @override
+  String get podcastRefreshFailedBadge => 'รีเฟรชไม่สำเร็จ';
+
+  @override
+  String removeFromCollectionBatchConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ลบ $count รายการ?',
+      one: 'ลบ 1 รายการ?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get favoriteReviewAdvanceMode => 'โหมดทบทวน';
+
+  @override
+  String get favoriteReviewAdvanceModeManual => 'กำหนดเอง';
+
+  @override
+  String get favoriteReviewAdvanceModeAuto => 'อัตโนมัติ';
+
+  @override
+  String get favoriteReviewAutoAdvanceDelay => 'เวลารอ';
+
+  @override
+  String get favoriteReviewAutoAdvanceDelayHint =>
+      'หน่วงก่อนดำเนินการอัตโนมัติครั้งถัดไป';
+
+  @override
+  String favoriteReviewAutoAdvanceDelaySeconds(int seconds) {
+    return '$seconds วิ';
+  }
+
+  @override
+  String get favoriteReviewAutoAdvanceCountdown =>
+      'ทำงานอัตโนมัติเมื่อนับถอยหลังครบ';
+
+  @override
+  String get feedback => 'ข้อเสนอแนะและคำแนะนำ';
+
+  @override
+  String get feedbackHint => 'แบ่งปันข้อเสนอแนะหรืออธิบายปัญหาที่คุณพบ';
+
+  @override
+  String get feedbackAdd => 'เพิ่มไฟล์แนบ';
+
+  @override
+  String get feedbackPrivacy => 'สูงสุด 10 ไฟล์แนบ รวมไม่เกิน 100 MB';
+
+  @override
+  String get feedbackLogin => 'ลงชื่อเข้าใช้เพื่อส่งข้อเสนอแนะ';
+
+  @override
+  String get feedbackSubmit => 'ส่งข้อเสนอแนะ';
+
+  @override
+  String get feedbackSubmitting => 'กำลังส่ง…';
+
+  @override
+  String get feedbackSuccess => 'ขอบคุณสำหรับข้อเสนอแนะ!';
+
+  @override
+  String get feedbackFailed => 'ส่งไม่สำเร็จ โปรดลองอีกครั้ง';
+
+  @override
+  String get feedbackInvalid => 'ตรวจสอบการเข้าถึงไฟล์ จำนวน และขนาด';
+
+  @override
+  String get rateOnAppStore => 'ให้คะแนนบน App Store';
+
+  @override
+  String get rateOnGooglePlay => 'ให้คะแนนบน Google Play';
+
+  @override
+  String get favoriteSignInRequiredTitle =>
+      'ลงชื่อเข้าใช้เพื่อบันทึกรายการโปรด';
+
+  @override
+  String get favoriteSignInRequiredMessage =>
+      'รายการโปรดซิงก์กับบัญชีของคุณ ลงชื่อเข้าใช้เพื่อบันทึก';
+
+  @override
+  String get playGapTitle => 'เล่นช่องว่างระหว่างประโยค';
+
+  @override
+  String get playGapDescription =>
+      'เล่นภาพและเสียงระหว่างประโยคเพื่อไม่ให้วิดีโอกระโดด';
+
+  @override
+  String get playGapVideoTitle => 'สื่อวิดีโอ';
+
+  @override
+  String get playGapAudioTitle => 'สื่อเสียง';
+
+  @override
+  String get skipSilenceTakenOverByPlayGap =>
+      'แทนที่ด้วยการเล่นช่องว่างสำหรับวิดีโอและเสียง จึงไม่ข้ามความเงียบ';
+
+  @override
+  String get userSyncTitle => 'เปิดใช้การซิงก์';
+
+  @override
+  String get userSyncDeferredSetupHint => 'สามารถตั้งค่าภายหลังได้ในการตั้งค่า';
+
+  @override
+  String get userSyncStartFromSettings => 'เริ่มซิงก์';
+
+  @override
+  String get userSyncResetStateTitle => 'รีเซ็ตสถานะการซิงก์';
+
+  @override
+  String get userSyncResetStateMessage =>
+      'การดำเนินการนี้จะล้างความคืบหน้าการซิงก์และรายการอัปโหลดที่รอดำเนินการบนอุปกรณ์นี้ เก็บข้อมูลในเครื่องไว้ และเริ่มตั้งค่าการซิงก์ใหม่ การเปลี่ยนแปลงที่ยังไม่ถึงคลาวด์จะสูญหาย';
+
+  @override
+  String get userSyncResetStateConfirm => 'รีเซ็ต';
+
+  @override
+  String get userSyncResetStateDone =>
+      'รีเซ็ตสถานะการซิงก์แล้ว กำลังเริ่มการซิงก์ใหม่';
+
+  @override
+  String get userSyncResetStateFailed =>
+      'รีเซ็ตสถานะการซิงก์ไม่ได้ ตรวจสอบบันทึก';
+
+  @override
+  String get userSyncScope =>
+      'การสมัครสมาชิกและข้อมูลการเรียนรู้ของคอลเลกชันที่แชร์และพอดแคสต์จะซิงก์ ส่วนคอลเลกชันในเครื่องจะไม่ซิงก์';
+
+  @override
+  String get userSyncCloud => 'ใช้การสมัครสมาชิกคลาวด์';
+
+  @override
+  String get userSyncMerge => 'รวมทั้งสองฝั่ง';
+
+  @override
+  String get userSyncLocal => 'ใช้อุปกรณ์นี้';
+
+  @override
+  String get userSyncStart => 'เริ่มซิงก์';
+
+  @override
+  String get userSyncLater => 'ภายหลัง';
+
+  @override
+  String get userSyncFailed =>
+      'ซิงก์ไม่สำเร็จ ลองใหม่ หรืออัปเดตแอปหากโปรโตคอลไม่รองรับ';
+
+  @override
+  String get userSyncCollectionPending =>
+      'คอลเลกชันที่แชร์ (กำลังรอรายละเอียด)';
+
+  @override
+  String get userSyncSettingsTitle => 'ซิงก์หลายอุปกรณ์';
+
+  @override
+  String get userSyncSettingsOn => 'เปิด';
+
+  @override
+  String get userSyncSettingsOff => 'ปิด';
+
+  @override
+  String get userSyncMasterSwitchTitle => 'ซิงก์ข้ามอุปกรณ์';
+
+  @override
+  String get userSyncMasterSwitchSubtitle =>
+      'ซิงก์ข้อมูลระหว่างอุปกรณ์ที่ลงชื่อเข้าใช้บัญชีเดียวกัน';
+
+  @override
+  String get userSyncMembersOnlySubtitle =>
+      'ฟีเจอร์ Plus อัปเกรดเพื่อซิงก์ข้ามอุปกรณ์';
+
+  @override
+  String get userSyncMembersOnlyTitle => 'การซิงก์หลายอุปกรณ์เป็นฟีเจอร์ Plus';
+
+  @override
+  String get userSyncMembersOnlyMessage =>
+      'อัปเกรดเป็น Plus เพื่อซิงก์การสมัครสมาชิก รายการโปรด ความคืบหน้าการเรียนรู้ และเวลาเรียนข้ามอุปกรณ์';
+
+  @override
+  String get userSyncViewMembership => 'ดู Plus';
+
+  @override
+  String get userSyncSignInRequiredTitle => 'ลงชื่อเข้าใช้เพื่อซิงก์';
+
+  @override
+  String get userSyncSignInRequiredMessage => 'การซิงก์หลายอุปกรณ์ต้องใช้บัญชี';
+
+  @override
+  String get userSyncMembershipPaused =>
+      'สมาชิก Plus ของคุณสิ้นสุดแล้ว การซิงก์จึงหยุดชั่วคราว จะกลับมาเมื่อต่ออายุ';
+
+  @override
+  String get userSyncContentSection => 'สิ่งที่ซิงก์';
+
+  @override
+  String get userSyncCategoryCollections => 'คอลเลกชันที่สมัครสมาชิก';
+
+  @override
+  String get userSyncCategoryCollectionsSubtitle =>
+      'คอลเลกชันที่แชร์ พอดแคสต์ และคอลเลกชันคลาวด์ไดรฟ์';
+
+  @override
+  String get userSyncCategoryFavorites => 'รายการโปรด';
+
+  @override
+  String get userSyncCategoryFavoritesSubtitle =>
+      'ประโยค คำ วลี และความคืบหน้าการทบทวน';
+
+  @override
+  String get userSyncCategoryLearningProgress => 'ความคืบหน้าการเรียนรู้';
+
+  @override
+  String get userSyncCategoryStudyTime => 'เวลาเรียน';
+
+  @override
+  String get userSyncContentFooter =>
+      'เสียงและประโยคที่บันทึกในคอลเลกชันในเครื่องจะไม่ซิงก์';
+
+  @override
+  String get userSyncStatusSection => 'สถานะ';
+
+  @override
+  String get userSyncNeverSynced => 'ยังไม่ได้ซิงก์';
+
+  @override
+  String get userSyncNow => 'ซิงก์เลย';
+
+  @override
+  String get userSyncSyncingNow => 'กำลังซิงก์…';
+
+  @override
+  String get userSyncRetrying => 'ซิงก์ไม่สำเร็จ กำลังลองใหม่โดยอัตโนมัติ';
+
+  @override
+  String get userSyncSignInExpired =>
+      'เซสชันลงชื่อเข้าใช้ของคุณหมดอายุ โปรดลงชื่อเข้าใช้อีกครั้ง';
+
+  @override
+  String get userSyncSignOutPendingMessage =>
+      'ข้อมูลการเรียนรู้บางส่วนยังไม่ได้ซิงก์ขึ้นคลาวด์ แนะนำให้ซิงก์ก่อนออกจากระบบ';
+
+  @override
+  String get userSyncSyncAndSignOut => 'ซิงก์แล้วออกจากระบบ';
+
+  @override
+  String get userSyncSignOutDirectly => 'ออกจากระบบเลย';
+
+  @override
+  String get userSyncSignOutSyncFailed =>
+      'ซิงก์ไม่เสร็จ ตรวจสอบการเชื่อมต่อแล้วลองใหม่';
+
+  @override
+  String get authWelcomeBackTitle => 'ยินดีต้อนรับกลับ';
+
+  @override
+  String get authWelcomeBackSubtitle => 'ลงชื่อเข้าใช้เพื่อเรียนภาษาต่อ';
+
+  @override
+  String get authLastSignedInAccount => 'บัญชีที่ลงชื่อล่าสุด';
+
+  @override
+  String get authContinueSignIn => 'ดำเนินการต่อ';
+
+  @override
+  String get authUseAnotherAccount => 'ใช้บัญชีอื่น';
+
+  @override
+  String get authSwitchAccountTitle => 'ลงชื่อเข้าใช้ด้วยบัญชีอื่น';
+
+  @override
+  String get authSwitchAccountMessage =>
+      'การลงชื่อเข้าใช้ด้วยบัญชีอื่นจะล้างข้อมูลการเรียนรู้ทั้งหมดบนอุปกรณ์นี้ (คอลเลกชัน เสียง รายการโปรด และบันทึกการเรียน) และคืนค่าเป็นแอปที่เพิ่งติดตั้ง การดำเนินการนี้ย้อนกลับไม่ได้ และข้อมูลที่ยังไม่ซิงก์ขึ้นคลาวด์จะสูญหาย';
+
+  @override
+  String get authSwitchAccountConfirm => 'ดำเนินการต่อ';
+
+  @override
+  String get authAccountMismatchTitle => 'เปลี่ยนบัญชี';
+
+  @override
+  String authAccountMismatchMessage(String account) {
+    return 'บัญชีนี้ต่างจากบัญชีที่คุณลงชื่อเข้าใช้ล่าสุด ($account) หากดำเนินการต่อจะล้างข้อมูลการเรียนรู้ทั้งหมดบนอุปกรณ์นี้และคืนค่าเป็นแอปที่เพิ่งติดตั้ง การดำเนินการนี้ย้อนกลับไม่ได้';
+  }
+
+  @override
+  String get authAccountMismatchConfirm => 'ล้างข้อมูลและดำเนินการต่อ';
+
+  @override
+  String get authAccountMismatchCancel => 'ยกเลิกการลงชื่อเข้าใช้';
+
+  @override
+  String get authResettingLocalData => 'กำลังล้างข้อมูลบนอุปกรณ์นี้…';
+
+  @override
+  String get authResetLocalDataDone =>
+      'เปลี่ยนบัญชีแล้ว ข้อมูลบนอุปกรณ์นี้ถูกล้าง';
+
+  @override
+  String get authResetLocalDataFailed =>
+      'ล้างข้อมูลบนอุปกรณ์นี้ไม่สำเร็จ ออกจากระบบบัญชีใหม่แล้ว โปรดลองอีกครั้ง';
+
+  @override
+  String userSyncLastSynced(String time) {
+    return 'ซิงก์ล่าสุด: $time';
+  }
 }

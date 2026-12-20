@@ -33,12 +33,14 @@ import 'tables/saved_sense_groups.dart';
 import 'tables/learned_word_forms.dart';
 import 'tables/daily_study_records.dart';
 import 'tables/daily_stage_study_records.dart';
+import 'tables/study_time_owner_records.dart';
 import 'tables/dictionary_cache.dart';
 import 'tables/lookup_histories.dart';
 import 'tables/memory_schedules.dart';
 import 'tables/memory_review_events.dart';
 import 'tables/memory_review_queue_entries.dart';
 import 'tables/video_subtitle_masks.dart';
+import 'tables/user_sync.dart';
 import '../models/study_stage.dart';
 import 'daos/audio_item_dao.dart';
 import 'daos/collection_dao.dart';
@@ -63,6 +65,7 @@ import 'daos/video_subtitle_mask_dao.dart';
 part 'app_database.g.dart';
 
 /// Echo Loop 应用数据库。
+/// 统一管理本地业务数据及用户同步元数据。
 @DriftDatabase(
   tables: [
     AudioItems,
@@ -80,12 +83,16 @@ part 'app_database.g.dart';
     LearnedWordForms,
     DailyStudyRecords,
     DailyStageStudyRecords,
+    StudyTimeOwnerRecords,
     DictionaryCache,
     LookupHistories,
     MemorySchedules,
     MemoryReviewEvents,
     MemoryReviewQueueEntries,
     VideoSubtitleMasks,
+    SyncClientStates,
+    SyncMutations,
+    SyncAuthoritativeRecords,
   ],
   daos: [
     AudioItemDao,
@@ -112,32 +119,14 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  /// 当前 schema 版本（静态访问，用于导入前版本检查）
-  static const currentSchemaVersion = 74;
+  /// 当前 schema 版本（静态访问，供迁移测试断言）。
+  ///
+  /// 上游与德语版曾在 v74 分叉；合并语音链路后取并集，用 v79 承载德语版
+  /// `learned_word_forms.lemma` 列的幂等补齐，兼容上游 v74–v78 库。
+  static const currentSchemaVersion = 79;
 
   @override
   int get schemaVersion => currentSchemaVersion;
-
-  /// 使用 SQLite `VACUUM INTO` 创建当前数据库的一致性备份快照。
-  ///
-  /// 该操作由现有 Drift 连接执行，因此无需关闭数据库，也不依赖直接复制可能仍
-  /// 带有 WAL 的主数据库文件。SQLite 会在事务中调用或磁盘写入失败时抛出异常；
-  /// 无论失败发生在哪个阶段，都删除不完整的目标文件。
-  Future<void> createBackupSnapshot(File target) async {
-    await target.parent.create(recursive: true);
-    if (await target.exists()) {
-      await target.delete();
-    }
-
-    try {
-      await customStatement('VACUUM INTO ?', [target.path]);
-    } catch (_) {
-      if (await target.exists()) {
-        await target.delete();
-      }
-      rethrow;
-    }
-  }
 
   @override
   MigrationStrategy get migration {
@@ -151,6 +140,8 @@ class AppDatabase extends _$AppDatabase {
         // v38 发布过程里可能出现过 user_version 已到 38，但 podcast 列未真正落库
         // 的开发/测试数据库。启动时再做一次幂等补列，避免订阅时插入 episode 崩溃。
         await _ensurePodcastColumns();
+        // v73 网盘订阅列在部分已升级数据库中可能缺失，启动时幂等补齐。
+        await _ensureCloudSubscriptionColumns();
       },
       onUpgrade: (Migrator m, int from, int to) async {
         // v51→v52：增加整数毫秒字段，保留旧秒字段兼容历史查询。
@@ -189,7 +180,7 @@ class AppDatabase extends _$AppDatabase {
         }
         // v52→v53：毫秒字段成为统计时长的唯一业务真值。
         // v52 迁移在极端的部分写入数据库上可能只完成了部分回填；这里按列
-        // 独立修复，旧秒字段继续保留给旧备份/历史迁移兼容，但不再参与业务计算。
+        // 独立修复，旧秒字段继续保留给历史迁移兼容，但不再参与业务计算。
         if (from < 53) {
           for (final table in [
             'daily_study_records',
@@ -950,9 +941,23 @@ class AppDatabase extends _$AppDatabase {
           ''');
           await _createFavoriteReviewIndexes();
         }
-        // v71→v72：删除已停用的 TTS 合成缓存索引表。
+        // v71→v72：清理停用缓存，并建立同步持久化基础设施。
         if (from < 72) {
           await customStatement('DROP TABLE IF EXISTS tts_cache');
+          await _ensureSyncTables(m);
+        }
+        // v72→v73：旧社区订阅不自动认领，由首次同步选择决定归属。
+        if (from < 73) {
+          await _addColumnIfNotExists(
+            'collections',
+            'sync_owner_user_id',
+            'TEXT',
+          );
+          await _addColumnIfNotExists(
+            'collections',
+            'community_content_pending',
+            'INTEGER NOT NULL DEFAULT 0 CHECK (community_content_pending IN (0, 1))',
+          );
         }
         // v72→v73：为网盘订阅新增独立的来源字段。
         if (from < 73) {
@@ -964,10 +969,23 @@ class AppDatabase extends _$AppDatabase {
             await _addColumnIfNotExists('collections', column, 'TEXT');
           }
         }
-        // v73→v74：已学词形表加词元列 lemma（启发式归一），存量行回填；
-        // 同时补一遍网盘来源三列：德语版 v73 用同一版本号加过 lemma，
-        // 从德语版 v73 升上来的库不会走 from < 73 分支。
+        // v73→v74：把既有学习时长迁移到本机拥有者行，保持升级后的合计不变。
+        // 德语版同时补网盘来源三列，并为已学词形加 lemma 列（存量行回填）。
         if (from < 74) {
+          if (!await _tableExists('study_time_owner_records')) {
+            await m.createTable(studyTimeOwnerRecords);
+          }
+          final ownerRows = await customSelect(
+            'SELECT 1 FROM study_time_owner_records LIMIT 1',
+          ).get();
+          if (ownerRows.isEmpty) {
+            if (await _tableExists('daily_study_records')) {
+              await customStatement(copyTotalsToLocalOwnerSql);
+            }
+            if (await _tableExists('daily_stage_study_records')) {
+              await customStatement(copyStageTotalsToLocalOwnerSql);
+            }
+          }
           for (final column in [
             'cloud_provider',
             'cloud_account_id',
@@ -975,11 +993,106 @@ class AppDatabase extends _$AppDatabase {
           ]) {
             await _addColumnIfNotExists('collections', column, 'TEXT');
           }
+          await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
+          if (await _tableExists('learned_word_forms')) {
+            final rows = await customSelect(
+              'SELECT id, word_form FROM learned_word_forms WHERE lemma IS NULL',
+            ).get();
+            for (final row in rows) {
+              await customUpdate(
+                'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
+                variables: [
+                  Variable<String>(germanLemma(row.read<String>('word_form'))),
+                  Variable<int>(row.read<int>('id')),
+                ],
+                updates: {learnedWordForms},
+              );
+            }
+          }
+        }
+        // v74→v75：记录用户是否已推迟首次同步提示。
+        if (from < 75) {
+          // 德语版 v74 与上游 v74 同号不同表：补建拥有者表并迁移（幂等）。
+          if (!await _tableExists('study_time_owner_records')) {
+            await m.createTable(studyTimeOwnerRecords);
+          }
+          final ownerRows = await customSelect(
+            'SELECT 1 FROM study_time_owner_records LIMIT 1',
+          ).get();
+          if (ownerRows.isEmpty) {
+            if (await _tableExists('daily_study_records')) {
+              await customStatement(copyTotalsToLocalOwnerSql);
+            }
+            if (await _tableExists('daily_stage_study_records')) {
+              await customStatement(copyStageTotalsToLocalOwnerSql);
+            }
+          }
           await _addColumnIfNotExists(
-            'learned_word_forms',
-            'lemma',
-            'TEXT',
+            'sync_client_states',
+            'initial_choice_deferred',
+            'INTEGER NOT NULL DEFAULT 0 CHECK (initial_choice_deferred IN (0, 1))',
           );
+        }
+        // v75→v76：学习词数纳入设备拥有者统计；历史累计先归入本机占位拥有者。
+        if (from < 76) {
+          await _addColumnIfNotExists(
+            'study_time_owner_records',
+            'input_words',
+            'INTEGER NOT NULL DEFAULT 0',
+          );
+          await _addColumnIfNotExists(
+            'study_time_owner_records',
+            'output_words',
+            'INTEGER NOT NULL DEFAULT 0',
+          );
+          await _addColumnIfNotExists(
+            'study_time_owner_records',
+            'new_words',
+            'INTEGER NOT NULL DEFAULT 0',
+          );
+          await _addColumnIfNotExists(
+            'daily_study_records',
+            'new_words',
+            'INTEGER NOT NULL DEFAULT 0',
+          );
+          // 每日统计表不存在时（仅含部分表的历史快照）没有可迁移的词数，与 v73→v74 的守卫保持一致。
+          if (await _tableExists('daily_study_records')) {
+            await customStatement('''
+              UPDATE daily_study_records
+              SET new_words = (
+                SELECT COUNT(*) FROM learned_word_forms
+                WHERE date(learned_word_forms.first_learned_at, 'unixepoch', 'localtime')
+                  = date(daily_study_records.date, 'unixepoch', 'localtime')
+              )
+            ''');
+            await customStatement('''
+              INSERT INTO study_time_owner_records (
+                owner_id, date, stage, study_time_milliseconds,
+                input_time_milliseconds, output_time_milliseconds,
+                input_words, output_words, new_words
+              )
+              SELECT 'local', date, '', 0, 0, 0,
+                input_words, output_words, new_words
+              FROM daily_study_records
+              WHERE input_words > 0 OR output_words > 0 OR new_words > 0
+              ON CONFLICT(date, stage, owner_id) DO UPDATE SET
+                input_words = study_time_owner_records.input_words + excluded.input_words,
+                output_words = study_time_owner_records.output_words + excluded.output_words,
+                new_words = study_time_owner_records.new_words + excluded.new_words
+            ''');
+          }
+        }
+        // v76→v77：修复已记录为 v73+、但实际缺少网盘订阅列的数据库。
+        if (from < 77) {
+          await _ensureCloudSubscriptionColumns();
+        }
+        // 正式版 v72 未建同步表，升级到 v77 也会跳过上面的 v72 迁移。
+        if (from < 78) {
+          await _ensureSyncTables(m);
+        }
+        // v78→v79：德语版 lemma 列（上游同版本号库没有该列），幂等补齐。
+        if (from < 79) {
+          await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
           if (await _tableExists('learned_word_forms')) {
             final rows = await customSelect(
               'SELECT id, word_form FROM learned_word_forms WHERE lemma IS NULL',
@@ -1569,6 +1682,29 @@ class AppDatabase extends _$AppDatabase {
       'podcast_last_refresh_error',
       'TEXT',
     );
+  }
+
+  Future<void> _ensureSyncTables(Migrator m) async {
+    if (!await _tableExists('sync_client_states')) {
+      await m.createTable(syncClientStates);
+    }
+    if (!await _tableExists('sync_mutations')) {
+      await m.createTable(syncMutations);
+    }
+    if (!await _tableExists('sync_authoritative_records')) {
+      await m.createTable(syncAuthoritativeRecords);
+    }
+  }
+
+  /// 确保网盘合集订阅字段存在，兼容版本号已更新但列未落库的数据库。
+  Future<void> _ensureCloudSubscriptionColumns() async {
+    for (final column in [
+      'cloud_provider',
+      'cloud_account_id',
+      'cloud_folder_path',
+    ]) {
+      await _addColumnIfNotExists('collections', column, 'TEXT');
+    }
   }
 
   /// 创建自定义索引

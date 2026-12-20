@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../router/app_router.dart';
 
 /// 直接打开登录页。
@@ -24,4 +25,22 @@ Future<bool> ensureSignedInForAction({
 }) async {
   // 自建模式下全面免登录放行
   return true;
+}
+
+/// 收藏会同步到账号，未登录时不写入本机，只引导登录。
+///
+/// 只拦截新增收藏；取消收藏不经过此门槛（未登录时本机不会产生同步数据）。
+Future<bool> ensureSignedInForFavorite({
+  required BuildContext context,
+  required WidgetRef ref,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return ensureSignedInForAction(
+    context: context,
+    ref: ref,
+    title: l10n?.favoriteSignInRequiredTitle ?? 'Sign in to save favorites',
+    message:
+        l10n?.favoriteSignInRequiredMessage ??
+        'Favorites sync to your account. Sign in to save them.',
+  );
 }

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.1.16
+version: 1.1.17
 
 environment:
   sdk: ^3.13.0
@@ -75,6 +75,7 @@ dependencies:
   flutter_timezone: ^4.1.1
   crypto: ^3.0.7
   dio: ^5.9.0
+  connectivity_plus: ^7.3.1
   background_downloader: ^9.6.5
   dio_http2_adapter: ^2.7.1
   # 网络图片磁盘缓存：官方合集封面冷启动后无需重下，离线浏览有图。
@@ -208,7 +209,6 @@ flutter:
     - assets/icon/china_flag.svg
     - assets/icon/cloud-download.svg
     - assets/icon/diamond.svg
-    - assets/icon/diskette.svg
     - assets/icon/documents.svg
     - assets/icon/file-input.svg
     - assets/icon/eye.svg
@@ -261,8 +261,6 @@ flutter:
     - assets/icon/redo.svg
     - assets/icon/split.svg
     - assets/icon/arrow-range.svg
-    # 账户页用量入口图标（currentColor 由 colorFilter 按 IconTheme 着色）
-    - assets/icon/gauge.svg
     # PDF 导出品牌角标（96px 小图，1024 原图 190KB 直接嵌会撑大每份 PDF）
     - assets/icon/app-icon-96.png
     # chatbot 气泡操作栏图标（复刻 ChatGPT 线条风格，currentColor 随主题着色）

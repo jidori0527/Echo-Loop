@@ -78,6 +78,21 @@ class _DownloadingCommunity extends CommunityDownload {
   };
 }
 
+class _RecordingSubtitleUpdateCommunity extends CommunityDownload {
+  final List<String> updatedAudioIds = [];
+
+  @override
+  Map<String, DownloadProgress> build() => const {};
+
+  @override
+  Future<SubtitleUpdateResult> updateTranscript({
+    required String audioItemId,
+  }) async {
+    updatedAudioIds.add(audioItemId);
+    return SubtitleUpdateResult.updated;
+  }
+}
+
 class _CountingAudioImportController extends PodcastDownloadController {
   int downloadCalls = 0;
 
@@ -1349,7 +1364,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('More actions'));
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Episode Info'));
       await tester.pumpAndSettle();
@@ -1408,7 +1423,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('More actions'));
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Episode Info'));
       await tester.pumpAndSettle();
@@ -1682,7 +1697,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('More actions'));
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
 
       // 单集由 feed 统一管理，删除后刷新会重新插回，故隐藏删除项。
@@ -1709,13 +1724,26 @@ void main() {
       expect(find.byType(Divider), findsOneWidget);
     });
 
-    testWidgets('点击社区更新字幕先弹出清空进度确认框', (tester) async {
+    testWidgets('点击社区更新字幕直接替换字幕，不弹确认框', (tester) async {
       final communityItem = baseItem.copyWith(
         remoteAudioId: 'remote-audio-1',
         transcriptPath: 'transcripts/official_x.srt',
       );
+      final community = _RecordingSubtitleUpdateCommunity();
       await tester.pumpWidget(
-        buildCompactTile(AudioLibraryState(audioItems: [communityItem])),
+        createTestApp(
+          Center(
+            child: SizedBox(width: 360, child: const _AudioListTileWrapper()),
+          ),
+          overrides: dedupeOverrides([
+            audioLibraryProvider.overrideWith(
+              () => TestAudioLibrary(
+                AudioLibraryState(audioItems: [communityItem]),
+              ),
+            ),
+            communityDownloadProvider.overrideWith(() => community),
+          ]),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -1724,11 +1752,8 @@ void main() {
       await tester.tap(find.text('Update Subtitles'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Update subtitles?'), findsOneWidget);
-      expect(
-        find.textContaining('clearing all saved sentences'),
-        findsOneWidget,
-      );
+      expect(find.text('Update subtitles?'), findsNothing);
+      expect(community.updatedAudioIds, [communityItem.id]);
     });
   });
 
@@ -1818,7 +1843,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('More actions'));
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
 
       expect(find.text('Pause'), findsOneWidget);
@@ -1843,7 +1868,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('More actions'));
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
 
       expect(find.text('Resume Learning'), findsOneWidget);

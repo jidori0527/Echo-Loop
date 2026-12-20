@@ -92,6 +92,10 @@ class CommunityDownload extends _$CommunityDownload {
         return StartResult.notCommunity;
       }
 
+      final collection = await database.collectionDao.getByRemoteId(
+        collectionId,
+      );
+      if (collection == null) return StartResult.notCommunity;
       final sessionId = ++_sessionCounter;
       AppLogger.log(
         'CommunityDownload',
@@ -115,7 +119,7 @@ class CommunityDownload extends _$CommunityDownload {
       active.future = _runDownload(
         sessionId,
         item,
-        collectionId,
+        collection,
         active.token,
         displayName,
       );
@@ -136,7 +140,7 @@ class CommunityDownload extends _$CommunityDownload {
     await active.future;
   }
 
-  /// 拉取最新字幕并清理依赖旧句子索引的学习状态。
+  /// 拉取最新字幕并替换本地字幕；收藏与学习断点与编辑字幕保存一样按时间换算到新字幕，不清空。
   Future<SubtitleUpdateResult> updateTranscript({
     required String audioItemId,
   }) async {
@@ -154,21 +158,26 @@ class CommunityDownload extends _$CommunityDownload {
     final subtitle = await ref
         .read(communityCollectionApiProvider)
         .getFileDetail(collectionId, remoteId);
-    await _persistFileMetadata(
-      database,
-      audioItemId: audioItemId,
-      file: subtitle.file,
-    );
-    await ref.read(audioLibraryProvider.notifier).loadLibrary();
-    await ref.read(collectionListProvider.notifier).loadCollections();
+    if (!ref.mounted) return SubtitleUpdateResult.notFound;
+    final current = await database.collectionDao.getById(collection.id);
+    if (current == null ||
+        current.deletedAt != null ||
+        current.syncOwnerUserId != collection.syncOwnerUserId) {
+      return SubtitleUpdateResult.notFound;
+    }
     final srt = _toSrt(subtitle.subtitle);
     if (srt.isEmpty) throw CommunitySubtitleUnavailable(remoteId);
     final stats = await getTranscriptStatsFromSrt(srt);
     final newSentences = await SubtitleParser.parseSubtitleString(srt);
     final transcriptSync = ref.read(transcriptChangeSyncProvider);
-    // 换字幕与学习数据同步放在同一事务：同步失败时连同字幕一起回滚，旧字幕仍在，
+    // 元数据、换字幕与学习数据同步放在同一事务：任一步失败都整体回滚，旧字幕与旧元数据仍在，
     // 收藏与学习断点不会停在与新字幕不匹配的状态。
     await database.transaction(() async {
+      await _persistFileMetadata(
+        database,
+        audioItemId: audioItemId,
+        file: subtitle.file,
+      );
       // 替换前记下旧句子，供学习断点按时间换算到新字幕。
       final oldSentences = await SubtitleParser.parseSubtitleString(
         await database.audioItemDao.getTranscriptSrt(audioItemId) ?? '',
@@ -195,7 +204,14 @@ class CommunityDownload extends _$CommunityDownload {
         newSentences: newSentences,
       );
     });
+    // 事务提交后统一刷新一次音频库与合集列表。
     await ref.read(audioLibraryProvider.notifier).loadLibrary();
+    await ref.read(collectionListProvider.notifier).loadCollections();
+    AppLogger.log(
+      'CommunitySubtitle',
+      'event=updated audioItemId=$audioItemId remoteFileId=$remoteId '
+          'sentences=${newSentences.length}',
+    );
     await _reloadCurrentSessionIfNeeded(audioItemId);
     return SubtitleUpdateResult.updated;
   }
@@ -203,11 +219,12 @@ class CommunityDownload extends _$CommunityDownload {
   Future<bool> _runDownload(
     int sessionId,
     db.AudioItem item,
-    String collectionId,
+    db.Collection subscription,
     CancelToken cancelToken,
     String displayName,
   ) async {
     File? tempFile;
+    final collectionId = subscription.remoteId!;
     try {
       final remoteAudioId = item.remoteAudioId;
       if (remoteAudioId == null) {
@@ -223,7 +240,7 @@ class CommunityDownload extends _$CommunityDownload {
               cancelToken: cancelToken,
             );
       } on CommunityFileNotFound {
-        await _markFileUnavailable(item.id, collectionId);
+        await _markFileUnavailable(item.id, subscription.id);
         throw CommunityFileUnavailable(remoteAudioId);
       }
       final file = detail.file;
@@ -237,10 +254,12 @@ class CommunityDownload extends _$CommunityDownload {
       final subtitle = detail.subtitle;
       if (_isStale(item.id, sessionId)) return false;
       final database = ref.read(appDatabaseProvider);
-      final localCollection = await database.collectionDao.getByRemoteId(
-        collectionId,
+      final localCollection = await database.collectionDao.getById(
+        subscription.id,
       );
-      if (localCollection == null) {
+      if (localCollection == null ||
+          localCollection.deletedAt != null ||
+          localCollection.syncOwnerUserId != subscription.syncOwnerUserId) {
         throw StateError('Community collection was removed during download');
       }
       await _persistFileMetadata(database, audioItemId: item.id, file: file);
@@ -291,9 +310,31 @@ class CommunityDownload extends _$CommunityDownload {
               wordCount: Value((await getTranscriptStatsFromSrt(srt)).$2),
               updatedAt: Value(DateTime.now()),
             );
-      await (database.update(
-        database.audioItems,
-      )..where((table) => table.id.equals(item.id))).write(companion);
+      final committed = await database.transaction(() async {
+        if (_isStale(item.id, sessionId)) return false;
+        final membership =
+            await (database.select(database.collectionAudioItems)..where(
+                  (row) =>
+                      row.collectionId.equals(localCollection.id) &
+                      row.audioItemId.equals(item.id),
+                ))
+                .get();
+        if (membership.isEmpty) return false;
+        await (database.update(
+          database.audioItems,
+        )..where((row) => row.id.equals(item.id))).write(companion);
+        return true;
+      });
+      if (!committed) {
+        final referenced = await (database.select(
+          database.audioItems,
+        )..where((row) => row.audioPath.equals(relativePath))).get();
+        if (referenced.isEmpty && await finalFile.exists()) {
+          await finalFile.delete();
+        }
+        if (!_isStale(item.id, sessionId)) _remove(item.id);
+        return false;
+      }
       await ref.read(audioLibraryProvider.notifier).loadLibrary();
       if (_isStale(item.id, sessionId)) return false;
       _remove(item.id);
@@ -357,12 +398,10 @@ class CommunityDownload extends _$CommunityDownload {
 
   Future<void> _markFileUnavailable(
     String audioItemId,
-    String remoteCollectionId,
+    String localCollectionId,
   ) async {
     final database = ref.read(appDatabaseProvider);
-    final collection = await database.collectionDao.getByRemoteId(
-      remoteCollectionId,
-    );
+    final collection = await database.collectionDao.getById(localCollectionId);
     if (collection == null) return;
     await ref
         .read(communityFileLifecycleServiceProvider)
@@ -398,7 +437,7 @@ class CommunityDownload extends _$CommunityDownload {
 
   /// 该 session 是否已不再是条目的当前任务（已取消、已完成或被新任务替换）。
   bool _isStale(String audioItemId, int sessionId) =>
-      _active[audioItemId]?.sessionId != sessionId;
+      !ref.mounted || _active[audioItemId]?.sessionId != sessionId;
 
   void _put(String audioItemId, DownloadProgress value) {
     state = {...state, audioItemId: value};

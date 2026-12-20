@@ -213,6 +213,10 @@ class TestSpeechPracticePlatform implements SpeechPracticeBackend {
   }
 
   @override
+  Future<String> trimRecording(String filePath, SpeechTrimRange range) async =>
+      '测试裁剪';
+
+  @override
   Future<SpeechPracticeStopResult> stopSession() async {
     if (_counter == 0) return const SpeechPracticeStopResult();
     final filePath = '/tmp/test-recording-$_counter.caf';

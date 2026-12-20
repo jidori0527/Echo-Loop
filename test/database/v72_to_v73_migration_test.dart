@@ -23,7 +23,7 @@ void main() {
       NativeDatabase(file, setup: configureAppDatabaseConnection),
     );
     addTearDown(db.close);
-    expect(db.schemaVersion, 74);
+    expect(db.schemaVersion, AppDatabase.currentSchemaVersion);
     final rows = await db.customSelect('''
       SELECT id, podcast_feed_url, cloud_provider, cloud_account_id, cloud_folder_path
       FROM collections ORDER BY id

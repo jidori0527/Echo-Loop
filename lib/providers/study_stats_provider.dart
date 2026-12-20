@@ -118,8 +118,6 @@ class StudyStatsNotifier extends _$StudyStatsNotifier {
     final service = ref.read(studyTimeServiceProvider);
     final learnedWordFormDao = ref.read(learnedWordFormDaoProvider);
     final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
-    final tomorrowStart = todayStart.add(const Duration(days: 1));
     final results = await Future.wait([
       service.getStudyStreak(),
       service.getTodayStudyTime(),
@@ -128,7 +126,7 @@ class StudyStatsNotifier extends _$StudyStatsNotifier {
       service.getTodayInputWords(),
       service.getTodayOutputWords(),
       learnedWordFormDao.countAll(),
-      learnedWordFormDao.countFirstLearnedBetween(todayStart, tomorrowStart),
+      service.getTodayNewWordCount(),
       learnedWordFormDao.countLemmas(),
       service.getTodayInputTime(),
       service.getTodayOutputTime(),

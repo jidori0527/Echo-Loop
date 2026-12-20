@@ -503,10 +503,11 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
                 state.silenceDuration.inMilliseconds,
           );
 
-    // ── 阶段 1：停止录音（立即返回）──
+    // ── 阶段 1：停止采集并按语音范围裁剪──
     final stopResult = await _recordingService.stopSession(
       promptId: promptId,
       effectiveDurationMs: effectiveDurationMs,
+      vadPipeline: _vadPipeline,
     );
     if (generation != _roundGeneration) return;
     final filePath = stopResult.filePath;
@@ -590,10 +591,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     if (transcript.isEmpty) {
       final live = (_lastKnownTranscript ?? '').trim();
       if (live.isNotEmpty) {
-        AppLogger.log(
-          'RetellRec',
-          '⚠ 系统识别无 final 文本，用 live 文本评估: "$live"',
-        );
+        AppLogger.log('RetellRec', '⚠ 系统识别无 final 文本，用 live 文本评估: "$live"');
         transcript = live;
       } else if (result.errorCode != null) {
         _finishWithCloudFailure(
@@ -859,6 +857,12 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
   }) {
     final promptId = state.promptId;
     if (promptId == null || event.promptId != promptId) return;
+    // 停录后仍需交付队列中的尾音，但不能让迟到的语音事件重新启动计时器。
+    if (fromVad && event.type == SpeechPracticeEventType.realtimeAudioChunk) {
+      final chunk = event.audioChunk;
+      if (chunk != null) _realtimeCapture?.addAudio(chunk);
+      return;
+    }
     if (state.phase != RetellRecordingPhase.recording || _isStopping) return;
 
     if (fromVad && event.type == SpeechPracticeEventType.error) {
@@ -877,25 +881,10 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       return;
     }
 
-    if (!fromVad) {
-      final vadActive = _vadPipeline?.isActive == true;
-      if (vadActive &&
-          event.type == SpeechPracticeEventType.realtimeAudioChunk &&
-          event.audioChunk != null) {
-        _vadPipeline?.addPcm(event.audioChunk!);
-      }
-      if (vadActive &&
-          (event.type == SpeechPracticeEventType.speechStarted ||
-              event.type == SpeechPracticeEventType.silenceProgress ||
-              event.type == SpeechPracticeEventType.realtimeAudioChunk)) {
-        return;
-      }
-    }
-
     switch (event.type) {
       case SpeechPracticeEventType.realtimeAudioChunk:
         final chunk = event.audioChunk;
-        if (chunk != null) _realtimeCapture?.addAudio(chunk);
+        if (chunk != null) _vadPipeline?.addPcm(chunk);
       case SpeechPracticeEventType.partialTranscriptUpdated:
         _handlePartialTranscript(event);
       case SpeechPracticeEventType.speechStarted:

@@ -49,7 +49,7 @@ void main() {
         r.read<String>('word_form'): r.read<String?>('lemma'),
     };
 
-    expect(migrated.schemaVersion, 74);
+    expect(migrated.schemaVersion, AppDatabase.currentSchemaVersion);
     expect(byForm['kinder'], germanLemma('kinder'));
     expect(byForm['haus'], germanLemma('haus'));
     expect(await migrated.learnedWordFormDao.countLemmas(), 2);

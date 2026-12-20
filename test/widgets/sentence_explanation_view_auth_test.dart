@@ -16,9 +16,6 @@ import 'package:echo_loop/database/daos/saved_sense_group_dao.dart';
 import 'package:echo_loop/database/daos/saved_word_dao.dart';
 import 'package:echo_loop/database/app_database.dart';
 import 'package:echo_loop/database/providers.dart';
-import 'package:echo_loop/features/account_usage/domain/account_usage.dart';
-import 'package:echo_loop/features/account_usage/providers/account_usage_provider.dart';
-import 'package:echo_loop/features/account_usage/screens/account_usage_screen.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
 import 'package:echo_loop/features/remote_config/remote_config_providers.dart';
@@ -306,7 +303,7 @@ void main() {
     SentenceAiNotifier? aiNotifier,
     bool signedIn = false,
     bool autoShowAiExplanation = true,
-    bool autoShowAiAnalysis = true,
+    bool autoShowAiAnalysis = false,
     bool autoShowAiTranslation = true,
     bool autoShowAiSenseGroups = false,
     bool? sentenceAutoShowAiExplanation,
@@ -379,10 +376,6 @@ void main() {
         GoRoute(
           path: AppRoutes.login,
           builder: (context, state) => const Scaffold(body: Text('Login page')),
-        ),
-        GoRoute(
-          path: AppRoutes.accountUsage,
-          builder: (context, state) => const AccountUsageScreen(),
         ),
         GoRoute(
           path: AppRoutes.paywall,
@@ -587,14 +580,8 @@ void main() {
     expect(find.text('Sign In'), findsOneWidget);
   });
 
-  for (final (button, openUsage) in [
-    ('Translation', false),
-    ('Analysis', false),
-    ('Translation', true),
-  ]) {
-    testWidgets('$button 超出额度后打开${openUsage ? '账户用量页' : '订阅页'}', (
-      tester,
-    ) async {
+  for (final button in ['Translation', 'Analysis']) {
+    testWidgets('$button 超出额度后可打开订阅页', (tester) async {
       final cacheDao = _MockCacheDao();
       final savedSenseGroupDao = _MockSavedSenseGroupDao();
       when(() => cacheDao.getByHash(any(), any()))
@@ -612,11 +599,6 @@ void main() {
         savedSenseGroupDao: savedSenseGroupDao,
         aiNotifier: aiNotifier,
         signedIn: true,
-        extraOverrides: [
-          accountUsageProvider.overrideWith(
-            (ref) async => const AccountUsage(plan: 'free', periods: []),
-          ),
-        ],
       );
 
       final buttonKey = button == 'Translation' ? 'translation' : 'analysis';
@@ -632,16 +614,6 @@ void main() {
       expect(find.text('Got it'), findsOneWidget);
       expect(find.text('Upgrade Now'), findsOneWidget);
       expect(find.text('Paywall page'), findsNothing);
-
-      if (openUsage) {
-        await tester.tap(find.text('View usage'));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(find.byType(AccountUsageScreen), findsOneWidget);
-        expect(find.text('Usage & limits'), findsOneWidget);
-        return;
-      }
 
       await tester.tap(find.text('Upgrade Now'));
       await tester.pump();
@@ -1088,7 +1060,7 @@ void main() {
     expect(find.text('Upgrade Now'), findsOneWidget);
   });
 
-  testWidgets('默认自动显示解析和翻译，但不自动请求意群', (tester) async {
+  testWidgets('默认自动显示翻译，但不自动解析或请求意群', (tester) async {
     final cacheDao = _MockCacheDao();
     final savedSenseGroupDao = _MockSavedSenseGroupDao();
     when(() => cacheDao.getByHash(any(), any())).thenAnswer((_) async => null);
@@ -1109,7 +1081,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(aiNotifier.translationRequests, hasLength(1));
-    expect(aiNotifier.analysisRequests, 1);
+    expect(aiNotifier.analysisRequests, 0);
     expect(aiNotifier.senseGroupRequests, 0);
   });
 
@@ -1296,6 +1268,7 @@ void main() {
     required _RecordingSentenceAiNotifier aiNotifier,
     required SentenceAiCacheDao cacheDao,
     bool autoShowAiExplanation = true,
+    bool autoShowAiAnalysis = false,
   }) async {
     final savedSenseGroupDao = _MockSavedSenseGroupDao();
     final audioItemDao = _MockAudioItemDao();
@@ -1316,6 +1289,7 @@ void main() {
       aiNotifier: aiNotifier,
       signedIn: true,
       autoShowAiExplanation: autoShowAiExplanation,
+      autoShowAiAnalysis: autoShowAiAnalysis,
       content: ValueListenableBuilder(
         valueListenable: sentenceContext,
         builder: (context, value, _) => SentenceExplanationView(
@@ -1368,6 +1342,7 @@ void main() {
       tester,
       aiNotifier: aiNotifier,
       cacheDao: cacheDao,
+      autoShowAiAnalysis: true,
     );
 
     // 编号未定时不能按无上下文翻译，但解析不依赖上下文，照常请求。

@@ -56,7 +56,7 @@ final class CommunityDownloadProvider
   }
 }
 
-String _$communityDownloadHash() => r'ed91f7bbe6b9ca79ecf4cd68598e57070c9b4992';
+String _$communityDownloadHash() => r'6b73b717277ca2b669a01c42c11b1f3c3886baad';
 
 /// 社区合集媒体和字幕下载调度器。
 ///

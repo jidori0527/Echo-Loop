@@ -35,13 +35,20 @@ import '../analytics/models/event_names.dart';
 import '../config/app_store_config.dart';
 import '../config/client_distribution.dart';
 import '../features/auth/providers/auth_providers.dart';
+import '../features/auth/auth_display_provider.dart';
 import '../features/auth/screens/account_screen.dart';
+import '../features/user_sync/providers/user_sync_providers.dart';
+import '../features/user_sync/providers/user_sync_settings_providers.dart';
+import '../features/user_sync/widgets/user_sync_entry.dart';
 import '../features/profile/providers/user_profile_provider.dart';
 import '../features/profile/widgets/user_avatar.dart';
 import '../features/rating_prompt/presentation/rating_prompt_status_dialog.dart';
 import '../features/user_region/user_region_override.dart';
 import '../features/user_region/user_region_providers.dart';
 import '../features/user_region/widgets/user_region_override_tile.dart';
+import '../features/account_usage/ai_pace_presenter.dart';
+import '../features/subscription/models/ai_quota_rejection.dart';
+import '../features/subscription/widgets/ai_quota_exceeded_dialog.dart';
 import '../features/subscription/providers/subscription_availability.dart';
 import '../features/subscription/providers/subscription_controller.dart';
 import '../router/app_router.dart';
@@ -114,6 +121,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   int _devTapCount = 0;
   DateTime? _lastDevTap;
+  bool _resettingUserSync = false;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +131,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final settingsController = ref.read(appSettingsProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settings)),
+      appBar: AppBar(title: UserSyncShortcutTitle(title: l10n.profile)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
@@ -518,16 +526,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     WidgetRef ref,
     AppLocalizations l10n,
   ) {
+    final isSyncAvailable = ref.watch(userSyncFeatureAvailableProvider);
+    final isSyncRunning = ref.watch(userSyncRunEnabledProvider);
     return _buildSection(
       context,
       title: l10n.storage,
       children: [
-        ListTile(
-          leading: _settingsSvgIcon('assets/icon/diskette.svg'),
-          title: Text(l10n.backupAndRestore),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(AppRoutes.backupRestore),
-        ),
+        if (isSyncAvailable)
+          ListTile(
+            leading: _settingsMaterialIcon(Icons.sync_rounded),
+            title: Text(l10n.userSyncSettingsTitle),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isSyncRunning
+                      ? l10n.userSyncSettingsOn
+                      : l10n.userSyncSettingsOff,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+            onTap: () => context.push(AppRoutes.userSyncSettings),
+          ),
         ListTile(
           leading: _settingsThemedSvgIcon(context, 'assets/icon/trash-bin.svg'),
           title: Text(l10n.clearCache),
@@ -687,7 +712,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (showsRatingEntry(defaultTargetPlatform, clientDistribution))
           ListTile(
             leading: _settingsMaterialIcon(Icons.star_rounded),
-            title: Text(l10n.rateUs),
+            title: Text(
+              defaultTargetPlatform == TargetPlatform.iOS
+                  ? l10n.rateOnAppStore
+                  : l10n.rateOnGooglePlay,
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => launchUrl(
               defaultTargetPlatform == TargetPlatform.iOS
@@ -799,6 +828,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context,
       settings.timeMachineDateTime,
     );
+    final syncAvailable = ref.watch(userSyncAvailableProvider);
     return _buildSection(
       context,
       title: l10n.developer,
@@ -820,6 +850,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             }
           },
         ),
+        if (syncAvailable)
+          ListTile(
+            leading: _emojiIcon('♻️'),
+            title: Text(l10n.userSyncResetStateTitle),
+            trailing: _resettingUserSync
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : null,
+            enabled: !_resettingUserSync,
+            onTap: () => _resetUserSyncState(context, ref, l10n),
+          ),
         UserRegionOverrideTile(leading: _emojiIcon('🌏')),
         ListTile(
           leading: _emojiIcon('🔧'),
@@ -875,6 +919,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: const Text('词典查询'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => _showDictionaryLookupDialog(context),
+        ),
+        ListTile(
+          leading: _emojiIcon('🌱'),
+          title: const Text('模拟 AI 高频使用提醒'),
+          subtitle: const Text('弹窗中的开关会同步修改学习设置'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (_) => const AiPaceDialog(),
+          ),
+        ),
+        ListTile(
+          leading: _emojiIcon('⏸️'),
+          title: const Text('模拟 AI 暂时停用提醒'),
+          subtitle: const Text('模拟 1 小时后恢复'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showAiQuotaExceededDialog(
+            context: context,
+            ref: ref,
+            isPreview: true,
+            rejection: AiQuotaRejection(
+              plan: 'plus',
+              resetAt: DateTime.now().add(const Duration(hours: 1)),
+            ),
+          ),
         ),
         ListTile(
           leading: _emojiIcon('⭐'),
@@ -971,6 +1040,57 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(l10n.resetOnboardingDone)));
+  }
+
+  /// 清除当前账号的本机同步进度，便于重新验证首次同步流程。
+  Future<void> _resetUserSyncState(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.userSyncResetStateTitle),
+        content: Text(l10n.userSyncResetStateMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.userSyncResetStateConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final service = ref.read(userSyncServiceProvider);
+    final expectedUserId = service.activeUserId;
+    if (expectedUserId == null) return;
+
+    setState(() => _resettingUserSync = true);
+    try {
+      await service.resetSyncState(expectedUserId: expectedUserId);
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.userSyncResetStateDone)),
+      );
+    } catch (error) {
+      AppLogger.log(
+        'UserSyncSession',
+        '开发者手动重置同步状态失败 errorType=${error.runtimeType}',
+      );
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.userSyncResetStateFailed)),
+      );
+    } finally {
+      if (mounted) setState(() => _resettingUserSync = false);
+    }
   }
 
   /// 显示词典查询对话框

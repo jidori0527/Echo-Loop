@@ -132,7 +132,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String aiQuotaPaidResetMessage(String resetDate) {
-    return '当前套餐的 AI 积分将于 $resetDate 重置。';
+    return 'AI 辅助已暂时停用，将于 $resetDate 自动恢复。';
   }
 
   @override
@@ -366,7 +366,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get audioMenuExport => '导出';
 
   @override
-  String get audioMenuMoreActions => '更多操作';
+  String get audioMenuMoreActions => '更多';
 
   @override
   String get audioName => '音频名称';
@@ -3313,7 +3313,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get podcastUnsubscribe => '退订';
 
   @override
-  String get podcastUnsubscribeConfirmMessage => '该合集内所有单集及已下载的音频文件将被删除。';
+  String get podcastUnsubscribeConfirmMessage =>
+      '将删除播客合集、仅属于此播客的单集、已下载的音频和字幕及相关学习记录。收藏词汇和意群会保留。';
 
   @override
   String podcastUnsubscribeConfirmTitle(String name) {
@@ -3574,7 +3575,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get premiumSubscribe => '订阅';
 
   @override
-  String get premiumTagline => 'AI 辅助学习，提升效率。';
+  String get premiumTagline => '畅享 AI，学习无忧。';
 
   @override
   String get premiumTermsShort => '服务条款';
@@ -3748,7 +3749,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removeFile => '移除';
 
   @override
-  String get removeFromCollection => '从合集中移除';
+  String get removeFromCollection => '删除';
 
   @override
   String removeFromCollectionBatch(int count) {
@@ -3760,7 +3761,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String removeFromCollectionConfirm(String name) {
-    return '确定要将「$name」从合集中移除吗？';
+    return '确定要删除「$name」吗？';
   }
 
   @override
@@ -5511,7 +5512,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get favoriteReviewLearnAhead => '提前学习';
 
   @override
-  String get favoriteReviewLearnAheadHint => '其余卡片复习完后，在此时间内到期的「听不懂」卡片会提前出现';
+  String get favoriteReviewLearnAheadHint => '复习完其他卡片后，提前复习此时间内到期的卡片';
 
   @override
   String get favoriteReviewLearnAheadOff => '不提前';
@@ -5631,4 +5632,327 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cloudRemove => '将删除合集内的本地记录和下载文件，网盘文件不受影响。';
+
+  @override
+  String get premiumFairUseNote => '为保障公平使用，系统设有防滥用机制，正常学习不受影响。';
+
+  @override
+  String get aiQuotaFreePlan => '免费版';
+
+  @override
+  String get aiQuotaPaceTitle => '按需查看 AI 讲解';
+
+  @override
+  String get aiQuotaPaceBody =>
+      '最近 AI 辅助使用较频繁。关闭不常用的自动显示项，可以减少 AI 调用。需要时，仍可手动查看。';
+
+  @override
+  String get aiQuotaPaceHint => '你已在学习设置中关闭自动显示，仍可手动查看 AI 讲解。';
+
+  @override
+  String get aiQuotaPauseTitle => 'AI 辅助暂时休息一下';
+
+  @override
+  String get aiQuotaPauseBody => '近期使用较频繁，AI 辅助已暂时停用，稍后将自动恢复。';
+
+  @override
+  String get aiQuotaResumeAt => '恢复时间';
+
+  @override
+  String get aiQuotaPauseMessage => 'AI 辅助已暂时停用，稍后将自动恢复。';
+
+  @override
+  String get aiQuotaPausedRecording => '云端识别暂时停用，录音已保存';
+
+  @override
+  String get premiumBenefitMultiDeviceSync => '多端同步';
+
+  @override
+  String get collectionContentLoading => '正在加载资料…';
+
+  @override
+  String get collectionContentLoadFailed => '资料加载失败，下拉重试';
+
+  @override
+  String get collectionContentLoadFailedBadge => '加载失败';
+
+  @override
+  String get podcastRefreshFailedBadge => '刷新失败';
+
+  @override
+  String removeFromCollectionBatchConfirm(int count) {
+    return '确定要删除$count项吗？';
+  }
+
+  @override
+  String get favoriteReviewAdvanceMode => '复习模式';
+
+  @override
+  String get favoriteReviewAdvanceModeManual => '手动';
+
+  @override
+  String get favoriteReviewAdvanceModeAuto => '自动';
+
+  @override
+  String get favoriteReviewAutoAdvanceDelay => '等待时长';
+
+  @override
+  String get favoriteReviewAutoAdvanceDelayHint => '播放结束后自动执行下一步前的等待时间';
+
+  @override
+  String favoriteReviewAutoAdvanceDelaySeconds(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String get favoriteReviewAutoAdvanceCountdown => '倒计时结束后自动执行';
+
+  @override
+  String get feedback => '反馈与建议';
+
+  @override
+  String get feedbackHint => '请描述你的建议或遇到的问题';
+
+  @override
+  String get feedbackAdd => '添加附件';
+
+  @override
+  String get feedbackPrivacy => '最多 10 个附件，总计不超过 100 MB。';
+
+  @override
+  String get feedbackLogin => '登录后提交反馈';
+
+  @override
+  String get feedbackSubmit => '提交反馈';
+
+  @override
+  String get feedbackSubmitting => '正在提交…';
+
+  @override
+  String get feedbackSuccess => '反馈已提交，感谢你的帮助！';
+
+  @override
+  String get feedbackFailed => '提交失败，请重试';
+
+  @override
+  String get feedbackInvalid => '无法添加附件，请检查文件和大小限制';
+
+  @override
+  String get rateOnAppStore => '去 App Store 评价';
+
+  @override
+  String get rateOnGooglePlay => '去 Google Play 评价';
+
+  @override
+  String get favoriteSignInRequiredTitle => '登录后收藏';
+
+  @override
+  String get favoriteSignInRequiredMessage => '收藏会同步到你的账号，登录后即可保存。';
+
+  @override
+  String get playGapTitle => '播放句间间隔';
+
+  @override
+  String get playGapDescription => '播放句子之间的画面和声音，避免句子切换时画面跳动';
+
+  @override
+  String get playGapVideoTitle => '视频素材';
+
+  @override
+  String get playGapAudioTitle => '音频素材';
+
+  @override
+  String get skipSilenceTakenOverByPlayGap => '已由播放句间间隔接管视频与音频素材，不再跳过静音';
+
+  @override
+  String get userSyncTitle => '开启同步';
+
+  @override
+  String get userSyncDeferredSetupHint => '稍后可在设置中继续。';
+
+  @override
+  String get userSyncStartFromSettings => '启动同步';
+
+  @override
+  String get userSyncResetStateTitle => '重置同步状态';
+
+  @override
+  String get userSyncResetStateMessage =>
+      '将清除本机的同步进度和待上传修改，保留本机资料，并重新开始同步初始化。尚未上传的修改将无法恢复。';
+
+  @override
+  String get userSyncResetStateConfirm => '重置';
+
+  @override
+  String get userSyncResetStateDone => '已重置同步状态，正在重新初始化';
+
+  @override
+  String get userSyncResetStateFailed => '重置同步状态失败，请查看日志';
+
+  @override
+  String get userSyncScope => '共享合集、播客的订阅和学习数据可同步；本地合集不会同步。';
+
+  @override
+  String get userSyncCloud => '以云端为准';
+
+  @override
+  String get userSyncMerge => '合并两端';
+
+  @override
+  String get userSyncLocal => '以本机为准';
+
+  @override
+  String get userSyncStart => '开始同步';
+
+  @override
+  String get userSyncLater => '稍后';
+
+  @override
+  String get userSyncFailed => '同步失败，请重试；若提示版本不兼容，请更新应用';
+
+  @override
+  String get userSyncCollectionPending => '共享合集（资料待补全）';
+
+  @override
+  String get userSyncSettingsTitle => '多端同步';
+
+  @override
+  String get userSyncSettingsOn => '已开启';
+
+  @override
+  String get userSyncSettingsOff => '未开启';
+
+  @override
+  String get userSyncMasterSwitchTitle => '开启多端同步';
+
+  @override
+  String get userSyncMasterSwitchSubtitle => '在登录同一账号的设备间同步数据';
+
+  @override
+  String get userSyncMembersOnlySubtitle => '会员功能，开通后可在多台设备间同步';
+
+  @override
+  String get userSyncMembersOnlyTitle => '多端同步是会员功能';
+
+  @override
+  String get userSyncMembersOnlyMessage => '开通会员后，即可在多台设备间同步订阅、收藏、学习进度和学习时长。';
+
+  @override
+  String get userSyncViewMembership => '了解会员';
+
+  @override
+  String get userSyncSignInRequiredTitle => '登录后开启同步';
+
+  @override
+  String get userSyncSignInRequiredMessage => '多端同步需要登录账号。';
+
+  @override
+  String get userSyncMembershipPaused => '会员已到期，同步已暂停。续费后自动恢复。';
+
+  @override
+  String get userSyncContentSection => '同步内容';
+
+  @override
+  String get userSyncCategoryCollections => '订阅的合集';
+
+  @override
+  String get userSyncCategoryCollectionsSubtitle => '共享合集、播客和网盘合集';
+
+  @override
+  String get userSyncCategoryFavorites => '收藏';
+
+  @override
+  String get userSyncCategoryFavoritesSubtitle => '句子、单词、意群及其复习进度';
+
+  @override
+  String get userSyncCategoryLearningProgress => '学习进度';
+
+  @override
+  String get userSyncCategoryStudyTime => '学习时长';
+
+  @override
+  String get userSyncContentFooter => '本地合集中的音频和收藏句不参与同步。';
+
+  @override
+  String get userSyncStatusSection => '同步状态';
+
+  @override
+  String get userSyncNeverSynced => '尚未同步';
+
+  @override
+  String get userSyncNow => '立即同步';
+
+  @override
+  String get userSyncSyncingNow => '正在同步…';
+
+  @override
+  String get userSyncRetrying => '同步暂时失败，将自动重试';
+
+  @override
+  String get userSyncSignInExpired => '登录已失效，请重新登录';
+
+  @override
+  String get userSyncSignOutPendingMessage => '部分学习数据尚未同步至云端。建议同步完成后再退出登录。';
+
+  @override
+  String get userSyncSyncAndSignOut => '同步并退出';
+
+  @override
+  String get userSyncSignOutDirectly => '直接退出';
+
+  @override
+  String get userSyncSignOutSyncFailed => '同步未完成，请检查网络后重试';
+
+  @override
+  String get authWelcomeBackTitle => '欢迎回来';
+
+  @override
+  String get authWelcomeBackSubtitle => '登录账号，继续你的德语学习';
+
+  @override
+  String get authLastSignedInAccount => '上次登录的账号';
+
+  @override
+  String get authContinueSignIn => '继续登录';
+
+  @override
+  String get authUseAnotherAccount => '使用其他账号登录';
+
+  @override
+  String get authSwitchAccountTitle => '使用其他账号登录';
+
+  @override
+  String get authSwitchAccountMessage =>
+      '登录其他账号会清空本机的所有学习数据（合集、音频、收藏和学习记录等），恢复到刚安装时的状态，且无法撤销。尚未同步到云端的数据将会丢失。';
+
+  @override
+  String get authSwitchAccountConfirm => '继续';
+
+  @override
+  String get authAccountMismatchTitle => '切换账号';
+
+  @override
+  String authAccountMismatchMessage(String account) {
+    return '当前登录的账号与上次登录的账号（$account）不同。继续使用该账号将清空本机的所有学习数据，恢复到刚安装时的状态，且无法撤销。';
+  }
+
+  @override
+  String get authAccountMismatchConfirm => '清空并继续';
+
+  @override
+  String get authAccountMismatchCancel => '取消登录';
+
+  @override
+  String get authResettingLocalData => '正在清空本机数据…';
+
+  @override
+  String get authResetLocalDataDone => '已切换账号，本机数据已清空';
+
+  @override
+  String get authResetLocalDataFailed => '清空本机数据失败，已退出新账号，请重试';
+
+  @override
+  String userSyncLastSynced(String time) {
+    return '上次同步：$time';
+  }
 }

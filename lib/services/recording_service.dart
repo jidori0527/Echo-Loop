@@ -13,10 +13,16 @@ import 'app_logger.dart';
 import 'speech_vad_pipeline.dart';
 import '../services/speech_practice_platform.dart';
 
+/// 等待原生 final transcript 的超时时长。
+const _finalTranscriptTimeout = Duration(seconds: 5);
+
 /// 录音结果。
 class RecordingResult {
   /// 录音文件路径。
   final String? filePath;
+
+  /// 原生（系统识别）返回的最终转录文本；未走系统识别时为 null。
+  final String? finalTranscript;
 
   /// 错误码（null 表示成功）。
   final String? errorCode;
@@ -29,6 +35,7 @@ class RecordingResult {
 
   const RecordingResult({
     this.filePath,
+    this.finalTranscript,
     this.errorCode,
     this.errorMessage,
     this.recordedDuration = Duration.zero,
@@ -44,6 +51,8 @@ class RecordingService {
   final SpeechPracticeBackend _backend;
 
   StreamSubscription<SpeechPracticeEvent>? _eventSub;
+  Completer<SpeechPracticeEvent>? _finalEventCompleter;
+  String? _finalEventPromptId;
   final StreamController<SpeechPracticeEvent> _eventController =
       StreamController<SpeechPracticeEvent>.broadcast();
 
@@ -82,32 +91,52 @@ class RecordingService {
   /// 原生录音事件流，语音活动事件由 Silero 生成。
   Stream<SpeechPracticeEvent> get events => _eventController.stream;
 
-  /// 确保已获取麦克风权限。
-  /// 每次都查询原生层获取实时权限状态，防止用户在系统设置中撤销权限后
-  /// 缓存过期导致判断错误。
-  Future<bool> ensurePermissions() async {
+  /// 确保已获取所需录音权限。
+  ///
+  /// [requirePlatformSpeechRecognition] 为 true（系统识别后端）时还需要
+  /// SFSpeechRecognizer 授权；纯录音 / 云端转写只检查麦克风。
+  Future<bool> ensurePermissions({
+    bool requirePlatformSpeechRecognition = false,
+  }) async {
     if (!_backend.isSupported) return false;
 
     var perms = await _backend.getPermissionStatus();
-    if (!_isCovered(perms)) {
-      perms = await _backend.requestPermissions();
+    if (!_isCovered(
+      perms,
+      requirePlatformSpeechRecognition: requirePlatformSpeechRecognition,
+    )) {
+      perms = await _backend.requestPermissions(
+        onlyMic: !requirePlatformSpeechRecognition,
+      );
     }
     _permissions = perms;
-    return _isCovered(perms);
+    return _isCovered(
+      perms,
+      requirePlatformSpeechRecognition: requirePlatformSpeechRecognition,
+    );
   }
 
   /// 判断当前权限快照是否覆盖本次录音所需。
-  bool _isCovered(SpeechPracticePermissionState perms) {
-    return perms.microphone == SpeechPracticePermissionStatus.granted;
+  bool _isCovered(
+    SpeechPracticePermissionState perms, {
+    required bool requirePlatformSpeechRecognition,
+  }) {
+    final micOk = perms.microphone == SpeechPracticePermissionStatus.granted;
+    final speechOk =
+        !requirePlatformSpeechRecognition ||
+        perms.speech == SpeechPracticePermissionStatus.granted;
+    return micOk && speechOk;
   }
 
   /// 开始录音。
   ///
-  /// 自动执行权限检查 → warmup → startSession。
+  /// 自动执行权限检查 → setRecognitionEnabled → warmup → startSession。
+  /// [recognitionEnabled]：是否启用设备端语音识别（系统识别后端为 true）。
   /// 返回录音文件路径，失败时抛出 [SpeechPracticePlatformException]。
   Future<String> startRecording({
     required String promptId,
     bool streamAudio = false,
+    bool recognitionEnabled = false,
   }) async {
     if (_disposed) {
       throw const SpeechPracticePlatformException(
@@ -139,6 +168,7 @@ class RecordingService {
     final operation = _startRecording(
       promptId: promptId,
       streamAudio: streamAudio,
+      recognitionEnabled: recognitionEnabled,
     );
     _startOperation = operation;
     try {
@@ -151,17 +181,23 @@ class RecordingService {
   Future<String> _startRecording({
     required String promptId,
     required bool streamAudio,
+    required bool recognitionEnabled,
   }) async {
     try {
       // 权限检查（必须在 warmup 之前，否则 iOS/macOS 原生 warmup
       // 会把 notDetermined 当作 denied 直接返回错误）。
-      final granted = await ensurePermissions();
+      final granted = await ensurePermissions(
+        requirePlatformSpeechRecognition: recognitionEnabled,
+      );
       if (!granted) {
         throw const SpeechPracticePlatformException(
           'permissionDenied',
-          'Microphone permission denied.',
+          'Microphone or speech recognition permission denied.',
         );
       }
+
+      // 设置平台 ASR 模式（必须在 warmup 之前）
+      await _backend.setRecognitionEnabled(recognitionEnabled);
 
       // warmup 引擎
       await _backend.warmup();
@@ -245,12 +281,15 @@ class RecordingService {
             ? 0
             : DateTime.now().difference(startedAt).inMilliseconds);
     AppLogger.log('Recording', '│ backend.stopSession() ...');
+    _finalEventPromptId = promptId;
+    _finalEventCompleter = Completer<SpeechPracticeEvent>();
     late final SpeechPracticeStopResult stopResult;
     try {
       stopResult = await _backend.stopSession();
     } on Object catch (error, stackTrace) {
       _recordingPromptId = null;
       _recordingStartedAt = null;
+      _clearFinalCompleter();
       await _shutdown();
       AppLogger.log(
         'Recording',
@@ -305,6 +344,65 @@ class RecordingService {
         );
       }
     }
+  }
+
+  /// 等待原生（系统识别）的 final transcript 并释放引擎。
+  ///
+  /// 必须在 [stopSession] 之后调用。超时或识别出错时返回带 errorCode 的结果。
+  Future<RecordingResult> waitForTranscript({
+    required String filePath,
+    Duration? timeout,
+  }) async {
+    final effectiveTimeout = timeout ?? _finalTranscriptTimeout;
+    final completer = _finalEventCompleter;
+    if (completer == null) {
+      await _shutdown();
+      return RecordingResult(
+        filePath: filePath,
+        errorCode: 'invalidState',
+        errorMessage: 'Transcript wait was not started.',
+      );
+    }
+    try {
+      AppLogger.log(
+        'Recording',
+        '┌ waitForTranscript timeout=${effectiveTimeout.inSeconds}s ...',
+      );
+      final event = await completer.future.timeout(effectiveTimeout);
+      _clearFinalCompleter();
+      await _shutdown();
+      AppLogger.log(
+        'Recording',
+        '│ final event type=${event.type.name} '
+            'transcriptLen=${event.transcript?.trim().length ?? 0} '
+            'errorCode=${event.errorCode ?? '(null)'}',
+      );
+      if (event.type == SpeechPracticeEventType.error) {
+        return RecordingResult(
+          filePath: filePath,
+          errorCode: event.errorCode ?? 'noSpeech',
+          errorMessage: event.errorMessage,
+        );
+      }
+      return RecordingResult(
+        filePath: filePath,
+        finalTranscript: (event.transcript ?? '').trim(),
+      );
+    } on TimeoutException {
+      _clearFinalCompleter();
+      await _shutdown();
+      AppLogger.log('Recording', '└ waitForTranscript: timeout');
+      return RecordingResult(
+        filePath: filePath,
+        errorCode: 'timeout',
+        errorMessage: 'Final transcript timed out.',
+      );
+    }
+  }
+
+  void _clearFinalCompleter() {
+    _finalEventCompleter = null;
+    _finalEventPromptId = null;
   }
 
   /// 取消当前录音并释放麦克风。
@@ -407,6 +505,23 @@ class RecordingService {
             'errorCode=${event.errorCode ?? '(null)'}',
       );
     }
-    _eventController.add(event);
+    switch (event.type) {
+      case SpeechPracticeEventType.finalTranscriptReady ||
+          SpeechPracticeEventType.error:
+        final completer = _finalEventCompleter;
+        if (_finalEventPromptId == event.promptId &&
+            completer != null &&
+            !completer.isCompleted) {
+          completer.complete(event);
+        }
+        // 转发给调用方
+        _eventController.add(event);
+      case SpeechPracticeEventType.partialTranscriptUpdated ||
+          SpeechPracticeEventType.speechStarted ||
+          SpeechPracticeEventType.silenceProgress ||
+          SpeechPracticeEventType.realtimeAudioChunk:
+        // 转发给调用方
+        _eventController.add(event);
+    }
   }
 }

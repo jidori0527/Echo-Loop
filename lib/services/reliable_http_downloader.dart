@@ -134,15 +134,14 @@ const _retryableStatusCodes = {408, 429, 500, 502, 503, 504};
 class DioReliableHttpDownloader implements ReliableHttpDownloader {
   /// 构造默认实现。
   ///
-  /// [maxRetries] 为网络层自动重试次数上限（不含首次尝试）。[backoffDelay] 供测试
+  /// [_maxRetries] 为网络层自动重试次数上限（不含首次尝试）。[backoffDelay] 供测试
   /// 注入，避免真实等待；默认使用 [Future.delayed]。
   DioReliableHttpDownloader({
     Dio? dio,
-    int maxRetries = 3,
+    this._maxRetries = 3,
     Future<void> Function(Duration duration)? backoffDelay,
     Random? random,
   }) : _dio = dio ?? Dio(),
-       _maxRetries = maxRetries,
        _backoffDelay = backoffDelay ?? Future<void>.delayed,
        _random = random ?? Random();
 

@@ -10666,6 +10666,15 @@ class $LearnedWordFormsTable extends LearnedWordForms
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _lemmaMeta = const VerificationMeta('lemma');
+  @override
+  late final GeneratedColumn<String> lemma = GeneratedColumn<String>(
+    'lemma',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _firstLearnedAtMeta = const VerificationMeta(
     'firstLearnedAt',
   );
@@ -10679,7 +10688,7 @@ class $LearnedWordFormsTable extends LearnedWordForms
         requiredDuringInsert: true,
       );
   @override
-  List<GeneratedColumn> get $columns => [id, wordForm, firstLearnedAt];
+  List<GeneratedColumn> get $columns => [id, wordForm, lemma, firstLearnedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -10702,6 +10711,12 @@ class $LearnedWordFormsTable extends LearnedWordForms
       );
     } else if (isInserting) {
       context.missing(_wordFormMeta);
+    }
+    if (data.containsKey('lemma')) {
+      context.handle(
+        _lemmaMeta,
+        lemma.isAcceptableOrUnknown(data['lemma']!, _lemmaMeta),
+      );
     }
     if (data.containsKey('first_learned_at')) {
       context.handle(
@@ -10731,6 +10746,10 @@ class $LearnedWordFormsTable extends LearnedWordForms
         DriftSqlType.string,
         data['${effectivePrefix}word_form'],
       )!,
+      lemma: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lemma'],
+      ),
       firstLearnedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}first_learned_at'],
@@ -10751,11 +10770,15 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
   /// 统一清洗后的小写词形，全局唯一
   final String wordForm;
 
+  /// 启发式词元（germanLemma 折叠结果）；存量行迁移时回填。
+  final String? lemma;
+
   /// 首次学习时间
   final DateTime firstLearnedAt;
   const LearnedWordForm({
     required this.id,
     required this.wordForm,
+    this.lemma,
     required this.firstLearnedAt,
   });
   @override
@@ -10763,6 +10786,9 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['word_form'] = Variable<String>(wordForm);
+    if (!nullToAbsent || lemma != null) {
+      map['lemma'] = Variable<String>(lemma);
+    }
     map['first_learned_at'] = Variable<DateTime>(firstLearnedAt);
     return map;
   }
@@ -10771,6 +10797,9 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     return LearnedWordFormsCompanion(
       id: Value(id),
       wordForm: Value(wordForm),
+      lemma: lemma == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lemma),
       firstLearnedAt: Value(firstLearnedAt),
     );
   }
@@ -10783,6 +10812,7 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     return LearnedWordForm(
       id: serializer.fromJson<int>(json['id']),
       wordForm: serializer.fromJson<String>(json['wordForm']),
+      lemma: serializer.fromJson<String?>(json['lemma']),
       firstLearnedAt: serializer.fromJson<DateTime>(json['firstLearnedAt']),
     );
   }
@@ -10792,6 +10822,7 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'wordForm': serializer.toJson<String>(wordForm),
+      'lemma': serializer.toJson<String?>(lemma),
       'firstLearnedAt': serializer.toJson<DateTime>(firstLearnedAt),
     };
   }
@@ -10799,16 +10830,19 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
   LearnedWordForm copyWith({
     int? id,
     String? wordForm,
+    Value<String?> lemma = const Value.absent(),
     DateTime? firstLearnedAt,
   }) => LearnedWordForm(
     id: id ?? this.id,
     wordForm: wordForm ?? this.wordForm,
+    lemma: lemma.present ? lemma.value : this.lemma,
     firstLearnedAt: firstLearnedAt ?? this.firstLearnedAt,
   );
   LearnedWordForm copyWithCompanion(LearnedWordFormsCompanion data) {
     return LearnedWordForm(
       id: data.id.present ? data.id.value : this.id,
       wordForm: data.wordForm.present ? data.wordForm.value : this.wordForm,
+      lemma: data.lemma.present ? data.lemma.value : this.lemma,
       firstLearnedAt: data.firstLearnedAt.present
           ? data.firstLearnedAt.value
           : this.firstLearnedAt,
@@ -10820,45 +10854,52 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     return (StringBuffer('LearnedWordForm(')
           ..write('id: $id, ')
           ..write('wordForm: $wordForm, ')
+          ..write('lemma: $lemma, ')
           ..write('firstLearnedAt: $firstLearnedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, wordForm, firstLearnedAt);
+  int get hashCode => Object.hash(id, wordForm, lemma, firstLearnedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is LearnedWordForm &&
           other.id == this.id &&
           other.wordForm == this.wordForm &&
+          other.lemma == this.lemma &&
           other.firstLearnedAt == this.firstLearnedAt);
 }
 
 class LearnedWordFormsCompanion extends UpdateCompanion<LearnedWordForm> {
   final Value<int> id;
   final Value<String> wordForm;
+  final Value<String?> lemma;
   final Value<DateTime> firstLearnedAt;
   const LearnedWordFormsCompanion({
     this.id = const Value.absent(),
     this.wordForm = const Value.absent(),
+    this.lemma = const Value.absent(),
     this.firstLearnedAt = const Value.absent(),
   });
   LearnedWordFormsCompanion.insert({
     this.id = const Value.absent(),
     required String wordForm,
+    this.lemma = const Value.absent(),
     required DateTime firstLearnedAt,
   }) : wordForm = Value(wordForm),
        firstLearnedAt = Value(firstLearnedAt);
   static Insertable<LearnedWordForm> custom({
     Expression<int>? id,
     Expression<String>? wordForm,
+    Expression<String>? lemma,
     Expression<DateTime>? firstLearnedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (wordForm != null) 'word_form': wordForm,
+      if (lemma != null) 'lemma': lemma,
       if (firstLearnedAt != null) 'first_learned_at': firstLearnedAt,
     });
   }
@@ -10866,11 +10907,13 @@ class LearnedWordFormsCompanion extends UpdateCompanion<LearnedWordForm> {
   LearnedWordFormsCompanion copyWith({
     Value<int>? id,
     Value<String>? wordForm,
+    Value<String?>? lemma,
     Value<DateTime>? firstLearnedAt,
   }) {
     return LearnedWordFormsCompanion(
       id: id ?? this.id,
       wordForm: wordForm ?? this.wordForm,
+      lemma: lemma ?? this.lemma,
       firstLearnedAt: firstLearnedAt ?? this.firstLearnedAt,
     );
   }
@@ -10884,6 +10927,9 @@ class LearnedWordFormsCompanion extends UpdateCompanion<LearnedWordForm> {
     if (wordForm.present) {
       map['word_form'] = Variable<String>(wordForm.value);
     }
+    if (lemma.present) {
+      map['lemma'] = Variable<String>(lemma.value);
+    }
     if (firstLearnedAt.present) {
       map['first_learned_at'] = Variable<DateTime>(firstLearnedAt.value);
     }
@@ -10895,6 +10941,7 @@ class LearnedWordFormsCompanion extends UpdateCompanion<LearnedWordForm> {
     return (StringBuffer('LearnedWordFormsCompanion(')
           ..write('id: $id, ')
           ..write('wordForm: $wordForm, ')
+          ..write('lemma: $lemma, ')
           ..write('firstLearnedAt: $firstLearnedAt')
           ..write(')'))
         .toString();
@@ -25353,12 +25400,14 @@ typedef $$LearnedWordFormsTableCreateCompanionBuilder =
     LearnedWordFormsCompanion Function({
       Value<int> id,
       required String wordForm,
+      Value<String?> lemma,
       required DateTime firstLearnedAt,
     });
 typedef $$LearnedWordFormsTableUpdateCompanionBuilder =
     LearnedWordFormsCompanion Function({
       Value<int> id,
       Value<String> wordForm,
+      Value<String?> lemma,
       Value<DateTime> firstLearnedAt,
     });
 
@@ -25378,6 +25427,11 @@ class $$LearnedWordFormsTableFilterComposer
 
   ColumnFilters<String> get wordForm => $composableBuilder(
     column: $table.wordForm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lemma => $composableBuilder(
+    column: $table.lemma,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -25406,6 +25460,11 @@ class $$LearnedWordFormsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get lemma => $composableBuilder(
+    column: $table.lemma,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get firstLearnedAt => $composableBuilder(
     column: $table.firstLearnedAt,
     builder: (column) => ColumnOrderings(column),
@@ -25426,6 +25485,9 @@ class $$LearnedWordFormsTableAnnotationComposer
 
   GeneratedColumn<String> get wordForm =>
       $composableBuilder(column: $table.wordForm, builder: (column) => column);
+
+  GeneratedColumn<String> get lemma =>
+      $composableBuilder(column: $table.lemma, builder: (column) => column);
 
   GeneratedColumn<DateTime> get firstLearnedAt => $composableBuilder(
     column: $table.firstLearnedAt,
@@ -25472,20 +25534,24 @@ class $$LearnedWordFormsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> wordForm = const Value.absent(),
+                Value<String?> lemma = const Value.absent(),
                 Value<DateTime> firstLearnedAt = const Value.absent(),
               }) => LearnedWordFormsCompanion(
                 id: id,
                 wordForm: wordForm,
+                lemma: lemma,
                 firstLearnedAt: firstLearnedAt,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required String wordForm,
+                Value<String?> lemma = const Value.absent(),
                 required DateTime firstLearnedAt,
               }) => LearnedWordFormsCompanion.insert(
                 id: id,
                 wordForm: wordForm,
+                lemma: lemma,
                 firstLearnedAt: firstLearnedAt,
               ),
           withReferenceMapper: (p0) => p0

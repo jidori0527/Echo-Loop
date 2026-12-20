@@ -5,7 +5,9 @@
 library;
 
 /// 导出格式（新增格式 = 加枚举值；渲染分派为穷尽 switch，漏实现编译期报错）
-enum FavoritesExportFormat { pdf }
+///
+/// [pdf] 为可打印的排版文档；[ankiTsv] 为 Anki 文本导入用的 TSV（落地为 `.txt`）。
+enum FavoritesExportFormat { pdf, ankiTsv }
 
 /// 收藏导出选项（不可变）
 class FavoritesExportOptions {

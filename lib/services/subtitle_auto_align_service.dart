@@ -979,10 +979,9 @@ class SubtitleAutoAlignService {
   final Duration Function(Duration estimatedAudioDuration) _timeoutForDuration;
 
   SubtitleAutoAlignService({
-    required NativeAudioDecoder decoder,
+    required this._decoder,
     Duration Function(Duration estimatedAudioDuration)? timeoutForDuration,
-  }) : _decoder = decoder,
-       _timeoutForDuration =
+  }) : _timeoutForDuration =
            timeoutForDuration ??
            SubtitleAutoAlignService.defaultTimeoutForAudio;
 

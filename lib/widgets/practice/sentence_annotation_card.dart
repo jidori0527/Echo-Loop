@@ -1298,10 +1298,13 @@ class _AnalysisContent extends StatelessWidget {
     return key.replaceAll('`', '').replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  /// 标签与详解之间的分隔符：英文标签用半角 `: `（全角 `：` 紧跟英文单词显得松散），
+  /// 标签与详解之间的分隔符：拉丁字母标签用半角 `: `（全角 `：` 紧跟西文单词显得松散），
   /// 中文标签保留全角 `：`。
   static String _labelSeparator(String key) =>
-      RegExp(r'[A-Za-z]$').hasMatch(key) ? ': ' : '：';
+      RegExp(r'[\p{L}]$', unicode: true).hasMatch(key) &&
+          !RegExp(r'[\u4e00-\u9fff]$').hasMatch(key)
+      ? ': '
+      : '：';
 
   /// 统一 bullet 条目：• + 可选加粗标签 + 分隔符 + 详解（详解含反引号高亮）。
   /// 流式渐显时详解可能暂为空，此时只显示标签。

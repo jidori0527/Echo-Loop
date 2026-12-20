@@ -42,6 +42,7 @@ import 'services/app_deep_link_router.dart';
 import 'services/app_window_service.dart';
 import 'services/startup_trace.dart';
 import 'services/app_update_migration.dart';
+import 'services/custom_ai_config.dart';
 import 'services/media_kit_debug_initializer.dart';
 import 'services/user_id_service.dart';
 import 'widgets/app_notice_presenter.dart';
@@ -86,6 +87,8 @@ void main() async {
   // SecureStorage 在新装设备上可能较慢。立即并行启动匿名 ID 初始化，但不能让它
   // 阻塞 PostHog channel ready 或首帧；完成后再注册为事件 super property。
   final anonymousIdReady = startUserIdService(prefs);
+  // 自定义 AI 配置（SecureStorage）：同样不阻塞首帧，AI 请求前即已就绪。
+  unawaited(CustomAiConfigStore.load());
   final analyticsService = await startupTrace.run(
     'analytics_initialize',
     () => initializeAnalyticsWithFallback(prefs),
@@ -107,7 +110,8 @@ void main() async {
   // 应用升级迁移由自身记录结构化日志，不包装成普通 StartupTrace 步骤，
   // 避免日志看起来像启动阶段重复执行了一次迁移。
   await runAppUpdateMigrations(prefs);
-  final isDemoMode = prefs.getBool('demo_mode') ?? false;
+  // 德语版关闭演示模式：上游 demo DB 是英文内容，德语版不再加载。
+  const isDemoMode = false;
 
   // 远程配置：启动期只同步读取本地缓存/默认值，不触发网络请求，避免网络慢阻塞首帧。
   // 下游 UI 只读取 provider 暴露的 resolved config；远端刷新由 MainShell 首帧后后台执行。
@@ -154,8 +158,8 @@ void main() async {
   final initialAiTranscriptionAutoMergeEnabled =
       readInitialAiTranscriptionAutoMergeEnabledSync(prefs);
 
-  // 初始化数据库（演示模式使用独立数据库文件）
-  final dbFileName = isDemoMode ? 'echo_loop_demo.db' : 'echo_loop.db';
+  // 初始化数据库（演示库命名策略已废弃：isDemoMode 恒为 false，直接固定正式库名）
+  const dbFileName = 'echo_loop.db';
   final database = AppDatabase(openConnectionWithName(dbFileName));
   initAppDatabase(database);
   startupTrace.mark(
@@ -554,7 +558,7 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
       darkTheme: AppTheme.dark(),
       themeMode: settings.themeMode,
       locale: settings.locale,
-      supportedLocales: const [Locale('en'), Locale('zh', 'CN')],
+      supportedLocales: const [Locale('en'), Locale('zh', 'CN'), Locale('th')],
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,

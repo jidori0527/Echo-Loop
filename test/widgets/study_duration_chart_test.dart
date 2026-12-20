@@ -128,8 +128,8 @@ void main() {
     expect(service.requests, hasLength(1));
     service.requests.first.completeError(StateError('query failed'));
     await tester.pumpAndSettle();
-    expect(find.text('Retry'), findsOneWidget);
-    await tester.tap(find.text('Retry'));
+    expect(find.text('重试'), findsOneWidget);
+    await tester.tap(find.text('重试'));
     await tester.pump();
     expect(service.requests, hasLength(2));
     Navigator.of(tester.element(find.byType(CircularProgressIndicator))).pop();
@@ -308,7 +308,7 @@ void main() {
       ),
       (
         stage: StudyStage.listenAndRepeat,
-        name: '难句跟读',
+        name: '全文跟读',
         icon: Icons.record_voice_over,
         color: Colors.orange,
       ),
@@ -320,7 +320,7 @@ void main() {
       ),
       (
         stage: StudyStage.reviewDifficultPractice,
-        name: '难句补练',
+        name: '全文补练',
         icon: Icons.fitness_center,
         color: Colors.orange,
       ),

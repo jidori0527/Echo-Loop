@@ -75,11 +75,9 @@ class PaddleBillingRepository {
   /// 为缓存与刷新链路测试注入真实套餐服务，避免测试绕过持久化行为。
   @visibleForTesting
   PaddleBillingRepository.withPlans({
-    required Dio authenticatedDio,
-    required PaddlePlansService plans,
-  }) : _localeTagResolver = _systemLocaleTag,
-       _authenticatedDio = authenticatedDio,
-       _plans = plans;
+    required this._authenticatedDio,
+    required this._plans,
+  }) : _localeTagResolver = _systemLocaleTag;
 
   /// 返回 App 当前生效界面语言的 BCP-47 标签（如 `en`、`zh-CN`），用于 checkout 请求。
   final String Function() _localeTagResolver;

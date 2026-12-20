@@ -18,12 +18,10 @@ abstract interface class OnboardingSync {
 /// 只在本机记录是否已成功上传，避免切换账号后重复传送相同问卷。
 class UserOnboardingSyncService implements OnboardingSync {
   UserOnboardingSyncService({
-    required UserOnboardingRemoteDataSource remote,
-    required OnboardingSurveyStorage storage,
-    required SharedPreferences preferences,
-  }) : _remote = remote,
-       _storage = storage,
-       _preferences = preferences;
+    required this._remote,
+    required this._storage,
+    required this._preferences,
+  });
 
   static const uploadedKey = OnboardingSurveyKeys.uploaded;
 

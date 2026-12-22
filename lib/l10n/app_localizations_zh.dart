@@ -5955,4 +5955,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String userSyncLastSynced(String time) {
     return '上次同步：$time';
   }
+
+  @override
+  String get pushSection => '本机远程通知';
+
+  @override
+  String get pushToggle => '接收推送通知';
+
+  @override
+  String get pushDescription => '允许在本机接收学习提醒和优惠信息。';
+
+  @override
+  String get pushPending => '更改尚未生效，点此重试';
+
+  @override
+  String get sortManual => '手动排序';
+
+  @override
+  String get dragToReorder => '拖动排序';
+
+  @override
+  String get manualOrderSaveFailed => '排序保存失败，请重试';
+
+  @override
+  String userSyncResetStatePending(int count) {
+    return '其中 $count 条尚未上传的修改将被丢弃。';
+  }
+
+  @override
+  String get userSyncIdentityHalted => '同步已暂停：本机与云端的同步记录不一致。本机资料和未上传的修改已保留。';
 }

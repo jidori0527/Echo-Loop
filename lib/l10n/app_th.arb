@@ -1843,5 +1843,14 @@
   "userSyncSyncAndSignOut": "ซิงก์แล้วออกจากระบบ",
   "userSyncSyncingNow": "กำลังซิงก์…",
   "userSyncTitle": "เปิดใช้การซิงก์",
-  "userSyncViewMembership": "ดู Plus"
+  "userSyncViewMembership": "ดู Plus",
+  "dragToReorder": "ลากเพื่อจัดลำดับใหม่",
+  "manualOrderSaveFailed": "บันทึกลำดับใหม่ไม่สำเร็จ โปรดลองอีกครั้ง",
+  "pushDescription": "อนุญาตให้แจ้งเตือนการเรียนและข้อเสนอพิเศษบนอุปกรณ์นี้",
+  "pushPending": "การเปลี่ยนแปลงรอดำเนินการ แตะเพื่อลองอีกครั้ง",
+  "pushSection": "การแจ้งเตือนแบบพุชบนอุปกรณ์นี้",
+  "pushToggle": "รับการแจ้งเตือนแบบพุช",
+  "sortManual": "ลำดับเอง",
+  "userSyncIdentityHalted": "การซิงก์หยุดชั่วคราวเพราะบันทึกการซิงก์ของอุปกรณ์นี้ไม่ตรงกับคลาวด์ ข้อมูลในเครื่องและการเปลี่ยนแปลงที่ยังไม่ได้ส่งถูกเก็บไว้",
+  "userSyncResetStatePending": "การเปลี่ยนแปลงที่ยังไม่ได้ส่ง {count} รายการจะถูกละทิ้ง"
 }

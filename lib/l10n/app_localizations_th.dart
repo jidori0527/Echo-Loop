@@ -6259,4 +6259,36 @@ class AppLocalizationsTh extends AppLocalizations {
   String userSyncLastSynced(String time) {
     return 'ซิงก์ล่าสุด: $time';
   }
+
+  @override
+  String get pushSection => 'การแจ้งเตือนแบบพุชบนอุปกรณ์นี้';
+
+  @override
+  String get pushToggle => 'รับการแจ้งเตือนแบบพุช';
+
+  @override
+  String get pushDescription =>
+      'อนุญาตให้แจ้งเตือนการเรียนและข้อเสนอพิเศษบนอุปกรณ์นี้';
+
+  @override
+  String get pushPending => 'การเปลี่ยนแปลงรอดำเนินการ แตะเพื่อลองอีกครั้ง';
+
+  @override
+  String get sortManual => 'ลำดับเอง';
+
+  @override
+  String get dragToReorder => 'ลากเพื่อจัดลำดับใหม่';
+
+  @override
+  String get manualOrderSaveFailed =>
+      'บันทึกลำดับใหม่ไม่สำเร็จ โปรดลองอีกครั้ง';
+
+  @override
+  String userSyncResetStatePending(int count) {
+    return 'การเปลี่ยนแปลงที่ยังไม่ได้ส่ง $count รายการจะถูกละทิ้ง';
+  }
+
+  @override
+  String get userSyncIdentityHalted =>
+      'การซิงก์หยุดชั่วคราวเพราะบันทึกการซิงก์ของอุปกรณ์นี้ไม่ตรงกับคลาวด์ ข้อมูลในเครื่องและการเปลี่ยนแปลงที่ยังไม่ได้ส่งถูกเก็บไว้';
 }

@@ -200,7 +200,12 @@ class _NoopSenseGroupRangePlayback implements SenseGroupRangePlayback {
   Future<void> cancel() async {}
 
   @override
-  Future<void> play(String audioItemId, Duration start, Duration end) async {}
+  Future<void> play(
+    String audioItemId,
+    Duration start,
+    Duration end, {
+    double? speed,
+  }) async {}
 }
 
 /// 记录取消次数；[play] 返回的 Future 由测试决定何时完成，用于模拟意群试听进行中。
@@ -210,7 +215,12 @@ class _UnavailableSenseGroupRangePlayback implements SenseGroupRangePlayback {
   Future<void> cancel() async {}
 
   @override
-  Future<void> play(String audioItemId, Duration start, Duration end) {
+  Future<void> play(
+    String audioItemId,
+    Duration start,
+    Duration end, {
+    double? speed,
+  }) {
     throw StateError('audio_not_loaded:$audioItemId');
   }
 }
@@ -218,6 +228,7 @@ class _UnavailableSenseGroupRangePlayback implements SenseGroupRangePlayback {
 class _RecordingSenseGroupRangePlayback implements SenseGroupRangePlayback {
   int cancelCount = 0;
   int playCount = 0;
+  final List<double?> speeds = [];
   final Completer<void> _playCompleter = Completer<void>();
 
   @override
@@ -226,8 +237,14 @@ class _RecordingSenseGroupRangePlayback implements SenseGroupRangePlayback {
   }
 
   @override
-  Future<void> play(String audioItemId, Duration start, Duration end) {
+  Future<void> play(
+    String audioItemId,
+    Duration start,
+    Duration end, {
+    double? speed,
+  }) {
     playCount++;
+    speeds.add(speed);
     return _playCompleter.future;
   }
 }
@@ -1030,6 +1047,137 @@ void main() {
       find.byKey(const Key('selection_toolbar_button_Unsave')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('点击意群时操作栏不闪烁，播完后高亮保持到操作栏关闭', (tester) async {
+    final cacheDao = _MockCacheDao();
+    final savedSenseGroupDao = _MockSavedSenseGroupDao();
+    when(() => cacheDao.getByHash(any(), any())).thenAnswer((_) async => null);
+    when(savedSenseGroupDao.watchSavedPhraseTexts)
+        .thenAnswer((_) => Stream<Set<String>>.value(const {}));
+
+    await pumpAuthTestApp(
+      tester,
+      cacheDao: cacheDao,
+      savedSenseGroupDao: savedSenseGroupDao,
+      signedIn: true,
+      autoShowAiExplanation: false,
+      aiNotifier: _TwoGroupSentenceAiNotifier(
+        cacheDao: cacheDao,
+        apiClient: _NoopSentenceAiApiClient(),
+      ),
+      senseGroupRangePlayback: _NoopSenseGroupRangePlayback(),
+      extraOverrides: [
+        remoteFeatureEnabledProvider(RemoteFeature.aiChatAssistant)
+            .overrideWithValue(false),
+      ],
+    );
+
+    final surface = find.byKey(const ValueKey('selection_toolbar_surface'));
+    final primary = Theme.of(
+      tester.element(find.byType(SentenceExplanationView)),
+    ).colorScheme.primary;
+    Color borderColorOf(String text) {
+      final badge = tester.widget<Container>(
+        find.ancestor(of: find.text(text), matching: find.byType(Container))
+            .first,
+      );
+      final border = (badge.decoration! as BoxDecoration).border! as Border;
+      return border.top.color;
+    }
+
+    await tester.tap(find.byKey(const ValueKey('senseGroup')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hello'));
+    await tester.pumpAndSettle();
+    expect(surface, findsOneWidget);
+    expect(borderColorOf('Hello'), primary);
+
+    // 按住期间操作栏仍在，松手后的首帧直接指向新意群。
+    for (final text in ['Hello', 'world']) {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text(text)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(surface, findsOneWidget);
+      await gesture.up();
+      await tester.pump();
+      expect(surface, findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(borderColorOf(text), primary);
+    }
+    expect(borderColorOf('Hello'), isNot(primary));
+
+    // 拖动关闭操作栏，选中高亮同时取消。
+    final drag = await tester.startGesture(
+      tester.getCenter(find.text('world')),
+    );
+    await drag.moveBy(const Offset(60, 0));
+    await tester.pump();
+    expect(surface, findsNothing);
+    expect(borderColorOf('world'), isNot(primary));
+    await drag.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('快捷菜单设置的意群速度立即重播并对其它意群生效', (tester) async {
+    final cacheDao = _MockCacheDao();
+    final savedSenseGroupDao = _MockSavedSenseGroupDao();
+    final audioItemDao = _MockAudioItemDao();
+    final rangePlayback = _RecordingSenseGroupRangePlayback();
+    when(() => cacheDao.getByHash(any(), any())).thenAnswer((_) async => null);
+    when(() => audioItemDao.getById('audio-1')).thenAnswer((_) async => null);
+    when(() => audioItemDao.getTranscriptSrt('audio-1'))
+        .thenAnswer((_) async => null);
+    when(savedSenseGroupDao.watchSavedPhraseTexts)
+        .thenAnswer((_) => Stream<Set<String>>.value(const {}));
+
+    await pumpAuthTestApp(
+      tester,
+      cacheDao: cacheDao,
+      savedSenseGroupDao: savedSenseGroupDao,
+      signedIn: true,
+      autoShowAiExplanation: false,
+      aiNotifier: _TwoGroupSentenceAiNotifier(
+        cacheDao: cacheDao,
+        apiClient: _NoopSentenceAiApiClient(),
+      ),
+      senseGroupRangePlayback: rangePlayback,
+      audioItemId: 'audio-1',
+      extraOverrides: [
+        audioItemDaoProvider.overrideWithValue(audioItemDao),
+        remoteFeatureEnabledProvider(RemoteFeature.aiChatAssistant)
+            .overrideWithValue(true),
+      ],
+    );
+    Finder button(String label) =>
+        find.byKey(Key('selection_toolbar_button_$label'));
+
+    await tester.tap(find.byKey(const ValueKey('senseGroup')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hello'));
+    await tester.pumpAndSettle();
+
+    // 速度位于复制与收藏之间。
+    final centers = [
+      for (final label in ['Copy', '1.0x', 'Save', 'Analysis', 'Ask AI'])
+        tester.getCenter(button(label).hitTestable()).dx,
+    ];
+    expect(centers, orderedEquals([...centers]..sort()));
+
+    await tester.tap(button('1.0x'));
+    await tester.pumpAndSettle();
+    for (final label in ['0.5x', '0.6x', '0.8x', '1.0x', '1.2x']) {
+      expect(button(label).hitTestable(), findsOneWidget);
+    }
+    await tester.tap(button('0.6x'));
+    await tester.pumpAndSettle();
+
+    expect(button('0.6x'), findsOneWidget);
+    expect(button('Copy'), findsOneWidget);
+    await tester.tap(find.text('world'));
+    await tester.pumpAndSettle();
+    expect(rangePlayback.speeds, [1.0, 0.6, 0.6]);
   });
 
   testWidgets('自动加载翻译和解析同时超额时只展示一个弹窗', (tester) async {

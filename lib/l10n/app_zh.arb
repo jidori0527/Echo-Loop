@@ -2624,5 +2624,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "pushSection": "本机远程通知",
+  "pushToggle": "接收推送通知",
+  "pushDescription": "允许在本机接收学习提醒和优惠信息。",
+  "pushPending": "更改尚未生效，点此重试",
+  "sortManual": "手动排序",
+  "dragToReorder": "拖动排序",
+  "manualOrderSaveFailed": "排序保存失败，请重试",
+  "userSyncResetStatePending": "其中 {count} 条尚未上传的修改将被丢弃。",
+  "@userSyncResetStatePending": {"placeholders": {"count": {"type": "int"}}},
+  "@userSyncResetStatePending": {"placeholders": {"count": {"type": "int"}}},
+  "userSyncIdentityHalted": "同步已暂停：本机与云端的同步记录不一致。本机资料和未上传的修改已保留。"
 }

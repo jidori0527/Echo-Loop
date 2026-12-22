@@ -123,7 +123,7 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// 上游与德语版曾在 v74 分叉；合并语音链路后取并集，用 v79 承载德语版
   /// `learned_word_forms.lemma` 列的幂等补齐，兼容上游 v74–v78 库。
-  static const currentSchemaVersion = 79;
+  static const currentSchemaVersion = 80;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -1108,6 +1108,14 @@ class AppDatabase extends _$AppDatabase {
               );
             }
           }
+        }
+        // v79→v80：合集内文件支持手动排序（上游 v79，德语版 79 被 lemma 占用）。
+        if (from < 80) {
+          await _addColumnIfNotExists(
+            'collections',
+            'item_order_mode',
+            "TEXT NOT NULL DEFAULT 'automatic'",
+          );
         }
       },
     );

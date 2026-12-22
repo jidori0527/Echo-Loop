@@ -21,5 +21,4 @@ test/widgets/tts/speak_button_test.dart                # 免登录：不再有�
 test/providers/dictionary/lookup_controller_test.dart  # 免登录：登录成功后续跑 AI 查询的分支不可达（isAuthenticated 恒 true）
 test/features/subscription/utils/ai_quota_copy_test.dart # 免登录全开：文案为「无限额度」，上游断言「不承诺无限」不再成立
 test/features/chatbot/widgets/message_bubble_test.dart   # 免登录全开：额度用尽态不可达，且英文文案随 fork 改写
-test/features/account_usage/screens/account_usage_screen_test.dart # 免登录全开：额度页按无限套餐渲染，上游百分比/满额断言不适用
 test/widgets/practice/selectable_sentence_text_test.dart # 自建网关基址：用例默认 api 未配置，fork 固定指向 echoloop.1122275.xyz 触发真实请求

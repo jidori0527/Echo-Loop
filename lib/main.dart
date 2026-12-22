@@ -1,6 +1,9 @@
 import 'features/local_account/providers/local_account_providers.dart';
 import 'features/user_sync/providers/user_sync_providers.dart';
+import 'features/user_sync/providers/user_sync_settings_providers.dart';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
 import 'dart:async';
@@ -23,6 +26,10 @@ import 'providers/package_info_provider.dart';
 import 'providers/download_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/startup_bootstrap_provider.dart';
+import 'providers/push_provider.dart';
+import 'models/push_action.dart';
+import 'widgets/manual_update_check.dart';
+import 'features/subscription/state/entitlement_state.dart';
 import 'router/app_router.dart';
 import 'features/account_usage/ai_pace_presenter.dart';
 import 'theme/app_theme.dart';
@@ -48,6 +55,7 @@ import 'services/user_id_service.dart';
 import 'widgets/app_notice_presenter.dart';
 import 'widgets/daily_goal_check_in_presenter.dart';
 import 'widgets/app_startup_gate.dart';
+import 'widgets/app_toast.dart';
 import 'features/community_collections/data/trigger_community_sync.dart';
 import 'features/community_collections/download/community_download_notifier.dart';
 import 'features/onboarding_survey/data/onboarding_survey_storage.dart';
@@ -251,6 +259,73 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
   bool _hasLoggedRouterCreated = false;
   bool _didStartLocalEffects = false;
   Future<void>? _thirdPartyEffectsFuture;
+  ProviderSubscription<EntitlementStatus>? _pushMembership;
+  StreamSubscription<RemoteMessage>? _pushMessages;
+
+  StreamSubscription<RemoteMessage>? _pushTaps;
+  String? _lastOpenedPushId;
+
+  Future<void> _readInitialPush() async {
+    try {
+      final message = await FirebaseMessaging.instance.getInitialMessage();
+      if (message != null) _openPush(message);
+    } on FirebaseException catch (error) {
+      AppLogger.log('Push', '读取启动通知失败：${error.code}');
+    }
+  }
+
+  void _openPush(RemoteMessage message) {
+    if (!mounted) return;
+    final id = message.messageId;
+    if (id != null && id == _lastOpenedPushId) return;
+    _lastOpenedPushId = id;
+    final action = PushAction.parse(message.data['action']);
+    if (action == PushAction.openApp) return;
+    // 冷启动时等待路由和弹窗所需的 Overlay 挂载。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final router = ref.read(appRouterProvider);
+      switch (action) {
+        case PushAction.openApp:
+          return;
+        case PushAction.openPaywall:
+          if (router.state.uri.path != AppRoutes.paywall) {
+            unawaited(router.push<void>(AppRoutes.paywall));
+          }
+        case PushAction.checkUpdate:
+          final overlay = rootNavigatorKey.currentState?.overlay;
+          if (overlay != null) {
+            unawaited(checkForAppUpdate(overlay.context, ref));
+          }
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  Future<void> _startPush() async {
+    if (!supportsPush || _pushMessages != null) return;
+    // GMS 不可用时不挂接 FirebaseMessaging 监听，与分组同步保持同一判断。
+    final isFcmAvailable = await ref.read(fcmAvailableProvider.future);
+    // await 期间可能已卸载或被并发启动，二次检查避免重复监听。
+    if (!isFcmAvailable || !mounted || _pushMessages != null) return;
+    _pushTaps = FirebaseMessaging.onMessageOpenedApp.listen(_openPush);
+    unawaited(_readInitialPush());
+    _pushMessages = FirebaseMessaging.onMessage.listen((message) {
+      if (!mounted) return;
+      final notification = message.notification;
+      final text = [
+        notification?.title,
+        notification?.body,
+      ].whereType<String>().join('\n');
+      final overlayState = rootNavigatorKey.currentState?.overlay;
+      if (text.isEmpty || overlayState == null) return;
+      showAppToast(
+        overlayState: overlayState,
+        message: text,
+        onTap: () => _openPush(message),
+      );
+    });
+  }
 
   @override
   void initState() {
@@ -280,7 +355,10 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
         .listenManual<AsyncValue<ThirdPartyStartupReport>>(
           thirdPartyStartupProvider,
           (_, next) {
-            if (next.hasValue) unawaited(_ensureThirdPartyDependentTasks());
+            if (next.hasValue) {
+              unawaited(_startPush());
+              unawaited(_ensureThirdPartyDependentTasks());
+            }
           },
           fireImmediately: true,
         );
@@ -380,10 +458,25 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
     ref.invalidate(supabaseSessionProvider);
     // 必须先由常驻监听持有 session provider 再等待首值，否则 Riverpod 3 暂停
     // 无监听的 StreamProvider 会让等待永久挂起（详见 startSupabaseSessionTracking）。
+    var sessionKnown = false;
+    String? previousUserId;
     final sessionTracking = startSupabaseSessionTracking(
       ProviderScope.containerOf(context),
       onChanged: (previous, next) {
         if (next.hasValue) {
+          // 首个快照是启动时恢复的会话，刷新令牌也不代表重新登录。
+          final userId = next.value?.user.id;
+          if (sessionKnown && previousUserId != userId) {
+            final prompt = ref.read(syncLoginPromptProvider.notifier);
+            if (userId != null &&
+                ref.read(userSyncSettingsProvider).isEnabled) {
+              prompt.request(userId);
+            } else {
+              prompt.clear();
+            }
+          }
+          previousUserId = userId;
+          sessionKnown = true;
           final sync = ref.read(userSyncServiceProvider);
           final lifecycle = WidgetsBinding.instance.lifecycleState;
           unawaited(
@@ -439,6 +532,10 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
     }
     if (!mounted) return;
     ref.read(subscriptionControllerProvider);
+    if (supportsPush) {
+      _pushMembership = startPushTracking(ProviderScope.containerOf(context));
+      unawaited(ref.read(pushProvider.notifier).restore());
+    }
     ref.read(subscriptionPlansProvider);
   }
 
@@ -455,6 +552,9 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
     _localStartupSubscription?.close();
     _userRegionStartupSubscription?.close();
     _thirdPartyStartupSubscription?.close();
+    _pushMembership?.close();
+    unawaited(_pushMessages?.cancel());
+    unawaited(_pushTaps?.cancel());
     _showcase.unregister();
     super.dispose();
   }

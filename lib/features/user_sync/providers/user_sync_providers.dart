@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../database/providers.dart';
@@ -35,6 +34,19 @@ import '../../memory_scheduler/providers/memory_scheduler_providers.dart';
 import '../../podcast/podcast_repository.dart';
 import '../../cloud_drive/cloud_subscriptions.dart';
 
+/// 仅记录本次登录尚未展示的提示，不从持久化的待选择状态推断登录事件。
+class SyncLoginPrompt extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void request(String userId) => state = userId;
+  void clear() => state = null;
+}
+
+final syncLoginPromptProvider = NotifierProvider<SyncLoginPrompt, String?>(
+  SyncLoginPrompt.new,
+);
+
 final userSyncServiceProvider = Provider<UserSyncService>((ref) {
   final database = ref.watch(appDatabaseProvider);
   // 只有本机数据归属的账号才视为同步账号；登录其它账号、等待确认清空本机数据期间不同步。
@@ -46,6 +58,7 @@ final userSyncServiceProvider = Provider<UserSyncService>((ref) {
         ? userId
         : null;
   }
+
   Future<void> refreshLocal() async {
     if (!ref.mounted) return;
     await Future.wait([
@@ -164,21 +177,9 @@ final userSyncServiceProvider = Provider<UserSyncService>((ref) {
       .listen((_) {
         unawaited(service.requestSync(reason: 'study_session_end'));
       });
-  final connectivity = Connectivity().onConnectivityChanged.listen(
-    (_) {
-      unawaited(service.requestSync(reason: 'network', uploadDeferred: false));
-    },
-    onError: (Object error) {
-      AppLogger.log(
-        'UserSyncNetwork',
-        '网络辅助监听不可用 errorType=${error.runtimeType}',
-      );
-    },
-  );
   ref.onDispose(() {
     unawaited(favoriteEnqueued.cancel());
     unawaited(studySessionEnded.cancel());
-    unawaited(connectivity.cancel());
     unawaited(service.dispose());
   });
   return service;

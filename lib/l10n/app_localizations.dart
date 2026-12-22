@@ -11121,6 +11121,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last synced: {time}'**
   String userSyncLastSynced(String time);
+
+  /// No description provided for @pushSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications on this device'**
+  String get pushSection;
+
+  /// No description provided for @pushToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive push notifications'**
+  String get pushToggle;
+
+  /// No description provided for @pushDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow study reminders and special offers on this device.'**
+  String get pushDescription;
+
+  /// No description provided for @pushPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Change pending. Tap to retry.'**
+  String get pushPending;
+
+  /// No description provided for @sortManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Order'**
+  String get sortManual;
+
+  /// No description provided for @dragToReorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get dragToReorder;
+
+  /// No description provided for @manualOrderSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the new order. Please try again.'**
+  String get manualOrderSaveFailed;
+
+  /// No description provided for @userSyncResetStatePending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unsent changes will be discarded.'**
+  String userSyncResetStatePending(int count);
+
+  /// No description provided for @userSyncIdentityHalted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync is paused because this device\'s sync records do not match the cloud. Local data and unsent changes are kept.'**
+  String get userSyncIdentityHalted;
 }
 
 class _AppLocalizationsDelegate

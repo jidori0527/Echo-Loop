@@ -29,6 +29,9 @@ import '../../helpers/mock_providers.dart';
 const _audioBytes = <int>[0xFF, 0xFB, 0x90, 0x64, 0, 0, 0, 0, 0, 0, 0, 0];
 
 class _FakeBackend implements AudioClipPlayerBackend {
+  @override
+  Future<void> setRate(double rate) async {}
+
   _FakeBackend({this.failOnOpen = false});
 
   final bool failOnOpen;

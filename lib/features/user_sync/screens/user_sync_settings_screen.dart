@@ -13,6 +13,7 @@ import '../../subscription/state/entitlement_state.dart';
 import '../../subscription/widgets/feature_gate.dart';
 import '../application/sync_manager.dart';
 import '../application/user_sync_service.dart';
+import '../domain/sync_local_state.dart';
 import '../domain/user_sync_settings.dart';
 import '../providers/user_sync_providers.dart';
 import '../providers/user_sync_settings_providers.dart';
@@ -23,11 +24,52 @@ import '../widgets/user_sync_prompts.dart';
 const double _textInset = 12;
 
 /// 多端同步设置：总开关（会员功能）、同步状态与按类别选择同步内容。
-class UserSyncSettingsScreen extends ConsumerWidget {
+class UserSyncSettingsScreen extends ConsumerStatefulWidget {
   const UserSyncSettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<UserSyncSettingsScreen> createState() =>
+      _UserSyncSettingsScreenState();
+}
+
+class _UserSyncSettingsScreenState
+    extends ConsumerState<UserSyncSettingsScreen> {
+  String? _pendingEnableUserId;
+
+  void _offerAfterEnable(UserSyncState? state) {
+    final userId = _pendingEnableUserId;
+    if (userId == null ||
+        state == null ||
+        state.userId != userId ||
+        state.phase == SyncPhase.stopped ||
+        state.phase == SyncPhase.syncing) {
+      return;
+    }
+    _pendingEnableUserId = null;
+    if (state.phase != SyncPhase.idle ||
+        !state.awaitingChoice ||
+        state.initialChoiceDeferred) {
+      return;
+    }
+    if (!ref.read(userSyncRunEnabledProvider) ||
+        ref.read(supabaseSessionProvider).value?.user.id != userId ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    showInitialSyncChoice(context, ref, state, source: 'enable');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(
+      userSyncStateProvider,
+      (_, next) => _offerAfterEnable(next.value),
+    );
+    ref.listen(supabaseSessionProvider, (_, next) {
+      if (next.value?.user.id != _pendingEnableUserId) {
+        _pendingEnableUserId = null;
+      }
+    });
     final l10n = AppLocalizations.of(context)!;
     final settings = ref.watch(userSyncSettingsProvider);
     final entitlement = ref.watch(
@@ -125,6 +167,7 @@ class UserSyncSettingsScreen extends ConsumerWidget {
   }) async {
     final notifier = ref.read(userSyncSettingsProvider.notifier);
     if (!value) {
+      _pendingEnableUserId = null;
       await notifier.setEnabled(false);
       return;
     }
@@ -159,7 +202,10 @@ class UserSyncSettingsScreen extends ConsumerWidget {
       }
       return;
     }
+    _pendingEnableUserId = ref.read(supabaseSessionProvider).value?.user.id;
+    ref.read(syncLoginPromptProvider.notifier).clear();
     await notifier.setEnabled(true);
+    if (mounted) _offerAfterEnable(ref.read(userSyncStateProvider).value);
   }
 
   static String _categoryTitle(
@@ -250,6 +296,9 @@ class _SyncStatusTiles extends ConsumerWidget {
     AppLocalizations l10n,
     UserSyncState? state,
   ) {
+    if (state?.error is SyncIdentityException) {
+      return l10n.userSyncIdentityHalted;
+    }
     switch (state?.phase) {
       case SyncPhase.syncing:
         return l10n.userSyncSyncingNow;

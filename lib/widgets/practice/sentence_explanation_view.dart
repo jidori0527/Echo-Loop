@@ -11,6 +11,7 @@ import 'dart:ui';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,10 +43,12 @@ import '../../providers/sentence_ai_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/word_highlight_provider.dart';
 import '../../providers/saved_sense_group_provider.dart';
+import '../../providers/sense_group_playback_speed_provider.dart';
 import '../../services/app_logger.dart';
 import '../app_toast.dart';
 import '../../services/dictionary/ai_dictionary_source.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/playback_speed.dart';
 import '../../utils/sense_group_service.dart';
 import '../../utils/text_normalize.dart';
 import '../../utils/sense_group_timing_notice_store.dart';
@@ -291,6 +294,15 @@ class _SentenceExplanationViewState
   // --- 意群快捷菜单 Overlay ---
   OverlayEntry? _actionBarOverlay;
 
+  /// 快捷菜单当前指向的意群；菜单打开期间对应 badge 保持高亮。
+  int? _selectedSenseGroupIndex;
+
+  /// 快捷菜单是否正在显示速度选项（而非主操作）。
+  bool _isChoosingSpeed = false;
+
+  /// 本次按下的位置，用于识别拖动并关闭快捷菜单。
+  Offset? _pointerDownPosition;
+
   /// 缓存预加载 generation counter（防竞态）
   int _preloadGeneration = 0;
 
@@ -330,7 +342,7 @@ class _SentenceExplanationViewState
     _sgSub?.cancel();
     _sgCancel?.cancel();
     _detachSenseGroupLookupLock(unlock: false);
-    _dismissActionBar();
+    _removeActionBarOverlay();
     _toolbarNotifier.dispose();
     super.dispose();
   }
@@ -749,6 +761,8 @@ class _SentenceExplanationViewState
 
   /// 意群粒度切换回调
   void _handleModeChanged(List<String> chunks) {
+    // 粒度变化后旧索引与菜单锚点均失效。
+    _dismissActionBar();
     // 仅在确有意群试听时停止它。整句与意群共用同一区间播放对象，无条件 cancel
     // 会把正在播放的整句也停掉；意群生成/切换粒度不应打断句子自然播完。
     if (_playingSenseGroupIndex != null) {
@@ -787,6 +801,7 @@ class _SentenceExplanationViewState
 
     final timing = timings[index];
     final generation = ++_sgPlaybackGeneration;
+    final speed = ref.read(senseGroupPlaybackSpeedProvider);
     final rangePlayback = widget.senseGroupRangePlayback;
     final audioItemId = widget.audioItemId;
 
@@ -797,10 +812,16 @@ class _SentenceExplanationViewState
 
     try {
       if (rangePlayback != null && audioItemId != null) {
-        await rangePlayback.play(audioItemId, timing.start, timing.end);
+        await rangePlayback.play(
+          audioItemId,
+          timing.start,
+          timing.end,
+          speed: speed,
+        );
       } else {
         final engine = ref.read(audioEngineProvider.notifier);
         final sessionId = engine.newSession();
+        await engine.setSpeed(speed);
         await engine.playRangeOnce(timing.start, timing.end, sessionId);
       }
     } on StateError catch (error) {
@@ -923,7 +944,8 @@ class _SentenceExplanationViewState
                 remoteFeatureEnabledProvider(RemoteFeature.aiChatAssistant),
               ),
             );
-            final actions = <SelectionToolbarAction>[
+            final speed = ref.watch(senseGroupPlaybackSpeedProvider);
+            final mainActions = <SelectionToolbarAction>[
               SelectionToolbarAction(
                 label: l10n.chatCopy,
                 onPressed: () {
@@ -932,6 +954,10 @@ class _SentenceExplanationViewState
                   );
                   _dismissActionBar();
                 },
+              ),
+              SelectionToolbarAction(
+                label: formatPlaybackSpeedLabel(speed),
+                onPressed: () => _setChoosingSpeed(true),
               ),
               SelectionToolbarAction(
                 label: isSaved
@@ -953,6 +979,16 @@ class _SentenceExplanationViewState
                   onPressed: () => _askAiAboutSenseGroup(chunk),
                 ),
             ];
+            final actions = _isChoosingSpeed
+                ? [
+                    for (final option in kSenseGroupPlaybackSpeeds)
+                      SelectionToolbarAction(
+                        label: formatPlaybackSpeedLabel(option),
+                        isSelected: option == speed,
+                        onPressed: () => _selectSenseGroupSpeed(index, option),
+                      ),
+                  ]
+                : mainActions;
 
             return Positioned.fill(
               child: Builder(
@@ -984,12 +1020,46 @@ class _SentenceExplanationViewState
     );
 
     Overlay.of(context).insert(_actionBarOverlay!);
+    setState(() => _selectedSenseGroupIndex = index);
   }
 
-  /// 关闭意群快捷菜单
+  /// 关闭意群快捷菜单并取消对应 badge 的选中高亮
   void _dismissActionBar() {
+    _removeActionBarOverlay();
+    if (_selectedSenseGroupIndex != null) {
+      setState(() => _selectedSenseGroupIndex = null);
+    }
+  }
+
+  /// 仅移除菜单浮层，供 dispose 使用（此时不能 setState）。
+  void _removeActionBarOverlay() {
     _actionBarOverlay?.remove();
     _actionBarOverlay = null;
+    _isChoosingSpeed = false;
+  }
+
+  /// 在同一菜单内切换主操作与速度选项。
+  void _setChoosingSpeed(bool choosing) {
+    _isChoosingSpeed = choosing;
+    _actionBarOverlay?.markNeedsBuild();
+  }
+
+  /// 保存全局意群速度并以新速度重播当前意群，让用户立即听到效果。
+  void _selectSenseGroupSpeed(int index, double speed) {
+    unawaited(
+      ref.read(senseGroupPlaybackSpeedProvider.notifier).setSpeed(speed),
+    );
+    _setChoosingSpeed(false);
+    unawaited(_handleTapSenseGroup(index));
+  }
+
+  /// 拖动超过点击容差时关闭快捷菜单，避免翻页过程中菜单悬停在原位。
+  void _dismissActionBarOnDrag(PointerMoveEvent event) {
+    final downPosition = _pointerDownPosition;
+    if (downPosition == null || _actionBarOverlay == null) return;
+    if ((event.position - downPosition).distance > kTouchSlop) {
+      _dismissActionBar();
+    }
   }
 
   void _setSenseGroupLookupLocked(bool locked) {
@@ -1249,7 +1319,11 @@ class _SentenceExplanationViewState
         },
         child: Listener(
           behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) => _dismissActionBar(),
+          onPointerDown: (event) => _pointerDownPosition = event.position,
+          onPointerMove: _dismissActionBarOnDrag,
+          // 松手时才关闭：点击意群的 onTap 在同一次事件分发中随后触发并显示新菜单，
+          // 中间不会出帧；若在按下时关闭，按住期间菜单消失会造成闪烁。
+          onPointerUp: (_) => _dismissActionBar(),
           child: _TranscriptVisibilityMask(
             showTranscript: widget.showTranscript,
             child: _AnnotationContentLayout(
@@ -1393,6 +1467,7 @@ class _SentenceExplanationViewState
                 senseGroupTimings: _senseGroupTimings,
                 onSenseGroupModeChanged: _handleModeChanged,
                 playingSenseGroupIndex: _playingSenseGroupIndex,
+                selectedSenseGroupIndex: _selectedSenseGroupIndex,
                 playedSenseGroupIndices: _playedSenseGroupIndices,
                 onTapSenseGroup: _handleTapSenseGroup,
                 onRequestSenseGroups: _requestSenseGroups,

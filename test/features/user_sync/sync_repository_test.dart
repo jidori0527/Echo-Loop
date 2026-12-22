@@ -62,11 +62,12 @@ void main() {
   Future<void> applyPage({
     required int? serverLast,
     required int? acknowledged,
-    Map<int, SyncAuthoritativeRecord> applied = const {},
+    List<SyncOriginChange> applied = const [],
+    int cursor = 5,
   }) => repository.applyRemotePage(
     scope: scope,
-    records: applied.values.toList(),
-    cursor: 5,
+    records: [for (final change in applied) change.record],
+    cursor: cursor,
     serverLastMutationId: serverLast,
     acknowledgedMutationId: acknowledged,
     replacedEntityTypes: null,
@@ -341,6 +342,79 @@ void main() {
     expect(pending.firstSentAt, isNotNull);
   });
 
+  for (final kind in ['sentence', 'word', 'sense_group']) {
+    test('删除 $kind 收藏时，关联复习删除不覆盖主操作结果', () async {
+      final key = kind == 'sentence'
+          ? '12345678-1234-4234-8234-123456789abc'
+          : 'echo';
+      final type = 'favorite_$kind';
+      await repository.enqueue(
+        scope: scope,
+        entityType: type,
+        naturalKey: key,
+        action: 'delete',
+        baseVersion: 1,
+        data: {},
+        writeLocal: (_) async {},
+      );
+      await repository.prepareToSend(scope, 1);
+      await repository.savePushResponse(
+        scope,
+        pushResponse({'status': 'duplicate'}),
+      );
+      SyncAuthoritativeRecord deletion(
+        String entityType,
+        String naturalKey,
+        int version,
+      ) => SyncAuthoritativeRecord(
+        entityType: entityType,
+        naturalKey: naturalKey,
+        entityId: 'entity-$version',
+        serverVersion: version,
+        deleted: true,
+        data: {},
+      );
+      final primary = (mutationId: 1, record: deletion(type, key, 3));
+      final review = (
+        mutationId: 1,
+        record: deletion('favorite_review', '$kind/$key', 4),
+      );
+      if (kind == 'word') {
+        await expectLater(
+          applyPage(
+            serverLast: 1,
+            acknowledged: 0,
+            applied: [
+              (
+                mutationId: 1,
+                record: deletion('favorite_review', 'word/other', 4),
+              ),
+            ],
+          ),
+          throwsA(isA<SyncIdentityException>()),
+        );
+        await applyPage(
+          serverLast: 1,
+          acknowledged: 0,
+          cursor: 3,
+          applied: [primary],
+        );
+        await applyPage(serverLast: 1, acknowledged: 0, applied: [review]);
+      } else {
+        await applyPage(
+          serverLast: 1,
+          acknowledged: 0,
+          applied: kind == 'sense_group'
+              ? [review, primary]
+              : [primary, review],
+        );
+      }
+      final entry = await repository.journalEntry(scope, 1);
+      expect((entry!.result as SyncMutationAccepted).serverVersion, 3);
+      expect(await repository.authoritativeRecords(scope), hasLength(2));
+    });
+  }
+
   test('来源编号恢复丢失结果，未发送后继依赖的前驱在修剪时保留', () async {
     await enqueue();
     await repository.prepareToSend(scope, 1);
@@ -357,7 +431,11 @@ void main() {
       data: {'collectionId': 'collection-1'},
       writeLocal: (_) async {},
     );
-    await applyPage(serverLast: 1, acknowledged: 1, applied: {1: record()});
+    await applyPage(
+      serverLast: 1,
+      acknowledged: 1,
+      applied: [(mutationId: 1, record: record())],
+    );
     final recovered = await repository.journalEntry(scope, 1);
     expect(recovered!.reconciliation, isNull);
     expect((recovered.result! as SyncMutationAccepted).serverVersion, 5);
@@ -367,6 +445,61 @@ void main() {
     );
   });
 
+  test('推送响应丢失后拉取级联复习删除，按来源编号恢复结果且不判为身份异常', () async {
+    // 按同步契约，收藏删除会级联产生复习删除，两条记录共享同一来源编号。
+    String keyOf(int id) => '00000000-0000-4000-8000-00000000000$id';
+    SyncAuthoritativeRecord deletion(
+      String entityType,
+      String naturalKey,
+      int version,
+    ) => SyncAuthoritativeRecord(
+      entityType: entityType,
+      naturalKey: naturalKey,
+      entityId: 'entity-$version',
+      serverVersion: version,
+      deleted: true,
+      data: {},
+    );
+
+    for (var id = 1; id <= 3; id++) {
+      await repository.enqueue(
+        scope: scope,
+        entityType: 'favorite_sentence',
+        naturalKey: keyOf(id),
+        action: 'delete',
+        baseVersion: id,
+        data: {},
+        writeLocal: (_) async {},
+      );
+      await repository.prepareToSend(scope, id);
+    }
+    // 推送响应丢失：服务端已提交 1-3，本机没有收到任何 Push 结果。
+    await applyPage(
+      serverLast: 3,
+      acknowledged: 0,
+      applied: [
+        for (var id = 1; id <= 3; id++) ...[
+          (
+            mutationId: id,
+            record: deletion('favorite_sentence', keyOf(id), 10 + id),
+          ),
+          (
+            mutationId: id,
+            record: deletion(
+              'favorite_review',
+              'sentence/${keyOf(id)}',
+              20 + id,
+            ),
+          ),
+        ],
+      ],
+    );
+    for (var id = 1; id <= 3; id++) {
+      final entry = await repository.journalEntry(scope, id);
+      expect((entry!.result! as SyncMutationAccepted).serverVersion, 10 + id);
+    }
+  });
+
   test('来源编号与本机日志不符时视为身份异常，整页不提交', () async {
     await enqueue();
     await repository.prepareToSend(scope, 1);
@@ -374,7 +507,7 @@ void main() {
       applyPage(
         serverLast: 1,
         acknowledged: null,
-        applied: {1: record(naturalKey: 'collection-2')},
+        applied: [(mutationId: 1, record: record(naturalKey: 'collection-2'))],
       ),
       throwsA(isA<SyncIdentityException>()),
     );
@@ -397,7 +530,11 @@ void main() {
       }),
     );
     await expectLater(
-      applyPage(serverLast: 1, acknowledged: 1, applied: {1: record()}),
+      applyPage(
+        serverLast: 1,
+        acknowledged: 1,
+        applied: [(mutationId: 1, record: record())],
+      ),
       throwsStateError,
     );
     expect(

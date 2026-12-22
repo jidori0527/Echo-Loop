@@ -6284,4 +6284,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String userSyncLastSynced(String time) {
     return 'Last synced: $time';
   }
+
+  @override
+  String get pushSection => 'Push notifications on this device';
+
+  @override
+  String get pushToggle => 'Receive push notifications';
+
+  @override
+  String get pushDescription =>
+      'Allow study reminders and special offers on this device.';
+
+  @override
+  String get pushPending => 'Change pending. Tap to retry.';
+
+  @override
+  String get sortManual => 'Manual Order';
+
+  @override
+  String get dragToReorder => 'Drag to reorder';
+
+  @override
+  String get manualOrderSaveFailed =>
+      'Couldn\'t save the new order. Please try again.';
+
+  @override
+  String userSyncResetStatePending(int count) {
+    return '$count unsent changes will be discarded.';
+  }
+
+  @override
+  String get userSyncIdentityHalted =>
+      'Sync is paused because this device\'s sync records do not match the cloud. Local data and unsent changes are kept.';
 }

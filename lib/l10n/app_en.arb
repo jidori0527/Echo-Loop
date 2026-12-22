@@ -3317,5 +3317,16 @@
         "type": "String"
       }
     }
-  }
+  },
+  "pushSection": "Push notifications on this device",
+  "pushToggle": "Receive push notifications",
+  "pushDescription": "Allow study reminders and special offers on this device.",
+  "pushPending": "Change pending. Tap to retry.",
+  "sortManual": "Manual Order",
+  "dragToReorder": "Drag to reorder",
+  "manualOrderSaveFailed": "Couldn't save the new order. Please try again.",
+  "userSyncResetStatePending": "{count} unsent changes will be discarded.",
+  "@userSyncResetStatePending": {"placeholders": {"count": {"type": "int"}}},
+  "@userSyncResetStatePending": {"placeholders": {"count": {"type": "int"}}},
+  "userSyncIdentityHalted": "Sync is paused because this device's sync records do not match the cloud. Local data and unsent changes are kept."
 }

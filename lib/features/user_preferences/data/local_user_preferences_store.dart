@@ -8,8 +8,12 @@ import '../../../models/favorite_review_settings.dart';
 import '../../../models/subtitle_text_prefs.dart';
 import '../../../models/reminder_settings.dart';
 import '../../../providers/learning_settings_provider.dart';
+import '../../../providers/sense_group_playback_speed_provider.dart'
+    show senseGroupPlaybackSpeedKey;
 import '../../../providers/subtitle_text_prefs_provider.dart'
     show subtitleFontSizePercentKey, subtitleFontWeightPercentKey;
+import '../../../utils/playback_speed.dart';
+import '../../manual_order/collection_list_preferences.dart';
 import '../domain/user_preferences_document.dart';
 
 /// 将当前仍使用的用户偏好映射到同步文档；设备/开发状态不在此白名单中。
@@ -49,6 +53,9 @@ class LocalUserPreferencesStore {
     'playGapVideoEnabled': 'play_gap_video_enabled',
     'playGapAudioEnabled': 'play_gap_audio_enabled',
   };
+
+  /// 意群试听速度在 playback 组中的字段名，缺失语义与播放间隔一致。
+  static const _senseGroupPlaybackSpeedField = 'senseGroupPlaybackSpeed';
 
   static const _practiceKeys = <String, String>{
     'intensiveListen': 'intensive_listen_prefs_v2',
@@ -115,6 +122,11 @@ class LocalUserPreferencesStore {
       final stored = _preferences.getBool(entry.value);
       if (stored != null) playback[entry.key] = stored;
     }
+    // 与播放间隔同理：只写出用户显式设置过的速度。
+    final senseGroupSpeed = _preferences.getDouble(senseGroupPlaybackSpeedKey);
+    if (senseGroupSpeed != null) {
+      playback[_senseGroupPlaybackSpeedField] = senseGroupSpeed;
+    }
 
     final practice = <String, Object?>{
       for (final entry in _practiceKeys.entries)
@@ -143,6 +155,7 @@ class LocalUserPreferencesStore {
     final lists = <String, Object?>{
       'audioSortType':
           _preferences.getString('audio_list_sort_type') ?? 'dateDesc',
+      ...CollectionListPreferences(_preferences).captureForSync(),
     };
 
     return UserPreferencesDocument({
@@ -238,6 +251,15 @@ class LocalUserPreferencesStore {
         await _preferences.remove(entry.value);
       }
     }
+    final senseGroupSpeed = playback[_senseGroupPlaybackSpeedField];
+    if (senseGroupSpeed is num) {
+      await _preferences.setDouble(
+        senseGroupPlaybackSpeedKey,
+        snapSenseGroupPlaybackSpeed(senseGroupSpeed.toDouble()),
+      );
+    } else {
+      await _preferences.remove(senseGroupPlaybackSpeedKey);
+    }
 
     final practice = _group(groups, 'practice');
     for (final entry in _practiceKeys.entries) {
@@ -265,11 +287,13 @@ class LocalUserPreferencesStore {
       groups['reminders'],
       fallback: const ReminderSettings().toJson(),
     );
+    final lists = _group(groups, 'lists');
     await _writeString(
       'audio_list_sort_type',
-      _group(groups, 'lists')['audioSortType'],
+      lists['audioSortType'],
       'dateDesc',
     );
+    await CollectionListPreferences(_preferences).applyFromSync(lists);
   }
 
   static const _learningFieldNames = <String, String>{

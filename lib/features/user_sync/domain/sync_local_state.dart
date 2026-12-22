@@ -42,7 +42,8 @@ enum SyncReconciliation { outcomeUnavailable, intentNotPresent }
 
 /// 本机同步身份与服务端记录不一致（备份恢复、数据库被复制或日志缺失）。
 ///
-/// 不能沿用该 Client ID 继续编号，接入层需要重置该账号的同步状态并重新走首次选择。
+/// 不能沿用该 Client ID 继续编号。接入层只暂停该账号的同步并保留本机数据，不自动清空待上传修改；
+/// 恢复只能由用户或开发者手动重置完成。
 class SyncIdentityException implements Exception {
   const SyncIdentityException(this.message);
 
@@ -97,3 +98,6 @@ class SyncAuthoritativeRecord {
   final bool deleted;
   final Map<String, Object?> data;
 }
+
+/// 同一次本机操作可能产生多条变更，来源编号不能作为唯一键。
+typedef SyncOriginChange = ({int mutationId, SyncAuthoritativeRecord record});

@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:sqlite3/common.dart' as sqlite3;
 
 import '../utils/app_data_dir.dart';
+import '../utils/german_forms.dart';
 
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,8 +119,11 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  /// 当前 schema 版本（静态访问，供迁移测试断言）
-  static const currentSchemaVersion = 79;
+  /// 当前 schema 版本（静态访问，供迁移测试断言）。
+  ///
+  /// 上游与德语版曾在 v74 分叉；合并语音链路后取并集，用 v79 承载德语版
+  /// `learned_word_forms.lemma` 列的幂等补齐，兼容上游 v74–v78 库。
+  static const currentSchemaVersion = 80;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -966,6 +970,7 @@ class AppDatabase extends _$AppDatabase {
           }
         }
         // v73→v74：把既有学习时长迁移到本机拥有者行，保持升级后的合计不变。
+        // 德语版同时补网盘来源三列，并为已学词形加 lemma 列（存量行回填）。
         if (from < 74) {
           if (!await _tableExists('study_time_owner_records')) {
             await m.createTable(studyTimeOwnerRecords);
@@ -981,9 +986,47 @@ class AppDatabase extends _$AppDatabase {
               await customStatement(copyStageTotalsToLocalOwnerSql);
             }
           }
+          for (final column in [
+            'cloud_provider',
+            'cloud_account_id',
+            'cloud_folder_path',
+          ]) {
+            await _addColumnIfNotExists('collections', column, 'TEXT');
+          }
+          await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
+          if (await _tableExists('learned_word_forms')) {
+            final rows = await customSelect(
+              'SELECT id, word_form FROM learned_word_forms WHERE lemma IS NULL',
+            ).get();
+            for (final row in rows) {
+              await customUpdate(
+                'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
+                variables: [
+                  Variable<String>(germanLemma(row.read<String>('word_form'))),
+                  Variable<int>(row.read<int>('id')),
+                ],
+                updates: {learnedWordForms},
+              );
+            }
+          }
         }
         // v74→v75：记录用户是否已推迟首次同步提示。
         if (from < 75) {
+          // 德语版 v74 与上游 v74 同号不同表：补建拥有者表并迁移（幂等）。
+          if (!await _tableExists('study_time_owner_records')) {
+            await m.createTable(studyTimeOwnerRecords);
+          }
+          final ownerRows = await customSelect(
+            'SELECT 1 FROM study_time_owner_records LIMIT 1',
+          ).get();
+          if (ownerRows.isEmpty) {
+            if (await _tableExists('daily_study_records')) {
+              await customStatement(copyTotalsToLocalOwnerSql);
+            }
+            if (await _tableExists('daily_stage_study_records')) {
+              await customStatement(copyStageTotalsToLocalOwnerSql);
+            }
+          }
           await _addColumnIfNotExists(
             'sync_client_states',
             'initial_choice_deferred',
@@ -1047,8 +1090,27 @@ class AppDatabase extends _$AppDatabase {
         if (from < 78) {
           await _ensureSyncTables(m);
         }
-        // v78→v79：合集内文件支持手动排序。
+        // v78→v79：德语版 lemma 列（上游同版本号库没有该列），幂等补齐。
         if (from < 79) {
+          await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
+          if (await _tableExists('learned_word_forms')) {
+            final rows = await customSelect(
+              'SELECT id, word_form FROM learned_word_forms WHERE lemma IS NULL',
+            ).get();
+            for (final row in rows) {
+              await customUpdate(
+                'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
+                variables: [
+                  Variable<String>(germanLemma(row.read<String>('word_form'))),
+                  Variable<int>(row.read<int>('id')),
+                ],
+                updates: {learnedWordForms},
+              );
+            }
+          }
+        }
+        // v79→v80：合集内文件支持手动排序（上游 v79，德语版 79 被 lemma 占用）。
+        if (from < 80) {
           await _addColumnIfNotExists(
             'collections',
             'item_order_mode',

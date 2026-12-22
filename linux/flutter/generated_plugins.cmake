@@ -7,7 +7,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   desktop_webview_window
   ffmpeg_kit_flutter_new_min
   file_selector_linux
-  flutter_onnxruntime
   flutter_secure_storage_linux
   flutter_timezone
   gtk

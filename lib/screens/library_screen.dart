@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/community_collections/widgets/discover_entry_banner.dart';
 import '../features/user_sync/widgets/user_sync_entry.dart';
 import '../models/collection.dart';
 import '../providers/new_user_guide_provider.dart';
@@ -186,19 +185,12 @@ class _CollectionListBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final collectionState = ref.watch(collectionListProvider);
-    // Banner 在 loading / empty / data 三态下都显示，让新用户一进来就看到入口。
-    return Column(
-      children: [
-        const DiscoverEntryBanner(),
-        Expanded(
-          child: _buildInner(
-            collectionState,
-            onReordered: isReordering
-                ? ref.read(collectionListProvider.notifier).reorderCollections
-                : null,
-          ),
-        ),
-      ],
+    // 德语版：社区合集后端不存在，发现资源入口已移除（点进去只会报加载失败）。
+    return _buildInner(
+      collectionState,
+      onReordered: isReordering
+          ? ref.read(collectionListProvider.notifier).reorderCollections
+          : null,
     );
   }
 

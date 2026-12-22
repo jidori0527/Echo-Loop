@@ -207,6 +207,15 @@
   - 本地验证：Flutter 全量单测 +6864 ~21，失败项仅为改动前即存在的 4 项（2 项迁移测试、2 个编译失败的测试文件）及 1 项偶发（单独重跑通过）；本次影响的设置页旧用例已按新入口更新。
   - macOS 集成测试：`integration_test/user_sync_test.dart -d macos --flavor dev` 38 项通过（新增类别开关、暂停恢复、同步并退出、直接退出后重新登录 4 个多设备场景）。
   - 设计与日志说明见 `docs/user-sync-client-implementation-plan.md` §7。
+- [x] 自定义 AI 多配置：设置页改为配置列表，可保存多套（名称/Base URL/API Key/模型），点一下即可切换当前生效；支持新增、编辑、删除，旧版单配置自动迁移成一条。**完成时间**：2026-12-16
+  - 本地验证：存储/迁移/切换/删除单测 + 页面与表单 widget 测试共 27 项通过；`flutter analyze` 无新增问题。
+
+- [x] 字幕对白破折号清理：内嵌字幕提取（ffmpeg→SRT）后自动去掉行首 `- ` / `– ` / `— ` 等对白破折号；字幕编辑页右上角新增「去掉行首破折号」一键清理（整批一个撤销点）。只处理行首「破折号+空白+正文」，词中连字符、数字区间、负数与纯破折号行不动。**完成时间**：2026-12-16
+  - 本地验证：`flutter analyze` 无新增问题；新增单测 9 项 + 编辑器控制器批清/撤销用例；subtitle_editor 目录 161 项全部通过。
+
+- [x] 自定义 AI 模型（BYOK）：设置页填入 OpenAI 兼容的 Base URL / API Key / 模型，可点「刷新模型列表」从 `{Base URL}/models` 拉取后选择。保存后 AI 请求携带 `x-custom-ai-*` 头，自建网关按请求覆盖默认模型（翻译、解析、意群、查词、评测、AI 助教全部生效，缓存按模型隔离）；缓存/用量/隐私校验不受影响，未配置或清除后回落默认模型。**完成时间**：2026-12-16
+  - 本地验证：`flutter analyze` 无新增问题；新增单测 16 项通过（URL 归一化、路径头注入范围、模型列表解析/拉取/错误映射）。
+  - 网关：`server_std.py` 支持 `x-custom-ai-*` 覆盖（thread-local 按请求生效），SSRF 仅放行公网地址；已重启并实测 401 指向自定义端点、mock 端点返回替换后的模型名。
 
 - [x] 创建合集入口调整：「新建合集」改为「新建本地合集」，「订阅 Podcast」改为「发现资源」（沿用发现入口的图标与副标题，点击进入发现页，Podcast 订阅入口位于发现页内；新建本地合集去掉副标题）。**完成时间**：2026-12-15
 
@@ -349,3 +358,12 @@
 - [ ] 上架 Mac App Store 时：新建带 Sign in with Apple 权限的 `AppStore.entitlements` 专供上架打包（直装包共用的 `Release.entitlements` 不加，Developer ID 签名带此权限有风险），打包注入 `DISTRIBUTION_CHANNEL=app_store`，描述文件开启 Sign in with Apple；该渠道 Apple 登录走原生，漏配权限时按钮仍显示但点击报错 1000，上线前须真机验证。
 
 路线图会随用户反馈和项目资源调整。欢迎通过 GitHub Issues 提交建议。
+
+## 德语版 fork 维护记录
+
+- [x] 自建网关补齐 `/api/v1/client/config`，`data/client_config.json` 可调 feature 开关；此前该端点缺失导致客户端每轮刷新 404、静默回退本地默认值。**完成时间**：2026-12-10
+- [x] 合并上游 `51e25642`（学习页动态横幅）。横幅槽在 `studyTabBanners` 为空时渲染空占位，行为与原先一致。**完成时间**：2026-12-10
+- [x] 泰语包与英文模板对齐：补 199 条缺失翻译、清理 257 条上游已废弃的死键；新增 `tool/th_arb_sync.py` 供下次同步复用。**完成时间**：2026-12-10
+- [x] 删除死代码：`dictionary_catalog.dart`（改在线查词后的残留）、`features/custom_api/` 与 `custom_api_settings_screen.dart`（无路由不可达）。**完成时间**：2026-12-10
+- [x] 测试排除清单瘦身：移除 6 条指向已删除文件的死项，并修好 3 条「合并 v1.1 后的测试基建问题」（favorites / retell_player / dictionary_panel_content），排除项回归为纯产品差异。**完成时间**：2026-12-10
+- [x] 设置页三处硬编码中文改走 l10n（德语发音人 / 云端 Whisper / 系统识别），并移除 collins 恒 0 导致的空文本死分支。**完成时间**：2026-12-10

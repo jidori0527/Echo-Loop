@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/config/regional_service_endpoints.dart';
@@ -123,44 +121,14 @@ void main() {
     });
   });
 
-  group('AppUpdateChecker.check iOS Lookup API', () {
+  group('AppUpdateChecker.check iOS（自建 version.json）', () {
     late AppUpdateChecker iosChecker;
 
     setUp(() {
-      iosChecker = AppUpdateChecker.withDio(
-        mockDio,
-        bundleId: 'top.echo-loop',
-        useIosLookup: true,
-      );
+      iosChecker = AppUpdateChecker.withDio(mockDio, forceIosPlatform: true);
     });
 
-    /// 桩 iTunes Lookup 响应：iOS 路径强制 ResponseType.plain，data 为字符串
-    void stubLookup(Object data) {
-      when(
-        () => mockDio.get<String>(
-          any(),
-          queryParameters: any(named: 'queryParameters'),
-          options: any(named: 'options'),
-        ),
-      ).thenAnswer(
-        (_) async => Response<String>(
-          requestOptions: RequestOptions(),
-          data: jsonEncode(data),
-        ),
-      );
-    }
-
-    test('成功解析 Lookup API 响应', () async {
-      stubLookup({
-        'resultCount': 1,
-        'results': [
-          {
-            'version': '1.0.12',
-            'trackViewUrl': 'https://apps.apple.com/app/id6760324074',
-            'releaseNotes': 'Bug fixes and improvements',
-          },
-        ],
-      });
+    void stubManifest(Object data) {
       when(
         () => mockDio.get<Map<String, dynamic>>(
           any(),
@@ -169,60 +137,102 @@ void main() {
       ).thenAnswer(
         (_) async => Response<Map<String, dynamic>>(
           requestOptions: RequestOptions(),
-          data: {
-            'latestVersion': '1.0.12',
-            'minimumVersion': '1.0.0',
-            'platforms': {
-              'ios': {'minimumVersion': '1.0.0'},
-            },
-          },
+          data: data as Map<String, dynamic>,
         ),
       );
+    }
+
+    test('优先使用 platforms.ios.latestVersion 与渠道下载地址', () async {
+      stubManifest({
+        'latestVersion': '1.1.0',
+        'minimumVersion': '1.0.0',
+        'releaseNotes': {'zh': '修复若干问题', 'en': 'Bug fixes'},
+        'downloadUrl': {'ios': 'https://example.com/fallback.ipa'},
+        'platforms': {
+          'ios': {
+            'latestVersion': '1.1.4',
+            'minimumVersion': '1.1.0',
+            'downloadUrl': 'https://github.com/x/y/releases/download/v1.1.4/a.ipa',
+          },
+        },
+      });
 
       final result = await iosChecker.check();
 
       expect(result, isNotNull);
-      expect(result!.latestVersion, '1.0.12');
-      // 只认 platforms.ios.minimumVersion
-      expect(result.minimumVersion, '1.0.0');
-      expect(result.channel, AppUpdateChannel.iosAppStore);
-      // trackViewUrl 同时作为 ios 和 fallback
+      expect(result!.latestVersion, '1.1.4');
+      expect(result.minimumVersion, '1.1.0');
+      expect(result.channel, AppUpdateChannel.iosDirect);
       expect(
         result.downloadUrl['ios'],
-        'https://apps.apple.com/app/id6760324074',
+        'https://github.com/x/y/releases/download/v1.1.4/a.ipa',
       );
-      expect(
-        result.downloadUrl['fallback'],
-        'https://apps.apple.com/app/id6760324074',
-      );
-      // releaseNotes 单语字符串同时映射给 en 和 zh
-      expect(result.releaseNotes['en'], 'Bug fixes and improvements');
-      expect(result.releaseNotes['zh'], 'Bug fixes and improvements');
+      expect(result.downloadUrl['fallback'], result.downloadUrl['ios']);
+      expect(result.releaseNotes['zh'], '修复若干问题');
     });
 
-    test('results 为空数组返回 null', () async {
-      stubLookup({'resultCount': 0, 'results': []});
-
-      final result = await iosChecker.check();
-      expect(result, isNull);
-    });
-
-    test('缺少 version 字段返回 null', () async {
-      stubLookup({
-        'results': [
-          {'trackViewUrl': 'https://apps.apple.com/x'},
-        ],
+    test('platforms.ios 缺失 latestVersion 时回退顶层', () async {
+      stubManifest({
+        'latestVersion': '1.1.4',
+        'minimumVersion': '1.0.0',
+        'platforms': {'ios': {'minimumVersion': '1.0.0'}},
       });
 
       final result = await iosChecker.check();
-      expect(result, isNull);
+
+      expect(result, isNotNull);
+      expect(result!.latestVersion, '1.1.4');
+      expect(result.minimumVersion, '1.0.0');
     });
 
-    test('网络错误返回 null', () async {
-      when(
+    test('下载地址回退顺序：ios.downloadUrl → downloadUrl.ios → fallback', () async {
+      stubManifest({
+        'latestVersion': '1.1.4',
+        'minimumVersion': '1.0.0',
+        'downloadUrl': {'fallback': 'https://example.com/f.ipa'},
+      });
+
+      final result = await iosChecker.check();
+
+      expect(result!.downloadUrl['ios'], 'https://example.com/f.ipa');
+    });
+
+    test('无任何下载地址时 downloadUrl 不含 ios 键', () async {
+      stubManifest({'latestVersion': '1.1.4', 'minimumVersion': '1.0.0'});
+
+      final result = await iosChecker.check();
+
+      expect(result, isNotNull);
+      expect(result!.downloadUrl.containsKey('ios'), isFalse);
+    });
+
+    test('仅顶层 minimumVersion 不波及 iOS（新版本忽略顶层）', () async {
+      stubManifest({'latestVersion': '1.1.4', 'minimumVersion': '1.0.10'});
+
+      final result = await iosChecker.check();
+
+      expect(result, isNotNull);
+      expect(result!.minimumVersion, '0.0.0');
+    });
+
+    test('不再请求 App Store Lookup', () async {
+      stubManifest({'latestVersion': '1.1.4', 'minimumVersion': '1.0.0'});
+
+      await iosChecker.check();
+
+      verifyNever(
         () => mockDio.get<String>(
           any(),
           queryParameters: any(named: 'queryParameters'),
+          options: any(named: 'options'),
+        ),
+      );
+    });
+
+    test('version.json 网络错误返回 null', () async {
+      when(
+        () => mockDio.get<Map<String, dynamic>>(
+          any(),
           options: any(named: 'options'),
         ),
       ).thenThrow(
@@ -233,174 +243,11 @@ void main() {
       );
 
       final result = await iosChecker.check();
+
       expect(result, isNull);
     });
 
-    test('bundleId 为空返回 null', () async {
-      final emptyChecker = AppUpdateChecker.withDio(
-        mockDio,
-        bundleId: '',
-        useIosLookup: true,
-      );
-
-      final result = await emptyChecker.check();
-      expect(result, isNull);
-      verifyNever(
-        () => mockDio.get<String>(
-          any(),
-          queryParameters: any(named: 'queryParameters'),
-          options: any(named: 'options'),
-        ),
-      );
-    });
-
-    test('releaseNotes 缺失时降级为空 Map', () async {
-      stubLookup({
-        'results': [
-          {'version': '1.0.12', 'trackViewUrl': 'https://apps.apple.com/x'},
-        ],
-      });
-      when(
-        () => mockDio.get<Map<String, dynamic>>(
-          any(),
-          options: any(named: 'options'),
-        ),
-      ).thenThrow(DioException(requestOptions: RequestOptions()));
-
-      final result = await iosChecker.check();
-      expect(result, isNotNull);
-      expect(result!.releaseNotes, isEmpty);
-    });
-
-    test('trackViewUrl 缺失时使用默认 App Store 链接', () async {
-      stubLookup({
-        'results': [
-          {'version': '1.0.12'},
-        ],
-      });
-      when(
-        () => mockDio.get<Map<String, dynamic>>(
-          any(),
-          options: any(named: 'options'),
-        ),
-      ).thenThrow(DioException(requestOptions: RequestOptions()));
-
-      final result = await iosChecker.check();
-      expect(result, isNotNull);
-      expect(result!.downloadUrl['ios'], contains('apps.apple.com'));
-    });
-
-    test('Content-Type 为 text/javascript 时也能解析（回归测试）', () async {
-      // 真实环境 iTunes Lookup 返回 text/javascript，Dio 不会自动 JSON 解码
-      // 这里模拟该场景：data 是裸 JSON 字符串而非 Map
-      when(
-        () => mockDio.get<String>(
-          any(),
-          queryParameters: any(named: 'queryParameters'),
-          options: any(named: 'options'),
-        ),
-      ).thenAnswer(
-        (_) async => Response<String>(
-          requestOptions: RequestOptions(),
-          data:
-              '{"resultCount":1,"results":[{"version":"1.0.12","trackViewUrl":"https://apps.apple.com/app/id6760324074"}]}',
-        ),
-      );
-
-      final result = await iosChecker.check();
-      expect(result, isNotNull);
-      expect(result!.latestVersion, '1.0.12');
-    });
-
-    test('响应不是合法 JSON 返回 null', () async {
-      when(
-        () => mockDio.get<String>(
-          any(),
-          queryParameters: any(named: 'queryParameters'),
-          options: any(named: 'options'),
-        ),
-      ).thenAnswer(
-        (_) async => Response<String>(
-          requestOptions: RequestOptions(),
-          data: 'not json at all',
-        ),
-      );
-
-      final result = await iosChecker.check();
-      expect(result, isNull);
-    });
-
-    test('version 不是 String 类型返回 null', () async {
-      // 防御 Apple 改 schema：例如 version 变成数字
-      stubLookup({
-        'results': [
-          {'version': 1.2, 'trackViewUrl': 'https://apps.apple.com/x'},
-        ],
-      });
-
-      final result = await iosChecker.check();
-      expect(result, isNull);
-    });
-
-    test('传入 country 时作为查询参数发出', () async {
-      stubLookup({
-        'results': [
-          {'version': '1.0.12', 'trackViewUrl': 'https://apps.apple.com/x'},
-        ],
-      });
-
-      await iosChecker.check(country: 'cn');
-
-      final captured =
-          verify(
-                () => mockDio.get<String>(
-                  any(),
-                  queryParameters: captureAny(named: 'queryParameters'),
-                  options: any(named: 'options'),
-                ),
-              ).captured.single
-              as Map;
-      expect(captured['country'], 'cn');
-      expect(captured['bundleId'], 'top.echo-loop');
-    });
-
-    test('country 为 null 时不带 country 参数', () async {
-      stubLookup({
-        'results': [
-          {'version': '1.0.12', 'trackViewUrl': 'https://apps.apple.com/x'},
-        ],
-      });
-
-      await iosChecker.check();
-
-      final captured =
-          verify(
-                () => mockDio.get<String>(
-                  any(),
-                  queryParameters: captureAny(named: 'queryParameters'),
-                  options: any(named: 'options'),
-                ),
-              ).captured.single
-              as Map;
-      expect(captured.containsKey('country'), isFalse);
-    });
-
-    test('results[0] 不是 Map 返回 null', () async {
-      // 防御上游数据脏：results 元素是字符串/数字而非对象
-      stubLookup({
-        'results': ['unexpected-string-entry'],
-      });
-
-      final result = await iosChecker.check();
-      expect(result, isNull);
-    });
-
-    test('minimumVersion 高于 App Store 可下载版本时不触发强制更新', () async {
-      stubLookup({
-        'results': [
-          {'version': '1.0.12', 'trackViewUrl': 'https://apps.apple.com/x'},
-        ],
-      });
+    test('version.json 空响应返回 null', () async {
       when(
         () => mockDio.get<Map<String, dynamic>>(
           any(),
@@ -409,46 +256,102 @@ void main() {
       ).thenAnswer(
         (_) async => Response<Map<String, dynamic>>(
           requestOptions: RequestOptions(),
-          data: {
-            'latestVersion': '1.0.99',
-            'minimumVersion': '1.0.99',
-            'platforms': {
-              'ios': {'minimumVersion': '1.0.99'},
-            },
-          },
+          data: null,
         ),
       );
 
       final result = await iosChecker.check();
 
+      expect(result, isNull);
+    });
+  });
+
+  group('AppUpdateChecker GitHub Release 兜底', () {
+    late AppUpdateChecker fallbackChecker;
+
+    setUp(() {
+      fallbackChecker = AppUpdateChecker.withDio(mockDio, forceIosPlatform: true);
+    });
+
+    void stubJson(Object? manifest, Object? release) {
+      when(
+        () => mockDio.get<Map<String, dynamic>>(
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer((invocation) async {
+        final url = invocation.positionalArguments.first;
+        final isGithub = url.toString().contains('api.github.com');
+        return Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: url.toString()),
+          data: (isGithub ? release : manifest) as Map<String, dynamic>?,
+        );
+      });
+    }
+
+    test('version.json 404 时回退 GitHub Release 并解析 ipa', () async {
+      stubJson(null, {
+        'tag_name': 'v1.1.4-de',
+        'body': '- 修复若干问题',
+        'assets': [
+          {'name': 'EchoLoop-1.1.4.ipa', 'browser_download_url': 'https://dl/a.ipa'},
+          {'name': 'EchoLoop-1.1.4.apk', 'browser_download_url': 'https://dl/a.apk'},
+        ],
+      });
+
+      final result = await fallbackChecker.check();
+
       expect(result, isNotNull);
-      expect(result!.latestVersion, '1.0.12');
+      expect(result!.latestVersion, '1.1.4');
       expect(result.minimumVersion, '0.0.0');
+      expect(result.downloadUrl['ios'], 'https://dl/a.ipa');
+      expect(result.downloadUrl['androidApk'], 'https://dl/a.apk');
+      expect(result.releaseNotes['zh'], contains('修复'));
     });
 
-    test('仅顶层 minimumVersion 不波及 iOS（新版本忽略顶层）', () async {
-      stubLookup({
-        'results': [
-          {'version': '1.0.12', 'trackViewUrl': 'https://apps.apple.com/x'},
-        ],
-      });
+    test('version.json 抛错时也回退，且无 ipa 资源时不含 ios 键', () async {
       when(
         () => mockDio.get<Map<String, dynamic>>(
           any(),
           options: any(named: 'options'),
         ),
-      ).thenAnswer(
-        (_) async => Response<Map<String, dynamic>>(
-          requestOptions: RequestOptions(),
-          // 只有顶层 minimumVersion，无 platforms.ios
-          data: {'latestVersion': '1.0.12', 'minimumVersion': '1.0.10'},
-        ),
-      );
+      ).thenAnswer((invocation) async {
+        final url = invocation.positionalArguments.first.toString();
+        if (url.contains('api.github.com')) {
+          return Response<Map<String, dynamic>>(
+            requestOptions: RequestOptions(path: url),
+            data: {'tag_name': 'v1.1.5-de', 'assets': <dynamic>[]},
+          );
+        }
+        throw DioException(requestOptions: RequestOptions(path: url));
+      });
 
-      final result = await iosChecker.check();
+      final result = await fallbackChecker.check();
 
       expect(result, isNotNull);
-      expect(result!.minimumVersion, '0.0.0');
+      expect(result!.latestVersion, '1.1.5');
+      expect(result.downloadUrl.containsKey('ios'), isFalse);
+    });
+
+    test('GitHub Release 也失败时返回 null', () async {
+      when(
+        () => mockDio.get<Map<String, dynamic>>(
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenThrow(DioException(requestOptions: RequestOptions()));
+
+      final result = await fallbackChecker.check();
+
+      expect(result, isNull);
+    });
+
+    test('tag 缺少版本号时返回 null', () async {
+      stubJson(null, {'tag_name': '-de'});
+
+      final result = await fallbackChecker.check();
+
+      expect(result, isNull);
     });
   });
 

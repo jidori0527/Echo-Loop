@@ -34,12 +34,10 @@ enum FavoriteVideoOpenResult {
 /// 定位不重新加载，画面显示 / 隐藏状态跨卡片保留。
 class FavoriteSentenceVideoSession {
   FavoriteSentenceVideoSession({
-    required MediaEngine engine,
-    required AudioEngine audioEngine,
-    required AudioItemDao audioItemDao,
-  }) : _engine = engine,
-       _audioEngine = audioEngine,
-       _audioItemDao = audioItemDao;
+    required this._engine,
+    required this._audioEngine,
+    required this._audioItemDao,
+  });
 
   final MediaEngine _engine;
   final AudioEngine _audioEngine;

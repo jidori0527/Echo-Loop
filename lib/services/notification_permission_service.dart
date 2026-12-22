@@ -55,16 +55,12 @@ enum NotificationPermissionState {
 
 class NotificationPermissionService {
   NotificationPermissionService({
-    required SharedPreferences prefs,
-    required AnalyticsService analytics,
-    required NotificationPromptTrigger trigger,
-    required NotificationPermissionReporter reporter,
+    required this._prefs,
+    required this._analytics,
+    required this._trigger,
+    required this._reporter,
     bool? isAndroid,
-  }) : _prefs = prefs,
-       _analytics = analytics,
-       _trigger = trigger,
-       _reporter = reporter,
-       _isAndroid = isAndroid ?? (!kIsWeb && Platform.isAndroid);
+  }) : _isAndroid = isAndroid ?? (!kIsWeb && Platform.isAndroid);
 
   /// 上次 pre-prompt 展示时间（millisSinceEpoch）。
   static const String _spKeyLastShownAt = 'notification_prompt_last_shown_at';

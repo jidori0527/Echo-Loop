@@ -92,6 +92,7 @@ class CommunitySyncService {
   final CommunityContentFailureStore _contentFailures;
 
   static const throttleWindow = Duration(hours: 2);
+
   /// 内容版本未变化时仍需定期完整拉取的兜底周期：服务端改动若未推进 updatedAt，最多延迟这么久。
   static const fullFetchInterval = Duration(days: 7);
   static const _lastFullFetchKeyPrefix =

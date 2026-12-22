@@ -11,7 +11,7 @@ Future<void> _openDialog(
   WidgetTester tester, {
   required int sentenceCount,
   required int wordCount,
-  required void Function(FavoritesExportOptions?) onResult,
+  required void Function(FavoritesExportRequest?) onResult,
 }) async {
   await tester.pumpWidget(
     createTestApp(
@@ -39,7 +39,7 @@ Future<void> _openDialog(
 
 void main() {
   testWidgets('词汇数量为 0 时词汇选项禁用且不勾选，确认仅导出句子', (tester) async {
-    FavoritesExportOptions? result;
+    FavoritesExportRequest? result;
     await _openDialog(
       tester,
       sentenceCount: 2,
@@ -58,13 +58,39 @@ void main() {
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
 
-    expect(result?.includeSentences, isTrue);
-    expect(result?.includeWords, isFalse);
+    expect(result?.options.includeSentences, isTrue);
+    expect(result?.options.includeWords, isFalse);
+    expect(result?.format, FavoritesExportFormat.pdf);
+  });
+
+  testWidgets('默认选中 PDF，可切换到 Anki 卡片', (tester) async {
+    FavoritesExportRequest? result;
+    await _openDialog(
+      tester,
+      sentenceCount: 1,
+      wordCount: 1,
+      onResult: (value) => result = value,
+    );
+
+    final segButton = tester.widget<SegmentedButton<FavoritesExportFormat>>(
+      find.byType(SegmentedButton<FavoritesExportFormat>),
+    );
+    expect(segButton.selected, {FavoritesExportFormat.pdf});
+
+    await tester.tap(find.text('Anki cards'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(result?.format, FavoritesExportFormat.ankiTsv);
   });
 
   testWidgets('点击取消返回 null', (tester) async {
     var called = false;
-    FavoritesExportOptions? result = const FavoritesExportOptions();
+    FavoritesExportRequest? result = const FavoritesExportRequest(
+      options: FavoritesExportOptions(),
+      format: FavoritesExportFormat.pdf,
+    );
     await _openDialog(
       tester,
       sentenceCount: 1,
@@ -75,7 +101,7 @@ void main() {
       },
     );
 
-    await tester.tap(find.byType(TextButton));
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
     expect(called, isTrue);

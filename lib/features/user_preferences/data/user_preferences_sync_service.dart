@@ -15,15 +15,12 @@ typedef ApplyUserPreferences = Future<void> Function(
 
 class UserPreferencesSyncService {
   UserPreferencesSyncService({
-    required UserPreferencesRemoteDataSource remote,
-    required LocalUserPreferencesStore local,
+    required this._remote,
+    required this._local,
     required SharedPreferences preferences,
-    required ApplyUserPreferences apply,
+    required this._apply,
     Duration debounce = const Duration(milliseconds: 500),
-  }) : _remote = remote,
-       _local = local,
-       _metadata = _UserPreferencesSyncMetadata(preferences),
-       _apply = apply,
+  }) : _metadata = _UserPreferencesSyncMetadata(preferences),
        _debounceDuration = debounce;
 
   final UserPreferencesRemoteDataSource _remote;

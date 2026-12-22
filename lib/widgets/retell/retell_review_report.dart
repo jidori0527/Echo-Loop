@@ -79,6 +79,7 @@ class RetellReviewReport extends StatelessWidget {
             title: l10n.retellAiReviewCorrections,
             visual: retellCorrectionsSectionVisual(context),
           ),
+          _CorrectionTypeTally(corrections: corrections),
           for (final item in corrections)
             RetellReviewCorrectionCard(correction: item),
         ],
@@ -329,6 +330,58 @@ class _ReviewRecordingButton extends StatelessWidget {
                 color: accent,
                 size: 22,
               ),
+      ),
+    );
+  }
+}
+
+/// 纠错类别分布：同类出现两次以上才显示，避免只有一条错误时多占一行。
+///
+/// 流式过程中类型可能尚未到达（type 为 null），这里只统计已确定的类别；
+/// 少于两个类别时整块不渲染，等后续帧到齐后自然出现。
+class _CorrectionTypeTally extends StatelessWidget {
+  final List<RetellReviewCorrection> corrections;
+
+  const _CorrectionTypeTally({required this.corrections});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final counts = <RetellReviewCorrectionType, int>{};
+    for (final item in corrections) {
+      final type = item.type;
+      if (type != null) counts[type] = (counts[type] ?? 0) + 1;
+    }
+    if (counts.length < 2) return const SizedBox.shrink();
+    final entries = counts.entries.toList()
+      ..sort((a, b) => b.value != a.value
+          ? b.value.compareTo(a.value)
+          : a.key.index.compareTo(b.key.index));
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s),
+      child: Wrap(
+        spacing: AppSpacing.xs + 2,
+        runSpacing: AppSpacing.xs,
+        children: [
+          for (final entry in entries)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: retellCorrectionTypeVisual(context, l10n, entry.key)
+                    .color
+                    .withValues(alpha: .10),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '${retellCorrectionTypeVisual(context, l10n, entry.key).label} ×${entry.value}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: retellCorrectionTypeVisual(context, l10n, entry.key).color,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

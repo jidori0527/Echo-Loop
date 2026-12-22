@@ -231,8 +231,7 @@ class _ControlledAudioEngine extends TestForegroundAudioEngine {
 }
 
 class _PauseResumeAudioEngine extends TestForegroundAudioEngine {
-  _PauseResumeAudioEngine({bool holdNextPlayback = true})
-    : _holdNextPlayback = holdNextPlayback;
+  _PauseResumeAudioEngine({this._holdNextPlayback = true});
 
   int _sessionId = 0;
   Duration position = Duration.zero;
@@ -447,6 +446,7 @@ void main() {
         mediaItem: mediaItem(),
         allSentences: createTestSentences(count: 2),
         isFreePlay: false,
+        scope: ListenAndRepeatScope.difficultOnly,
       );
       expect(result, MediaLoadResult.ready);
       expect(mediaController.sentences, hasLength(1));

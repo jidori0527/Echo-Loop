@@ -103,12 +103,12 @@ void main() {
     expect(container.read(userSyncSettingsProvider).isEnabled, isFalse);
   });
 
-  testWidgets('未登录时点击开启提示登录', (tester) async {
+  testWidgets('自建免登录模式：无会话也可直接开启同步', (tester) async {
     await pumpScreen(tester, signedIn: false);
     await tester.tap(find.text('开启多端同步'));
     await tester.pumpAndSettle();
-    expect(find.text('登录后开启同步'), findsOneWidget);
-    expect(container.read(userSyncSettingsProvider).isEnabled, isFalse);
+    expect(find.text('登录后开启同步'), findsNothing);
+    expect(container.read(userSyncSettingsProvider).isEnabled, isTrue);
   });
 
   testWidgets('会员开启同步后可按类别关闭，设置持久化', (tester) async {

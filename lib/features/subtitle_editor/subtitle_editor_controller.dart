@@ -19,6 +19,7 @@ import '../../providers/transcript_change_sync_provider.dart';
 import '../../services/app_logger.dart';
 import '../../services/subtitle_parser.dart';
 import '../../services/transcript_sentences_loader.dart';
+import '../../utils/subtitle_dialogue_dash.dart';
 import '../../utils/srt_generator.dart';
 import '../../utils/synthetic_word_timestamps.dart';
 import '../../utils/waveform_peaks.dart';
@@ -776,15 +777,39 @@ class SubtitleEditorController extends StateNotifier<SubtitleEditorState> {
   ///
   /// 逐词对比新旧文字：没改的词保留原时间，新增 / 改写的词在前后两个保留词之间按
   /// 字数分时间，删掉的词直接去掉。清空文字等同删除该句。
-  void editSentenceText(int index, String text) {
+  void editSentenceText(
+    int index,
+    String text, {
+    bool recordHistory = true,
+  }) {
     final tokens = _sentenceTokens(index);
     if (tokens == null) return;
     final newTokens = _splitTokens(text);
     if (listEquals(tokens, newTokens)) return;
     final matches = _engine.matchTokens(tokens, newTokens);
-    _replaceSentenceTokens(index, [
-      for (var i = 0; i < newTokens.length; i++) (newTokens[i], matches[i]),
-    ]);
+    _replaceSentenceTokens(
+      index,
+      [for (var i = 0; i < newTokens.length; i++) (newTokens[i], matches[i])],
+      recordHistory: recordHistory,
+    );
+  }
+
+  /// 去掉所有句子行首的对白破折号（"- " / "– " / "— " 等）。
+  ///
+  /// 整批只记一个撤销点；返回清理的句子数，0 表示没有可清理的。
+  int stripLeadingDialogueDashes() {
+    final changed = <int, String>{};
+    for (var i = 0; i < state.sentences.length; i++) {
+      final text = state.sentences[i].text;
+      final stripped = stripDialogueDashPrefix(text);
+      if (stripped != text) changed[i] = stripped;
+    }
+    if (changed.isEmpty) return 0;
+    _recordHistory();
+    for (final entry in changed.entries) {
+      editSentenceText(entry.key, entry.value, recordHistory: false);
+    }
+    return changed.length;
   }
 
   /// 第 [index] 句的文本 token；越界返回 null。
@@ -798,7 +823,11 @@ class SubtitleEditorController extends StateNotifier<SubtitleEditorState> {
   /// 每个新 token 带上它对应的旧 token 序号（null 表示新增或改写），对应到旧词的
   /// 保留原时间；句子起止跟随新的首 / 末词，避免 [_buildWords] 把首尾 snap 回旧
   /// 句界而改动其余词。结果为空时删除整句（仅剩一句时不删）。
-  void _replaceSentenceTokens(int index, List<(String, int?)> tokens) {
+  void _replaceSentenceTokens(
+    int index,
+    List<(String, int?)> tokens, {
+    bool recordHistory = true,
+  }) {
     if (tokens.isEmpty) {
       deleteSentence(index);
       return;
@@ -822,7 +851,7 @@ class SubtitleEditorController extends StateNotifier<SubtitleEditorState> {
       endTime: retimed.last.endTime,
     );
 
-    _recordHistory();
+    if (recordHistory) _recordHistory();
     _cancelPlaybackSession();
     _commitEdit(
       state.copyWith(

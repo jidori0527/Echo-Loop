@@ -250,18 +250,13 @@ class StudyPdfLoader {
   final LocalDictLookup _localDictLookup;
 
   StudyPdfLoader({
-    required AudioItemDao audioItemDao,
-    required BookmarkDao bookmarkDao,
-    required SavedWordDao savedWordDao,
-    required SavedSenseGroupDao savedSenseGroupDao,
-    required SentenceAiCacheDao aiCacheDao,
-    required LocalDictLookup localDictLookup,
-  }) : _audioItemDao = audioItemDao,
-       _bookmarkDao = bookmarkDao,
-       _savedWordDao = savedWordDao,
-       _savedSenseGroupDao = savedSenseGroupDao,
-       _aiCacheDao = aiCacheDao,
-       _localDictLookup = localDictLookup;
+    required this._audioItemDao,
+    required this._bookmarkDao,
+    required this._savedWordDao,
+    required this._savedSenseGroupDao,
+    required this._aiCacheDao,
+    required this._localDictLookup,
+  });
 
   /// 聚合指定音频的导出数据
   ///

@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:03,265
+Vielen Dank, dass Sie sich Zeit für das Gespräch nehmen.
+
+2
+00:00:03,615 --> 00:00:06,802
+Ich habe drei Jahre Erfahrung im Kundenservice.
+
+3
+00:00:07,152 --> 00:00:10,130
+Warum möchten Sie bei unserem Unternehmen arbeiten?
+
+4
+00:00:10,480 --> 00:00:14,581
+Ihr Unternehmen ist bekannt für seine internationale Ausrichtung.
+
+5
+00:00:14,931 --> 00:00:18,249
+Ich möchte meine Sprachkenntnisse im Alltag einsetzen.
+
+6
+00:00:18,599 --> 00:00:20,480
+Welche Stärken bringen Sie mit?
+
+7
+00:00:20,830 --> 00:00:26,002
+Ich arbeite sorgfältig, bin flexibel und bleibe auch unter Druck ruhig.

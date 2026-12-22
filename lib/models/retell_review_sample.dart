@@ -1,7 +1,7 @@
 /// 复述 AI 评估的调试假数据。
 ///
-/// 用途：不访问 AI 端点也能把结果弹窗的各种情况一次看全（五种要点状态、五种纠错
-/// 类别、缺失字段、超长文本、流式半成品条目）。
+/// 用途：不访问 AI 端点也能把结果弹窗的各种情况一次看全（五种要点状态、全部纠错
+/// 类别（通用五类 + 德语专有四类）、缺失字段、超长文本、流式半成品条目）。
 ///
 /// 开关是本文件里的 [retellReviewSampleEnabled]：改成 true，热重启（R）即可生效，
 /// 复述页点「AI 评估」直接用本文件的数据填充弹窗，不发请求。用完记得改回 false。
@@ -114,6 +114,31 @@ retellReviewSampleEvaluation() => const RetellReviewEvaluation(
       correction:
           'people grow vegetables, so they end up meeting every weekend.',
       explanation: '两句之间有因果关系，用 so 连起来听感更连贯。',
+    ),
+    // 德语专有四类：名词性别、格、语序、介词支配。
+    RetellReviewCorrection(
+      type: RetellReviewCorrectionType.gender,
+      transcript: 'der Wohnung ist zu teuer',
+      correction: 'die Wohnung ist zu teuer',
+      explanation: 'Wohnung 是阴性名词，定冠词用 die，不是 der。',
+    ),
+    RetellReviewCorrection(
+      type: RetellReviewCorrectionType.nounCase,
+      transcript: 'ich helfe der Nachbar',
+      correction: 'ich helfe dem Nachbar',
+      explanation: 'helfen 支配第三格（Dativ），所以是 dem Nachbar。',
+    ),
+    RetellReviewCorrection(
+      type: RetellReviewCorrectionType.wordOrder,
+      transcript: 'ich habe gestern gesehen den Film',
+      correction: 'ich habe gestern den Film gesehen',
+      explanation: '德语框型结构把过去分词放在句末，宾语在助动词和分词之间。',
+    ),
+    RetellReviewCorrection(
+      type: RetellReviewCorrectionType.preposition,
+      transcript: 'ich warte für den Bus',
+      correction: 'ich warte auf den Bus',
+      explanation: '固定搭配是 auf etwas warten，不用 für。',
     ),
   ],
   suggestion:

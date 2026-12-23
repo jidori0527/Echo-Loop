@@ -299,7 +299,7 @@ Future<GeneratedDailyCheckInShareImage> generateDailyCheckInShareImage({
       bold: true,
     );
     text(
-      data.isChinese ? '英语听说 E 筋经' : 'Listen. Speak. Grow.',
+      data.isChinese ? '德语听说 E 筋经' : 'Listen. Speak. Grow.',
       const Rect.fromLTWH(168, 1210, 570, 34),
       22,
       bottom,

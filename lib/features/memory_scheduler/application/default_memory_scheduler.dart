@@ -21,16 +21,12 @@ import '../domain/memory_subject_ref.dart';
 final class DefaultMemoryScheduler implements MemoryScheduler {
   /// 注入所有副作用边界；算法计算本身保持同步且可复现。
   DefaultMemoryScheduler({
-    required MemoryScheduleRepository repository,
-    required MemoryProfileRegistry profileRegistry,
-    required MemoryModelRegistry modelRegistry,
-    required MemoryIdGenerator idGenerator,
-    required Clock clock,
-  }) : _repository = repository,
-       _profileRegistry = profileRegistry,
-       _modelRegistry = modelRegistry,
-       _idGenerator = idGenerator,
-       _clock = clock;
+    required this._repository,
+    required this._profileRegistry,
+    required this._modelRegistry,
+    required this._idGenerator,
+    required this._clock,
+  });
 
   final MemoryScheduleRepository _repository;
   final MemoryProfileRegistry _profileRegistry;

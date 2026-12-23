@@ -1169,10 +1169,15 @@ class LearningSession extends _$LearningSession {
         audioItemId,
       );
       if (!isCurrentGeneration()) return MediaLoadResult.cancelled;
-      final difficultSentences = allSentences
-          .where((sentence) => bookmarkedIndices.contains(sentence.index))
-          .map((sentence) => sentence.copyWith(isBookmarked: true))
-          .toList();
+      // 有难句时按难句补练；没有难句时按全文补练，不再自动跳过空任务。
+      final practiceSentences = bookmarkedIndices.isEmpty
+          ? allSentences
+                .map((sentence) => sentence.copyWith(isBookmarked: false))
+                .toList()
+          : allSentences
+                .where((sentence) => bookmarkedIndices.contains(sentence.index))
+                .map((sentence) => sentence.copyWith(isBookmarked: true))
+                .toList();
       final progress = await ref
           .read(learningProgressProvider.notifier)
           .getLatestOrEnsureProgress(audioItemId);
@@ -1252,7 +1257,7 @@ class LearningSession extends _$LearningSession {
       );
       final player = ref.read(reviewDifficultPracticeProvider.notifier);
       await player.initialize(
-        difficultSentences,
+        practiceSentences,
         playbackRanges: playbackRanges,
         startIndex: startIndex,
         settings: settings,
@@ -1282,16 +1287,16 @@ class LearningSession extends _$LearningSession {
       _logEnterMode(
         'enterReviewDifficultPracticeMode',
         audioItemId,
-        sentenceCount: difficultSentences.length,
-        firstSentenceText: difficultSentences.isNotEmpty
-            ? difficultSentences.first.text
+        sentenceCount: practiceSentences.length,
+        firstSentenceText: practiceSentences.isNotEmpty
+            ? practiceSentences.first.text
             : null,
       );
       _trackSessionStart();
       AppLogger.log(
         'Session',
         'review difficult media ready itemId=$audioItemId '
-            'sentences=${difficultSentences.length} '
+            'sentences=${practiceSentences.length} '
             'hasVideo=${mediaItem.isVideo}',
       );
       return MediaLoadResult.ready;

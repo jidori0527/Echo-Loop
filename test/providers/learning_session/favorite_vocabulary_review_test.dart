@@ -8,7 +8,6 @@ import 'package:echo_loop/database/providers.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_rating.dart';
 import 'package:echo_loop/features/memory_scheduler/config/memory_profiles.dart';
 import 'package:echo_loop/providers/learning_session/favorite_vocabulary_review_provider.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/providers/favorite_review_settings_provider.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_schedule.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_scheduler_commands.dart';
@@ -17,6 +16,8 @@ import 'package:echo_loop/features/memory_scheduler/domain/memory_namespaces.dar
 import 'package:echo_loop/features/memory_scheduler/providers/memory_scheduler_providers.dart';
 import 'package:echo_loop/models/favorite_review_settings.dart';
 import 'package:echo_loop/models/flashcard_item.dart';
+import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
+import 'package:echo_loop/providers/learning_session/german_hint_prefetch.dart';
 import 'package:echo_loop/providers/pronunciation/pronunciation_providers.dart';
 import 'package:echo_loop/services/pronunciation/local_audio_clip_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,7 +43,6 @@ class _FakeTextPlaybackController extends TextPlaybackController {
   Future<AudioPlaybackResult> speakWithResult(
     String text, {
     String? key,
-    bool promptIfModelMissing = true,
   }) async {
     spoken.add(text);
     if (!speakStarted.isCompleted) speakStarted.complete();
@@ -91,6 +91,24 @@ db.SavedWord _word(String subjectId, String text, {String? sentenceText}) =>
       syncStatus: 0,
       sentenceText: sentenceText,
     );
+
+DictionaryEntry _hintEntry(
+  String headword, {
+  required String artikel,
+  required String plural,
+}) => DictionaryEntry(
+  headword: headword,
+  pronunciation: const Pronunciation(uk: '', us: ''),
+  meanings: const [],
+  commonExpressions: const [],
+  wordFamily: const [],
+  forms: [
+    WordForm(form: artikel, label: 'Artikel'),
+    WordForm(form: plural, label: 'Plural'),
+  ],
+  etymology: '',
+  learnerTips: const [],
+);
 
 Future<void> _initializeFavoriteVocabularyReview(
   ProviderContainer container,
@@ -188,11 +206,9 @@ void main() {
     container = ProviderContainer(
       overrides: dedupeOverrides([
         appDatabaseProvider.overrideWithValue(database),
-        isAuthenticatedProvider.overrideWithValue(true),
-        favoriteReviewSettingsProvider.overrideWith(
-          () => _TestFavoriteReviewSettings(false),
-        ),
         textPlaybackProvider.overrideWith(() => fakePlayback),
+        // 提示补查在单测里保持关闭，避免空缓存词触发真实 AI 网络请求。
+        germanHintLookupProvider.overrideWithValue((_) async => null),
       ]),
     );
   });
@@ -212,7 +228,6 @@ void main() {
     final scope = ProviderContainer(
       overrides: dedupeOverrides([
         appDatabaseProvider.overrideWithValue(database),
-        isAuthenticatedProvider.overrideWithValue(true),
         favoriteReviewSettingsProvider.overrideWith(
           () => _TestFavoriteReviewSettings(false),
         ),
@@ -253,6 +268,57 @@ void main() {
     expect(state.initialTotal, 2);
     expect(state.face, FavoriteVocabularyReviewFace.front);
     expect(state.currentCard?.displayText, isNotEmpty);
+  });
+
+  test('initialize merges cached and fetched German hints into cards', () async {
+    final lookupCalls = <String>[];
+    final hintsContainer = ProviderContainer(
+      overrides: dedupeOverrides([
+        appDatabaseProvider.overrideWithValue(database),
+        textPlaybackProvider.overrideWith(() => fakePlayback),
+        germanHintCacheReaderProvider.overrideWithValue((word) async {
+          return word == 'apfel'
+              ? _hintEntry('Apfel', artikel: 'der', plural: 'die Äpfel')
+              : null;
+        }),
+        germanHintLookupProvider.overrideWithValue((word) async {
+          lookupCalls.add(word);
+          return word == 'birne'
+              ? _hintEntry('Birne', artikel: 'die', plural: 'die Birnen')
+              : null;
+        }),
+      ]),
+    );
+    addTearDown(() async {
+      if (hintsContainer.exists(favoriteVocabularyReviewProvider)) {
+        await hintsContainer
+            .read(favoriteVocabularyReviewProvider.notifier)
+            .disposeSession();
+      }
+      hintsContainer.dispose();
+    });
+
+    await _initializeFavoriteVocabularyReview(hintsContainer, [
+      _word('w1', 'apfel'),
+      _word('w2', 'birne'),
+    ], []);
+
+    final state = hintsContainer.read(favoriteVocabularyReviewProvider);
+    final cards = [
+      if (state.currentCard != null) state.currentCard!,
+      ...state.upcomingCards,
+    ].whereType<FlashcardWordItem>().toList();
+
+    expect(cards, hasLength(2));
+    expect(
+      cards.firstWhere((card) => card.displayText == 'apfel').germanHint,
+      'der Apfel · Plural: die Äpfel',
+    );
+    expect(
+      cards.firstWhere((card) => card.displayText == 'birne').germanHint,
+      'die Birne · Plural: die Birnen',
+    );
+    expect(lookupCalls, ['birne']);
   });
 
   test(
@@ -477,6 +543,7 @@ void main() {
       overrides: dedupeOverrides([
         appDatabaseProvider.overrideWithValue(database),
         textPlaybackProvider.overrideWith(() => fakePlayback),
+        germanHintLookupProvider.overrideWithValue((_) async => null),
         favoriteReviewSettingsProvider.overrideWith(
           () => _TestFavoriteReviewSettings(false),
         ),
@@ -669,6 +736,7 @@ void main() {
       overrides: dedupeOverrides([
         appDatabaseProvider.overrideWithValue(database),
         textPlaybackProvider.overrideWith(() => fakePlayback),
+        germanHintLookupProvider.overrideWithValue((_) async => null),
         savedWordDaoProvider.overrideWithValue(_FailingSavedWordDao(database)),
       ]),
     );

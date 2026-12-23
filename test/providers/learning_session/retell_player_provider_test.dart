@@ -1175,10 +1175,14 @@ void main() {
         ),
       ];
 
-      await notifier.initialize([
-        [sentences[0]],
-        [sentences[1]],
-      ], playbackDriver: _ForegroundTestParagraphPlaybackDriver(engine));
+      await notifier.initialize(
+        [
+          [sentences[0]],
+          [sentences[1]],
+        ],
+        settings: const RetellSettings(autoPlayOnEnter: true),
+        playbackDriver: _ForegroundTestParagraphPlaybackDriver(engine),
+      );
 
       final pending = notifier.goToNextParagraph();
       await Future<void>.delayed(Duration.zero);
@@ -1195,7 +1199,7 @@ void main() {
       expect(container.read(retellPlayerProvider).currentParagraphIndex, 1);
     });
 
-    test('段落播放未结束时仍可连续切换上一段和下一段', () async {
+    test('默认不自动播放：goToNextParagraph 停在等待复述态', () async {
       final driver = _ControlledParagraphPlaybackDriver();
       await notifier.initialize([
         [
@@ -1215,6 +1219,43 @@ void main() {
           ),
         ],
       ], playbackDriver: driver);
+
+      await notifier.goToNextParagraph();
+      await Future<void>.value();
+
+      final state = container.read(retellPlayerProvider);
+      expect(state.currentParagraphIndex, 1);
+      expect(state.phase, RetellPhase.retelling);
+      expect(state.isWaitingForUser, isTrue);
+      expect(state.playingSentenceIndex, -1);
+
+      await notifier.disposePlayer();
+    });
+
+    test('段落播放未结束时仍可连续切换上一段和下一段', () async {
+      final driver = _ControlledParagraphPlaybackDriver();
+      await notifier.initialize(
+        [
+          [
+            Sentence(
+              index: 0,
+              text: 'Paragraph one',
+              startTime: Duration.zero,
+              endTime: const Duration(seconds: 3),
+            ),
+          ],
+          [
+            Sentence(
+              index: 1,
+              text: 'Paragraph two',
+              startTime: const Duration(seconds: 3),
+              endTime: const Duration(seconds: 6),
+            ),
+          ],
+        ],
+        settings: const RetellSettings(autoPlayOnEnter: true),
+        playbackDriver: driver,
+      );
 
       final pendingPlaybacks = <Future<void>>[];
       addTearDown(() async {
@@ -1267,7 +1308,7 @@ void main() {
             ),
           ],
         ],
-        settings: const RetellSettings(repeatCount: 2),
+        settings: const RetellSettings(repeatCount: 2, autoPlayOnEnter: true),
         playbackDriver: driver,
       );
 
@@ -2295,6 +2336,7 @@ void main() {
       );
       await notifier.initialize(
         paragraphs,
+        settings: const RetellSettings(autoPlayOnEnter: true),
         playbackDriver: _ForegroundTestParagraphPlaybackDriver(
           container.read(foregroundAudioEngineProvider.notifier),
         ),

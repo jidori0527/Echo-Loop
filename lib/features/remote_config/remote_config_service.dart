@@ -20,12 +20,10 @@ const _logTag = 'RemoteConfig';
 
 class RemoteConfigService {
   RemoteConfigService({
-    required Dio dio,
-    required RemoteConfigStore store,
+    required this._dio,
+    required this._store,
     DateTime Function()? now,
-  }) : _dio = dio,
-       _store = store,
-       _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now;
 
   RemoteConfigService.create({
     required SharedPreferences prefs,

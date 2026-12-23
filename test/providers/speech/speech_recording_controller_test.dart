@@ -49,8 +49,13 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
   int startSessionCalls = 0;
   int stopSessionCalls = 0;
   int shutdownCalls = 0;
+  bool onDeviceRecognition = false;
+  String finalTranscript = 'done';
 
   _FakeSpeechPracticeBackend({this.autoEmitFinal = true});
+
+  @override
+  bool get supportsOnDeviceRecognition => onDeviceRecognition;
 
   @override
   bool get isSupported => true;
@@ -67,9 +72,14 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
   }
 
   @override
-  Future<SpeechPracticePermissionState> requestPermissions() {
+  Future<SpeechPracticePermissionState> requestPermissions({
+    bool onlyMic = false,
+  }) async {
     return getPermissionStatus();
   }
+
+  @override
+  Future<void> setRecognitionEnabled(bool enabled) async {}
 
   @override
   Future<void> warmup({String locale = 'en-US'}) async {
@@ -111,7 +121,7 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
           SpeechPracticeEvent(
             type: SpeechPracticeEventType.finalTranscriptReady,
             promptId: promptId,
-            transcript: 'done',
+            transcript: finalTranscript,
           ),
         );
       });
@@ -962,9 +972,11 @@ void main() {
       expect(reconciled, ['listenRepeat']);
     });
 
-    test('实时 ASR 额度用尽不取消跟读录音，结束后保留录音文件', () async {
+    test('德语版 premium 跟读不走实时 ASR，改走同步云端转录', () async {
       final backend = _FakeSpeechPracticeBackend(autoEmitFinal: false);
-      final client = FakeListenRepeatTranscriptionClient(transcript: 'unused');
+      final client = FakeListenRepeatTranscriptionClient(
+        transcript: 'Hello world',
+      );
       final rejection = AiQuotaRejection(
         resetAt: DateTime.utc(2027, 1),
         plan: 'paid',
@@ -987,12 +999,39 @@ void main() {
       final state = await recordAndStop(container, backend);
       final attempt = state.currentAttempt;
 
-      expect(backend.cancelSessionCalls, 0);
-      expect(attempt?.status, SpeechPracticeAttemptStatus.quotaExceeded);
+      expect(realtimeRepository.calls, 0);
+      expect(client.calls, 1);
+      expect(attempt?.status, SpeechPracticeAttemptStatus.passed);
       expect(attempt?.hasRecording, isTrue);
       expect(attempt?.errorMessage, isNull);
-      expect(attempt?.quotaRejection, rejection);
+    });
+
+    test('系统识别后端：停止录音后用平台转写本地评分，不调云端', () async {
+      final backend = _FakeSpeechPracticeBackend()
+        ..onDeviceRecognition = true
+        ..finalTranscript = 'Hello world';
+      final client = FakeListenRepeatTranscriptionClient(
+        transcript: 'unused',
+      );
+      final container = cloudContainer(
+        backend: backend,
+        client: client,
+        session: FakeSession(),
+        pro: true,
+      );
+      addTearDown(() async {
+        await container
+            .read(speechRecordingControllerProvider.notifier)
+            .fullReset();
+        await backend.dispose();
+      });
+
+      final state = await recordAndStop(container, backend);
+
       expect(client.calls, 0);
+      expect(state.phase, SpeechRecordingPhase.idle);
+      expect(state.currentAttempt?.status, SpeechPracticeAttemptStatus.passed);
+      expect(state.currentAttempt?.finalTranscript, 'Hello world');
     });
 
     test('未登录时不上传音频，直接标记 authRequired', () async {
@@ -1049,6 +1088,7 @@ class _QuotaRealtimeAsrRepository extends RealtimeAsrRepository {
     : super(RealtimeAsrSessionService(Dio()), const IoRealtimeAsrTransport());
 
   final AiQuotaRejection rejection;
+  int calls = 0;
 
   @override
   Future<RealtimeAsrConnection> openSession({
@@ -1056,6 +1096,7 @@ class _QuotaRealtimeAsrRepository extends RealtimeAsrRepository {
     required String accessToken,
     String language = 'en',
   }) async {
+    calls += 1;
     expect(feature, RealtimeAsrFeature.listenRepeat);
     throw RealtimeAsrException(
       'quota_exceeded',

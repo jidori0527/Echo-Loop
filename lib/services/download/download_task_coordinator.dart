@@ -33,9 +33,8 @@ class DownloadTaskState {
 class DownloadTaskCoordinator {
   DownloadTaskCoordinator({
     required Iterable<DownloadResource> resources,
-    required DownloadTaskStore store,
-  }) : _resources = {for (final resource in resources) resource.id: resource},
-       _store = store;
+    required this._store,
+  }) : _resources = {for (final resource in resources) resource.id: resource};
 
   final Map<String, DownloadResource> _resources;
   final DownloadTaskStore _store;

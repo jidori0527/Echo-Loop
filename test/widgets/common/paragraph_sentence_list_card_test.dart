@@ -18,7 +18,6 @@ import 'package:echo_loop/utils/saved_text_index.dart';
 import 'package:echo_loop/widgets/common/masked_sentence_tile.dart';
 import 'package:echo_loop/widgets/common/paragraph_sentence_list_card.dart';
 
-import '../../helpers/shared/test_fixtures.dart';
 import '../../helpers/mock_providers.dart';
 
 void main() {

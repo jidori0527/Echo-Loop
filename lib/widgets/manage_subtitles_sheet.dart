@@ -35,6 +35,7 @@ import 'dialogs/podcast_transcript_reminder_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../router/app_router.dart';
 import '../services/app_logger.dart';
+import '../services/embedded_subtitle_extractor.dart';
 import '../services/subtitle_parser.dart';
 import '../theme/app_theme.dart';
 import '../utils/media_duration.dart';
@@ -42,7 +43,12 @@ import '../utils/file_size.dart';
 import '../utils/transcript_picker.dart';
 
 /// 字幕操作选项
-enum _SubtitleAction { remoteDownload, localUpload, aiTranscription }
+enum _SubtitleAction {
+  podcastDownload,
+  embeddedExtract,
+  localUpload,
+  aiTranscription,
+}
 
 /// 内联错误提示的种类（决定图标和标题，文案外部传入）。
 enum _UploadErrorKind {
@@ -102,6 +108,9 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   /// 远程字幕下载进行中（防重复点击，并在按钮上显示加载态）。
   bool _isDownloadingSubtitle = false;
 
+  /// 内嵌字幕提取进行中（防重复点击，并在按钮上显示加载态）。
+  bool _isExtractingEmbeddedSubtitle = false;
+
   /// AI 转录「自动合并短句」开关，初值取自设置（记住上次选择），默认关闭。
   bool _autoMergeShortSentences = false;
 
@@ -120,7 +129,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   void initState() {
     super.initState();
     if (widget.audioItem.hasCloudSubtitle) {
-      _selectedAction = _SubtitleAction.remoteDownload;
+      _selectedAction = _SubtitleAction.podcastDownload;
     }
     // 取上次记住的「自动合并短句」选择作为默认值
     _autoMergeShortSentences = ref
@@ -699,7 +708,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 网盘或播客已提供字幕：排在最前，直接下载入库。
-          if (_hasRemoteTranscript(audioItem)) ...[
+          if (_hasPodcastTranscript(audioItem)) ...[
             _buildOptionTile(
               theme: theme,
               icon: Icons.closed_caption_outlined,
@@ -709,9 +718,23 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
               subtitle: audioItem.hasCloudSubtitle
                   ? audioItem.podcastTranscriptFormat!.toUpperCase()
                   : l10n.downloadPodcastSubtitleSubtitle,
-              selected: _selectedAction == _SubtitleAction.remoteDownload,
+              selected: _selectedAction == _SubtitleAction.podcastDownload,
               onTap: () => setState(
-                () => _selectedAction = _SubtitleAction.remoteDownload,
+                () => _selectedAction = _SubtitleAction.podcastDownload,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s),
+          ],
+          // 视频内嵌字幕：直接从容器字幕轨转 SRT，视频导入后无需再找外挂字幕。
+          if (audioItem.isVideo) ...[
+            _buildOptionTile(
+              theme: theme,
+              icon: Icons.subtitles_outlined,
+              title: l10n.extractEmbeddedSubtitle,
+              subtitle: l10n.extractEmbeddedSubtitleSubtitle,
+              selected: _selectedAction == _SubtitleAction.embeddedExtract,
+              onTap: () => setState(
+                () => _selectedAction = _SubtitleAction.embeddedExtract,
               ),
             ),
             const SizedBox(height: AppSpacing.s),
@@ -1028,7 +1051,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   }
 
   /// 是否提供了可下载的字幕（地址与格式同时存在）。
-  bool _hasRemoteTranscript(AudioItem audioItem) {
+  bool _hasPodcastTranscript(AudioItem audioItem) {
     return audioItem.podcastTranscriptUrl != null &&
         audioItem.podcastTranscriptFormat != null;
   }
@@ -1043,9 +1066,8 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
 
   /// 操作按钮是否可用
   bool _getActionEnabled(AudioItem audioItem) {
-    if (_selectedAction == _SubtitleAction.remoteDownload) {
-      return _hasRemoteTranscript(audioItem);
-    }
+    if (_selectedAction == _SubtitleAction.podcastDownload) return true;
+    if (_selectedAction == _SubtitleAction.embeddedExtract) return true;
     if (_selectedAction == _SubtitleAction.localUpload) return true;
     // 同语言已完成 AI 转录时禁用。
     return !_isAiDisabled(audioItem);
@@ -1064,8 +1086,10 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         taskState is TranscriptionFailed ||
             taskState is TranscriptionEmptyResult
         ? l10n.retryTranscription
-        : _selectedAction == _SubtitleAction.remoteDownload
+        : _selectedAction == _SubtitleAction.podcastDownload
         ? l10n.downloadSubtitle
+        : _selectedAction == _SubtitleAction.embeddedExtract
+        ? l10n.extractEmbeddedSubtitleButton
         : _selectedAction == _SubtitleAction.localUpload
         ? l10n.uploadTranscript
         : _selectedAction == _SubtitleAction.aiTranscription &&
@@ -1073,7 +1097,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         ? l10n.alreadyTranscribedWithOption
         : l10n.startTranscription;
 
-    final downloading = _isDownloadingSubtitle;
+    final downloading = _isDownloadingSubtitle || _isExtractingEmbeddedSubtitle;
     final button = FilledButton(
       onPressed: enabled && !downloading
           ? () => _handleAction(context, audioItem)
@@ -1093,8 +1117,10 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   /// 处理操作按钮点击
   Future<void> _handleAction(BuildContext context, AudioItem audioItem) async {
     switch (_selectedAction) {
-      case _SubtitleAction.remoteDownload:
-        await _handleRemoteDownload(context, audioItem);
+      case _SubtitleAction.podcastDownload:
+        await _handlePodcastDownload(context, audioItem);
+      case _SubtitleAction.embeddedExtract:
+        await _handleEmbeddedSubtitleExtract(context, audioItem);
       case _SubtitleAction.localUpload:
         await _handleLocalUpload(context, audioItem);
       case _SubtitleAction.aiTranscription:
@@ -1106,7 +1132,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   ///
   /// 已有字幕时先弹覆盖确认。任何失败（网络、非 2xx、空字幕、解析错误）都以内联错误
   /// 提示，且不写入数据库，原有字幕保持不变。
-  Future<void> _handleRemoteDownload(
+  Future<void> _handlePodcastDownload(
     BuildContext context,
     AudioItem audioItem,
   ) async {
@@ -1206,6 +1232,91 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       );
     } finally {
       if (mounted) setState(() => _isDownloadingSubtitle = false);
+    }
+  }
+
+  /// 从视频内嵌字幕轨提取文本字幕：probe → ffmpeg 转 SRT → 走统一入库主干。
+  Future<void> _handleEmbeddedSubtitleExtract(
+    BuildContext context,
+    AudioItem audioItem,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+
+    if (audioItem.hasTranscript) {
+      if (!mounted) return;
+      final confirmed = await _confirmOverwriteSubtitle(context);
+      if (!mounted) return;
+      if (!confirmed) return;
+    }
+
+    final fullPath = await audioItem.getFullAudioPath();
+    if (fullPath == null) {
+      if (!mounted) return;
+      _showInlineError(
+        _InlineError(_UploadErrorKind.generic, l10n.audioFileNotFound),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() => _isExtractingEmbeddedSubtitle = true);
+    try {
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'start extract audioId=${audioItem.id} file=${audioItem.audioPath}',
+      );
+      final srt = await const EmbeddedSubtitleExtractor().extractTextTrack(
+        fullPath,
+        cacheKey: audioItem.id,
+      );
+      await importLocalSubtitle(ref, audioItem, text: srt, ext: 'srt');
+      ref.invalidate(audioSentencesProvider(audioItem.id));
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'saved & updated transcript audioId=${audioItem.id}',
+      );
+      ref
+          .read(usageTrackerProvider)
+          .record(
+            UsageEvent.subtitleUploaded,
+            analyticsParams: {
+              EventParams.audioId: audioItem.id,
+              EventParams.audioName: audioItem.name,
+            },
+          );
+      if (context.mounted) Navigator.pop(context);
+    } on EmbeddedSubtitleException catch (e) {
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'failed audioId=${audioItem.id} kind=${e.kind} detail=${e.detail}',
+      );
+      if (!mounted) return;
+      final message = (e.kind == 'no-track' || e.kind == 'no-text-track')
+          ? l10n.embeddedSubtitleNoTextTrack
+          : l10n.embeddedSubtitleExtractFailed(e.detail ?? e.kind);
+      _showInlineError(_InlineError(_UploadErrorKind.generic, message));
+    } on SubtitleParseException catch (e) {
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'parse failed audioId=${audioItem.id} kind=${e.kind} detail=${e.detail}',
+      );
+      if (!mounted) return;
+      _showInlineError(_inlineErrorFromParseException(l10n, e));
+    } catch (e, st) {
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'failed audioId=${audioItem.id} errorType=${e.runtimeType} error=$e',
+      );
+      AppLogger.log('SubtitleEmbedded', st.toString());
+      if (!mounted) return;
+      _showInlineError(
+        _InlineError(
+          _UploadErrorKind.generic,
+          l10n.embeddedSubtitleExtractFailed(e.toString()),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isExtractingEmbeddedSubtitle = false);
     }
   }
 

@@ -531,11 +531,7 @@ void main() {
                 'storage failure',
                 isFalse,
               )
-              .having(
-                (error) => error.message,
-                'safe message',
-                'Background download failed.',
-              ),
+              .having((error) => error.message, 'safe message', '后台下载失败。'),
         ),
       );
       expect(downloader.configuredNotificationGroup, 'echo-loop-user-files');

@@ -1240,6 +1240,55 @@ void main() {
       expect(state().isDirty, isFalse);
     });
 
+    test('stripLeadingDialogueDashes 批量清理行首破折号且可一步撤销', () async {
+      sentences
+        ..clear()
+        ..addAll([
+          Sentence(
+            index: 0,
+            text: '- Wer ist Yara?',
+            startTime: Duration.zero,
+            endTime: const Duration(seconds: 2),
+          ),
+          Sentence(
+            index: 1,
+            text: '– Deine Tante?',
+            startTime: const Duration(seconds: 2),
+            endTime: const Duration(seconds: 4),
+          ),
+          Sentence(
+            index: 2,
+            text: 'Die kenn ich nicht.',
+            startTime: const Duration(seconds: 4),
+            endTime: const Duration(seconds: 6),
+          ),
+        ]);
+      audioItemDao.wordTimestampsStore.remove(audioItem.id);
+      final notifier = controller();
+      await notifier.load();
+
+      expect(notifier.stripLeadingDialogueDashes(), 2);
+      expect(
+        state().sentences.map((s) => s.text).toList(),
+        ['Wer ist Yara?', 'Deine Tante?', 'Die kenn ich nicht.'],
+      );
+      expect(state().canUndo, isTrue);
+
+      notifier.undo();
+      expect(state().sentences[0].text, '- Wer ist Yara?');
+      expect(state().sentences[1].text, '– Deine Tante?');
+      expect(state().isDirty, isFalse);
+    });
+
+    test('stripLeadingDialogueDashes 无可清理时不记历史', () async {
+      useSingleSentence();
+      final notifier = controller();
+      await notifier.load();
+
+      expect(notifier.stripLeadingDialogueDashes(), 0);
+      expect(state().canUndo, isFalse);
+    });
+
     test('deleteWord 删除中间词', () async {
       useSingleSentence();
       final notifier = controller();

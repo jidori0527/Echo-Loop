@@ -9,12 +9,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/speech_practice_models.dart';
+import '../providers/asr_backend_provider.dart';
 import 'app_logger.dart';
+import 'asr/server_asr_backend.dart';
 
-/// 使用平台录音桥接，转录与评分由云端链路负责。
-final speechPracticeBackendProvider = Provider<SpeechPracticeBackend>(
-  (ref) => SpeechPracticePlatform.instance,
-);
+/// 录音识别后端：默认自建网关 Whisper（德语打分最准），可切回系统识别。
+///
+/// 上层（跟读 / 复述 / 录音控制器）只认 [SpeechPracticeBackend]，切后端不动 UI。
+final speechPracticeBackendProvider = Provider<SpeechPracticeBackend>((ref) {
+  final backend = ref.watch(asrBackendProvider);
+  return switch (backend) {
+    AsrBackend.server => ServerAsrBackend(
+      platform: SpeechPracticePlatform.instance,
+    ),
+    AsrBackend.platform => SpeechPracticePlatform.instance,
+  };
+});
 
 /// 平台桥接异常。
 class SpeechPracticePlatformException implements Exception {
@@ -38,8 +48,10 @@ abstract class SpeechPracticeBackend {
   /// 获取麦克风权限状态。
   Future<SpeechPracticePermissionState> getPermissionStatus();
 
-  /// 请求麦克风权限。
-  Future<SpeechPracticePermissionState> requestPermissions();
+  /// 请求权限：默认请求麦克风；[onlyMic] 为 false 且后端需要系统识别时一并请求语音识别权限。
+  Future<SpeechPracticePermissionState> requestPermissions({
+    bool onlyMic = false,
+  });
 
   /// 录音识别事件流。
   Stream<SpeechPracticeEvent> get events;
@@ -47,13 +59,22 @@ abstract class SpeechPracticeBackend {
   /// 获取设备物理 RAM（字节数）。
   Future<int> getDeviceRamBytes();
 
+  /// 本后端是否使用设备端（系统）语音识别。
+  ///
+  /// true：录音结束后等待原生 `finalTranscriptReady` 并用其文本本地评分（不调云端）；
+  /// false：录音结束后上传云端转写（[AsrBackend.server]）。
+  bool get supportsOnDeviceRecognition;
+
+  /// 设置原生语音识别开关（必须在 warmup 之前调用）。
+  Future<void> setRecognitionEnabled(bool enabled);
+
   /// 预热引擎：页面进入时调用，提前初始化 AVAudioEngine + tap。
-  Future<void> warmup({String locale = 'en-US'});
+  Future<void> warmup({String locale = 'de-DE'});
 
   /// 开始 live ASR 录音。
   Future<String> startSession({
     required String promptId,
-    String locale = 'en-US',
+    String locale = 'de-DE',
     bool streamAudio = false,
   });
 
@@ -108,19 +129,28 @@ class SpeechPracticePlatform implements SpeechPracticeBackend {
   Future<SpeechPracticePermissionState> getPermissionStatus() async {
     _ensureSupported();
     final result = await _invokeMap('getPermissionStatus');
-    return SpeechPracticePermissionState(
-      microphone: _parsePermissionStatus(result['microphoneStatus'] as String?),
-      speech: SpeechPracticePermissionStatus.granted,
-    );
+    return _permissionStateFrom(result);
   }
 
   @override
-  Future<SpeechPracticePermissionState> requestPermissions() async {
+  Future<SpeechPracticePermissionState> requestPermissions({
+    bool onlyMic = false,
+  }) async {
     _ensureSupported();
-    final result = await _invokeMap('requestPermissions');
+    final result = await _invokeMap('requestPermissions', {'onlyMic': onlyMic});
+    return _permissionStateFrom(result);
+  }
+
+  SpeechPracticePermissionState _permissionStateFrom(
+    Map<Object?, Object?> result,
+  ) {
+    final speechRaw = result['speechStatus'] as String?;
     return SpeechPracticePermissionState(
       microphone: _parsePermissionStatus(result['microphoneStatus'] as String?),
-      speech: SpeechPracticePermissionStatus.granted,
+      // 未提供 speechStatus 的原生桥（如 macOS）保持旧口径：视为已授权。
+      speech: speechRaw == null
+          ? SpeechPracticePermissionStatus.granted
+          : _parsePermissionStatus(speechRaw),
     );
   }
 
@@ -147,18 +177,37 @@ class SpeechPracticePlatform implements SpeechPracticeBackend {
     return (result['ramBytes'] as int?) ?? 0;
   }
 
+  /// 目前只有 iOS 桥接实现了 SFSpeechRecognizer。
   @override
-  Future<void> warmup({String locale = 'en-US'}) async {
+  bool get supportsOnDeviceRecognition => Platform.isIOS;
+
+  @override
+  Future<void> setRecognitionEnabled(bool enabled) async {
+    _ensureSupported();
+    try {
+      await _invokeMap('setRecognitionEnabled', {'enabled': enabled});
+    } on SpeechPracticePlatformException catch (error) {
+      // macOS / Android 旧桥未实现该开关：退化为纯录音即可。
+      AppLogger.log(
+        'SpeechPlatform',
+        '⚠ setRecognitionEnabled 不可用: ${error.code} ${error.message}',
+      );
+    }
+    AppLogger.log('SpeechPlatform', '● setRecognitionEnabled=$enabled');
+  }
+
+  @override
+  Future<void> warmup({String locale = 'de-DE'}) async {
     _ensureSupported();
     AppLogger.log('SpeechPlatform', '┌ warmup locale=$locale');
-    await _invokeMap('warmup');
+    await _invokeMap('warmup', {'locale': locale});
     AppLogger.log('SpeechPlatform', '└ warmup done');
   }
 
   @override
   Future<String> startSession({
     required String promptId,
-    String locale = 'en-US',
+    String locale = 'de-DE',
     bool streamAudio = false,
   }) async {
     _ensureSupported();

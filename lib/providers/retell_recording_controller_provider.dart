@@ -28,7 +28,6 @@ import 'package:universal_io/io.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/subscription/providers/subscription_controller.dart';
 import '../features/subscription/models/ai_quota_rejection.dart';
-import '../features/subscription/state/entitlement_state.dart';
 import '../models/speech_practice_models.dart';
 import '../models/retell_review_evaluation.dart';
 import '../models/rating_thresholds.dart';
@@ -204,7 +203,6 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
   Duration _silenceTimeout = const Duration(seconds: 20);
 
   RealtimeAsrCaptureSession? _realtimeCapture;
-  AiQuotaRejection? _realtimeQuotaRejection;
   StreamSubscription<String>? _realtimeTranscriptSub;
   SpeechVadPipeline? _vadPipeline;
   StreamSubscription<SpeechPracticeEvent>? _vadEventSub;
@@ -293,12 +291,10 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     _lastSilenceLogDesc = null;
     _speechStartTime = null;
     _cachedReferenceText = referenceText;
-    _realtimeQuotaRejection = null;
     _referenceDuration = referenceDuration;
     _voicedDuration = Duration.zero;
     _lastVoicedTimestamp = null;
     _lastLoggedFallbackSeconds = null;
-
     AppLogger.log('RetellRec', '┌ startRecording (manual=$_isManualMode)');
     AppLogger.log('RetellRec', '│ promptId=$promptId');
     AppLogger.log('RetellRec', '│ referenceText=${referenceText.length}字');
@@ -314,10 +310,8 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     );
     _startingGeneration = generation;
 
-    await _openRealtimeAsrIfEntitled(
-      feature: RealtimeAsrFeature.retellReview,
-      generation: generation,
-    );
+    // 德语版：自建网关没有实时 WebSocket ASR（/realtime-session 回 503），
+    // 复述结束后统一走同步云端转写与基础评分（/api/v1/evaluate-review-basic）。
     if (generation != _roundGeneration) {
       await _closeRealtimeAsr();
       return;
@@ -339,6 +333,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       await _recordingService.startRecording(
         promptId: promptId,
         streamAudio: true,
+        recognitionEnabled: backend.supportsOnDeviceRecognition,
       );
       // 页面可能在 warmup 或原生启动期间切段；旧回合不得接管事件流。
       if (generation != _roundGeneration) {
@@ -537,6 +532,16 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     // ── 阶段 2：进入 processing ──
     _enterProcessing(promptId);
 
+    if (backend.supportsOnDeviceRecognition) {
+      await _evaluateWithOnDeviceTranscript(
+        promptId: promptId,
+        referenceText: referenceText,
+        filePath: filePath,
+        generation: generation,
+      );
+      return;
+    }
+
     await _recordingService.shutdown();
     if (generation != _roundGeneration) return;
     await _evaluateWithCloudTranscript(
@@ -547,14 +552,54 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     );
   }
 
-  /// 用云端基础评分结果更新本回合匹配与评级。
+  /// 系统识别（Apple Speech）：等待原生 final transcript 后本地打分，不调云端。
+  Future<void> _evaluateWithOnDeviceTranscript({
+    required String promptId,
+    required String referenceText,
+    required String filePath,
+    required int generation,
+  }) async {
+    final result = await _recordingService.waitForTranscript(
+      filePath: filePath,
+    );
+    if (generation != _roundGeneration) return;
+
+    var transcript = (result.finalTranscript ?? '').trim();
+    if (transcript.isEmpty) {
+      final live = (_lastKnownTranscript ?? '').trim();
+      if (live.isNotEmpty) {
+        AppLogger.log('RetellRec', '⚠ 系统识别无 final 文本，用 live 文本评估: "$live"');
+        transcript = live;
+      } else if (result.errorCode != null) {
+        _finishWithCloudFailure(
+          promptId: promptId,
+          filePath: filePath,
+          status: _statusFromError(result.errorCode),
+          errorMessage: result.errorMessage,
+        );
+        return;
+      }
+    }
+
+    _applyTranscript(
+      promptId: promptId,
+      referenceText: referenceText,
+      filePath: filePath,
+      transcript: transcript,
+      generation: generation,
+    );
+  }
+
+  /// 用转写文本更新本回合匹配与评级。
+  ///
+  /// [scoreOverride] 为 null 时用本地覆盖率作为分数（系统识别路径）。
   void _applyTranscript({
     required String promptId,
     required String referenceText,
     required String filePath,
     required String transcript,
     required int generation,
-    required double scoreOverride,
+    double? scoreOverride,
   }) {
     final matcher = ref.read(speechTranscriptMatcherProvider);
     AppLogger.log(
@@ -567,7 +612,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       transcript: transcript,
     );
 
-    final effectiveScore = scoreOverride;
+    final effectiveScore = scoreOverride ?? matchResult.score;
     if (generation != _roundGeneration) return;
     final effectiveStatus = effectiveScore >= 0.2
         ? SpeechPracticeAttemptStatus.passed
@@ -615,96 +660,6 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     required String filePath,
     required int generation,
   }) async {
-    final realtimeAsr = _realtimeCapture;
-    if (realtimeAsr != null) {
-      try {
-        final transcript = await realtimeAsr.finish();
-        if (generation != _roundGeneration) return;
-        await _closeRealtimeAsr();
-        AppLogger.log(
-          'RetellRec',
-          '实时转录完成 transcriptLen=${transcript.trim().length}',
-        );
-        final accessToken = ref
-            .read(supabaseSessionProvider)
-            .value
-            ?.accessToken;
-        if (accessToken == null || accessToken.isEmpty) {
-          _finishWithCloudFailure(
-            promptId: promptId,
-            filePath: filePath,
-            status: SpeechPracticeAttemptStatus.authRequired,
-          );
-          return;
-        }
-        if (transcript.trim().isEmpty) {
-          _finishWithCloudFailure(
-            promptId: promptId,
-            filePath: filePath,
-            status: SpeechPracticeAttemptStatus.noEnglishDetected,
-          );
-          return;
-        }
-        ref
-            .read(listenRepeatRatingTranscriberProvider)
-            .cacheTranscript(filePath, transcript);
-        final result = await ref
-            .read(sentenceAiApiClientProvider)
-            .evaluateReviewBasicTranscript(
-              transcript: transcript,
-              originalText: referenceText,
-              accessToken: accessToken,
-            );
-        if (generation != _roundGeneration) return;
-        await _applyBasicReviewResult(
-          promptId: promptId,
-          referenceText: referenceText,
-          filePath: filePath,
-          generation: generation,
-          result: result,
-          source: '实时转录',
-        );
-        return;
-      } on DioException catch (error) {
-        await _handleBasicReviewDioFailure(
-          promptId: promptId,
-          filePath: filePath,
-          generation: generation,
-          error: error,
-        );
-        return;
-      } on RealtimeAsrException catch (error) {
-        if (generation != _roundGeneration) return;
-        await _closeRealtimeAsr();
-        final quotaRejection = _realtimeQuotaRejection;
-        _finishWithCloudFailure(
-          promptId: promptId,
-          filePath: filePath,
-          status: quotaRejection == null && error.quotaRejection == null
-              ? SpeechPracticeAttemptStatus.error
-              : SpeechPracticeAttemptStatus.quotaExceeded,
-          errorMessage: quotaRejection == null && error.quotaRejection == null
-              ? error.message
-              : null,
-          quotaRejection: quotaRejection ?? error.quotaRejection,
-        );
-        return;
-      } on Object catch (error) {
-        if (generation != _roundGeneration) return;
-        AppLogger.log('RetellRec', '实时转录或基础评分失败: $error');
-        await _closeRealtimeAsr();
-        _finishWithCloudFailure(
-          promptId: promptId,
-          filePath: filePath,
-          status: SpeechPracticeAttemptStatus.error,
-          errorMessage: error.toString(),
-        );
-        return;
-      }
-    } else if (ref.read(subscriptionControllerProvider).status ==
-        EntitlementStatus.premium) {
-      return;
-    }
     File? preparedFile;
     try {
       final accessToken = ref.read(supabaseSessionProvider).value?.accessToken;
@@ -916,91 +871,6 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       case SpeechPracticeEventType.finalTranscriptReady ||
           SpeechPracticeEventType.error:
         break; // RecordingService 内部处理
-    }
-  }
-
-  Future<void> _openRealtimeAsrIfEntitled({
-    required RealtimeAsrFeature feature,
-    required int generation,
-  }) async {
-    final accessToken = ref.read(supabaseSessionProvider).value?.accessToken;
-    if (accessToken == null || accessToken.isEmpty) return;
-    try {
-      if (ref.read(subscriptionControllerProvider).status !=
-          EntitlementStatus.premium) {
-        AppLogger.log(
-          'RetellRec',
-          'ASR 路径=synchronous entitlement=free_or_unknown',
-        );
-        return;
-      }
-      final connectionFuture = ref
-          .read(realtimeAsrRepositoryProvider)
-          .openSession(feature: feature, accessToken: accessToken);
-      final capture = RealtimeAsrCaptureSession(
-        connectionFuture: connectionFuture,
-        onFailure: (error) {
-          AppLogger.log('RetellRec', '实时识别失败 code=${error.code}');
-          if (generation != _roundGeneration) {
-            return;
-          }
-          final quotaRejection = error.quotaRejection;
-          if (quotaRejection != null) {
-            _realtimeQuotaRejection = quotaRejection;
-            if (!quotaRejection.isPaidPlan) {
-              ref.read(entitlementQuotaDivergenceHandlerProvider)(
-                'retellReview',
-              );
-            }
-            return;
-          }
-          _isStopping = true;
-          _cancelAllTimers();
-          unawaited(_recordingService.cancelRecording());
-          state = state.copyWith(
-            phase: RetellRecordingPhase.idle,
-            currentAttempt:
-                SpeechPracticeAttempt(promptId: state.promptId ?? '').copyWith(
-                  status: error.quotaRejection == null
-                      ? SpeechPracticeAttemptStatus.error
-                      : SpeechPracticeAttemptStatus.quotaExceeded,
-                  errorMessage: error.quotaRejection == null
-                      ? error.message
-                      : null,
-                  quotaRejection: error.quotaRejection,
-                ),
-          );
-        },
-      );
-      _realtimeCapture = capture;
-      unawaited(
-        capture.ready
-            .then((_) {
-              if (generation != _roundGeneration) {
-                unawaited(capture.cancel());
-                return;
-              }
-              _realtimeTranscriptSub = capture.transcripts.listen(
-                (transcript) {
-                  if (generation != _roundGeneration ||
-                      state.promptId == null) {
-                    return;
-                  }
-                  _lastKnownTranscript = transcript;
-                  state = state.copyWith(liveTranscript: transcript);
-                  _checkSpeechAndAutoStop(transcript);
-                },
-                onError: (Object error) => AppLogger.log(
-                  'RetellRec',
-                  '实时转录事件失败: ${error.runtimeType}',
-                ),
-              );
-            })
-            .catchError((Object _) {}),
-      );
-      AppLogger.log('RetellRec', 'ASR 路径=realtime entitlement=premium');
-    } on Object catch (error) {
-      AppLogger.log('RetellRec', '实时会话启动异常: ${error.runtimeType}');
     }
   }
 

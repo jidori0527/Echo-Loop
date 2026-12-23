@@ -18,6 +18,7 @@ import 'package:dio/dio.dart';
 import 'api_log_interceptor.dart';
 import 'app_logger.dart';
 import 'client_info.dart';
+import 'custom_ai_config.dart';
 import 'entitlement_signal_interceptor.dart';
 import 'supabase_token_coordinator.dart';
 import 'runtime_endpoint_router.dart';
@@ -76,6 +77,8 @@ Dio createBackendDio({
   );
   // E6：读取权益信号响应头，服务端权益变化（退款/到期）时提示订阅层回源对账。
   dio.interceptors.add(EntitlementSignalInterceptor());
+  // 自定义 AI 模型：AI 请求附带用户自备端点/Key/模型，网关按请求覆盖默认模型。
+  dio.interceptors.add(CustomAiHeadersInterceptor());
   return dio;
 }
 

@@ -346,7 +346,7 @@ class BackgroundFileDownloadService {
           BackgroundFileDownloadItemResult(
             request: request,
             error: const BackgroundFileDownloadException(
-              'Download canceled before enqueue.',
+              '下载在入队前已取消。',
               isCanceled: true,
             ),
           ),
@@ -469,7 +469,7 @@ class BackgroundFileDownloadService {
       if (predecessor != null) await predecessor;
       if (download.cancelToken.isCancelled) {
         error = const BackgroundFileDownloadException(
-          'Download canceled before enqueue.',
+          '下载在入队前已取消。',
           isCanceled: true,
         );
       } else {
@@ -554,7 +554,7 @@ class BackgroundFileDownloadService {
           return null;
         case BackgroundDownloadStatus.notFound:
           return BackgroundFileDownloadException(
-            result.message ?? 'Download URL was not found.',
+            result.message ?? '未找到下载链接。',
             statusCode: result.statusCode ?? 404,
             cause: result.cause,
             receivedBytes: result.receivedBytes,
@@ -564,7 +564,7 @@ class BackgroundFileDownloadService {
           );
         case BackgroundDownloadStatus.failed:
           return BackgroundFileDownloadException(
-            result.message ?? 'Background download failed.',
+            result.message ?? '后台下载失败。',
             statusCode: result.statusCode,
             isStorageFailure: result.isStorageFailure,
             cause: result.cause,
@@ -575,7 +575,7 @@ class BackgroundFileDownloadService {
           );
         case BackgroundDownloadStatus.canceled:
           return BackgroundFileDownloadException(
-            result.message ?? 'Download canceled.',
+            result.message ?? '下载已取消。',
             isCanceled: true,
             cause: result.cause,
             receivedBytes: result.receivedBytes,
@@ -606,10 +606,7 @@ class BackgroundFileDownloadService {
         cause: error,
       );
     }
-    return BackgroundFileDownloadException(
-      'Background download failed.',
-      cause: error,
-    );
+    return BackgroundFileDownloadException('后台下载失败。', cause: error);
   }
 
   void _logFailure(
@@ -642,20 +639,18 @@ typedef DownloadProxyResolver = Future<SystemProxyEndpoint?> Function();
 class PluginBackgroundDownloadRunner
     implements BackgroundDownloadRunner, BackgroundDownloadBatchRunner {
   PluginBackgroundDownloadRunner({
-    required Future<Directory> Function() resolveDataDir,
+    required this._resolveDataDir,
     FileDownloader? downloader,
     Uuid? uuid,
     BackgroundFileDownloadNotificationLabelResolver? resolveNotificationLabels,
     DownloadProxyResolver? resolveDownloadProxy,
-    DownloadCompletionNotifier? completionNotifier,
-  }) : _resolveDataDir = resolveDataDir,
-       _downloader = downloader ?? FileDownloader(),
+    this._completionNotifier,
+  }) : _downloader = downloader ?? FileDownloader(),
        _uuid = uuid ?? const Uuid(),
        _resolveNotificationLabels = _guardNotificationLabels(
          resolveNotificationLabels ?? _englishNotificationLabels,
        ),
-       _resolveDownloadProxy = resolveDownloadProxy ?? _noDownloadProxy,
-       _completionNotifier = completionNotifier;
+       _resolveDownloadProxy = resolveDownloadProxy ?? _noDownloadProxy;
 
   final Future<Directory> Function() _resolveDataDir;
   final FileDownloader _downloader;
@@ -703,7 +698,7 @@ class PluginBackgroundDownloadRunner
     if (cancelToken?.isCancelled ?? false) {
       return const BackgroundDownloadResult(
         status: BackgroundDownloadStatus.canceled,
-        message: 'Download canceled before enqueue.',
+        message: '下载在入队前已取消。',
       );
     }
 
@@ -789,7 +784,7 @@ class PluginBackgroundDownloadRunner
         completer.complete(
           const BackgroundDownloadResult(
             status: BackgroundDownloadStatus.failed,
-            message: 'Could not enqueue background download.',
+            message: '无法加入后台下载队列。',
           ),
         );
       }
@@ -826,7 +821,7 @@ class PluginBackgroundDownloadRunner
             status: BackgroundDownloadStatus.failed,
             message: isStorageFailure
                 ? 'Failed to save downloaded file.'
-                : 'Background download failed.',
+                : '后台下载失败。',
             isStorageFailure: isStorageFailure,
             cause: error,
           );
@@ -970,7 +965,7 @@ class PluginBackgroundDownloadRunner
       TaskStatus.notFound => BackgroundDownloadResult(
         status: BackgroundDownloadStatus.notFound,
         statusCode: update.responseStatusCode ?? 404,
-        message: 'Download URL was not found.',
+        message: '未找到下载链接。',
         cause: update.exception,
         receivedBytes: pending.receivedBytes,
         expectedBytes: pending.expectedBytes,
@@ -983,7 +978,7 @@ class PluginBackgroundDownloadRunner
               TaskHttpException(:final httpResponseCode) => httpResponseCode,
               _ => null,
             },
-        message: 'Background download failed.',
+        message: '后台下载失败。',
         cause: update.exception,
         isStorageFailure: _isInsufficientStorage(update.exception),
         receivedBytes: pending.receivedBytes,
@@ -991,7 +986,7 @@ class PluginBackgroundDownloadRunner
       ),
       TaskStatus.canceled => BackgroundDownloadResult(
         status: BackgroundDownloadStatus.canceled,
-        message: 'Download canceled.',
+        message: '下载已取消。',
         cause: update.exception,
       ),
       _ => null,

@@ -58,10 +58,17 @@ import '../services/orphan_file_cleanup_service.dart';
 import '../services/temp_cleanup_service.dart';
 import '../utils/file_size.dart';
 import '../services/demo_data_seeder.dart';
+import '../services/custom_ai_config.dart';
 import '../models/dict_entry.dart';
 import '../services/app_logger.dart';
 import '../services/dictionary_service.dart';
 import '../theme/app_theme.dart';
+import '../providers/asr_backend_provider.dart';
+import '../providers/tts/german_voice_provider.dart';
+import 'asr_backend_settings_screen.dart';
+import 'german_voice_settings_screen.dart';
+import 'custom_ai_settings_screen.dart';
+
 import '../providers/dictionary/dictionary_registry.dart';
 import '../providers/dictionary/visible_sources_provider.dart';
 import '../widgets/dictionary/dict_source_presentation.dart';
@@ -83,6 +90,10 @@ import '../widgets/common/svg_action_icon.dart';
 const double _settingsLeadingIconExtent = 32;
 const double _settingsSvgIconExtent = 26;
 const double _settingsMaterialIconExtent = 26;
+
+/// 德语版关闭演示模式：上游 demo 库是英文内容，且只用于截图/调试；
+/// 入口隐藏后普通用户不会再看到英文 Demo Content。
+const bool _kEnableDemoMode = false;
 
 /// 设置页“评价我们”入口是否展示。
 ///
@@ -384,6 +395,82 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               builder: (_) => const PlaybackSettingsScreen(),
             ),
           ),
+        ),
+        // 德语版：发音链路自建（Fish TTS + 云端 Whisper），入口集中在这两行。
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/microphone.svg'),
+          title: Text(l10n.germanVoiceSpeaker),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                ref
+                    .watch(germanTtsVoiceProvider)
+                    .replaceFirst('de', 'Voice de'),
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const GermanVoiceSettingsScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/locale-1.svg'),
+          title: Text(l10n.speechRecognition),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                switch (ref.watch(asrBackendProvider)) {
+                  AsrBackend.server => l10n.asrBackendCloudWhisper,
+                  AsrBackend.platform => l10n.asrBackendSystem,
+                },
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const AsrBackendSettingsScreen(),
+            ),
+          ),
+        ),
+        ValueListenableBuilder<CustomAiConfig?>(
+          valueListenable: CustomAiConfigStore.notifier,
+          builder: (context, customAi, _) {
+            final active = customAi != null && customAi.isComplete;
+            return ListTile(
+              leading: _settingsMaterialIcon(Icons.tune),
+              title: const Text('自定义 AI 模型'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 120),
+                    child: Text(
+                      active ? customAi.model : '默认模型',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CustomAiSettingsScreen(),
+                ),
+              ),
+            );
+          },
         ),
         ListTile(
           leading: _settingsSvgIcon('assets/icon/locale-1.svg'),
@@ -815,6 +902,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: Text(l10n.resetOnboarding),
           onTap: () => _resetOnboarding(context, ref, l10n),
         ),
+        if (_kEnableDemoMode)
         ListTile(
           leading: _emojiIcon('🎭'),
           title: Text(l10n.demoMode),

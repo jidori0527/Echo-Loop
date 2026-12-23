@@ -6358,4 +6358,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get autoPlayListenAndRepeatRecordingSubtitle =>
       'After you repeat a sentence, automatically play your recording for pronunciation review';
+
+  @override
+  String get languageGerman => 'German';
 }

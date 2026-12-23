@@ -6023,4 +6023,7 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get autoPlayListenAndRepeatRecordingSubtitle =>
       '跟读结束后自动回听自己的录音，用于对照和纠音';
+
+  @override
+  String get languageGerman => '德语';
 }

@@ -19,6 +19,39 @@ void main() {
       expect(isStopword('Kaffee'), isFalse);
       expect(isStopword('Straße'), isFalse);
     });
+
+    test('高频缩合介词、代词与情态动词被过滤', () {
+      for (final word in [
+        'zum',
+        'zur',
+        'vom',
+        'beim',
+        'ins',
+        'aufs',
+        'fürs',
+        'übers',
+        'ihn',
+        'ihm',
+        'ihnen',
+        'man',
+        'was',
+        'dieser',
+        'welche',
+        'nichts',
+        'würde',
+        'könnte',
+        'hätte',
+        'wäre',
+        'deshalb',
+        'trotzdem',
+        'vielleicht',
+      ]) {
+        expect(isStopword(word), isTrue, reason: '$word 应为德语停用词');
+      }
+      for (final word in ['Bahnhof', 'Termin', 'arbeiten', 'schnell', 'Zug']) {
+        expect(isStopword(word), isFalse, reason: '$word 不应被当作停用词');
+      }
+    });
   });
 
   group('isStopword', () {

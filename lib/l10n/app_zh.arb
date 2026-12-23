@@ -2633,7 +2633,13 @@
   "dragToReorder": "拖动排序",
   "manualOrderSaveFailed": "排序保存失败，请重试",
   "userSyncResetStatePending": "其中 {count} 条尚未上传的修改将被丢弃。",
-  "@userSyncResetStatePending": {"placeholders": {"count": {"type": "int"}}},
+  "@userSyncResetStatePending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "userSyncIdentityHalted": "同步已暂停：本机与云端的同步记录不一致。本机资料和未上传的修改已保留。",
   "listenAndRepeatAutoPlaybackPromptTitle": "跟读后自动回听？",
   "listenAndRepeatAutoPlaybackPromptMessage": "开启后，跟读后会自动播放录音，方便你及时纠正发音。你也可以随时在设置中修改。",
@@ -2645,5 +2651,6 @@
   "favoriteReviewStudyPageMinDueCountHint": "收藏句子或收藏词汇到期达到此数量时，在学习页显示对应的复习入口",
   "favoriteReviewStudyPageMinDueCountValue": "{count} 个",
   "autoPlayListenAndRepeatRecordingToggle": "自动播放跟读录音",
-  "autoPlayListenAndRepeatRecordingSubtitle": "跟读结束后自动回听自己的录音，用于对照和纠音"
+  "autoPlayListenAndRepeatRecordingSubtitle": "跟读结束后自动回听自己的录音，用于对照和纠音",
+  "languageGerman": "德语"
 }

@@ -8,8 +8,17 @@ import '../models/sentence.dart';
 import '../models/word_timestamp.dart';
 import '../services/subtitle_parser.dart';
 
+/// 单词匹配：拉丁字母（含德语变音字母/ß）与数字；撇号缩写与词面标点保留。
+///
+/// 不能用 `[A-Za-z0-9]`：会把 `über`/`heiße`/`Straße` 切成残词，词级时间戳与
+/// 字幕词不再一一对应，词高亮与意群匹配整句失效。
 final RegExp _wordPattern = RegExp(
-  r'''[“"‘'(\[]*[A-Za-z0-9]+(?:'[A-Za-z0-9]+)?[A-Za-z0-9]*[.,!?;:)\]”"’'…-]*''',
+  r'''[“"„‘'(\[]*[\p{Script=Latin}0-9]+(?:['’][\p{Script=Latin}0-9]+)*[\p{Script=Latin}0-9]*[.,!?;:)\]}”"'’…-]*''',
+  unicode: true,
+);
+final RegExp _nonAlnumPattern = RegExp(
+  r'[^\p{Script=Latin}0-9]',
+  unicode: true,
 );
 
 /// 从 SRT 字符串生成近似词级时间戳。
@@ -91,7 +100,7 @@ List<_WordToken> _extractWordTokens(String text) {
 }
 
 int _wordWeight(String token) {
-  return token.replaceAll(RegExp(r"[^A-Za-z0-9]"), '').length;
+  return token.replaceAll(_nonAlnumPattern, '').length;
 }
 
 class _WordToken {

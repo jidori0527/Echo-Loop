@@ -1467,7 +1467,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get discoverEntrySubtitleA =>
-      'พอดแคสต์, TOEFL, IELTS, CET-4/6, การล่าม...';
+      'พอดแคสต์ ข่าว ภาษาเยอรมันช้า ๆ รายการสำหรับเด็ก...';
 
   @override
   String get discoverEntryTitleA => 'สำรวจแหล่งเรียนรู้';
@@ -1954,7 +1954,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get guideRetellSkipDescription =>
-      'การเล่าเรื่องช่วยสร้างทักษะการพูดภาษาอังกฤษได้เร็ว หากตอนนี้คุณอยากเน้นการฟัง แตะที่นี่เพื่อข้ามขั้นตอนนี้';
+      'การเล่าเรื่องช่วยสร้างทักษะการพูดภาษาเยอรมันได้เร็ว หากตอนนี้คุณอยากเน้นการฟัง แตะที่นี่เพื่อข้ามขั้นตอนนี้';
 
   @override
   String get guideRetellSkipTitle => 'ข้ามการเล่าเรื่องครั้งนี้';
@@ -2416,7 +2416,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get listenAndRepeatRecognitionError => 'ข้อผิดพลาดในการรู้จำ';
 
   @override
-  String get listenAndRepeatRecognitionNoEnglish => 'ไม่พบเสียงพูดภาษาอังกฤษ';
+  String get listenAndRepeatRecognitionNoEnglish => 'ไม่พบเสียงพูดภาษาเยอรมัน';
 
   @override
   String get listenAndRepeatRecognitionPermissionDenied =>
@@ -3019,7 +3019,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get onboardingExamOther => 'อื่น ๆ';
 
   @override
-  String get onboardingExamPrompt => 'ตอนนี้คุณกำลังเตรียมสอบอะไรอยู่?';
+  String get onboardingExamPrompt => 'คุณกำลังเตรียมสอบภาษาเยอรมันแบบใดอยู่?';
 
   @override
   String get onboardingExamTem => 'TEM-4 / TEM-8';
@@ -3060,7 +3060,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get onboardingQ1Prompt =>
-      'เป้าหมายหลักของคุณในการพัฒนาการฟังและการพูดคืออะไร?';
+      'เป้าหมายหลักของคุณในการพัฒนาการฟังและการพูดภาษาเยอรมันคืออะไร?';
 
   @override
   String get onboardingQ2Option10 => 'ประมาณ 10 นาที';
@@ -3133,7 +3133,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get onboardingSummaryHeadline =>
-      'การพัฒนาการฟังและการพูด\nไม่ใช่การฝึกด้วยสื่อมากขึ้น\nแต่คือการฝึกให้ลึกซึ้งยิ่งขึ้น';
+      'การพัฒนาการฟังและการพูดภาษาเยอรมัน\nไม่ใช่การฝึกด้วยสื่อมากขึ้น\nแต่คือการฝึกให้ลึกซึ้งยิ่งขึ้น';
 
   @override
   String get onboardingSummaryPoint1 => 'ฝึกด้วยเสียงที่เหมาะกับระดับของคุณ';
@@ -6209,7 +6209,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get authWelcomeBackTitle => 'ยินดีต้อนรับกลับ';
 
   @override
-  String get authWelcomeBackSubtitle => 'ลงชื่อเข้าใช้เพื่อเรียนภาษาต่อ';
+  String get authWelcomeBackSubtitle => 'ลงชื่อเข้าใช้เพื่อเรียนภาษาเยอรมันต่อ';
 
   @override
   String get authLastSignedInAccount => 'บัญชีที่ลงชื่อล่าสุด';
@@ -6333,4 +6333,7 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get autoPlayListenAndRepeatRecordingSubtitle =>
       'หลังพูดตามประโยค ระบบจะเล่นเสียงบันทึกของคุณอัตโนมัติเพื่อตรวจการออกเสียง';
+
+  @override
+  String get languageGerman => 'ภาษาเยอรมัน';
 }

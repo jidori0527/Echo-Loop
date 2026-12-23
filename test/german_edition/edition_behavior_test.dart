@@ -4,6 +4,7 @@
 /// 上游自带用例中与之冲突的部分见 `tool/fork_test_exclusions.txt`。
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:echo_loop/config/api_config.dart';
@@ -101,6 +102,40 @@ void main() {
   });
 
   group('学习内容语言', () {
+    test('泰语界面学习路径不再写英语，并明确指向德语', () {
+      final th = jsonDecode(
+        File('lib/l10n/app_th.arb').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      for (final key in [
+        'discoverEntrySubtitleA',
+        'guideRetellSkipDescription',
+        'listenAndRepeatRecognitionNoEnglish',
+        'onboardingExamPrompt',
+        'onboardingQ1Prompt',
+        'onboardingSummaryHeadline',
+        'authWelcomeBackSubtitle',
+      ]) {
+        final value = th[key] as String? ?? '';
+        expect(value, contains('เยอรมัน'), reason: '$key 应说明德语');
+        expect(value, isNot(contains('อังกฤษ')), reason: '$key 残留英语表述');
+      }
+    });
+
+    test('德语学习内容预览与字幕语言默认值', () {
+      final screen = File('lib/screens/subtitle_text_settings_screen.dart')
+          .readAsStringSync();
+      expect(screen, contains('Deutsch zu lernen'));
+      expect(screen, isNot(contains('Learning a language')));
+
+      final sheet = File('lib/widgets/manage_subtitles_sheet.dart')
+          .readAsStringSync();
+      expect(sheet, contains("String _selectedLanguage = 'de';"));
+      expect(
+        sheet,
+        contains("_buildLanguageMenuItem('de', l10n.languageGerman"),
+      );
+    });
+
     test('源码里不再残留英语版产品的品牌与示例串', () {
       const forbidden = <String>[
         '英语听说 E 筋经',

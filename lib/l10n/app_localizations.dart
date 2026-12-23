@@ -11241,6 +11241,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'After you repeat a sentence, automatically play your recording for pronunciation review'**
   String get autoPlayListenAndRepeatRecordingSubtitle;
+
+  /// No description provided for @languageGerman.
+  ///
+  /// In en, this message translates to:
+  /// **'German'**
+  String get languageGerman;
 }
 
 class _AppLocalizationsDelegate

@@ -34,12 +34,13 @@ class SpeechTranscriptMatcher {
   SpeechTranscriptMatcher({bool german = true, Object? lemmatizer});
 
   static final RegExp _wordPattern = RegExp(
-    r"[A-Za-zäöüÄÖÜß\u00C0-\u024F\u1E00-\u1EFF]+(?:'[A-Za-zäöüÄÖÜß\u00C0-\u024F\u1E00-\u1EFF]+)?"
+    r"[\p{Script=Latin}]+(?:['’][\p{Script=Latin}]+)?"
     r"|\d+(?:[.,]\d+)?",
+    unicode: true,
   );
 
   static final RegExp _digitStart = RegExp(r'^\d');
-  static final RegExp _hasLetter = RegExp(r'[A-Za-zäöüÄÖÜß]');
+  static final RegExp _hasLetter = RegExp(r'[\p{Script=Latin}]', unicode: true);
 
   /// 计算识别文本与目标文本的覆盖率，并输出 transcript 高亮片段。
   ///
@@ -143,21 +144,45 @@ class SpeechTranscriptMatcher {
     return _germanNumber(value);
   }
 
-  /// 德语归一：小写 + `ß`→`ss`（ASR 对 Straße/Strasse 两种写法都会输出）。
+  /// 德语归一：小写 + `ß`→`ss`（ASR 对 Straße/Strasse 两种写法都会输出）+ 弯撇号归一。
   String _lemmatize(String token) =>
-      token.toLowerCase().replaceAll('ß', 'ss');
+      token.toLowerCase().replaceAll('’', "'").replaceAll('ß', 'ss');
 
   static const List<String> _belowTwenty = [
-    'null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben',
-    'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn',
-    'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn',
+    'null',
+    'eins',
+    'zwei',
+    'drei',
+    'vier',
+    'fünf',
+    'sechs',
+    'sieben',
+    'acht',
+    'neun',
+    'zehn',
+    'elf',
+    'zwölf',
+    'dreizehn',
+    'vierzehn',
+    'fünfzehn',
+    'sechzehn',
+    'siebzehn',
+    'achtzehn',
+    'neunzehn',
   ];
 
   static const List<String> _tens = [
-    '', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig',
-    'sechzig', 'siebzig', 'achtzig', 'neunzig',
+    '',
+    '',
+    'zwanzig',
+    'dreißig',
+    'vierzig',
+    'fünfzig',
+    'sechzig',
+    'siebzig',
+    'achtzig',
+    'neunzig',
   ];
-
 
   String _germanNumber(int value) {
     if (value < 20) return _belowTwenty[value];

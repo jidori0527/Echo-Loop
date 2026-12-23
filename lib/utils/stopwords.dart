@@ -30,6 +30,14 @@ const Set<String> germanStopwords = {
   // ── 人称代词 ──
   'ich', 'du', 'er', 'sie', 'es', 'wir', 'ihr',
   'mich', 'mir', 'dich', 'dir', 'sich', 'uns', 'euch',
+  'ihn', 'ihm', 'ihnen',
+  // ── 指示/不定代词 ──
+  'dieser', 'diese', 'dieses', 'diesen', 'diesem',
+  'jeder', 'jede', 'jedes', 'jeden', 'jedem',
+  'welcher', 'welche', 'welches', 'welchen', 'welchem',
+  'man', 'wer', 'was', 'wo', 'wann', 'warum', 'wieso', 'weshalb',
+  'alle', 'allen', 'allem', 'alles', 'viele', 'vielen', 'etwas', 'nichts',
+  'jemand', 'niemand',
   // ── 物主代词 ──
   'mein', 'meine', 'meinen', 'meinem', 'meiner', 'meines',
   'dein', 'deine', 'deinen', 'deinem', 'deiner', 'deines',
@@ -42,22 +50,31 @@ const Set<String> germanStopwords = {
   'habe', 'hast', 'hat', 'haben', 'habt', 'hatte', 'hatten', 'gehabt',
   // ── 情态动词 / 助动词 ──
   'werde', 'wirst', 'wird', 'werden', 'werdet', 'wurde', 'wurden', 'worden',
-  'kann', 'kannst', 'können', 'konnte', 'konnten',
-  'muss', 'musst', 'müssen', 'musste', 'mussten',
+  'würde', 'würden', 'würdest',
+  'kann', 'kannst', 'können', 'konnte', 'konnten', 'könnte', 'könnten',
+  'muss', 'musst', 'müssen', 'musste', 'mussten', 'müsste', 'müssten',
   'soll', 'sollst', 'sollen', 'sollte', 'sollten',
   'will', 'willst', 'wollen', 'wollte', 'wollten',
-  'darf', 'darfst', 'dürfen', 'durfte', 'durften',
+  'darf', 'darfst', 'dürfen', 'durfte', 'durften', 'dürfte', 'dürften',
   'mag', 'magst', 'mögen', 'mochte', 'mochten',
-  // ── 介词 ──
+  'hätte', 'hätten', 'wäre', 'wären', 'warst', 'wart',
+  // ── 介词（含高频缩合形式） ──
   'in', 'an', 'auf', 'für', 'mit', 'von', 'zu', 'bei', 'aus', 'nach',
   'vor', 'über', 'unter', 'zwischen', 'durch', 'gegen', 'ohne', 'um',
-  'bis', 'seit', 'wegen', 'trotz', 'statt', 'während',
+  'bis', 'seit', 'wegen', 'trotz', 'statt', 'während', 'außer', 'laut',
+  'gemäß', 'gegenüber', 'entlang', 'aufgrund', 'mithilfe', 'dank',
+  'am', 'im', 'zum', 'zur', 'vom', 'beim', 'ins', 'ans', 'aufs',
+  'durchs', 'fürs', 'ums', 'übers', 'unters', 'vors', 'hinterm',
   // ── 连词 ──
   'und', 'oder', 'aber', 'denn', 'weil', 'dass', 'wenn', 'als', 'wie',
-  'ob', 'obwohl', 'damit', 'doch', 'sondern',
+  'ob', 'obwohl', 'damit', 'doch', 'sondern', 'bevor', 'nachdem',
+  'seitdem', 'solange', 'falls', 'sofern', 'soweit', 'wobei', 'jedoch',
   // ── 高频功能副词/限定词 ──
   'auch', 'noch', 'nur', 'schon', 'sehr', 'mehr', 'weniger',
   'hier', 'dort', 'dann', 'da', 'so', 'nicht', 'nie', 'immer',
+  'oft', 'öfter', 'manchmal', 'selten', 'meistens', 'jetzt', 'nun',
+  'außerdem', 'trotzdem', 'deshalb', 'deswegen', 'daher', 'darum',
+  'zudem', 'sonst', 'vielleicht', 'natürlich', 'allerdings',
   'gibt', 'geben', 'geht', 'gehen', 'macht', 'machen',
 };
 

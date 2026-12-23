@@ -80,6 +80,22 @@ void main() {
       expect(result.totalTargetTokenCount, 6);
     });
 
+    test('弯撇号与直撇号归一对齐、变音字母按拉丁词识别', () {
+      final curly = matcher.evaluate(
+        referenceText: 'Wie geht’s dir?',
+        transcript: "wie geht's dir",
+      );
+      expect(curly.status, SpeechPracticeAttemptStatus.passed);
+      expect(curly.matchedTokenCount, 3);
+
+      final umlaut = matcher.evaluate(
+        referenceText: 'Öl und süße Früchte',
+        transcript: 'öl und süsse früchte',
+      );
+      expect(umlaut.status, SpeechPracticeAttemptStatus.passed);
+      expect(umlaut.matchedTokenCount, 4);
+    });
+
     test('生成 transcript 高亮片段', () {
       final result = matcher.evaluate(
         referenceText: 'Ich mag diese Idee wirklich',

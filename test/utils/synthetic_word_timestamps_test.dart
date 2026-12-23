@@ -74,6 +74,40 @@ void main() {
       expect(words, isEmpty);
     });
 
+    test('德语词含变音字母/ß 时整词保留并参与权重', () {
+      final words = generateSyntheticWordTimestamps([
+        Sentence(
+          index: 0,
+          text: 'Ich heiße Jürgen und gehe über die Straße.',
+          startTime: Duration.zero,
+          endTime: const Duration(milliseconds: 2100),
+        ),
+      ]);
+
+      expect(words.map((w) => w.word), [
+        'Ich',
+        'heiße',
+        'Jürgen',
+        'und',
+        'gehe',
+        'über',
+        'die',
+        'Straße.',
+      ]);
+      // 权重按完整德语词计算：各词时长按字符数占比单调分配，末词贴合句尾。
+      expect(words.last.endTime, const Duration(milliseconds: 2100));
+      for (var i = 1; i < words.length; i++) {
+        expect(words[i].startTime, words[i - 1].endTime);
+      }
+      // "Straße"（7 字符含 ß）权重必须大于 "die"（3），而非退化到只剩 ASCII。
+      final strasse = words.firstWhere((w) => w.word == 'Straße.');
+      final die = words.firstWhere((w) => w.word == 'die');
+      expect(
+        strasse.endTime - strasse.startTime,
+        greaterThan(die.endTime - die.startTime),
+      );
+    });
+
     test('零时长句子生成零长度词级时间戳', () {
       final words = generateSyntheticWordTimestamps([
         Sentence(

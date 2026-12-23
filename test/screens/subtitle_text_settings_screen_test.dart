@@ -12,7 +12,7 @@ import 'package:echo_loop/screens/subtitle_text_settings_screen.dart';
 import '../helpers/test_app.dart';
 
 /// 预览文本开头，用来定位预览并读取其渲染样式。
-const _previewPrefix = 'Learning a language';
+const _previewPrefix = 'Deutsch zu lernen';
 
 Future<SharedPreferences> _pumpScreen(
   WidgetTester tester, [

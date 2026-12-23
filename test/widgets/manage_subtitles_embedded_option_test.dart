@@ -45,9 +45,7 @@ void main() {
         appSettingsProvider.overrideWith(
           () => TestAppSettings(const AppSettingsState(locale: Locale('en'))),
         ),
-        audioLibraryProvider.overrideWith(
-          () => TestAudioLibrary(libraryState),
-        ),
+        audioLibraryProvider.overrideWith(() => TestAudioLibrary(libraryState)),
         collectionListProvider.overrideWith(() => TestCollectionList()),
         tagListProvider.overrideWith(() => TestTagList()),
         listeningPracticeProvider.overrideWith(() => TestListeningPractice()),
@@ -104,6 +102,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Extract embedded subtitles'), findsNothing);
+    });
+
+    testWidgets('AI 转录默认语言为德语，语音语言菜单提供德语与自动检测', (tester) async {
+      final item = createTestAudioItem(transcriptPath: null);
+      await tester.pumpWidget(buildSheet(item));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('German'), findsOneWidget);
+      expect(find.text('English'), findsNothing);
+
+      await tester.tap(find.text('German'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Auto Detect'), findsOneWidget);
+      expect(find.text('German'), findsWidgets);
     });
   });
 }

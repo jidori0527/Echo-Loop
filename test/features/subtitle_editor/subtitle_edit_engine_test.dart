@@ -158,6 +158,18 @@ void main() {
       expect(words[1].endTime, const Duration(seconds: 1));
       expect(words[2].startTime, const Duration(seconds: 1));
     });
+
+    test('distributeTokens 按完整德语词权重分时间（变音字母/ß 计入）', () {
+      final words = SubtitleEditEngine.distributeTokens(
+        ['über', 'die'],
+        Duration.zero,
+        const Duration(milliseconds: 700),
+      );
+      // über=4、die=3（旧的 ASCII 权重会把 ü 丢掉，变成 3:3）。
+      expect(words[0].endTime, const Duration(milliseconds: 400));
+      expect(words[1].startTime, const Duration(milliseconds: 400));
+      expect(words[1].endTime, const Duration(milliseconds: 700));
+    });
   });
 
   group('插入新句区间', () {

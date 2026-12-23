@@ -103,7 +103,7 @@ class ManageSubtitlesSheet extends ConsumerStatefulWidget {
 class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   /// 网盘优先导入同名字幕，其他来源保持原有默认选项。
   _SubtitleAction _selectedAction = _SubtitleAction.aiTranscription;
-  String _selectedLanguage = 'en';
+  String _selectedLanguage = 'de';
 
   /// 远程字幕下载进行中（防重复点击，并在按钮上显示加载态）。
   bool _isDownloadingSubtitle = false;
@@ -784,7 +784,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     final colorScheme = theme.colorScheme;
     final currentLabel = _selectedLanguage == 'auto'
         ? l10n.languageAutoDetect
-        : l10n.languageEnglish;
+        : l10n.languageGerman;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s, left: 4, right: 4),
       child: Column(
@@ -823,7 +823,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
                     setState(() => _selectedLanguage = value),
                 padding: EdgeInsets.zero,
                 itemBuilder: (context) => [
-                  _buildLanguageMenuItem('en', l10n.languageEnglish, theme),
+                  _buildLanguageMenuItem('de', l10n.languageGerman, theme),
                   _buildLanguageMenuItem(
                     'auto',
                     l10n.languageAutoDetect,

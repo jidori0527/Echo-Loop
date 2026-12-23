@@ -15,17 +15,20 @@ import '../providers/subtitle_text_prefs_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common/sentence_translation_text.dart';
 
-/// 预览文本（学习内容本身是英文，不随界面语言切换）。
+/// 预览文本（学习内容本身是德语，不随界面语言切换）。
 const _previewText =
-    'Learning a language takes patience and a lot of practice. '
-    'Listen carefully, then repeat each sentence out loud until it '
-    'feels natural.';
+    'Deutsch zu lernen braucht Geduld und viel Übung. '
+    'Hör genau zu und sprich jeden Satz laut nach, '
+    'bis er sich natürlich anfühlt.';
 
 /// 预览译文，按母语取值（键与 [supportedNativeLanguages] 一致）。
 /// 译文跟随母语而非应用语言：应用界面语言可能被设成要学习的语言。
 const _previewTranslations = <String, String>{
-  'zh-CN': '学习语言需要耐心和大量练习。认真听，然后大声跟读每一句，直到说得自然为止。',
-  'zh-TW': '學習語言需要耐心和大量練習。認真聽，然後大聲跟讀每一句，直到說得自然為止。',
+  'zh-CN': '学习德语需要耐心和大量练习。认真听，然后大声跟读每一句，直到说得自然为止。',
+  'zh-TW': '學習德語需要耐心和大量練習。認真聽，然後大聲跟讀每一句，直到說得自然為止。',
+  'th-TH':
+      'การเรียนรู้ภาษาเยอรมันต้องใช้ความอดทนและการฝึกฝนอย่างมาก '
+      'ฟังอย่างตั้งใจแล้วพูดตามแต่ละประโยคออกเสียงดัง ๆ จนกว่าจะรู้สึกเป็นธรรมชาติ',
 };
 
 /// 母语缺失对应译文时的回退语言（与 [AppSettingsState.nativeLanguage] 默认值一致）。

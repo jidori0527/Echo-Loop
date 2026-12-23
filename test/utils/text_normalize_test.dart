@@ -102,6 +102,15 @@ void main() {
     test('单词无内部空白，行为不变', () {
       expect(normalizeWord('Hello.'), 'hello');
     });
+
+    test('德语变音字母与 ß 在词首尾不被当作标点剥掉', () {
+      expect(normalizeWord('Über'), 'über');
+      expect(normalizeWord('Öl'), 'öl');
+      expect(normalizeWord('Fuß'), 'fuß');
+      expect(normalizeWord('süß.'), 'süß');
+      expect(normalizeWord('Café'), 'café');
+      expect(normalizeWord('„Straße“'), 'straße');
+    });
   });
 
   group('normalizeDictionaryQueryForPrompt', () {

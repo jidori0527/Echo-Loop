@@ -19,8 +19,10 @@ import 'package:echo_loop/features/user_region/user_region_bootstrapper.dart';
 import 'package:echo_loop/features/user_region/user_region_providers.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/main.dart';
+import 'package:echo_loop/models/app_update_info.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/models/learning_progress.dart';
+import 'package:echo_loop/providers/app_update_provider.dart';
 import 'package:echo_loop/providers/startup_bootstrap_provider.dart';
 import 'package:echo_loop/router/main_shell.dart';
 import 'package:echo_loop/services/user_id_service.dart';
@@ -32,6 +34,25 @@ import 'test_notifiers.dart';
 class _G1ReadyLocalStartupController extends LocalStartupController {
   @override
   Future<StartupReport> build() async => const StartupReport([]);
+}
+
+/// 版本更新检查替身：不访问网络与本地偏好。
+///
+/// 测试包信息版本号是合成值，低于远端发布版本时，冷启动的后台更新检查会弹出
+/// 软更新弹窗并遮住导航壳，导致用例的首个真实 UI 点击被弹窗遮罩吞掉；该弹窗
+/// 不是 g1app 用例的验证对象，这里统一隔离，避免网络时序影响导航路径。
+class _G1StaticAppUpdate extends AppUpdate {
+  @override
+  AppUpdateState build() => const AppUpdateInitial();
+
+  @override
+  Future<AppUpdateResult> manualCheck() async =>
+      const AppUpdateResult(type: AppUpdateType.none);
+
+  @override
+  Future<void> dismiss() async {
+    state = const AppUpdateDismissed();
+  }
 }
 
 /// 创建预置测试音频的 g1app 测试应用。
@@ -55,6 +76,7 @@ Widget createG1AppWithAudio({
     extraOverrides: [
       appDatabaseProvider.overrideWithValue(database),
       localStartupProvider.overrideWith(_G1ReadyLocalStartupController.new),
+      appUpdateProvider.overrideWith(_G1StaticAppUpdate.new),
       // 集成测试不执行 lib/main.dart，匿名用户 ID 的 late 初始化不会启动；
       // 登录态分析同步会读取该 Provider，用合成 ID 覆盖避免后台抛 LateInitializationError。
       userIdProvider.overrideWithValue(

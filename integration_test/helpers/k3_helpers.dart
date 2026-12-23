@@ -13,7 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// 按时间推进帧（设备端为真实时间等待，主机 widget 测试跟随绑定假时钟）。
 Future<void> k3PumpFor(WidgetTester tester, [int milliseconds = 300]) async {
-  final end = tester.binding.clock.now().add(Duration(milliseconds: milliseconds));
+  final end = tester.binding.clock.now().add(
+    Duration(milliseconds: milliseconds),
+  );
   do {
     await tester.pump(const Duration(milliseconds: 50));
   } while (tester.binding.clock.now().isBefore(end));

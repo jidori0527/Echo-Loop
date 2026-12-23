@@ -317,11 +317,7 @@ void main() {
     // 0. 德语版跟读范围默认为「全文」，无难句时只有「仅收藏」才会提示。
     //    按真实路径先打开简报、把范围切到「仅收藏」，再关闭弹窗。
     await tapStep(tester, l10n.stepShadowing);
-    await waitFor(
-      tester,
-      find.text(l10n.startPractice),
-      '应弹出难句跟读简报弹窗',
-    );
+    await waitFor(tester, find.text(l10n.startPractice), '应弹出难句跟读简报弹窗');
     await k3SelectListenAndRepeatScopeDifficultOnly(tester, l10n);
     expect(
       find.text(l10n.listenAndRepeatNoSavedSentencesNoNeed),
@@ -334,7 +330,7 @@ void main() {
       find.text(l10n.listenAndRepeatScopeLabel),
       '关闭后难句跟读简报应消失',
     );
-    expect(current(), SubStageType.intensiveListen);
+    expect(current(), SubStageType.listenAndRepeat, reason: '关闭弹窗不应跳过当前步骤');
 
     // 1. 精听前打开难句跟读：无难句 → 提示先做精听或改选全文
     await tapStep(tester, l10n.stepShadowing);

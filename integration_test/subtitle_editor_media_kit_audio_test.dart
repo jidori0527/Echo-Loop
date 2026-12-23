@@ -15,6 +15,7 @@
 /// 运行：flutter test integration_test/subtitle_editor_media_kit_audio_test.dart -d macos
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -41,6 +42,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../test/helpers/mock_providers.dart';
 import '../test/helpers/test_app.dart';
+import 'helpers/gaud_helpers.dart';
 
 const _audioTag = 'SubtitleEditorAudio';
 const _mediaSeconds = 8;
@@ -205,54 +207,108 @@ void main() {
       );
 
       // ── 整句试听：播放中 → 播到句尾自动停，播放头停在句尾 ──
+      // 区间核对按真实位置流轮询就绪，不读取 `区间播放 started` 日志里可能滞后
+      // 的瞬时位置快照（media_kit 的 state.position 由异步 time-pos 事件更新）。
       final (secondStart, secondEnd) = _sentenceRanges[1];
+      final secondWatch = h.watchRange();
+      final secondTriggeredAt = secondWatch.now;
       await tester.tap(find.byKey(const ValueKey('subtitle-sentence-play-1')));
+      final secondReady = await h.waitRangeReady(
+        probe: secondWatch,
+        start: Duration(milliseconds: secondStart),
+        triggeredAt: secondTriggeredAt,
+        label: '第二句',
+      );
       await h.settle(const Duration(milliseconds: 800));
       expect(h.state().isPlaying, isTrue);
       expect(h.state().playingSentenceIndex, 1);
       await h.waitUntil(() => !h.state().isPlaying, '第二句应自然播完');
-      expect(h.state().playbackPosition, Duration(milliseconds: secondEnd));
-      h.expectRangeEnded(
+      await h.expectRangeEnded(
+        probe: secondWatch,
+        ready: secondReady,
+        start: Duration(milliseconds: secondStart),
+        end: Duration(milliseconds: secondEnd),
         range: '$secondStart-${secondEnd}ms',
         expectedElapsedMs: secondEnd - secondStart,
       );
+      await secondWatch.dispose();
+      expect(h.state().playbackPosition, Duration(milliseconds: secondEnd));
 
       // ── 单词试听：短区间同样由原生终点裁切 ──
+      final word = h.controller().wordsOfSelectedSentence.first;
+      final wordWatch = h.watchRange();
+      final wordTriggeredAt = wordWatch.now;
       await tester.tap(find.byKey(const ValueKey('subtitle-word-label-0')));
+      final wordReady = await h.waitRangeReady(
+        probe: wordWatch,
+        start: word.startTime,
+        triggeredAt: wordTriggeredAt,
+        label: '单词',
+      );
       await h.settle();
       await h.waitUntil(() => !h.state().isPlaying, '单词应自然播完');
-      final word = h.controller().wordsOfSelectedSentence.first;
-      h.expectRangeEnded(
+      await h.expectRangeEnded(
+        probe: wordWatch,
+        ready: wordReady,
+        start: word.startTime,
+        end: word.endTime,
         range:
             '${word.startTime.inMilliseconds}-${word.endTime.inMilliseconds}ms',
         expectedElapsedMs: (word.endTime - word.startTime).inMilliseconds,
       );
+      await wordWatch.dispose();
 
       // ── 倍速：2x 播放第一句，用时约为一半 ──
-      await h.controller().setPlaybackSpeed(2.0);
       final (firstStart, firstEnd) = _sentenceRanges[0];
+      await h.controller().setPlaybackSpeed(2.0);
+      final speedWatch = h.watchRange();
+      final speedTriggeredAt = speedWatch.now;
       await tester.tap(find.byKey(const ValueKey('subtitle-sentence-play-0')));
+      final speedReady = await h.waitRangeReady(
+        probe: speedWatch,
+        start: Duration(milliseconds: firstStart),
+        triggeredAt: speedTriggeredAt,
+        label: '第一句 2x',
+      );
       await h.settle();
       await h.waitUntil(() => !h.state().isPlaying, '第一句 2x 应自然播完');
-      h.expectRangeEnded(
+      await h.expectRangeEnded(
+        probe: speedWatch,
+        ready: speedReady,
+        start: Duration(milliseconds: firstStart),
+        end: Duration(milliseconds: firstEnd),
         range: '$firstStart-${firstEnd}ms',
         expectedElapsedMs: (firstEnd - firstStart) ~/ 2,
       );
+      await speedWatch.dispose();
       await h.controller().setPlaybackSpeed(1.0);
 
       // ── 播放中切换句子：旧区间取消，新区间播完 ──
       final (thirdStart, thirdEnd) = _sentenceRanges[2];
       await tester.tap(find.byKey(const ValueKey('subtitle-sentence-play-0')));
       await h.settle(const Duration(milliseconds: 600));
+      final thirdWatch = h.watchRange();
+      final thirdTriggeredAt = thirdWatch.now;
       await tester.tap(find.byKey(const ValueKey('subtitle-sentence-play-2')));
+      final thirdReady = await h.waitRangeReady(
+        probe: thirdWatch,
+        start: Duration(milliseconds: thirdStart),
+        triggeredAt: thirdTriggeredAt,
+        label: '第三句',
+      );
       await h.settle(const Duration(milliseconds: 300));
       expect(h.state().playingSentenceIndex, 2);
       h.expectLog(_audioTag, 'reason=cancelled');
       await h.waitUntil(() => !h.state().isPlaying, '第三句应自然播完');
-      h.expectRangeEnded(
+      await h.expectRangeEnded(
+        probe: thirdWatch,
+        ready: thirdReady,
+        start: Duration(milliseconds: thirdStart),
+        end: Duration(milliseconds: thirdEnd),
         range: '$thirdStart-${thirdEnd}ms',
         expectedElapsedMs: thirdEnd - thirdStart,
       );
+      await thirdWatch.dispose();
 
       // ── 中途停止：按取消结束，播放头停在停止处 ──
       await tester.tap(find.byKey(const ValueKey('subtitle-sentence-play-1')));
@@ -302,9 +358,14 @@ class _Harness {
   /// 起播位置允许偏离区间起点的范围（定位精度）。
   static const _startToleranceMs = 100;
 
-  /// 实际播放时长允许偏离区间时长的范围（事件上报延迟）。默认 0.2 秒输出
-  /// 缓冲下句尾会被截掉约 200ms，超出此范围。
+  /// 停止位置允许偏离区间终点的范围（原生终点收尾抖动）。
+  static const _endToleranceMs = 100;
+
+  /// 实际播放时长允许偏离区间理论时长的范围（事件上报与收尾抖动）。
   static const _playedToleranceMs = 100;
+
+  /// 真实就绪 / 自然停止轮询的上限。
+  static const _rangeReadyTimeout = Duration(seconds: 5);
 
   /// 编辑页创建的真实 media_kit 后端：先建声音播放器，显示画面后再建视频播放器。
   final List<MediaKitPlayerBackend> mediaBackends = [];
@@ -349,47 +410,137 @@ class _Harness {
     );
   }
 
-  /// 按日志核对最近一次 [range] 区间自然播完：起播位置落在起点，从起播到停止
-  /// 的实际播放时长接近理论值（句尾没有被截掉，也没有越过句尾）。
-  void expectRangeEnded({
+  /// 在触发播放前建立真实位置 / 播放态观测。
+  _RangeProbe watchRange() {
+    expect(mediaBackends, isNotEmpty, reason: '应先创建编辑页的声音播放器后端');
+    return _RangeProbe(mediaBackends.first);
+  }
+
+  /// 轮询真实就绪条件：播放器已进入播放态，且 [triggeredAt] 之后的位置流中
+  /// 出现落在区间起点容差内的采样。超时直接失败并输出观测历史。
+  ///
+  /// 不读取 `区间播放 started` 日志里的位置：它在 playing 事件到达瞬间采样
+  /// media_kit 的 state.position，可能还是上一段播放的旧位置。
+  Future<RangeReadyState> waitRangeReady({
+    required _RangeProbe probe,
+    required Duration start,
+    required Duration triggeredAt,
+    required String label,
+  }) async {
+    final deadline = DateTime.now().add(_rangeReadyTimeout);
+    while (DateTime.now().isBefore(deadline)) {
+      final ready = findRangeReadySample(
+        samples: probe.positions,
+        since: triggeredAt,
+        targetStart: start,
+        toleranceMs: _startToleranceMs,
+      );
+      final playingAt = findPlayingChange(
+        samples: probe.playing,
+        since: triggeredAt,
+        isPlaying: true,
+      );
+      if (ready != null &&
+          playingAt != null &&
+          probe.backend.playing &&
+          state().isPlaying) {
+        return RangeReadyState(
+          observedStart: ready.position,
+          readyAt: ready.at > playingAt ? ready.at : playingAt,
+        );
+      }
+      await settle(const Duration(milliseconds: 50));
+    }
+    final history = probe.positions
+        .where((sample) => sample.at >= triggeredAt)
+        .map(
+          (sample) =>
+              '${sample.at.inMilliseconds}ms→${sample.position.inMilliseconds}ms',
+        )
+        .join(', ');
+    fail(
+      '$label 区间播放未在 ${_rangeReadyTimeout.inMilliseconds}ms 内就绪：'
+      '未观察到 ${start.inMilliseconds}±$_startToleranceMs ms 内的真实位置采样'
+      '或播放器未进入播放态。位置采样=[$history]，'
+      '当前位置=${probe.backend.position.inMilliseconds}ms，'
+      'backend.playing=${probe.backend.playing}，'
+      'state.isPlaying=${state().isPlaying}',
+    );
+  }
+
+  /// 按真实播放观测核对最近一次 [range] 区间自然播完：自然结束、起点落在
+  /// 区间起点、播到区间尾、从就绪到停止的实际耗时接近理论值。
+  Future<void> expectRangeEnded({
+    required _RangeProbe probe,
+    required RangeReadyState ready,
+    required Duration start,
+    required Duration end,
     required String range,
     required int expectedElapsedMs,
-  }) {
+  }) async {
+    final deadline = DateTime.now().add(_rangeReadyTimeout);
+    while (findPlaybackStop(samples: probe.playing, after: ready.readyAt) ==
+            null &&
+        DateTime.now().isBefore(deadline)) {
+      await settle(const Duration(milliseconds: 50));
+    }
+    final stoppedAt = findPlaybackStop(
+      samples: probe.playing,
+      after: ready.readyAt,
+    );
+    expect(stoppedAt, isNotNull, reason: '应观察到区间播放自然停止：$range');
+    final observation = RangePlaybackObservation(
+      targetStart: start,
+      targetEnd: end,
+      observedStart: ready.observedStart,
+      readyAt: ready.readyAt,
+      endPosition: probe.backend.position,
+      endedAt: stoppedAt!,
+    );
     final entries = AppLogger.instance.entries
-        .where((entry) => entry.tag == 'SubtitleEditorAudio')
+        .where((entry) => entry.tag == _audioTag)
         .toList();
     final request = entries.lastWhere(
       (entry) => entry.message.contains('range=$range'),
       orElse: () => fail('缺少区间播放请求日志 range=$range'),
     );
     final id = RegExp(r'id=(\d+)').firstMatch(request.message)!.group(1);
-    final started = entries.lastWhere(
-      (entry) => entry.message.startsWith('区间播放 started id=$id '),
-      orElse: () => fail('缺少起播日志 id=$id'),
-    );
     final result = entries.lastWhere(
       (entry) => entry.message.startsWith('区间播放 return id=$id '),
       orElse: () => fail('缺少区间播放结束日志 id=$id'),
     );
-    int field(LogEntry entry, String name) => int.parse(
-      RegExp('$name=(-?\\d+)ms').firstMatch(entry.message)!.group(1)!,
-    );
-    final summary = '${started.message} / ${result.message}';
+    final summary =
+        '起点观测 ${observation.observedStart.inMilliseconds}ms（目标 '
+        '${start.inMilliseconds}ms）/ 终点观测 '
+        '${observation.endPosition.inMilliseconds}ms（目标 '
+        '${end.inMilliseconds}ms）/ 实际耗时 '
+        '${observation.elapsed.inMilliseconds}ms（理论 $expectedElapsedMs ms）'
+        ' / ${result.message}';
     expect(
       result.message,
       matches(RegExp('reason=(paused|completed) ')),
       reason: '应自然播完而非被取消：$summary',
     );
     expect(
-      (field(started, 'position') - field(started, 'targetStart')).abs(),
-      lessThanOrEqualTo(_startToleranceMs),
+      isRangeStartPosition(observation.observedStart, start, _startToleranceMs),
+      isTrue,
       reason: '定位应落在区间起点：$summary',
     );
-    final played = field(result, 'played');
     expect(
-      (played - expectedElapsedMs).abs(),
-      lessThanOrEqualTo(_playedToleranceMs),
-      reason: '实际播放 ${played}ms 应接近区间时长 ${expectedElapsedMs}ms：$summary',
+      isRangeEndPosition(observation.endPosition, end, _endToleranceMs),
+      isTrue,
+      reason: '应播到区间尾：$summary',
+    );
+    expect(
+      isRangeDurationReasonable(
+        observation.elapsed,
+        expectedElapsedMs,
+        _playedToleranceMs,
+      ),
+      isTrue,
+      reason:
+          '实际播放 ${observation.elapsed.inMilliseconds}ms 应接近区间时长 '
+          '$expectedElapsedMs ms：$summary',
     );
   }
 
@@ -400,5 +551,37 @@ class _Harness {
         print('SUBTITLE_EDITOR_LOG $entry');
       }
     }
+  }
+}
+
+/// 订阅真实播放器的位置流与播放态流，记录带单调时钟时间戳的观测样本。
+///
+/// 位置样本用于按真实就绪条件判定起播位置；播放态事件用于确定真实的停止时刻，
+/// 避免把测试轮询延迟算进播放时长。
+class _RangeProbe {
+  _RangeProbe(this.backend) {
+    _positionSubscription = backend.positionStream.listen(
+      (position) =>
+          positions.add(RangePositionSample(at: now, position: position)),
+    );
+    _playingSubscription = backend.playingStream.listen(
+      (isPlaying) =>
+          playing.add(RangePlayingSample(at: now, isPlaying: isPlaying)),
+    );
+  }
+
+  final MediaKitPlayerBackend backend;
+  final Stopwatch _clock = Stopwatch()..start();
+  final List<RangePositionSample> positions = [];
+  final List<RangePlayingSample> playing = [];
+  late final StreamSubscription<Duration> _positionSubscription;
+  late final StreamSubscription<bool> _playingSubscription;
+
+  /// 距观测器创建时刻的单调时间戳。
+  Duration get now => _clock.elapsed;
+
+  Future<void> dispose() async {
+    await _positionSubscription.cancel();
+    await _playingSubscription.cancel();
   }
 }

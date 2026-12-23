@@ -242,6 +242,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
           cachedTranscript,
           language,
           finalAudioSha256,
+          autoMergeShortSentences: autoMergeShortSentences,
         );
         return;
       }
@@ -371,6 +372,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
           submitResp.transcript!,
           language,
           finalAudioSha256,
+          autoMergeShortSentences: autoMergeShortSentences,
         );
         return;
       }
@@ -590,6 +592,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
             transcript,
             language,
             finalAudioSha256,
+            autoMergeShortSentences: autoMergeShortSentences,
           );
           return;
         }
@@ -633,8 +636,9 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     AudioItem audioItem,
     TranscriptResult transcript,
     String language,
-    String sha256,
-  ) async {
+    String sha256, {
+    bool autoMergeShortSentences = false,
+  }) async {
     // 转录结果为空（音频无人声），不保存 SRT，提示用户
     if (transcript.sentences.isEmpty) {
       _cancelTokens.remove(audioItem.id);
@@ -642,12 +646,26 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
       return;
     }
 
+    // 主动发起转录时，预取命中、提交命中与异步任务完成三条云端响应路径
+    // 统一按语言与合并开关决定是否尝试德语长串句界恢复。
+    final restoreGermanBoundaries =
+        isGermanLanguageCode(language) && !autoMergeShortSentences;
     final alignedSentences = await _alignSentencesIfPossible(
       audioItem,
       transcript,
+      language: language,
+      autoMergeShortSentences: autoMergeShortSentences,
+      restoreGermanBoundaries: restoreGermanBoundaries,
     );
+    // 德语句界恢复由词区间得出，保留原始词时间不变，不做句界回写。
+    final restoredGermanSplit =
+        restoreGermanBoundaries &&
+        transcript.sentences.length == 1 &&
+        alignedSentences.length > 1;
     final alignedWords = transcript.words == null
         ? null
+        : restoredGermanSplit
+        ? transcript.words!
         : synchronizeWordTimestampsToSentenceBounds(
             alignedSentences,
             transcript.words!,
@@ -777,11 +795,15 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
   /// 在 AI 转录完成后尝试用本地音频静音区间微调句边界。
   ///
   /// 仅对“用户自己的音频 + AI 词级时间戳齐全”生效。
+  /// 德语且未合并短句时，三条云端响应路径都尝试恢复单条无标点超长串的句界。
   /// 任意失败都只记录日志并回退到原始句边界。
   Future<List<TranscriptSentence>> _alignSentencesIfPossible(
     AudioItem audioItem,
-    TranscriptResult transcript,
-  ) async {
+    TranscriptResult transcript, {
+    required String language,
+    bool autoMergeShortSentences = false,
+    bool restoreGermanBoundaries = false,
+  }) async {
     if (audioItem.remoteAudioId != null ||
         audioItem.audioPath == null ||
         audioItem.audioPath!.isEmpty ||
@@ -803,6 +825,15 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
 
     try {
       final autoAlignService = ref.read(subtitleAutoAlignServiceProvider);
+      if (restoreGermanBoundaries) {
+        return await autoAlignService.alignIfPossible(
+          audioPath: fullAudioPath,
+          sentences: transcript.sentences,
+          words: transcript.words!,
+          language: language,
+          autoMergeShortSentences: autoMergeShortSentences,
+        );
+      }
       return await autoAlignService.alignIfPossible(
         audioPath: fullAudioPath,
         sentences: transcript.sentences,

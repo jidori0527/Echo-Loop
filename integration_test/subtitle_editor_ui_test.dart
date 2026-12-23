@@ -57,7 +57,7 @@ const _captureKey = ValueKey('subtitle-editor-capture');
 const _toggleVideoKey = ValueKey('subtitle-editor-toggle-video');
 const _videoKey = ValueKey('subtitle-editor-video');
 const _dividerKey = ValueKey('practice-media-split-divider');
-const _demoName = 'B1 - Work-life balance';
+const _demoName = 'B1 - Beim Arzt';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -102,7 +102,7 @@ void main() {
     final audio = await rootBundle.load('assets/demo/$_demoName.m4a');
     final source = File('${appDir.path}/source.m4a');
     await source.writeAsBytes(audio.buffer.asUint8List());
-    // 示例音频在末句结束后只剩约 0.2 秒；补 1 秒静音，留出补句等用例需要的句尾空隙。
+    // 示例音频在末句结束后只剩约 0.02 秒；补 1 秒静音，留出补句等用例需要的句尾空隙。
     final padded = await FFmpegKit.executeWithArguments([
       '-y',
       '-i',
@@ -236,7 +236,7 @@ void main() {
 
     // 播放第二句：行内按钮变停止，波形显示播放头。
     await tester.tap(find.byKey(const ValueKey('subtitle-sentence-play-1')));
-    await settle(const Duration(milliseconds: 1200));
+    await settle(const Duration(milliseconds: 500));
     expect(editorState().isPlaying, isTrue);
     await capture('05-phone-light-playing');
     await tester.tap(find.byKey(const ValueKey('subtitle-sentence-play-1')));
@@ -278,7 +278,7 @@ void main() {
 
     // 在底部时间轴行轻点定位（波形上点到当前句的词是试听），再按住顶部播放头手柄往左拖。
     final waveRect = tester.getRect(find.byType(SubtitleWaveformView));
-    final tapX = waveRect.left + waveRect.width * .6;
+    final tapX = waveRect.left + waveRect.width * .45;
     await tester.tapAt(
       Offset(tapX, waveRect.bottom - SubtitleWaveformView.axisHeight / 2),
     );
@@ -1048,7 +1048,7 @@ void main() {
     // 原 S0..S5：拆分 S0、改 S1 的字、合并 S3+S4、删除 S2。
     controller.selectSentence(0);
     controller.splitSentenceAtWord(5);
-    final fixedText = original[1].text.replaceFirst('9', 'nine');
+    final fixedText = original[1].text.replaceFirst('denn', 'heute');
     controller.editSentenceText(2, fixedText);
     controller.mergeWithNext(4);
     controller.deleteSentence(3);

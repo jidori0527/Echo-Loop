@@ -2608,6 +2608,12 @@ abstract class AppLocalizations {
   /// **'Showing results for base form “{lemma}”'**
   String dictionaryBaseFormHint(String lemma);
 
+  /// No description provided for @dictionaryAiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Definitions may be AI-generated. Verify rare words with another source.'**
+  String get dictionaryAiHint;
+
   /// No description provided for @dictionaryDefault.
   ///
   /// In en, this message translates to:
@@ -3381,6 +3387,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a word to look it up and save it'**
   String get favoritesNoVocabularyHint;
+
+  /// No description provided for @favoritesSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching saved items'**
+  String get favoritesSearchEmpty;
+
+  /// No description provided for @favoritesSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search saved sentences and words'**
+  String get favoritesSearchHint;
+
+  /// No description provided for @favoritesSearchTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search favorites'**
+  String get favoritesSearchTooltip;
 
   /// No description provided for @favoritesSaveVocabulary.
   ///
@@ -5446,6 +5470,12 @@ abstract class AppLocalizations {
   /// **'To ensure the best experience, we\'ll request these permissions'**
   String get onboardingPermissionsHint;
 
+  /// No description provided for @onboardingPermissionsLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned-off permissions aren\'t requested now; you can enable them later in Settings.'**
+  String get onboardingPermissionsLater;
+
   /// No description provided for @onboardingPermissionsMicrophone.
   ///
   /// In en, this message translates to:
@@ -5623,7 +5653,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingQ3OtherHint.
   ///
   /// In en, this message translates to:
-  /// **'Optional: where did you hear about us?'**
+  /// **'Optional (up to 50 characters): where did you hear about us?'**
   String get onboardingQ3OtherHint;
 
   /// No description provided for @onboardingQ3Prompt.
@@ -5638,11 +5668,41 @@ abstract class AppLocalizations {
   /// **'Start Practicing'**
   String get onboardingStart;
 
+  /// No description provided for @onboardingSummaryAnswersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers'**
+  String get onboardingSummaryAnswersTitle;
+
+  /// No description provided for @onboardingSummaryDailyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily practice'**
+  String get onboardingSummaryDailyLabel;
+
+  /// No description provided for @onboardingSummaryEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get onboardingSummaryEdit;
+
+  /// No description provided for @onboardingSummaryExamLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam'**
+  String get onboardingSummaryExamLabel;
+
   /// No description provided for @onboardingSummaryEyebrow.
   ///
   /// In en, this message translates to:
   /// **'Did you know?'**
   String get onboardingSummaryEyebrow;
+
+  /// No description provided for @onboardingSummaryGoalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get onboardingSummaryGoalLabel;
 
   /// No description provided for @onboardingSummaryHeadline.
   ///
@@ -5673,6 +5733,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Practice speaking through retelling, and turn what you hear into what you can say.'**
   String get onboardingSummaryPoint4;
+
+  /// No description provided for @onboardingSummarySourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get onboardingSummarySourceLabel;
 
   /// No description provided for @outputWordsShort.
   ///
@@ -10227,6 +10293,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'System Recognition'**
   String get asrBackendSystem;
+
+  /// No description provided for @asrBackendIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition backend for shadowing and retelling. Cloud Whisper requires internet access and uploads your recording, with better German accuracy; system recognition is available only on iOS, offline use depends on the system, and accuracy is not guaranteed.'**
+  String get asrBackendIntro;
+
+  /// No description provided for @asrBackendCloudWhisperRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud Whisper (Recommended)'**
+  String get asrBackendCloudWhisperRecommended;
+
+  /// No description provided for @asrBackendCloudWhisperSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-hosted Large-v3-Turbo. Requires internet and uploads your recording; better German accuracy.'**
+  String get asrBackendCloudWhisperSubtitle;
+
+  /// No description provided for @asrBackendSystemSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple system speech recognition. May require internet; offline use depends on the system, and accuracy varies by device.'**
+  String get asrBackendSystemSubtitle;
+
+  /// No description provided for @asrBackendSystemUnavailableSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'System recognition is available only on iOS. This device has no on-device recognition; if this option is saved, recordings are still uploaded to the cloud for recognition.'**
+  String get asrBackendSystemUnavailableSubtitle;
+
+  /// No description provided for @asrBackendUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get asrBackendUnavailable;
+
+  /// No description provided for @asrBackendSystemUnavailableLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'System Recognition (Unavailable)'**
+  String get asrBackendSystemUnavailableLabel;
+
+  /// No description provided for @asrBackendSavedPlatformNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'System Recognition is currently saved, but this device has no on-device recognition. Recordings are still uploaded to the cloud for recognition.'**
+  String get asrBackendSavedPlatformNotice;
 
   /// No description provided for @other.
   ///

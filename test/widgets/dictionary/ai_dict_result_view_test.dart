@@ -27,6 +27,7 @@ Widget _wrap(Widget child, {Locale locale = const Locale('en')}) =>
     );
 
 DictionaryEntry _entry({
+  Pronunciation? pronunciation,
   List<WordMeaning>? meanings,
   List<CommonExpression>? commonExpressions,
   List<WordFamilyItem>? wordFamily,
@@ -34,7 +35,7 @@ DictionaryEntry _entry({
   List<String>? learnerTips,
 }) => DictionaryEntry(
   headword: 'run',
-  pronunciation: const Pronunciation(uk: 'rʌn', us: 'rʌn'),
+  pronunciation: pronunciation ?? const Pronunciation(uk: 'rʌn', us: 'rʌn'),
   meanings:
       meanings ??
       const [
@@ -317,6 +318,99 @@ void main() {
     expect(find.text('现在分词'), findsOneWidget);
   });
 
+  testWidgets('网关词形 Haus 显示冠词、第二格与复数', (tester) async {
+    final entry = DictionaryEntry.fromJson({
+      'headword': 'Haus',
+      'forms': [
+        {'label': 'Artikel', 'value': 'das'},
+        {'label': 'Genitiv', 'value': 'des Hauses'},
+        {'label': 'Plural', 'value': 'die Häuser'},
+      ],
+    });
+    await tester.pumpWidget(_wrap(view(LookupLoaded(AiDictResult(entry)))));
+
+    expect(find.text('Word Forms'), findsOneWidget);
+    expect(find.text('Artikel'), findsOneWidget);
+    expect(find.text('das'), findsOneWidget);
+    expect(find.text('Genitiv'), findsOneWidget);
+    expect(find.text('des Hauses'), findsOneWidget);
+    expect(find.text('Plural'), findsOneWidget);
+    expect(find.text('die Häuser'), findsOneWidget);
+  });
+
+  testWidgets('网关词形 warten 显示动词变位与介词', (tester) async {
+    final entry = DictionaryEntry.fromJson({
+      'headword': 'warten',
+      'forms': [
+        {'label': 'Präsens (er/sie/es)', 'value': 'wartet'},
+        {'label': 'Präteritum', 'value': 'wartete'},
+        {'label': 'Partizip II', 'value': 'gewartet'},
+        {'label': 'Präposition', 'value': 'auf'},
+      ],
+    });
+    await tester.pumpWidget(_wrap(view(LookupLoaded(AiDictResult(entry)))));
+
+    expect(find.text('Präsens (er/sie/es)'), findsOneWidget);
+    expect(find.text('wartet'), findsOneWidget);
+    expect(find.text('Präteritum'), findsOneWidget);
+    expect(find.text('wartete'), findsOneWidget);
+    expect(find.text('Partizip II'), findsOneWidget);
+    expect(find.text('gewartet'), findsOneWidget);
+    expect(find.text('Präposition'), findsOneWidget);
+    expect(find.text('auf'), findsOneWidget);
+  });
+
+  testWidgets('网关词形 schön 显示比较级与最高级', (tester) async {
+    final entry = DictionaryEntry.fromJson({
+      'headword': 'schön',
+      'forms': [
+        {'label': 'Komparativ', 'value': 'schöner'},
+        {'label': 'Superlativ', 'value': 'am schönsten'},
+      ],
+    });
+    await tester.pumpWidget(_wrap(view(LookupLoaded(AiDictResult(entry)))));
+
+    expect(find.text('Komparativ'), findsOneWidget);
+    expect(find.text('schöner'), findsOneWidget);
+    expect(find.text('Superlativ'), findsOneWidget);
+    expect(find.text('am schönsten'), findsOneWidget);
+  });
+
+  testWidgets('空白与类型无效词形不在 UI 显示，也不会被强转成字符串', (tester) async {
+    final entry = DictionaryEntry.fromJson({
+      'headword': 'Haus',
+      'forms': [
+        {'label': 'Artikel', 'value': 'das'},
+        {'label': 'Genitiv', 'value': '   '},
+        {'label': 'Plural', 'value': 123},
+        {'label': 'Komparativ', 'value': 'schöner'},
+      ],
+    });
+    await tester.pumpWidget(_wrap(view(LookupLoaded(AiDictResult(entry)))));
+
+    expect(find.text('Artikel'), findsOneWidget);
+    expect(find.text('das'), findsOneWidget);
+    expect(find.text('Komparativ'), findsOneWidget);
+    expect(find.text('schöner'), findsOneWidget);
+    expect(find.text('Genitiv'), findsNothing);
+    expect(find.text('Plural'), findsNothing);
+    expect(find.text('123'), findsNothing);
+  });
+
+  testWidgets('仅含无效词形时隐藏词形区并显示空结果', (tester) async {
+    final entry = DictionaryEntry.fromJson({
+      'headword': 'Haus',
+      'forms': [
+        {'label': 'Artikel', 'value': 456},
+      ],
+    });
+    await tester.pumpWidget(_wrap(view(LookupLoaded(AiDictResult(entry)))));
+
+    expect(find.text('Word Forms'), findsNothing);
+    expect(find.text('456'), findsNothing);
+    expect(find.text('No AI analysis available'), findsOneWidget);
+  });
+
   testWidgets('学习提示逐条渲染', (tester) async {
     await tester.pumpWidget(
       _wrap(
@@ -468,5 +562,73 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Retry'), findsNothing);
+  });
+
+  testWidgets('AI 音标带成对斜杠或方括号时只展示一层', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        view(
+          LookupLoaded(
+            AiDictResult(
+              _entry(
+                pronunciation: const Pronunciation(
+                  uk: '//haʊs//',
+                  us: '/haʊs/',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('/haʊs/'), findsOneWidget);
+    expect(find.text('//haʊs//'), findsNothing);
+
+    await tester.pumpWidget(
+      _wrap(
+        view(
+          LookupLoaded(
+            AiDictResult(
+              _entry(
+                pronunciation: const Pronunciation(
+                  uk: '[ˈhaʊs]',
+                  us: '[ˈhaʊs]',
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('[ˈhaʊs]'), findsOneWidget);
+    expect(find.text('/[ˈhaʊs]/'), findsNothing);
+  });
+
+  testWidgets('AI 词性不重复补句号', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        view(
+          LookupLoaded(
+            AiDictResult(
+              _entry(
+                meanings: const [
+                  WordMeaning(
+                    partOfSpeech: 'v..',
+                    translation: ['奔跑'],
+                    definition: '',
+                    usageNote: '',
+                    examples: [],
+                    synonyms: [],
+                    antonyms: [],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('v.'), findsOneWidget);
+    expect(find.text('v..'), findsNothing);
   });
 }

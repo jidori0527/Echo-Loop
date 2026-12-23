@@ -154,4 +154,41 @@ void main() {
 
     expect(scrollPixels(tester), offsetBeforeSearch);
   });
+
+  testWidgets('德语转写查询搜索合集文件、命中描述并按精确优先排列', (tester) async {
+    final germanItems = [
+      audio('g1', name: 'Über den Alltag'),
+      audio('g2', name: 'Ueber alles'),
+      audio('g3', name: 'Büro', description: 'Ärger mit dem Drucker'),
+      audio('g4', name: 'Straße des Glücks'),
+      audio('g5', name: 'Strasse der Freude'),
+    ];
+    await pumpScreen(tester, items: germanItems);
+    await enterSearch(tester);
+
+    await tester.enterText(find.byType(TextField), 'ueber');
+    await tester.pump();
+    expect(find.text('Über den Alltag'), findsOneWidget);
+    expect(find.text('Ueber alles'), findsOneWidget);
+    expect(find.text('Büro'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Ueber alles')).dy,
+      lessThan(tester.getTopLeft(find.text('Über den Alltag')).dy),
+    );
+
+    await tester.enterText(find.byType(TextField), 'aerger');
+    await tester.pump();
+    expect(find.text('Büro'), findsOneWidget);
+    expect(find.text('Ärger mit dem Drucker'), findsOneWidget);
+    expect(find.text('Über den Alltag'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'strasse');
+    await tester.pump();
+    expect(find.text('Straße des Glücks'), findsOneWidget);
+    expect(find.text('Strasse der Freude'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Strasse der Freude')).dy,
+      lessThan(tester.getTopLeft(find.text('Straße des Glücks')).dy),
+    );
+  });
 }

@@ -1404,6 +1404,10 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get dictionaryAiHint =>
+      'คำอธิบายอาจสร้างโดย AI แนะนำตรวจสอบคำหายากกับแหล่งอื่น';
+
+  @override
   String get dictionaryDefault => 'พจนานุกรมเริ่มต้น';
 
   @override
@@ -1843,6 +1847,15 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get favoritesNoVocabularyHint => 'แตะคำเพื่อค้นหาและบันทึก';
+
+  @override
+  String get favoritesSearchEmpty => 'ไม่พบรายการโปรดที่ตรงกัน';
+
+  @override
+  String get favoritesSearchHint => 'ค้นหาประโยคและคำศัพท์ที่บันทึกไว้';
+
+  @override
+  String get favoritesSearchTooltip => 'ค้นหารายการโปรด';
 
   @override
   String get favoritesSaveVocabulary => 'บันทึก';
@@ -3032,6 +3045,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'เพื่อประสบการณ์ที่ดีที่สุด เราจะขอสิทธิ์การเข้าถึงเหล่านี้';
 
   @override
+  String get onboardingPermissionsLater =>
+      'สิทธิ์ที่ปิดจะไม่ถูกขอในตอนนี้ คุณสามารถเปิดได้ภายหลังในการตั้งค่า';
+
+  @override
   String get onboardingPermissionsMicrophone => 'ไมโครโฟน';
 
   @override
@@ -3120,7 +3137,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get onboardingQ3OptionYoutube => 'YouTube';
 
   @override
-  String get onboardingQ3OtherHint => 'ไม่บังคับ: คุณรู้จักเราจากไหน?';
+  String get onboardingQ3OtherHint =>
+      'ไม่บังคับ (สูงสุด 50 ตัวอักษร): คุณรู้จักเราจากไหน?';
 
   @override
   String get onboardingQ3Prompt => 'คุณรู้จักเราจากไหน?';
@@ -3129,7 +3147,22 @@ class AppLocalizationsTh extends AppLocalizations {
   String get onboardingStart => 'เริ่มฝึก';
 
   @override
+  String get onboardingSummaryAnswersTitle => 'ตัวเลือกของคุณ';
+
+  @override
+  String get onboardingSummaryDailyLabel => 'การฝึกทุกวัน';
+
+  @override
+  String get onboardingSummaryEdit => 'แก้ไข';
+
+  @override
+  String get onboardingSummaryExamLabel => 'การสอบ';
+
+  @override
   String get onboardingSummaryEyebrow => 'รู้หรือไม่?';
+
+  @override
+  String get onboardingSummaryGoalLabel => 'เป้าหมาย';
 
   @override
   String get onboardingSummaryHeadline =>
@@ -3149,6 +3182,9 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get onboardingSummaryPoint4 =>
       'ฝึกพูดผ่านการเล่าเรื่องซ้ำ และเปลี่ยนสิ่งที่ได้ยินให้เป็นสิ่งที่คุณพูดได้';
+
+  @override
+  String get onboardingSummarySourceLabel => 'แหล่งที่มา';
 
   @override
   String get outputWordsShort => 'เอาต์พุต';
@@ -5748,6 +5784,36 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get asrBackendSystem => 'การรู้จำของระบบ';
+
+  @override
+  String get asrBackendIntro =>
+      'แบ็กเอนด์การรู้จำสำหรับการพูดตามและการเล่าใหม่ Whisper บนคลาวด์ต้องใช้อินเทอร์เน็ตและอัปโหลดเสียงที่บันทึก ความแม่นยำภาษาเยอรมันดีกว่า การรู้จำของระบบใช้ได้เฉพาะบน iOS การออฟไลน์ขึ้นอยู่กับระบบ และไม่รับประกันความแม่นยำ';
+
+  @override
+  String get asrBackendCloudWhisperRecommended => 'Whisper บนคลาวด์ (แนะนำ)';
+
+  @override
+  String get asrBackendCloudWhisperSubtitle =>
+      'เซิร์ฟเวอร์เฉพาะ Large-v3-Turbo ต้องใช้อินเทอร์เน็ตและอัปโหลดเสียง ความแม่นยำภาษาเยอรมันดีกว่า';
+
+  @override
+  String get asrBackendSystemSubtitle =>
+      'การรู้จำเสียงพูดของระบบ Apple อาจต้องใช้อินเทอร์เน็ต การออฟไลน์ขึ้นอยู่กับระบบ ความแม่นยำแตกต่างตามอุปกรณ์';
+
+  @override
+  String get asrBackendSystemUnavailableSubtitle =>
+      'การรู้จำของระบบใช้ได้เฉพาะ iOS อุปกรณ์นี้ไม่รองรับการรู้จำในอุปกรณ์ หากบันทึกตัวเลือกนี้ไว้ เสียงจะยังถูกอัปโหลดขึ้นคลาวด์เพื่อรู้จำ';
+
+  @override
+  String get asrBackendUnavailable => 'ไม่พร้อมใช้งาน';
+
+  @override
+  String get asrBackendSystemUnavailableLabel =>
+      'การรู้จำของระบบ (ไม่พร้อมใช้งาน)';
+
+  @override
+  String get asrBackendSavedPlatformNotice =>
+      'ขณะนี้บันทึกเป็นการรู้จำของระบบ แต่อุปกรณ์นี้ไม่รองรับการรู้จำในอุปกรณ์ เสียงจะยังถูกอัปโหลดขึ้นคลาวด์เพื่อรู้จำ';
 
   @override
   String get other => 'อื่น ๆ';

@@ -8,6 +8,9 @@ library;
 /// 安全读取字符串：非字符串或缺失回退空串
 String _str(Object? raw) => raw is String ? raw : '';
 
+/// 读取词形文本：仅接受有效字符串并去除首尾空白，其他类型不转为字符串。
+String _formValue(Object? raw) => raw is String ? raw.trim() : '';
+
 /// 安全读取字符串列表：过滤非字符串元素
 List<String> _strList(Object? raw) {
   if (raw is! List) return const [];
@@ -130,7 +133,7 @@ class DictionaryEntry implements AiDictionaryEntry {
       meanings.isEmpty &&
       commonExpressions.isEmpty &&
       wordFamily.isEmpty &&
-      forms.isEmpty &&
+      !forms.any((f) => f.form.trim().isNotEmpty) &&
       etymology.isEmpty &&
       learnerTips.isEmpty &&
       pronunciation.isEmpty;
@@ -322,8 +325,16 @@ class WordForm {
 
   const WordForm({required this.form, required this.label});
 
-  factory WordForm.fromJson(Map<String, dynamic> json) =>
-      WordForm(form: _str(json['form']), label: _str(json['label']));
+  factory WordForm.fromJson(Map<String, dynamic> json) {
+    // 旧格式使用 form，德语网关返回 label+value；有效 form 优先，
+    // 空白或类型无效时回退 value，避免屈折形式区被整段过滤。
+    final legacyForm = _formValue(json['form']);
+    final gatewayValue = _formValue(json['value']);
+    return WordForm(
+      form: legacyForm.isNotEmpty ? legacyForm : gatewayValue,
+      label: _str(json['label']),
+    );
+  }
 
   Map<String, dynamic> toJson() => {'form': form, 'label': label};
 }

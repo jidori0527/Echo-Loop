@@ -14,12 +14,10 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   for (final gain in [0.05, 1.0]) {
-    testWidgets('真实 Silero 保留两段人声与中间停顿，输入振幅倍率 $gain', (_) async {
+    testWidgets('真实能量 VAD 保留两段人声与中间停顿，输入振幅倍率 $gain', (_) async {
       final folder = await Directory.systemTemp.createTemp('silero-trim-');
       addTearDown(() => folder.delete(recursive: true));
-      final asset = await rootBundle.load(
-        'assets/demo/A1 - Class Information.m4a',
-      );
+      final asset = await rootBundle.load('assets/demo/A1 - Im Café.m4a');
       final input = await File('${folder.path}/demo.m4a').writeAsBytes(
         asset.buffer.asUint8List(asset.offsetInBytes, asset.lengthInBytes),
       );

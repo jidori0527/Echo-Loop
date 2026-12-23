@@ -21,6 +21,7 @@ import '../../providers/pronunciation/pronunciation_providers.dart';
 import '../../theme/app_theme.dart';
 import '../common/shimmer_placeholder.dart';
 import 'ai_multi_word_result_view.dart';
+import 'phonetic_text.dart';
 import 'pos_tag.dart';
 import '../tts/sentence_speak_action.dart';
 
@@ -52,7 +53,10 @@ class AiDictResultView extends StatelessWidget {
     if (s case LookupLoaded(result: final AiDictResult r)) {
       if (r.entry.isEmpty) return _empty(context);
       return switch (r.entry) {
-        final DictionaryEntry entry => _AiEntryContent(entry: entry),
+        final DictionaryEntry entry => _AiEntryContent(
+          entry: entry,
+          showAiHint: true,
+        ),
         final MultiWordDictionaryEntry entry => AiMultiWordResultView(
           entry: entry,
         ),
@@ -250,7 +254,10 @@ class AiDictResultView extends StatelessWidget {
 /// AI 词典正文（已加载且非空）
 class _AiEntryContent extends StatelessWidget {
   final DictionaryEntry entry;
-  const _AiEntryContent({required this.entry});
+
+  /// 仅在单词结果加载成功时展示 AI 提示；流式加载与多词表达不显示。
+  final bool showAiHint;
+  const _AiEntryContent({required this.entry, this.showAiHint = false});
 
   @override
   Widget build(BuildContext context) {
@@ -318,12 +325,15 @@ class _AiEntryContent extends StatelessWidget {
     }
 
     // 词形变化（屈折形式）——置于词族之前，与后端 reveal 字段顺序一致
-    if (entry.forms.isNotEmpty) {
+    final visibleForms = entry.forms
+        .where(_hasDisplayableWordForm)
+        .toList(growable: false);
+    if (visibleForms.isNotEmpty) {
       children.add(
         _Section(
           title: l10n.dictAiForms,
           icon: const Icon(Icons.text_fields_rounded, size: 14),
-          child: _FormsGrid(forms: entry.forms),
+          child: _FormsGrid(forms: visibleForms),
         ),
       );
     }
@@ -377,6 +387,18 @@ class _AiEntryContent extends StatelessWidget {
       );
     }
 
+    // 单词释义成功时在末尾补充低干扰提示；流式加载中不显示。
+    if (showAiHint && entry.meanings.isNotEmpty) {
+      children.add(
+        Text(
+          l10n.dictionaryAiHint,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+          ),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -398,25 +420,23 @@ Widget _bodyText(ThemeData theme, String text) => Text(
   ),
 );
 
+/// 词形只有一个非空文本才进入渲染，空白条目整条跳过。
+bool _hasDisplayableWordForm(WordForm form) => form.form.trim().isNotEmpty;
+
 /// 音标行（UK/US 音标文本）
 ///
 /// 处理三类情况：
-/// - 后端音标可能自带斜杠，统一剥离后由本视图补一对 `/.../`，避免出现 `//...//`。
+/// - 后端音标可能自带斜杠或方括号，统一经 [formatPhonetic] 归一，避免出现 `//...//`。
 /// - 英式/美式音标相同时合并为一个 chip（不带 UK/US 前缀）。
 /// - 不再显示每条音标的发音按钮（朗读统一在弹窗标题行）。
 class _PronunciationRow extends StatelessWidget {
   final Pronunciation pronunciation;
   const _PronunciationRow({required this.pronunciation});
 
-  /// 剥离音标两端的斜杠与空白，避免与本视图补的 `/.../` 重复
-  static String _normalize(String ipa) {
-    return ipa.trim().replaceAll(RegExp(r'^/+|/+$'), '').trim();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final uk = _normalize(pronunciation.uk);
-    final us = _normalize(pronunciation.us);
+    final uk = formatPhonetic(pronunciation.uk);
+    final us = formatPhonetic(pronunciation.us);
 
     // 英美音标一致：合并显示一个
     if (uk.isNotEmpty && uk == us) {
@@ -458,8 +478,8 @@ class _PhoneticChip extends StatelessWidget {
           ),
           const SizedBox(width: 5),
         ],
-        Text(
-          '/$ipa/',
+        PhoneticText(
+          phonetic: ipa,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
             letterSpacing: 0.2,
@@ -886,7 +906,7 @@ class _FormsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final items = forms.where((f) => f.form.isNotEmpty).toList();
+    final items = forms.where(_hasDisplayableWordForm).toList(growable: false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -896,9 +916,9 @@ class _FormsGrid extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              if (items[i].label.isNotEmpty)
+              if (items[i].label.trim().isNotEmpty)
                 Text(
-                  items[i].label,
+                  items[i].label.trim(),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -906,7 +926,7 @@ class _FormsGrid extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  items[i].form,
+                  items[i].form.trim(),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: theme.colorScheme.onSurface,

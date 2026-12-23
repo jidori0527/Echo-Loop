@@ -276,13 +276,14 @@ void main() {
         expect(find.text('Follow System'), findsAtLeast(1));
       });
 
-      testWidgets('设置页不再显示语音识别入口', (tester) async {
+      testWidgets('设置页保留德语语音与语音识别入口', (tester) async {
         await tester.pumpWidget(
           createTestScreen(const SettingsScreen(), overrides: buildOverrides()),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Speech Recognition'), findsNothing);
+        expect(find.text('German Voice'), findsOneWidget);
+        expect(find.text('Speech Recognition'), findsOneWidget);
       });
 
       testWidgets('普通设置项使用 SVG 图标替代 emoji', (tester) async {
@@ -302,7 +303,8 @@ void main() {
         expect(findSvgAsset('assets/icon/bell.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/book-shelf.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/play-pause.svg'), findsOneWidget);
-        expect(findSvgAsset('assets/icon/locale-1.svg'), findsOneWidget);
+        // 德语版「语音识别」与「词典设置」两行都使用 locale-1.svg。
+        expect(findSvgAsset('assets/icon/locale-1.svg'), findsNWidgets(2));
 
         await tester.scrollUntilVisible(find.text('Clear Cache'), 200);
         await tester.pumpAndSettle();
@@ -358,8 +360,21 @@ void main() {
         );
         expect(paletteIcon.colorFilter, isNull);
 
+        // 免登录自建会话下账号行使用默认头像（圆形 secondaryContainer 底），
+        // 单色 SVG 取对应的 onSecondaryContainer。
+        final accountIcon = tester.widget<SvgPicture>(
+          findSvgAsset('assets/icon/account-1.svg'),
+        );
+        expect(
+          accountIcon.colorFilter,
+          ColorFilter.mode(
+            AppTheme.dark().colorScheme.onSecondaryContainer,
+            BlendMode.srcIn,
+          ),
+          reason: 'assets/icon/account-1.svg',
+        );
+
         const homeAssets = [
-          'assets/icon/account-1.svg',
           'assets/icon/speak.svg',
           'assets/icon/play-pause.svg',
           'assets/icon/trash-bin.svg',
@@ -884,12 +899,14 @@ void main() {
             '日志',
             'Reset New User Guide',
             'Reset Onboarding Survey',
-            'Demo Mode',
+            '复习：到期「听不懂」卡插队',
             '词典查询',
             '偏好设置',
             '内部存储',
           ]),
         );
+        // 德语版关闭了 Demo Mode，并保留已删除功能不再出现的约束。
+        expect(titles.contains('Demo Mode'), isFalse);
         expect(
           titles.intersection({
             'Analytics',
@@ -1036,7 +1053,7 @@ void main() {
         await tester.pump();
 
         expect(urlLauncher.urls, [
-          'https://my.feishu.cn/docx/OPZRdXkRvoAW5Bx78LocBUdqn80',
+          'https://github.com/jidori0527/Echo-Loop#readme',
         ]);
         expect(
           urlLauncher.options.single.mode,

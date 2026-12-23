@@ -6,45 +6,36 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/database/enums.dart';
 import 'package:echo_loop/database/app_database.dart' show BookmarksCompanion;
 import 'package:echo_loop/database/providers.dart';
-import 'package:echo_loop/main.dart';
 import 'package:echo_loop/providers/learning_progress_provider.dart';
 import 'package:echo_loop/providers/learning_session/learning_session_provider.dart';
 import 'package:echo_loop/providers/learning_session/review_difficult_practice_provider.dart';
 import 'package:echo_loop/router/app_router.dart';
+import 'package:echo_loop/screens/learning_plan_screen.dart';
 import 'package:echo_loop/screens/review_difficult_practice_screen.dart';
 import 'package:echo_loop/widgets/practice/practice_progress_section.dart';
 
+import '../helpers/g2app_helpers.dart';
+import '../helpers/g2b_helpers.dart';
 import '../helpers/test_notifiers.dart';
-
-Future<void> _pumpUntilFound(
-  WidgetTester tester,
-  Finder finder, {
-  int maxPumps = 20,
-  int stepMilliseconds = 200,
-}) async {
-  for (var i = 0; i < maxPumps; i++) {
-    await tester.pump(Duration(milliseconds: stepMilliseconds));
-    if (finder.evaluate().isNotEmpty) return;
-  }
-}
 
 /// 复习子步骤集成测试
 void reviewSubStageTests() {
   group('流程 11：复习子步骤', () {
+    g2appTestHooks();
+
     /// 导航到学习计划页的辅助方法
     Future<void> navigateToLearningPlan(WidgetTester tester) async {
-      await safeSettle(tester);
-      final context = tester.element(find.byType(EchoLoopApp));
-      final container = ProviderScope.containerOf(context);
+      await g2appPump(tester, times: 4);
+      final container = g2appAppContainer(tester);
       container
           .read(appRouterProvider)
           .push('/collections/test-collection-1/test-audio-1/plan');
-      await safeSettle(tester);
+      await g2appWaitFor(tester, find.byType(LearningPlanScreen), '应进入学习计划页');
+      await g2appPump(tester);
     }
 
     /// 为 review 阶段预置所有前置阶段的 completedKeys。
@@ -53,8 +44,7 @@ void reviewSubStageTests() {
       String audioItemId,
       LearningStage currentStage,
     ) {
-      final context = tester.element(find.byType(EchoLoopApp));
-      final container = ProviderScope.containerOf(context);
+      final container = g2appAppContainer(tester);
       final progressNotifier = container.read(
         learningProgressProvider.notifier,
       ) as TestLearningProgressNotifier;
@@ -82,18 +72,22 @@ void reviewSubStageTests() {
         currentStageStartedAt: DateTime.now(),
       );
 
-      await tester.pumpWidget(
-        createTestAppWithAudio(progressOverride: progress),
-      );
+      await tester.pumpWidget(g2bTestAppWithAudio(progressOverride: progress));
       // 必须在导航前补充 completion keys
       seedAllPriorKeys(tester, 'test-audio-1', LearningStage.review0);
       await navigateToLearningPlan(tester);
+      final l10n = g2appL10n(tester);
+      await g2appWaitFor(
+        tester,
+        find.text(l10n.continueLearning),
+        '计划页应显示继续学习按钮',
+      );
 
       // 验证 review0 标题和子步骤（v2 plan: 难句补练 + 全文盲听）
-      expect(find.text('Review 1'), findsWidgets);
-      expect(find.text('Practice saved sentences'), findsWidgets);
-      expect(find.text('Blind Listening'), findsWidgets);
-      expect(find.text('Continue Learning'), findsWidgets);
+      expect(find.text(l10n.reviewRound0), findsWidgets);
+      expect(find.text(l10n.reviewDifficultPracticeTitle), findsWidgets);
+      expect(find.text(l10n.stepBlindListening), findsWidgets);
+      expect(find.text(l10n.continueLearning), findsWidgets);
     });
 
     testWidgets('复习难句补练入口弹出复习简报后导航到难句补练页面', (tester) async {
@@ -106,16 +100,13 @@ void reviewSubStageTests() {
         currentStageStartedAt: DateTime.now(),
       );
 
-      await tester.pumpWidget(
-        createTestAppWithAudio(progressOverride: progress),
-      );
+      await tester.pumpWidget(g2bTestAppWithAudio(progressOverride: progress));
       // 必须在导航前补充 completion keys
       seedAllPriorKeys(tester, 'test-audio-1', LearningStage.review0);
       await navigateToLearningPlan(tester);
 
       // 预置书签数据（难句补练需要 bookmarked 句子）
-      final context = tester.element(find.byType(EchoLoopApp));
-      final container = ProviderScope.containerOf(context);
+      final container = g2appAppContainer(tester);
       final bookmarkDao =
           container.read(bookmarkDaoProvider) as TestBookmarkDao;
       final now = DateTime.now();
@@ -142,44 +133,33 @@ void reviewSubStageTests() {
         ),
       );
 
-      // 点击"Continue Learning"
-      await tester.tap(find.text('Continue Learning').last);
-      await safeSettle(tester);
-
-      // 验证弹出复习简报
-      expect(find.text('Start Practice'), findsWidgets);
-
-      // 点击"Start Practice"
-      await tester.tap(find.text('Start Practice').last);
-      await _pumpUntilFound(
+      final l10n = g2appL10n(tester);
+      await g2appWaitFor(
         tester,
-        find.byType(ReviewDifficultPracticeScreen),
-        maxPumps: 40,
-        stepMilliseconds: 300,
+        find.text(l10n.continueLearning),
+        '计划页应显示继续学习按钮',
       );
 
-      // 如果正常导航未生效，直接通过路由进入（兜底）
-      if (find.byType(ReviewDifficultPracticeScreen).evaluate().isEmpty) {
-        final appCtx = tester.element(find.byType(EchoLoopApp));
-        ProviderScope.containerOf(appCtx)
-            .read(appRouterProvider)
-            .push(
-              AppRoutes.reviewDifficultPractice(
-                'test-collection-1',
-                'test-audio-1',
-              ),
-            );
-        await _pumpUntilFound(
-          tester,
-          find.byType(ReviewDifficultPracticeScreen),
-          maxPumps: 40,
-          stepMilliseconds: 300,
-        );
-      }
+      // 点击“继续学习”
+      await tester.tap(find.text(l10n.continueLearning).last);
+      await g2appWaitFor(tester, find.text(l10n.startPractice), '应弹出复习简报');
+      // 等底部弹窗展开完成再点击，避免按钮仍在滑动时点击落空。
+      await g2appPump(tester);
+
+      // 验证弹出复习简报
+      expect(find.text(l10n.startPractice), findsWidgets);
+
+      // 点击“开始练习”
+      await tester.tap(find.text(l10n.startPractice).last);
+      await g2appWaitFor(
+        tester,
+        find.byType(ReviewDifficultPracticeScreen),
+        '应导航到难句补练页面',
+      );
 
       // 验证导航到了难句补练页面
       expect(find.byType(ReviewDifficultPracticeScreen), findsWidgets);
-      expect(find.text('Practice saved sentences'), findsWidgets);
+      expect(find.text(l10n.reviewDifficultPracticeTitle), findsWidgets);
     });
 
     testWidgets('复习段落复述入口只弹出一个弹窗（时长选择）', (tester) async {
@@ -194,21 +174,29 @@ void reviewSubStageTests() {
         planVersionsByStage: {LearningStage.review0: 1},
       );
 
-      await tester.pumpWidget(
-        createTestAppWithAudio(progressOverride: progress),
-      );
+      await tester.pumpWidget(g2bTestAppWithAudio(progressOverride: progress));
       // 必须在导航前补充 completion keys
       seedAllPriorKeys(tester, 'test-audio-1', LearningStage.review0);
       await navigateToLearningPlan(tester);
+      final l10n = g2appL10n(tester);
+      await g2appWaitFor(
+        tester,
+        find.text(l10n.continueLearning),
+        '计划页应显示继续学习按钮',
+      );
 
-      // 点击"Continue Learning"
-      await tester.tap(find.text('Continue Learning').last);
-      await safeSettle(tester);
+      // 点击“继续学习”
+      await tester.tap(find.text(l10n.continueLearning).last);
+      await g2appWaitFor(
+        tester,
+        find.text(l10n.retellBriefingTitle),
+        '应弹出段落复述简报',
+      );
 
       // 应该直接弹出复述简报（含时长选择）
-      expect(find.text('Listen & Retell'), findsWidgets);
-      expect(find.text('Paragraph duration'), findsWidgets);
-      expect(find.text('Start Practice'), findsWidgets);
+      expect(find.text(l10n.retellBriefingTitle), findsWidgets);
+      expect(find.text(l10n.blindListenTargetDuration), findsWidgets);
+      expect(find.text(l10n.startPractice), findsWidgets);
     });
 
     testWidgets('review1 阶段展示 3 个复习子步骤（含盲听）', (tester) async {
@@ -221,20 +209,20 @@ void reviewSubStageTests() {
         currentStageStartedAt: DateTime.now(),
       );
 
-      await tester.pumpWidget(
-        createTestAppWithAudio(progressOverride: progress),
-      );
+      await tester.pumpWidget(g2bTestAppWithAudio(progressOverride: progress));
       // 必须在导航前补充 review0 + firstLearn 的 completion keys
       seedAllPriorKeys(tester, 'test-audio-1', LearningStage.review1);
       await navigateToLearningPlan(tester);
+      final l10n = g2appL10n(tester);
+      await g2appWaitFor(tester, find.text(l10n.reviewRound1), '计划页应显示第二轮复习');
 
       // 验证 review1 标题可见，当前步骤为全文盲听
-      expect(find.text('Review 2'), findsWidgets);
-      expect(find.text('Blind Listening'), findsWidgets);
+      expect(find.text(l10n.reviewRound1), findsWidgets);
+      expect(find.text(l10n.stepBlindListening), findsWidgets);
       // reviewDifficultPractice 可能因 currentSubStage=blindListen (v2 plan 第2步)
       // 且 _preloadData 的完成推导逻辑而不显示；仅做弱断言
-      if (find.text('Practice saved sentences').evaluate().isNotEmpty) {
-        expect(find.text('Practice saved sentences'), findsWidgets);
+      if (find.text(l10n.reviewDifficultPracticeTitle).evaluate().isNotEmpty) {
+        expect(find.text(l10n.reviewDifficultPracticeTitle), findsWidgets);
       }
     });
 
@@ -248,13 +236,10 @@ void reviewSubStageTests() {
         currentStageStartedAt: DateTime.now(),
       );
 
-      await tester.pumpWidget(
-        createTestAppWithAudio(progressOverride: progress),
-      );
-      await safeSettle(tester);
+      await tester.pumpWidget(g2bTestAppWithAudio(progressOverride: progress));
+      await g2appPump(tester, times: 4);
 
-      final context = tester.element(find.byType(EchoLoopApp));
-      final container = ProviderScope.containerOf(context);
+      final container = g2appAppContainer(tester);
 
       final session = container.read(
         learningSessionProvider.notifier,
@@ -264,10 +249,18 @@ void reviewSubStageTests() {
         createTestSentences(),
       );
 
+      // 难句补练 Provider 为 autoDispose，测试在路由挂载前直接驱动它，
+      // 需要显式保持监听，避免 await 期间被回收导致 setState 抛 UnmountedRefException。
+      final keepPlayerAlive = container.listen(
+        reviewDifficultPracticeProvider,
+        (_, _) {},
+      );
+      addTearDown(keepPlayerAlive.close);
+
       final player = container.read(
         reviewDifficultPracticeProvider.notifier,
       ) as TestReviewDifficultPractice;
-      player.initialize(createTestSentences(count: 3));
+      await player.initialize(createTestSentences(count: 3));
       player.setState(
         const ReviewDifficultPracticeState(
           currentSentenceIndex: 0,
@@ -284,14 +277,22 @@ void reviewSubStageTests() {
               'test-audio-1',
             ),
           );
-      await safeSettle(tester);
+      await g2appWaitFor(
+        tester,
+        find.byType(ReviewDifficultPracticeScreen),
+        '应进入难句补练页面',
+      );
+      final l10n = g2appL10n(tester);
 
-      expect(find.text('Practice saved sentences'), findsOneWidget);
+      expect(find.text(l10n.reviewDifficultPracticeTitle), findsOneWidget);
       // 可拖动进度条（多句为吸附滑块，单句为 LinearProgressIndicator）
       expect(find.byType(PracticeProgressBar), findsOneWidget);
-      expect(find.text('Sentence 1/3'), findsOneWidget);
-      expect(find.text('Peek'), findsOneWidget);
-      expect(find.text('Unclear'), findsOneWidget);
+      expect(
+        find.text(l10n.reviewDifficultPracticeProgress(1, 3)),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.intensiveListenPeek), findsOneWidget);
+      expect(find.text(l10n.intensiveListenUnclear), findsOneWidget);
       expect(find.byIcon(Icons.skip_previous_rounded), findsOneWidget);
       expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
     });
@@ -306,13 +307,10 @@ void reviewSubStageTests() {
         currentStageStartedAt: DateTime.now(),
       );
 
-      await tester.pumpWidget(
-        createTestAppWithAudio(progressOverride: progress),
-      );
-      await safeSettle(tester);
+      await tester.pumpWidget(g2bTestAppWithAudio(progressOverride: progress));
+      await g2appPump(tester, times: 4);
 
-      final context = tester.element(find.byType(EchoLoopApp));
-      final container = ProviderScope.containerOf(context);
+      final container = g2appAppContainer(tester);
 
       final session = container.read(
         learningSessionProvider.notifier,
@@ -322,10 +320,18 @@ void reviewSubStageTests() {
         createTestSentences(),
       );
 
+      // 难句补练 Provider 为 autoDispose，测试在路由挂载前直接驱动它，
+      // 需要显式保持监听，避免 await 期间被回收导致 setState 抛 UnmountedRefException。
+      final keepPlayerAlive = container.listen(
+        reviewDifficultPracticeProvider,
+        (_, _) {},
+      );
+      addTearDown(keepPlayerAlive.close);
+
       final player = container.read(
         reviewDifficultPracticeProvider.notifier,
       ) as TestReviewDifficultPractice;
-      player.initialize(createTestSentences(count: 3));
+      await player.initialize(createTestSentences(count: 3));
       player.setState(
         const ReviewDifficultPracticeState(
           currentSentenceIndex: 2,
@@ -342,7 +348,11 @@ void reviewSubStageTests() {
               'test-audio-1',
             ),
           );
-      await safeSettle(tester);
+      await g2appWaitFor(
+        tester,
+        find.byType(ReviewDifficultPracticeScreen),
+        '应进入难句补练页面',
+      );
 
       player.setState(
         const ReviewDifficultPracticeState(
@@ -351,15 +361,34 @@ void reviewSubStageTests() {
           isPlaying: false,
         ),
       );
-      await safeSettle(tester);
+      await g2appPump(tester);
+      await g2appWaitFor(
+        tester,
+        find.byIcon(Icons.check_circle_rounded),
+        '末句应显示完成按钮图标',
+      );
       await tester.tap(find.byIcon(Icons.check_circle_rounded));
-      await safeSettle(tester);
+      final l10n = g2appL10n(tester);
+      await g2appWaitFor(
+        tester,
+        find.text(l10n.reviewDifficultPracticeCompleteTitle),
+        '完成难句补练应弹出完成对话框',
+      );
 
-      expect(find.text('Difficult Practice Complete'), findsOneWidget);
-      // 统一成就卡完成弹窗的徽章图标为 check_rounded
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-      expect(find.text('Done'), findsOneWidget);
-      expect(find.textContaining('Continue:'), findsOneWidget);
+      expect(
+        find.text(l10n.reviewDifficultPracticeCompleteTitle),
+        findsOneWidget,
+      );
+      // 统一成就卡完成弹窗的徽章改按稳定 Key 断言
+      expect(
+        find.byKey(const Key('completion-dialog-done-check')),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.done), findsOneWidget);
+      expect(
+        find.text(l10n.stepProgressLabel(1, 2, l10n.reviewRound0)),
+        findsOneWidget,
+      );
     });
   });
 }

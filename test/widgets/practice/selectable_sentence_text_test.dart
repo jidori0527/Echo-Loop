@@ -13,6 +13,8 @@ import 'package:dio/dio.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
 import 'package:echo_loop/features/remote_config/remote_config_providers.dart';
+import 'package:echo_loop/features/user_region/user_region_bootstrapper.dart';
+import 'package:echo_loop/features/user_region/user_region_providers.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart';
 import 'package:echo_loop/database/daos/saved_word_dao.dart';
 import 'package:echo_loop/database/daos/saved_sense_group_dao.dart';
@@ -348,6 +350,13 @@ void main() {
       ),
       dictionaryServiceOverride(),
       sharedPreferencesProvider.overrideWithValue(prefs),
+      userRegionBootstrapProvider.overrideWith(
+        (ref) async => const UserRegionBootstrapResult(
+          isChinaUser: false,
+          source: UserRegionDecisionSource.systemFallback,
+          remoteConfig: RemoteConfig.defaults,
+        ),
+      ),
       dictionarySourcesProvider.overrideWithValue([source]),
       dictionarySourcesByIdProvider.overrideWithValue({'local': source}),
       resolvedDefaultSourceIdProvider.overrideWithValue('local'),
@@ -730,7 +739,7 @@ void main() {
     );
   });
 
-  testWidgets('未登录收藏选区时提示登录，不写入收藏', (tester) async {
+  testWidgets('未登录状态收藏选区直接写入收藏，不弹登录提示', (tester) async {
     final dao = _RecordingSavedWordDao();
     const origin = DictionaryLookupOrigin(
       audioItemId: 'audio-1',
@@ -762,8 +771,8 @@ void main() {
     await tester.tap(find.byKey(const Key('selection_toolbar_button_Save')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(dao.savedWord, isNull);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(dao.savedWord, 'alpha beta');
   });
 
   testWidgets('收藏多词选区：按词汇规则归一化、保存来源并保留查词现场', (tester) async {

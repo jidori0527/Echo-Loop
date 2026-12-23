@@ -14,6 +14,7 @@ import 'package:echo_loop/models/audio_item.dart' as model;
 import 'package:echo_loop/models/media_engine_state.dart';
 import 'package:echo_loop/models/media_load_result.dart';
 import 'package:echo_loop/models/intensive_listen_prefs.dart';
+import 'package:echo_loop/models/learning_progress.dart';
 import 'package:echo_loop/models/sentence.dart';
 import 'package:echo_loop/models/sentence_playback_result.dart';
 import 'package:echo_loop/models/study_stage.dart';
@@ -519,6 +520,191 @@ void main() {
       await mediaEngine.releaseStarted.future;
 
       expect(mediaEngine.releaseCalls, 1);
+    });
+  });
+
+  group('断点恢复有效期', () {
+    const audioItemId = 'test-audio';
+
+    /// 与既有学习会话一致：断点在保存后 3 天内才恢复，缺失保存时间视为无效。
+    LearningProgress breakpointProgress({
+      int? plannedIndex,
+      int? freePlayIndex,
+      DateTime? plannedSavedAt,
+      DateTime? freePlaySavedAt,
+    }) {
+      return LearningProgress(
+        audioItemId: audioItemId,
+        shadowingSentenceIndex: plannedIndex,
+        freePlayShadowingSentenceIndex: freePlayIndex,
+        newLearningBreakpointSavedAt: plannedSavedAt,
+        freePlayBreakpointSavedAt: freePlaySavedAt,
+        updatedAt: DateTime.now(),
+      );
+    }
+
+    ProviderContainer createBreakpointContainer(LearningProgress progress) {
+      final bookmarkDao = _MockBookmarkDao();
+      when(() => bookmarkDao.getBookmarkedIndices(audioItemId))
+          .thenAnswer((_) async => <int>{});
+      final container = ProviderContainer(
+        overrides: dedupeOverrides([
+          foregroundAudioEngineProvider.overrideWith(
+            () => _InstantAudioEngine(),
+          ),
+          audioEngineProvider.overrideWith(TestAudioEngine.new),
+          mediaEngineProvider.overrideWith(() => _ControlledMediaEngine()),
+          bookmarkDaoProvider.overrideWithValue(bookmarkDao),
+          learningProgressProvider.overrideWith(
+            () => TestLearningProgressNotifier(
+              LearningProgressState(progressMap: {audioItemId: progress}),
+            ),
+          ),
+          listeningPracticeProvider.overrideWith(TestListeningPractice.new),
+          studyTimeServiceProvider.overrideWithValue(FakeStudyTimeService()),
+          learnedVocabularyTrackerProvider.overrideWithValue(
+            LearnedVocabularyTracker(
+              persistWordForms: (_) async {},
+              onStatsUpdated: () {},
+            ),
+          ),
+          studyStatsProvider.overrideWith(_TestStudyStatsNotifier.new),
+          speechRecordingControllerProvider.overrideWith(
+            TestSpeechRecordingController.new,
+          ),
+          analyticsOverride(),
+        ]),
+      );
+      listenToController(container);
+      return container;
+    }
+
+    Future<int> startIndexFor(
+      LearningProgress progress, {
+      required bool isFreePlay,
+    }) async {
+      final breakpointContainer = createBreakpointContainer(progress);
+      addTearDown(breakpointContainer.dispose);
+      final result = await breakpointContainer
+          .read(listenAndRepeatControllerProvider.notifier)
+          .initialize(
+            mediaItem: model.AudioItem(
+              id: audioItemId,
+              name: 'Test Audio',
+              audioPath: '$audioItemId.mp3',
+              addedDate: DateTime(2026, 8, 3),
+            ),
+            allSentences: createTestSentences(count: 5),
+            isFreePlay: isFreePlay,
+          );
+      expect(result, MediaLoadResult.ready);
+      return breakpointContainer
+          .read(listenAndRepeatControllerProvider)
+          .sentenceIndex;
+    }
+
+    test('计划学习恢复保存 1 天内的断点', () async {
+      final index = await startIndexFor(
+        breakpointProgress(
+          plannedIndex: 3,
+          plannedSavedAt: DateTime.now().subtract(const Duration(days: 1)),
+        ),
+        isFreePlay: false,
+      );
+
+      expect(index, 3);
+    });
+
+    test('自由练习恢复保存 1 天内的断点', () async {
+      final index = await startIndexFor(
+        breakpointProgress(
+          freePlayIndex: 4,
+          freePlaySavedAt: DateTime.now().subtract(const Duration(days: 1)),
+        ),
+        isFreePlay: true,
+      );
+
+      expect(index, 4);
+    });
+
+    test('计划断点超过 3 天从第 0 句开始', () async {
+      final index = await startIndexFor(
+        breakpointProgress(
+          plannedIndex: 3,
+          plannedSavedAt: DateTime.now().subtract(const Duration(days: 4)),
+        ),
+        isFreePlay: false,
+      );
+
+      expect(index, 0);
+    });
+
+    test('自由练习断点超过 3 天从第 0 句开始', () async {
+      final index = await startIndexFor(
+        breakpointProgress(
+          freePlayIndex: 4,
+          freePlaySavedAt: DateTime.now().subtract(const Duration(days: 4)),
+        ),
+        isFreePlay: true,
+      );
+
+      expect(index, 0);
+    });
+
+    test('计划断点缺少保存时间时不恢复', () async {
+      final index = await startIndexFor(
+        breakpointProgress(plannedIndex: 3),
+        isFreePlay: false,
+      );
+
+      expect(index, 0);
+    });
+
+    test('自由练习断点缺少保存时间时不恢复', () async {
+      final index = await startIndexFor(
+        breakpointProgress(freePlayIndex: 4),
+        isFreePlay: true,
+      );
+
+      expect(index, 0);
+    });
+
+    test('计划时间戳有效不会激活自由练习断点', () async {
+      final index = await startIndexFor(
+        breakpointProgress(
+          plannedIndex: 3,
+          plannedSavedAt: DateTime.now().subtract(const Duration(days: 1)),
+          freePlayIndex: 4,
+        ),
+        isFreePlay: true,
+      );
+
+      expect(index, 0);
+    });
+
+    test('自由练习时间戳有效不会激活计划断点', () async {
+      final index = await startIndexFor(
+        breakpointProgress(
+          plannedIndex: 3,
+          freePlayIndex: 4,
+          freePlaySavedAt: DateTime.now().subtract(const Duration(days: 1)),
+        ),
+        isFreePlay: false,
+      );
+
+      expect(index, 0);
+    });
+
+    test('计划与自由练习断点同时有效时各用各的索引', () async {
+      final progress = breakpointProgress(
+        plannedIndex: 1,
+        freePlayIndex: 4,
+        plannedSavedAt: DateTime.now().subtract(const Duration(days: 1)),
+        freePlaySavedAt: DateTime.now().subtract(const Duration(days: 1)),
+      );
+
+      expect(await startIndexFor(progress, isFreePlay: false), 1);
+      expect(await startIndexFor(progress, isFreePlay: true), 4);
     });
   });
 

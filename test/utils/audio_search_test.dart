@@ -97,7 +97,118 @@ void main() {
     });
   });
 
+  group('德语检索：变音转写与精确优先', () {
+    test('ae/oe/ue/ss 查询命中 äöüß，且原文精确命中排在前面', () {
+      final pair = [
+        _item('fuzzy', name: 'Über uns'),
+        _item('exact', name: 'Ueber uns'),
+      ];
+      expect(filterAudioItemsByKeyword(pair, 'ueber').map((e) => e.id), [
+        'exact',
+        'fuzzy',
+      ]);
+
+      final reversePair = [
+        _item('fuzzy', name: 'Ueber uns'),
+        _item('exact', name: 'Über uns'),
+      ];
+      expect(filterAudioItemsByKeyword(reversePair, 'über').map((e) => e.id), [
+        'exact',
+        'fuzzy',
+      ]);
+
+      final strasseItems = [
+        _item('fuzzy', name: 'Straße nach Berlin'),
+        _item('exact', name: 'Strasse nach Berlin'),
+      ];
+      expect(
+        filterAudioItemsByKeyword(strasseItems, 'strasse').map((e) => e.id),
+        ['exact', 'fuzzy'],
+      );
+    });
+
+    test('描述中的变音词同样支持转写查询', () {
+      final items = [
+        _item('aerger', name: 'Alltag', description: 'Ärger im Büro'),
+        _item('oel', name: 'Öl'),
+        _item('fuss', name: 'Fuß'),
+      ];
+      expect(filterAudioItemsByKeyword(items, 'aerger').map((e) => e.id), [
+        'aerger',
+      ]);
+      expect(filterAudioItemsByKeyword(items, 'oel').map((e) => e.id), ['oel']);
+      expect(filterAudioItemsByKeyword(items, 'fuss').map((e) => e.id), [
+        'fuss',
+      ]);
+    });
+
+    test('单个字母不会被误替换成变音字母，转写组合也不会退化为单字母', () {
+      expect(
+        filterAudioItemsByKeyword([_item('oel', name: 'Öl')], 'o'),
+        isEmpty,
+      );
+      expect(
+        filterAudioItemsByKeyword([_item('ueber', name: 'Überblick')], 'u'),
+        isEmpty,
+      );
+      expect(
+        filterAudioItemsByKeyword([_item('fuss', name: 'Fuß')], 's'),
+        isEmpty,
+      );
+      expect(
+        filterAudioItemsByKeyword([_item('a', name: 'Tag')], 'ae'),
+        isEmpty,
+      );
+      expect(
+        filterAudioItemsByKeyword([_item('u', name: 'Uhr')], 'ue'),
+        isEmpty,
+      );
+      expect(
+        filterAudioItemsByKeyword([_item('s', name: 'Sonne')], 'ss'),
+        isEmpty,
+      );
+    });
+
+    test('中文与德语混合标题支持中文及德语转写查询', () {
+      final items = [
+        _item('mixed', name: '德语 Übung'),
+        _item('other', name: 'English lesson'),
+      ];
+      expect(filterAudioItemsByKeyword(items, '德语').map((e) => e.id), [
+        'mixed',
+      ]);
+      expect(filterAudioItemsByKeyword(items, 'uebung').map((e) => e.id), [
+        'mixed',
+      ]);
+      expect(filterAudioItemsByKeyword(items, 'ÜBUNG').map((e) => e.id), [
+        'mixed',
+      ]);
+    });
+
+    test('合集名称、描述与作者支持变音转写并精确优先', () {
+      final collections = [
+        _collection('fuzzy', name: 'Über uns'),
+        _collection('exact', name: 'Ueber uns'),
+        _collection('author', name: 'Kurs', authorNickname: 'Öl AF'),
+      ];
+      expect(
+        filterCollectionsByKeyword(collections, 'ueber').map((e) => e.id),
+        ['exact', 'fuzzy'],
+      );
+    });
+  });
+
   group('buildDescriptionSnippet', () {
+    test('描述中的变音词按转写匹配位置截取片段', () {
+      final description = '${'x' * 120} der Ärger im Büro ${'y' * 120}';
+
+      final snippet = buildDescriptionSnippet(description, 'aerger');
+
+      expect(snippet, startsWith('…'));
+      expect(snippet, contains('Ärger'));
+      expect(snippet.length, lessThan(description.length));
+    });
+
     test('匹配位置靠前时保留完整描述', () {
       const description = 'Coffee is served hot every morning.';
 

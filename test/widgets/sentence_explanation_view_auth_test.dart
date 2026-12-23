@@ -542,59 +542,62 @@ void main() {
     expect(aiNotifier.translationRequests, hasLength(1));
   });
 
-  testWidgets('未登录请求新意群时展示可关闭的登录弹窗', (tester) async {
+  testWidgets('免登录请求新意群时直接发起，不展示登录弹窗', (tester) async {
     final cacheDao = _MockCacheDao();
     final savedSenseGroupDao = _MockSavedSenseGroupDao();
     when(() => cacheDao.getByHash(any(), any())).thenAnswer((_) async => null);
     when(savedSenseGroupDao.watchSavedPhraseTexts)
         .thenAnswer((_) => Stream<Set<String>>.value(const {}));
+    final aiNotifier = _RecordingSentenceAiNotifier(
+      cacheDao: cacheDao,
+      apiClient: _NoopSentenceAiApiClient(),
+    );
 
     await pumpAuthTestApp(
       tester,
       cacheDao: cacheDao,
       savedSenseGroupDao: savedSenseGroupDao,
+      signedIn: true,
+      autoShowAiTranslation: false,
+      aiNotifier: aiNotifier,
     );
 
     await tester.tap(find.text('Chunks'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Sign in to use AI features'), findsOneWidget);
-
-    await tester.tap(find.text('Cancel'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Sign in to use AI features'), findsNothing);
-
-    await tester.tap(find.text('Chunks'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Sign In'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Login page'), findsOneWidget);
+    expect(find.text('Login page'), findsNothing);
+    expect(aiNotifier.senseGroupRequests, 1);
   });
 
-  testWidgets('未登录请求新翻译时展示登录弹窗', (tester) async {
+  testWidgets('免登录请求新翻译时直接发起，不展示登录弹窗', (tester) async {
     final cacheDao = _MockCacheDao();
     final savedSenseGroupDao = _MockSavedSenseGroupDao();
     when(() => cacheDao.getByHash(any(), any())).thenAnswer((_) async => null);
     when(savedSenseGroupDao.watchSavedPhraseTexts)
         .thenAnswer((_) => Stream<Set<String>>.value(const {}));
+    final aiNotifier = _RecordingSentenceAiNotifier(
+      cacheDao: cacheDao,
+      apiClient: _NoopSentenceAiApiClient(),
+    );
 
     await pumpAuthTestApp(
       tester,
       cacheDao: cacheDao,
       savedSenseGroupDao: savedSenseGroupDao,
+      signedIn: true,
+      autoShowAiTranslation: false,
+      aiNotifier: aiNotifier,
     );
 
     await tester.tap(find.text('Translation'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Sign in to use AI features'), findsOneWidget);
-    expect(find.text('Cancel'), findsOneWidget);
-    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.text('Sign in to use AI features'), findsNothing);
+    expect(find.text('Login page'), findsNothing);
+    expect(aiNotifier.translationRequests, hasLength(1));
   });
 
   for (final button in ['Translation', 'Analysis']) {
@@ -1079,7 +1082,8 @@ void main() {
     ).colorScheme.primary;
     Color borderColorOf(String text) {
       final badge = tester.widget<Container>(
-        find.ancestor(of: find.text(text), matching: find.byType(Container))
+        find
+            .ancestor(of: find.text(text), matching: find.byType(Container))
             .first,
       );
       final border = (badge.decoration! as BoxDecoration).border! as Border;

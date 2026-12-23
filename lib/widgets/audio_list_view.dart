@@ -181,8 +181,10 @@ class _AudioListViewState extends ConsumerState<AudioListView> {
         widget.overrideSortType ??
         ref.watch(audioListSettingsProvider).sortType;
 
-    // 排序
-    final sortedItems = _sortItems(audioItems, sortType);
+    // 排序。搜索时调用方已按精确命中优先排好序，保留该顺序避免被列表排序覆盖。
+    final sortedItems = widget.searchQuery.trim().isEmpty
+        ? _sortItems(audioItems, sortType)
+        : audioItems;
 
     if (sortedItems.isEmpty) {
       final emptyState = widget.emptyState ?? _DefaultEmptyState(l10n: l10n);

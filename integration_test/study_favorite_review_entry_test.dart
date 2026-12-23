@@ -1,4 +1,4 @@
-/// 学习首页收藏复习入口的 macOS 交互测试。
+/// 学习首页收藏复习入口的集成交互测试（macOS / Android）。
 ///
 /// 走真实首页外壳、学习页、复习页、FSRS 调度与内存数据库，验证：
 /// - 收藏句子在前、收藏词汇在后，单词与意群合并计数；
@@ -7,11 +7,10 @@
 ///
 /// 数据库、偏好与应用目录都是临时的，不读写本机复习数据。
 ///
-/// 运行：flutter test integration_test/study_favorite_review_entry_test.dart -d macos --flavor dev
+/// 运行：flutter test integration_test/study_favorite_review_entry_test.dart -d <设备> --flavor dev
 library;
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -39,7 +38,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../test/helpers/mock_providers.dart';
@@ -94,10 +92,6 @@ void main() {
   });
 
   setUp(() async {
-    // 默认视为已弹出过自动推进询问，避免询问挡住入口导航。
-    SharedPreferences.setMockInitialValues({
-      'favorite_review_settings_v1': jsonEncode({'hasShownAutoAdvancePrompt': true}),
-    });
     appDir = await Directory.systemTemp.createTemp('study-favorite-review-');
     appDataDirectoryOverride = appDir;
     database = db.AppDatabase(
@@ -235,19 +229,21 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(StudyScreen)),
     );
-    // 关闭自动播放与 AI 自动查询，避免测试访问音频设备和网络。
+    // 关闭自动播放与 AI 自动查询，避免测试访问音频设备和网络；
+    // pumpFullApp 会重置 SharedPreferences，所以启动后再标记已询问过自动推进，
+    // 避免首次进入收藏复习前的询问弹窗挡住入口导航。
     await tester.runAsync(() async {
+      final settings = container
+          .read(favoriteReviewSettingsProvider)
+          .copyWith(
+            hasShownAutoAdvancePrompt: true,
+            autoPlayFront: false,
+            autoPlayBack: false,
+            autoShowAiLookup: false,
+          );
       await container
           .read(favoriteReviewSettingsProvider.notifier)
-          .update(
-            container
-                .read(favoriteReviewSettingsProvider)
-                .copyWith(
-                  autoPlayFront: false,
-                  autoPlayBack: false,
-                  autoShowAiLookup: false,
-                ),
-          );
+          .update(settings);
       await container
           .read(bookmarkReviewSettingsProvider.notifier)
           .update(

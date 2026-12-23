@@ -51,6 +51,31 @@ import '../helpers/mock_providers.dart';
 
 class _NoopSentenceAiApiClient extends SentenceAiApiClient {
   _NoopSentenceAiApiClient() : super.withDio(Dio());
+
+  @override
+  Stream<SentenceTranslationStreamFrame> translateStream(
+    String text, {
+    required String accessToken,
+    String? previousText,
+    String? nextText,
+    String? targetLanguage,
+    CancelToken? cancelToken,
+  }) async* {}
+
+  @override
+  Stream<SentenceAnalysisStreamFrame> analyzeStream(
+    String text, {
+    required String accessToken,
+    String? targetLanguage,
+    CancelToken? cancelToken,
+  }) async* {}
+
+  @override
+  Stream<SenseGroupsStreamFrame> senseGroupsStream(
+    String text, {
+    required String accessToken,
+    CancelToken? cancelToken,
+  }) async* {}
 }
 
 /// 页面测试不加载原生 media_kit，发音按钮使用无副作用的短音频后端。

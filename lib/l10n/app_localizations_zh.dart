@@ -1364,6 +1364,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get dictionaryAiHint => '释义可能由 AI 生成，生僻词建议换源核对。';
+
+  @override
   String get dictionaryDefault => '默认词典';
 
   @override
@@ -1780,6 +1783,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get favoritesNoVocabularyHint => '在学习中点击单词查词并收藏';
+
+  @override
+  String get favoritesSearchEmpty => '未找到匹配的收藏';
+
+  @override
+  String get favoritesSearchHint => '搜索收藏句子和词汇';
+
+  @override
+  String get favoritesSearchTooltip => '搜索收藏';
 
   @override
   String get favoritesSaveVocabulary => '收藏';
@@ -2908,6 +2920,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingPermissionsHint => '为了保证体验我们将请求以下权限';
 
   @override
+  String get onboardingPermissionsLater => '关闭后不会立即请求，可稍后在设置中开启';
+
+  @override
   String get onboardingPermissionsMicrophone => '录音';
 
   @override
@@ -2995,7 +3010,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingQ3OptionYoutube => 'YouTube';
 
   @override
-  String get onboardingQ3OtherHint => '可选，告诉我们具体是从哪里知道的';
+  String get onboardingQ3OtherHint => '选填，告诉我们具体是从哪里知道的（最多 50 字）';
 
   @override
   String get onboardingQ3Prompt => '你是从哪里知道我们的？';
@@ -3004,7 +3019,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingStart => '开始学习';
 
   @override
+  String get onboardingSummaryAnswersTitle => '你的选择';
+
+  @override
+  String get onboardingSummaryDailyLabel => '每日练习';
+
+  @override
+  String get onboardingSummaryEdit => '修改';
+
+  @override
+  String get onboardingSummaryExamLabel => '考试类型';
+
+  @override
   String get onboardingSummaryEyebrow => '你知道么？';
+
+  @override
+  String get onboardingSummaryGoalLabel => '学习目标';
 
   @override
   String get onboardingSummaryHeadline => '提升德语听说，\n关键不在听得更多，\n而在练得更透';
@@ -3020,6 +3050,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboardingSummaryPoint4 => '通过复述练习口语，把听懂变成会说';
+
+  @override
+  String get onboardingSummarySourceLabel => '来源';
 
   @override
   String get outputWordsShort => '输出';
@@ -5495,6 +5528,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get asrBackendSystem => '系统识别';
+
+  @override
+  String get asrBackendIntro =>
+      '跟读与复述的识别后端。云端 Whisper 需联网并上传录音，德语识别更准；系统识别仅在 iOS 可用，是否离线取决于系统，不保证绝对准确。';
+
+  @override
+  String get asrBackendCloudWhisperRecommended => '云端 Whisper（推荐）';
+
+  @override
+  String get asrBackendCloudWhisperSubtitle =>
+      '自建独服 Large-v3-Turbo，需联网并上传录音，德语识别更准';
+
+  @override
+  String get asrBackendSystemSubtitle =>
+      'Apple 系统语音识别，可能需联网，是否离线取决于系统，准确率因设备而异';
+
+  @override
+  String get asrBackendSystemUnavailableSubtitle =>
+      '系统识别仅支持 iOS；当前设备不支持设备端识别，已保存此项时仍会录音并上传云端识别';
+
+  @override
+  String get asrBackendUnavailable => '不可用';
+
+  @override
+  String get asrBackendSystemUnavailableLabel => '系统识别（不可用）';
+
+  @override
+  String get asrBackendSavedPlatformNotice =>
+      '当前保存的是「系统识别」，但此设备不支持设备端识别；实际仍会录音并上传云端识别。';
 
   @override
   String get other => '其它';

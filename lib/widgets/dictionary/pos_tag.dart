@@ -15,6 +15,8 @@ class PosTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // 词性已带句号时不再重复叠加，避免出现 v.. 之类重复标点。
+    final normalizedPos = pos.trim().replaceAll(RegExp(r'\.{2,}$'), '.');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(
@@ -22,7 +24,7 @@ class PosTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        pos,
+        normalizedPos,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w500,

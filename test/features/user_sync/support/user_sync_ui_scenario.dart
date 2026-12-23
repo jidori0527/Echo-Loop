@@ -24,6 +24,7 @@ void userSyncUiScenario({bool hasCloudHistory = false}) {
   testWidgets(hasCloudHistory ? '社区订阅三种策略显示及云端替换警告' : '社区订阅首次选择完整往返并保留安全确认日志', (
     tester,
   ) async {
+    final l10n = lookupAppLocalizations(const Locale('zh'));
     final database = AppDatabase(
       NativeDatabase.memory(setup: configureAppDatabaseConnection),
     );
@@ -60,6 +61,9 @@ void userSyncUiScenario({bool hasCloudHistory = false}) {
         directory.deleteSync(recursive: true);
       });
     });
+    final simulator = AppInteractionSimulator(tester);
+    // 会话建立时会自动完成首次同步并写出安全确认日志，记在启动前也要核验。
+    simulator.markLogBaseline();
     await tester.runAsync(() async {
       await database.collectionDao.upsert(
         CollectionsCompanion.insert(
@@ -73,7 +77,6 @@ void userSyncUiScenario({bool hasCloudHistory = false}) {
       );
       await service.onSessionChanged('user-a');
     });
-    final simulator = AppInteractionSimulator(tester);
     await simulator.launch(
       UncontrolledProviderScope(
         container: container,
@@ -91,16 +94,19 @@ void userSyncUiScenario({bool hasCloudHistory = false}) {
         find.widgetWithText(ListTile, '同步数据'),
         action: 'open_initial_sync_choice',
       );
-      expect(find.textContaining('当前只同步订阅关系'), findsOneWidget);
-      expect(find.text('本机订阅 1 个 · 云端订阅 0 个'), findsOneWidget);
-      expect(find.text('以云端为准'), findsOneWidget);
-      expect(find.text('合并两端'), findsOneWidget);
-      expect(find.text('以本机为准'), findsOneWidget);
+      expect(find.text(l10n.userSyncTitle), findsOneWidget);
+      expect(find.text(l10n.userSyncScope), findsOneWidget);
+      expect(find.text(l10n.userSyncDeferredSetupHint), findsOneWidget);
+      expect(find.textContaining('本机订阅'), findsNothing);
+      expect(find.text(l10n.userSyncCloud), findsOneWidget);
+      expect(find.text(l10n.userSyncMerge), findsOneWidget);
+      expect(find.text(l10n.userSyncLocal), findsOneWidget);
       await simulator.tap(
-        find.text('以云端为准'),
+        find.text(l10n.userSyncCloud),
         action: 'select_cloud_subscriptions',
       );
-      expect(find.textContaining('学习记录尚未上云'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.textContaining('学习记录尚未上云'), findsNothing);
       final syncCompleted = service.states.firstWhere(
         (state) =>
             state.phase == SyncPhase.idle &&
@@ -109,7 +115,7 @@ void userSyncUiScenario({bool hasCloudHistory = false}) {
       );
       await tester.runAsync(() async {
         await simulator.tap(
-          find.text('开始同步'),
+          find.text(l10n.userSyncStart),
           action: 'confirm_initial_sync_choice',
         );
         await syncCompleted.timeout(const Duration(seconds: 10));
@@ -134,8 +140,17 @@ void userSyncUiScenario({bool hasCloudHistory = false}) {
     final completed = messages.indexWhere(
       (message) => message.contains('event=first_sync_completed'),
     );
-    if (hasCloudHistory) expect(choice, greaterThanOrEqualTo(0));
+    expect(choice, greaterThanOrEqualTo(0));
     expect(completed, greaterThan(choice));
+    final expectedStrategy = hasCloudHistory ? 'cloud' : 'merge';
+    expect(
+      messages.any(
+        (message) => message.contains(
+          'event=initial_choice_saved strategy=$expectedStrategy',
+        ),
+      ),
+      isTrue,
+    );
     expect(messages.any((message) => message.contains('同步业务失败')), isFalse);
   });
 }

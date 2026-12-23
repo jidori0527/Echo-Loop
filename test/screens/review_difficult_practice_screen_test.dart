@@ -188,6 +188,40 @@ class _RecordingReviewDifficultPractice extends TestReviewDifficultPractice {
   }
 }
 
+/// 模拟暂停/恢复时跟读流程阶段的切换，用于核对页面底部按钮与遍数标签。
+///
+/// 真实流程中恢复会继续当前遍（从当前位置继续），不会把遍数重置为第 1 遍。
+class _PauseResumeReviewDifficultPractice extends TestReviewDifficultPractice {
+  _PauseResumeReviewDifficultPractice(super.initialState, super.sentences);
+
+  int pauseCalls = 0;
+  int resumeCalls = 0;
+
+  @override
+  void pause() {
+    pauseCalls += 1;
+    state = state.copyWith(
+      isPlaying: false,
+      isPauseBetweenPlays: true,
+      repeatFlowState: state.repeatFlowState?.copyWith(
+        phase: const flow.WaitingForUser(flow.WaitingReason.userInteraction),
+      ),
+    );
+  }
+
+  @override
+  Future<void> resume() async {
+    resumeCalls += 1;
+    state = state.copyWith(
+      isPlaying: true,
+      isPauseBetweenPlays: false,
+      repeatFlowState: state.repeatFlowState?.copyWith(
+        phase: const flow.PlayingPrompt(),
+      ),
+    );
+  }
+}
+
 /// 测试用 BookmarkDao
 class _TestBookmarkDao implements BookmarkDao {
   @override
@@ -817,7 +851,7 @@ void main() {
       expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     });
 
-    testWidgets('偷看字幕点击切换 — 再次点击隐藏', skip: true, (tester) async {
+    testWidgets('偷看字幕点击切换 — 再次点击隐藏', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
           playerState: createPlayerState(
@@ -836,8 +870,9 @@ void main() {
         findsOneWidget,
       );
 
-      // 再次点击隐藏
-      await tester.tap(find.text('Peek at subtitles'));
+      // 显示后文字区域会拦截点击（查词选中），隐藏入口变为「Hide subtitles」，
+      // 点它仍属于偷看切换区，应再次隐藏字幕。
+      await tester.tap(find.text('Hide subtitles'));
       await tester.pumpAndSettle();
       expect(
         find.text('Test sentence number 1.', findRichText: true),
@@ -917,7 +952,7 @@ void main() {
       );
     });
 
-    testWidgets('跟读模式显示遍数标签', skip: true, (tester) async {
+    testWidgets('跟读模式显示遍数标签', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
           playerState: createPlayerState(
@@ -929,7 +964,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Play 2/3'), findsOneWidget);
+      // 底部标签按当前版本格式渲染为「模式 · Round 2/3 · 速度」，核对遍数部分。
+      expect(find.textContaining('Round 2/3'), findsOneWidget);
     });
 
     testWidgets('跟读模式显示难句标记行', (tester) async {
@@ -1002,7 +1038,7 @@ void main() {
       expect(find.text("Unclear"), findsNothing);
     });
 
-    testWidgets('跟读留白期显示录音面板', skip: true, (tester) async {
+    testWidgets('跟读留白期显示录音面板', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
           playerState: createPlayerState(
@@ -1203,7 +1239,17 @@ void main() {
       expect(find.text("Unclear"), findsNothing);
     });
 
-    testWidgets('跟读模式暂停后恢复 → 从第 1 遍重新开始', skip: true, (tester) async {
+    testWidgets('跟读模式暂停后恢复 → 继续播放当前遍', (tester) async {
+      final player = _PauseResumeReviewDifficultPractice(
+        createPlayerState(
+          isAnnotationMode: true,
+          isPlaying: true,
+          currentPlayCount: 2,
+        ),
+        createTestSentences(count: 5)
+            .map((s) => s.copyWith(isBookmarked: true))
+            .toList(),
+      );
       await tester.pumpWidget(
         createTestWidget(
           playerState: createPlayerState(
@@ -1211,28 +1257,38 @@ void main() {
             isPlaying: true,
             currentPlayCount: 2,
           ),
+          playerFactory: (_, __) => player,
         ),
       );
       await tester.pumpAndSettle();
 
-      // 暂停
+      // 暂停：跟读流程进入等待用户，底部主按钮由暂停切换为播放。
       await tester.tap(
         find.byKey(playbackCenterIconKey(PlaybackToggleIcon.pause)),
       );
       await tester.pumpAndSettle();
+      expect(player.pauseCalls, 1);
+      expect(
+        find.byKey(playbackCenterIconKey(PlaybackToggleIcon.play)),
+        findsOneWidget,
+      );
 
-      // 恢复 → resume 调 _startShadowReading()，currentPlayCount 回 1
+      // 恢复：从暂停位置继续当前遍，遍数保持 2/3 而不是重新计数。
       await tester.tap(
         find.byKey(playbackCenterIconKey(PlaybackToggleIcon.play)),
       );
       await tester.pumpAndSettle();
-
-      expect(find.text('Play 1/3'), findsOneWidget);
+      expect(player.resumeCalls, 1);
+      expect(
+        find.byKey(playbackCenterIconKey(PlaybackToggleIcon.pause)),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Round 2/3'), findsOneWidget);
     });
   });
 
   group('ReviewDifficultPracticeScreen — 中文本地化', () {
-    testWidgets('中文跟读模式遍数显示', skip: true, (tester) async {
+    testWidgets('中文跟读模式遍数显示', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
           locale: const Locale('zh'),
@@ -1245,7 +1301,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('第 2/3 遍'), findsOneWidget);
+      // 底部标签按当前版本格式渲染为「模式 · 第 2/3 遍 · 速度」，核对遍数部分。
+      expect(find.textContaining('第 2/3 遍'), findsOneWidget);
     });
   });
 

@@ -111,6 +111,22 @@ bool showsRatingEntry(
   };
 }
 
+/// 设置页语音识别入口的后端摘要；不可用的平台选择明确标出不可用。
+@visibleForTesting
+String asrBackendLabel(
+  AppLocalizations l10n,
+  AsrBackend backend,
+  AsrBackendCapabilities capabilities,
+) {
+  if (!capabilities.supports(backend)) {
+    return l10n.asrBackendSystemUnavailableLabel;
+  }
+  return switch (backend) {
+    AsrBackend.server => l10n.asrBackendCloudWhisper,
+    AsrBackend.platform => l10n.asrBackendSystem,
+  };
+}
+
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -426,10 +442,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                switch (ref.watch(asrBackendProvider)) {
-                  AsrBackend.server => l10n.asrBackendCloudWhisper,
-                  AsrBackend.platform => l10n.asrBackendSystem,
-                },
+                asrBackendLabel(
+                  l10n,
+                  ref.watch(asrBackendProvider),
+                  ref.watch(asrBackendCapabilitiesProvider),
+                ),
                 style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
               const SizedBox(width: AppSpacing.xs),

@@ -18,12 +18,15 @@ import 'package:echo_loop/providers/learning_session/intensive_listen_playback_d
 import 'package:echo_loop/providers/learning_session/paragraph_playback_driver.dart';
 import 'package:echo_loop/providers/learning_session/review_difficult_practice_provider.dart';
 import 'package:echo_loop/providers/learning_session/retell_player_provider.dart';
+import 'package:echo_loop/providers/listen_and_repeat/listen_and_repeat_controller.dart';
 import 'package:echo_loop/providers/retell_recording_controller_provider.dart';
 import 'package:echo_loop/providers/audio_engine/audio_engine_provider.dart';
+import 'package:echo_loop/providers/audio_engine/foreground_audio_engine_provider.dart';
 import 'package:echo_loop/providers/media_engine/media_engine_provider.dart';
 import 'package:echo_loop/providers/listening_practice/listening_practice_provider.dart';
 import 'package:echo_loop/providers/learning_progress_provider.dart';
 import 'package:echo_loop/providers/daily_study_time_provider.dart';
+import 'package:echo_loop/providers/speech/speech_recording_controller.dart';
 import 'package:echo_loop/models/playback_settings.dart';
 import 'package:echo_loop/models/sentence.dart';
 import 'package:echo_loop/database/providers.dart';
@@ -1168,11 +1171,127 @@ void main() {
       );
     }
 
-    // TODO: 旧 ListenAndRepeatPlayer / PlaybackPhase 已删除，需要基于新播放器重写
-    test('跟读正常学习从头开始，忽略遗留断点', skip: '需要基于新播放器重写', () async {});
+    /// 跟读已迁移到 ListenAndRepeatController，创建同时覆盖其依赖的容器。
+    ProviderContainer createFollowReadContainer(
+      LearningProgressNotifier progressNotifier, {
+      MediaEngine? mediaEngine,
+    }) {
+      return ProviderContainer(
+        overrides: dedupeOverrides([
+          appDatabaseProvider.overrideWithValue(_createTestDb()),
+          audioEngineProvider.overrideWith(() => TestAudioEngine()),
+          foregroundAudioEngineProvider.overrideWith(
+            () => TestForegroundAudioEngine(),
+          ),
+          listeningPracticeProvider.overrideWith(() => TestListeningPractice()),
+          learningProgressProvider.overrideWith(() => progressNotifier),
+          reviewDifficultPracticeProvider.overrideWith(
+            () => TestReviewDifficultPractice(),
+          ),
+          retellPlayerProvider.overrideWith(() => TestRetellPlayer()),
+          retellRecordingControllerProvider.overrideWith(
+            TestRetellRecordingController.new,
+          ),
+          blindListenPlayerProvider.overrideWith(() => TestBlindListenPlayer()),
+          dailyStudyTimeProvider.overrideWith(() => TestDailyStudyTime()),
+          bookmarkDaoProvider.overrideWithValue(_TestBookmarkDao({1, 3})),
+          speechRecordingControllerProvider.overrideWith(
+            TestSpeechRecordingController.new,
+          ),
+          studyTimeServiceProvider.overrideWithValue(TestStudyTimeService()),
+          analyticsOverride(),
+          mediaEngineProvider.overrideWith(
+            () => mediaEngine ?? _SuccessfulMediaEngine(),
+          ),
+        ]),
+      );
+    }
 
-    // TODO: 旧 ListenAndRepeatPlayer / PlaybackPhase 已删除，需要基于新播放器重写
-    test('跟读自由练习恢复已保存句子断点', skip: '需要基于新播放器重写', () async {});
+    void listenToFollowRead(ProviderContainer container) {
+      container.listen(
+        listenAndRepeatControllerProvider,
+        (_, __) {},
+        fireImmediately: true,
+      );
+    }
+
+    test('跟读正常学习从头开始，忽略遗留断点', () async {
+      final progress = LearningProgress(
+        audioItemId: 'audio-1',
+        currentStage: LearningStage.firstLearn,
+        currentSubStage: SubStageType.listenAndRepeat,
+        freePlayShadowingSentenceIndex: 1,
+        freePlayBreakpointSavedAt: DateTime.now(),
+        updatedAt: DateTime(2026, 3, 11),
+      );
+      final container = createFollowReadContainer(
+        TestLearningProgressNotifier(
+          LearningProgressState(progressMap: {'audio-1': progress}),
+        ),
+      );
+      addTearDown(container.dispose);
+      listenToFollowRead(container);
+      final controller = container.read(
+        listenAndRepeatControllerProvider.notifier,
+      );
+
+      final result = await controller.initialize(
+        mediaItem: model.AudioItem(
+          id: 'audio-1',
+          name: 'Audio',
+          audioPath: 'audio.mp3',
+          addedDate: DateTime(2026, 3, 11),
+        ),
+        allSentences: sentences,
+        isFreePlay: false,
+      );
+
+      expect(result, MediaLoadResult.ready);
+      expect(controller.isSessionPrepared, isTrue);
+      final state = container.read(listenAndRepeatControllerProvider);
+      expect(state.sentenceIndex, 0);
+      expect(state.isFreePlay, isFalse);
+      expect(state.totalSentences, sentences.length);
+      expect(controller.currentSentence?.index, sentences.first.index);
+    });
+
+    test('跟读自由练习恢复已保存句子断点', () async {
+      final progress = LearningProgress(
+        audioItemId: 'audio-1',
+        currentStage: LearningStage.firstLearn,
+        currentSubStage: SubStageType.listenAndRepeat,
+        freePlayShadowingSentenceIndex: 1,
+        freePlayBreakpointSavedAt: DateTime.now(),
+        updatedAt: DateTime(2026, 3, 11),
+      );
+      final container = createFollowReadContainer(
+        TestLearningProgressNotifier(
+          LearningProgressState(progressMap: {'audio-1': progress}),
+        ),
+      );
+      addTearDown(container.dispose);
+      listenToFollowRead(container);
+      final controller = container.read(
+        listenAndRepeatControllerProvider.notifier,
+      );
+
+      final result = await controller.initialize(
+        mediaItem: model.AudioItem(
+          id: 'audio-1',
+          name: 'Audio',
+          audioPath: 'audio.mp3',
+          addedDate: DateTime(2026, 3, 11),
+        ),
+        allSentences: sentences,
+        isFreePlay: true,
+      );
+
+      expect(result, MediaLoadResult.ready);
+      final state = container.read(listenAndRepeatControllerProvider);
+      expect(state.sentenceIndex, 1);
+      expect(state.isFreePlay, isTrue);
+      expect(controller.currentSentence?.index, sentences[1].index);
+    });
 
     test('难句补练正常学习从头开始，忽略遗留断点', () async {
       final progress = LearningProgress(
@@ -1599,10 +1718,132 @@ void main() {
       expect(practice.syncBookmarksCalls, 1);
     });
 
-    // TODO: 旧 ListenAndRepeatPlayer 已删除，需要基于新播放器重写
-    test('冷启动自由练习时也能从 DB 断点恢复跟读/补练/复述', skip: '需要基于新播放器重写', () async {});
+    test('冷启动自由练习时也能从 DB 断点恢复跟读/补练/复述', () async {
+      final progress = LearningProgress(
+        audioItemId: 'audio-1',
+        currentStage: LearningStage.firstLearn,
+        currentSubStage: SubStageType.listenAndRepeat,
+        freePlayShadowingSentenceIndex: 1,
+        freePlayDifficultPracticeSentenceIndex: 1,
+        freePlayRetellSentenceIndex: 2,
+        freePlayBreakpointSavedAt: DateTime.now(),
+        updatedAt: DateTime(2026, 3, 11),
+      );
+      final paragraphs = [
+        [sentences[0], sentences[1]],
+        [sentences[2], sentences[3]],
+      ];
+      final item = model.AudioItem(
+        id: 'audio-1',
+        name: 'Audio',
+        audioPath: 'audio.mp3',
+        addedDate: DateTime(2026, 3, 11),
+      );
+      final container = createFollowReadContainer(
+        _DaoFallbackLearningProgressNotifier(progress),
+      );
+      addTearDown(container.dispose);
+      listenToFollowRead(container);
+      final controller = container.read(
+        listenAndRepeatControllerProvider.notifier,
+      );
 
-    // TODO: 旧 ListenAndRepeatPlayer 已删除，需要基于新播放器重写
-    test('自由练习进入时优先使用数据库最新断点覆盖旧内存', skip: '需要基于新播放器重写', () async {});
+      expect(
+        await controller.initialize(
+          mediaItem: item,
+          allSentences: sentences,
+          isFreePlay: true,
+        ),
+        MediaLoadResult.ready,
+      );
+      expect(
+        container.read(listenAndRepeatControllerProvider).sentenceIndex,
+        1,
+      );
+
+      final session = container.read(learningSessionProvider.notifier);
+      expect(
+        await session.enterReviewDifficultPracticeMode(
+          item,
+          sentences,
+          isFreePlay: true,
+        ),
+        MediaLoadResult.ready,
+      );
+      expect(
+        container.read(reviewDifficultPracticeProvider).currentSentenceIndex,
+        1,
+      );
+
+      expect(
+        await session.enterRetellMode(item, paragraphs, isFreePlay: true),
+        MediaLoadResult.ready,
+      );
+      expect(container.read(retellPlayerProvider).currentParagraphIndex, 1);
+    });
+
+    test('自由练习进入时优先使用数据库最新断点覆盖旧内存', () async {
+      final stale = LearningProgress(
+        audioItemId: 'audio-1',
+        currentStage: LearningStage.firstLearn,
+        currentSubStage: SubStageType.listenAndRepeat,
+        freePlayShadowingSentenceIndex: 0,
+        freePlayRetellSentenceIndex: 0,
+        freePlayBreakpointSavedAt: DateTime.now().subtract(
+          const Duration(hours: 1),
+        ),
+        updatedAt: DateTime(2026, 3, 11, 9),
+      );
+      final latest = LearningProgress(
+        audioItemId: 'audio-1',
+        currentStage: LearningStage.firstLearn,
+        currentSubStage: SubStageType.retell,
+        freePlayShadowingSentenceIndex: 1,
+        freePlayRetellSentenceIndex: 2,
+        freePlayBreakpointSavedAt: DateTime.now(),
+        updatedAt: DateTime(2026, 3, 11, 10),
+      );
+      final paragraphs = [
+        [sentences[0], sentences[1]],
+        [sentences[2], sentences[3]],
+      ];
+      final item = model.AudioItem(
+        id: 'audio-1',
+        name: 'Audio',
+        audioPath: 'audio.mp3',
+        addedDate: DateTime(2026, 3, 11),
+      );
+      final container = createFollowReadContainer(
+        _DaoFallbackLearningProgressNotifier(
+          latest,
+          LearningProgressState(progressMap: {'audio-1': stale}),
+        ),
+      );
+      addTearDown(container.dispose);
+      listenToFollowRead(container);
+      final controller = container.read(
+        listenAndRepeatControllerProvider.notifier,
+      );
+
+      expect(
+        await controller.initialize(
+          mediaItem: item,
+          allSentences: sentences,
+          isFreePlay: true,
+        ),
+        MediaLoadResult.ready,
+      );
+      expect(
+        container.read(listenAndRepeatControllerProvider).sentenceIndex,
+        1,
+      );
+
+      final session = container.read(learningSessionProvider.notifier);
+      expect(
+        await session.enterRetellMode(item, paragraphs, isFreePlay: true),
+        MediaLoadResult.ready,
+      );
+      expect(container.read(retellPlayerProvider).currentParagraphIndex, 1);
+    });
   });
 }

@@ -1,9 +1,11 @@
 // 本地搜索工具（合集详情内搜索、资源库全局搜索共用）。
 //
 // 纯客户端匹配标题与描述，不访问后端。关键词按不区分大小写的普通子串匹配，
-// 正则特殊字符一律按字面量处理。
+// 正则特殊字符一律按字面量处理；德语版额外支持 ae/oe/ue/ss 与 ä/ö/ü/ß 的
+// 转写等价匹配，并让原文精确命中的条目排在仅转写命中的条目之前。
 import '../models/audio_item.dart';
 import '../models/collection.dart';
+import 'german_search.dart';
 
 /// 描述中匹配位置超过此字符数时，截掉匹配位置之前的文本，保证关键词在 3 行内可见。
 const int _kSnippetLeadingLimit = 40;
@@ -15,55 +17,52 @@ const int _kSnippetContextChars = 20;
 final RegExp _kWhitespaceRun = RegExp(r'\s+');
 
 /// 将关键词转换为匹配模式；去除首尾空格后为空时返回 null（表示不过滤）。
+/// 返回的模式包含德语变音转写等价写法（如 ue ↔ ü）。
 RegExp? buildSearchKeywordPattern(String rawKeyword) {
-  final keyword = rawKeyword.trim();
-  if (keyword.isEmpty) return null;
-  return RegExp(RegExp.escape(keyword), caseSensitive: false);
+  return GermanSearchQuery.tryParse(rawKeyword)?.anyPattern;
 }
 
-/// 按关键词过滤节目，标题或描述任一命中即保留。保持传入的顺序，由调用方负责排序。
+/// 按关键词过滤节目，标题或描述任一命中即保留。
+/// 原文精确命中排在仅转写等价命中的条目前面，两组内部保持传入顺序。
 List<AudioItem> filterAudioItemsByKeyword(
   List<AudioItem> items,
   String rawKeyword,
 ) {
-  final pattern = buildSearchKeywordPattern(rawKeyword);
-  if (pattern == null) return items;
-  return items
-      .where(
-        (item) =>
-            pattern.hasMatch(item.name) ||
-            (item.description != null && pattern.hasMatch(item.description!)),
-      )
-      .toList();
+  final query = GermanSearchQuery.tryParse(rawKeyword);
+  if (query == null) return items;
+  return filterByGermanSearch(
+    items,
+    query,
+    (item) => [item.name, item.description],
+  );
 }
 
-/// 按关键词过滤合集，名称、描述或作者昵称任一命中即保留。保持传入顺序，置顶排序由调用方负责。
+/// 按关键词过滤合集，名称、描述或作者昵称任一命中即保留。
+/// 原文精确命中排在仅转写等价命中的条目前面，两组内部保持传入顺序。
 List<Collection> filterCollectionsByKeyword(
   List<Collection> collections,
   String rawKeyword,
 ) {
-  final pattern = buildSearchKeywordPattern(rawKeyword);
-  if (pattern == null) return collections;
-  return collections
-      .where(
-        (collection) =>
-            pattern.hasMatch(collection.name) ||
-            _matchesOptional(pattern, collection.description) ||
-            _matchesOptional(pattern, collection.authorNickname),
-      )
-      .toList();
+  final query = GermanSearchQuery.tryParse(rawKeyword);
+  if (query == null) return collections;
+  return filterByGermanSearch(
+    collections,
+    query,
+    (collection) => [
+      collection.name,
+      collection.description,
+      collection.authorNickname,
+    ],
+  );
 }
-
-bool _matchesOptional(RegExp pattern, String? text) =>
-    text != null && pattern.hasMatch(text);
 
 /// 为描述生成展示用文本。匹配靠前时返回原文；匹配靠后时从关键词附近开始截取，
 /// 并以「…」标记前文被省略，避免长描述里的命中内容被 maxLines 截断掉。
 String buildDescriptionSnippet(String description, String rawKeyword) {
   // 展示区只有一行，换行会让第一段之后的命中内容不可见，先把空白压成单个空格。
   final flatDescription = description.replaceAll(_kWhitespaceRun, ' ').trim();
-  final pattern = buildSearchKeywordPattern(rawKeyword);
-  final match = pattern?.firstMatch(flatDescription);
+  final query = GermanSearchQuery.tryParse(rawKeyword);
+  final match = query?.firstPreferredMatch(flatDescription);
   if (match == null || match.start <= _kSnippetLeadingLimit) {
     return flatDescription;
   }

@@ -1,4 +1,4 @@
-/// 学习计划「大阶段内不限顺序」的 macOS 交互测试。
+/// 学习计划「大阶段内不限顺序」的集成交互测试（macOS / Android）。
 ///
 /// 走真实计划页 + 真实 [LearningProgressNotifier]（进度与完成记录写入内存数据库），
 /// 播放器使用测试替身模拟播完。结合 AppLogger 日志核对：
@@ -10,7 +10,7 @@
 ///
 /// 数据库为内存库，不读写本机学习数据。
 ///
-/// 运行：flutter test integration_test/learning_plan_free_order_test.dart -d macos --flavor dev
+/// 运行：flutter test integration_test/learning_plan_free_order_test.dart -d <设备> --flavor dev
 library;
 
 import 'dart:io';
@@ -37,6 +37,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'helpers/h2_helpers.dart';
+import 'helpers/k3_helpers.dart';
 import 'helpers/test_main_setup.dart';
 import 'helpers/test_notifiers.dart';
 
@@ -76,17 +78,22 @@ void main() {
   setupIntegrationTestBinding();
   registerCommonSetUpAll();
 
-  // macOS 会暂停被遮挡窗口的帧刷新，测试期间把窗口置顶，避免 pump 卡住。
+  // macOS 会暂停被遮挡窗口的帧刷新，测试期间把窗口置顶，避免 pump 卡住；
+  // Android 等移动端没有桌面窗口管理器，不调用 window_manager 平台通道。
   setUpAll(() async {
-    await windowManager.ensureInitialized();
-    await windowManager.show();
-    await windowManager.focus();
-    await windowManager.setAlwaysOnTop(true);
+    if (Platform.isMacOS) {
+      await windowManager.ensureInitialized();
+      await windowManager.show();
+      await windowManager.focus();
+      await windowManager.setAlwaysOnTop(true);
+    }
   });
 
   tearDownAll(() async {
-    await windowManager.setAlwaysOnTop(false);
-    await windowManager.hide();
+    if (Platform.isMacOS) {
+      await windowManager.setAlwaysOnTop(false);
+      await windowManager.hide();
+    }
   });
 
   late db.AppDatabase database;
@@ -97,17 +104,12 @@ void main() {
     database = db.AppDatabase(
       NativeDatabase.memory(setup: db.configureAppDatabaseConnection),
     );
-    // 临时数据目录 + 占位音频文件：让计划页的媒体就绪检查通过，不触碰本机数据。
+    // 临时数据目录 + 合成音频素材：让计划页的媒体就绪检查通过，不触碰本机数据。
+    // Android 等设备端无法读取宿主机预置文件，直接在应用可写临时目录生成素材。
     final dir = await Directory.systemTemp.createTemp('free-order-test-');
     appDir = dir;
     appDataDirectoryOverride = dir;
-    // 用一段真实音频做素材（复制到临时目录，不导入本机音频库）。
-    // macOS 沙盒内读不到 ~/Downloads，运行前需在宿主侧把任意 mp3 复制为
-    // App 容器 tmp 下的 free_order_fixture.mp3（即 Directory.systemTemp）。
-    final fixture = File('${Directory.systemTemp.path}/free_order_fixture.mp3');
-    expect(fixture.existsSync(), isTrue, reason: '缺少音频素材 ${fixture.path}');
-    await Directory('${dir.path}/audios').create(recursive: true);
-    await fixture.copy('${dir.path}/audios/test.mp3');
+    await h2WriteSyntheticToneWav(File('${dir.path}/audios/test.wav'));
     AppLogger.instance.clear();
   });
 
@@ -130,12 +132,8 @@ void main() {
         entry.message,
   ];
 
-  Future<void> pumpFor(WidgetTester tester, [int milliseconds = 300]) async {
-    final end = DateTime.now().add(Duration(milliseconds: milliseconds));
-    do {
-      await tester.pump(const Duration(milliseconds: 50));
-    } while (DateTime.now().isBefore(end));
-  }
+  Future<void> pumpFor(WidgetTester tester, [int milliseconds = 300]) =>
+      k3PumpFor(tester, milliseconds);
 
   Future<void> waitFor(
     WidgetTester tester,
@@ -159,6 +157,7 @@ void main() {
     await tester.pumpWidget(
       createTestAppWithAudio(
         progressOverride: createTestLearningProgress(),
+        audioItemOverride: createTestAudioItem(audioPath: 'audios/test.wav'),
         extraOverrides: [
           learningProgressProvider.overrideWith(
             _RealLearningProgressNotifier.new,
@@ -209,14 +208,18 @@ void main() {
   LearningProgressState progressState(ProviderContainer c) =>
       c.read(learningProgressProvider);
 
-  /// 点击计划页首次学习区的步骤卡（按标题，先滚动到可见）。
+  /// 点击计划页首次学习区的步骤卡（真实 InkWell 容器，先滚动到可见）。
   Future<void> tapStep(WidgetTester tester, String title) async {
     await waitFor(tester, find.text(title), '步骤卡 $title');
-    final step = find.text(title).first;
-    await tester.ensureVisible(step);
-    await pumpFor(tester);
-    await tester.tap(step);
-    await pumpFor(tester, 800);
+    await k3TapStepCard(tester, title);
+    // 可控探针：记录点选并等动画结束后弹窗是否仍打开，便于设备端核对。
+    AppLogger.log(
+      'FreeOrderTest',
+      '点选步骤卡后 title=$title '
+          'startPractice=${find.text(l10n.startPractice).evaluate().length} '
+          'skip=${find.text(l10n.retellSkip).evaluate().length} '
+          'noNeed=${find.text(l10n.listenAndRepeatNoSavedSentencesNoNeed).evaluate().length}',
+    );
   }
 
   /// 在盲听播放器里模拟播完，弹出完成对话框。
@@ -310,6 +313,28 @@ void main() {
     final container = await openPlan(tester);
     SubStageType current() =>
         progressState(container).progressMap[_audioId]!.currentSubStage;
+
+    // 0. 德语版跟读范围默认为「全文」，无难句时只有「仅收藏」才会提示。
+    //    按真实路径先打开简报、把范围切到「仅收藏」，再关闭弹窗。
+    await tapStep(tester, l10n.stepShadowing);
+    await waitFor(
+      tester,
+      find.text(l10n.startPractice),
+      '应弹出难句跟读简报弹窗',
+    );
+    await k3SelectListenAndRepeatScopeDifficultOnly(tester, l10n);
+    expect(
+      find.text(l10n.listenAndRepeatNoSavedSentencesNoNeed),
+      findsOneWidget,
+      reason: '仅收藏且无难句时开始按钮应显示禁用原因',
+    );
+    await k3DismissSheetByBarrierTap(tester);
+    await k3WaitForGone(
+      tester,
+      find.text(l10n.listenAndRepeatScopeLabel),
+      '关闭后难句跟读简报应消失',
+    );
+    expect(current(), SubStageType.intensiveListen);
 
     // 1. 精听前打开难句跟读：无难句 → 提示先做精听或改选全文
     await tapStep(tester, l10n.stepShadowing);

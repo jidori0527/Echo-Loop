@@ -174,6 +174,7 @@ SavedWord _createSavedWord({
   String? sentenceText,
   int? sentenceStartMs,
   int? sentenceEndMs,
+  DateTime? createdAt,
 }) {
   return SavedWord(
     id: id,
@@ -186,8 +187,8 @@ SavedWord _createSavedWord({
     totalStudyMs: 0,
     viewedBack: false,
     lastPracticedAt: null,
-    createdAt: DateTime(2026, 1, 1),
-    updatedAt: DateTime(2026, 1, 1),
+    createdAt: createdAt ?? DateTime(2026, 1, 1),
+    updatedAt: createdAt ?? DateTime(2026, 1, 1),
     deletedAt: null,
     syncStatus: 0,
   );
@@ -636,10 +637,7 @@ void main() {
       await tester.tap(find.text('Vocabulary'));
       await tester.pumpAndSettle();
       expect(tester.getRect(thumb), words);
-      expect(
-        iconColor(CupertinoIcons.text_bubble_fill),
-        isNot(selectedColor),
-      );
+      expect(iconColor(CupertinoIcons.text_bubble_fill), isNot(selectedColor));
       expect(iconColor(CupertinoIcons.book_fill), selectedColor);
     });
 
@@ -1645,6 +1643,172 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('暂无收藏句子'), findsOneWidget);
+    });
+  });
+
+  group('FavoritesScreen — 收藏搜索', () {
+    AudioItem sourceAudio() => AudioItem(
+      id: 'audio-1',
+      name: 'Deutsch Lektion',
+      addedDate: DateTime(2026, 1, 1),
+      totalDuration: 60,
+      sentenceCount: 2,
+      wordCount: 10,
+      isPinned: false,
+      updatedAt: DateTime(2026, 1, 1),
+      syncStatus: 0,
+    );
+
+    testWidgets('搜索收藏句子支持中文与德语转写，并可回到原句讲解', (tester) async {
+      await tester.pumpWidget(createTestWidget(sourceAudio: sourceAudio()));
+      bookmarkController.add([
+        BookmarkWithAudio(
+          bookmark: _createBookmark(
+            id: 1,
+            audioItemId: 'audio-1',
+            sentenceText: '德语：Der Ärger über den Zug.',
+            startTime: 1.0,
+            endTime: 3.0,
+          ),
+          audioName: 'Deutsch Lektion',
+        ),
+        BookmarkWithAudio(
+          bookmark: _createBookmark(
+            id: 2,
+            audioItemId: 'audio-1',
+            sentenceText: 'Das Wetter ist schön.',
+            startTime: 4.0,
+            endTime: 6.0,
+          ),
+          audioName: 'Deutsch Lektion',
+        ),
+      ]);
+      wordController.add([]);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('favorites-search-button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('Search saved sentences and words'), findsOneWidget);
+
+      // 中文关键词命中第一条收藏句子
+      await tester.enterText(find.byType(TextField), '德语');
+      await tester.pumpAndSettle();
+      expect(find.text('Deutsch Lektion'), findsOneWidget);
+      await tester.tap(find.text('Deutsch Lektion'));
+      await tester.pumpAndSettle();
+      expect(find.text('德语：Der Ärger über den Zug.'), findsOneWidget);
+      expect(find.text('Das Wetter ist schön.'), findsNothing);
+
+      // 德语转写关键词命中同一句，另一句仍被隐藏
+      await tester.enterText(find.byType(TextField), 'aerger');
+      await tester.pumpAndSettle();
+      expect(find.text('德语：Der Ärger über den Zug.'), findsOneWidget);
+      expect(find.text('Das Wetter ist schön.'), findsNothing);
+
+      await tester.tap(
+        find.byKey(const Key('favorite-source-sentence-open-action')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sentence detail destination'), findsOneWidget);
+      expect(openedSentenceDetailArgs?.audioItemId, 'audio-1');
+      expect(openedSentenceDetailArgs?.startTimeMs, 1000);
+      expect(openedSentenceDetailArgs?.endTimeMs, 3000);
+    });
+
+    testWidgets('搜索收藏词汇支持 ae/oe/ue 查询并精确优先，来源句保留', (tester) async {
+      await tester.pumpWidget(createTestWidget());
+      await tester.pump();
+      await tester.tap(find.text('Vocabulary'));
+      await tester.pump();
+      bookmarkController.add([]);
+      wordController.add([
+        // 精确写法更旧，变音写法更新：默认按收藏时间倒序时变音项在前。
+        _createSavedWord(
+          id: 1,
+          word: 'Uebung',
+          createdAt: DateTime(2025, 1, 1),
+        ),
+        _createSavedWord(id: 2, word: 'Übung', createdAt: DateTime(2026, 1, 1)),
+        _createSavedWord(id: 3, word: 'Apfel', createdAt: DateTime(2026, 1, 1)),
+      ]);
+      phraseController.add([
+        _createSavedPhrase(
+          id: 4,
+          phraseText: 'über den Zaun',
+          sentenceText: 'Er springt über den Zaun.',
+        ),
+        _createSavedPhrase(
+          id: 5,
+          phraseText: 'Ärger machen',
+          sentenceText: 'Die Kinder machen Ärger.',
+        ),
+      ]);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('favorites-search-button')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'uebung');
+      await tester.pumpAndSettle();
+      expect(find.text('Uebung'), findsOneWidget);
+      expect(find.text('Übung'), findsOneWidget);
+      expect(find.text('Apfel'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Uebung')).dy,
+        lessThan(tester.getTopLeft(find.text('Übung')).dy),
+      );
+
+      await tester.enterText(find.byType(TextField), 'ueber');
+      await tester.pumpAndSettle();
+      expect(find.text('über den Zaun'), findsOneWidget);
+      expect(find.text('Uebung'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'aerger');
+      await tester.pumpAndSettle();
+      expect(find.text('Ärger machen'), findsOneWidget);
+      expect(find.text('über den Zaun'), findsNothing);
+    });
+
+    testWidgets('搜索无结果时显示空状态，清除与取消恢复列表，系统返回先退出搜索', (tester) async {
+      await tester.pumpWidget(createTestWidget());
+      bookmarkController.add([
+        BookmarkWithAudio(
+          bookmark: _createBookmark(
+            id: 1,
+            audioItemId: 'audio-1',
+            sentenceText: 'Hello world.',
+          ),
+          audioName: 'Audio One',
+        ),
+      ]);
+      wordController.add([]);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('favorites-search-button')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No matching saved items'), findsOneWidget);
+      expect(find.text('Audio One'), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.clear));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('Audio One'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Audio One'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('favorites-search-button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Audio One'), findsOneWidget);
     });
   });
 }

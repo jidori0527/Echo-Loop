@@ -125,4 +125,150 @@ void main() {
     await tester.tap(find.text('Sign In'));
     expect(signInOpened, isTrue);
   });
+
+  testWidgets('原形回退：仅大小写或首尾空格不同不提示', (tester) async {
+    for (final query in ['haus', ' HAUS ']) {
+      await tester.pumpWidget(
+        _wrap(
+          LocalDictResultView(
+            word: query,
+            state: const LookupLoaded(
+              LocalDictResult(
+                DictEntry(word: 'Haus', phonetic: 'haʊs', translation: 'n. 房子'),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('房子'), findsOneWidget);
+      expect(find.textContaining('base form'), findsNothing);
+    }
+  });
+
+  testWidgets('原形回退：德语真实变形与不同拼写仍提示', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LocalDictResultView(
+          word: 'Häuser',
+          state: LookupLoaded(
+            LocalDictResult(
+              DictEntry(word: 'Haus', phonetic: 'haʊs', translation: 'n. 房子'),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('base form'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _wrap(
+        const LocalDictResultView(
+          word: 'Straße',
+          state: LookupLoaded(
+            LocalDictResult(
+              DictEntry(word: 'Strasse', phonetic: '', translation: 'n. 街道'),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('base form'), findsOneWidget);
+    expect(find.text('街道'), findsOneWidget);
+  });
+
+  testWidgets('音标带成对斜杠时只展示一层', (tester) async {
+    for (final phonetic in ['/haʊs/', '//haʊs//', 'haʊs']) {
+      await tester.pumpWidget(
+        _wrap(
+          LocalDictResultView(
+            word: 'Haus',
+            state: LookupLoaded(
+              LocalDictResult(DictEntry(word: 'Haus', phonetic: phonetic)),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('/haʊs/'), findsOneWidget, reason: '来源 $phonetic');
+      expect(find.text('//haʊs//'), findsNothing, reason: '来源 $phonetic');
+    }
+  });
+
+  testWidgets('方括号音标保留原样且不套额外斜杠', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LocalDictResultView(
+          word: 'Haus',
+          state: LookupLoaded(
+            LocalDictResult(DictEntry(word: 'Haus', phonetic: '[ˈhaʊs]')),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('[ˈhaʊs]'), findsOneWidget);
+    expect(find.text('/[ˈhaʊs]/'), findsNothing);
+    expect(find.text('/ˈhaʊs/'), findsNothing);
+  });
+
+  testWidgets('音标内部字符原样保留', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LocalDictResultView(
+          word: 'Kaffee',
+          state: LookupLoaded(
+            LocalDictResult(
+              DictEntry(word: 'Kaffee', phonetic: '/`kafe, ka`fe:/'),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('/`kafe, ka`fe:/'), findsOneWidget);
+    expect(find.text('//`kafe, ka`fe://'), findsNothing);
+  });
+
+  testWidgets('词性带性别标注时整体展示且不再自动补句号', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LocalDictResultView(
+          word: 'Haus',
+          state: LookupLoaded(
+            LocalDictResult(
+              DictEntry(
+                word: 'Haus',
+                phonetic: '',
+                translation: 'n.(n). 房屋, 住宅',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('n.(n)'), findsOneWidget);
+    expect(find.text('n.(n).'), findsNothing);
+    expect(find.text('n.'), findsNothing);
+    expect(find.text('房屋, 住宅'), findsOneWidget);
+    expect(find.text('(n). 房屋, 住宅'), findsNothing);
+  });
+
+  testWidgets('词性已带句号时不多补一个句号', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        const LocalDictResultView(
+          word: 'hätte',
+          state: LookupLoaded(
+            LocalDictResult(
+              DictEntry(
+                word: 'hätte',
+                phonetic: '',
+                translation: 'v.. 我会有, 本来会拥有',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('v.'), findsOneWidget);
+    expect(find.text('我会有, 本来会拥有'), findsOneWidget);
+    expect(find.text('. 我会有, 本来会拥有'), findsNothing);
+  });
 }

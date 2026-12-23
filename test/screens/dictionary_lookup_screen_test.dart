@@ -168,6 +168,7 @@ late SharedPreferences _sharedPreferences;
 
 Widget _buildScreen({
   List<LookupHistory> history = const [],
+  bool useRealHistory = false,
   DictionaryLookupController Function()? lookupController,
   bool useRealLookup = false,
   DictionaryService? dictionaryService,
@@ -177,7 +178,8 @@ Widget _buildScreen({
     const DictionaryLookupScreen(),
     overrides: [
       sharedPreferencesProvider.overrideWithValue(_sharedPreferences),
-      lookupHistoryProvider.overrideWith((ref) => Stream.value(history)),
+      if (!useRealHistory)
+        lookupHistoryProvider.overrideWith((ref) => Stream.value(history)),
       if (!useRealLookup)
         // Riverpod 3：类 family 覆盖改用 overrideWith2，回调按参数逐个建实例。
         dictionaryLookupControllerProvider.overrideWith2(
@@ -203,6 +205,28 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _typeQuery(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
   await tester.pump();
+}
+
+/// 真实数据库流和写入依赖真实事件循环，FakeAsync 下需跳出后推进一帧。
+Future<void> _flushRealDatabase(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
+  await _settle(tester);
+}
+
+/// 清空搜索框并让历史列表刷新完成。
+Future<void> _clearQueryAndShowHistory(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.clear));
+  await _settle(tester);
+  await _flushRealDatabase(tester);
+}
+
+/// 真实数据库的查询流在释放时会留下零延时 Timer，需在测试体内卸载并推进帧。
+Future<void> _disposeRealHistoryScreen(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 1));
 }
 
 void main() {
@@ -284,7 +308,7 @@ void main() {
       final rows = await tester.runAsync(
         () => db.lookupHistoryDao.watchRecent().first,
       );
-      expect(rows!.map((row) => row.word), ['zyzzyva']);
+      expect(rows!.map((row) => row.word), ['Zyzzyva']);
     });
 
     testWidgets('确认查词后立即后台预热标题发音', (tester) async {
@@ -470,6 +494,204 @@ void main() {
       await tester.tap(autoAi);
       await _settle(tester);
       expect(tester.widget<SwitchListTile>(autoAi).value, isTrue);
+    });
+
+    testWidgets('真实数据库：查词后历史保留大小写，重新打开页面仍可读取', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await tester.pumpWidget(_buildScreen(database: db, useRealHistory: true));
+      await _settle(tester);
+
+      await _typeQuery(tester, 'Haus');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+      await _flushRealDatabase(tester);
+
+      final rows = await tester.runAsync(
+        () => db.lookupHistoryDao.watchRecent().first,
+      );
+      expect(rows!.map((row) => row.word), ['Haus']);
+
+      await _clearQueryAndShowHistory(tester);
+      expect(
+        find.byKey(const Key('dictionary-lookup-history')),
+        findsOneWidget,
+      );
+      expect(find.text('Haus'), findsOneWidget);
+      expect(find.text('haus'), findsNothing);
+
+      // 重新打开页面，历史仍从真实数据库读取最近输入写法。
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_buildScreen(database: db, useRealHistory: true));
+      await _settle(tester);
+      await _flushRealDatabase(tester);
+      expect(find.text('Haus'), findsOneWidget);
+      expect(find.text('haus'), findsNothing);
+      await _disposeRealHistoryScreen(tester);
+    });
+
+    testWidgets('真实数据库：先前小写记录重查同词后只一条并更新最近输入', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await tester.runAsync(
+        () => db.lookupHistoryDao.record('haus', DateTime(2026, 1, 1)),
+      );
+      await tester.pumpWidget(_buildScreen(database: db, useRealHistory: true));
+      await _settle(tester);
+      await _flushRealDatabase(tester);
+      expect(find.text('haus'), findsOneWidget);
+
+      await _typeQuery(tester, 'Haus');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+      await _flushRealDatabase(tester);
+      await _clearQueryAndShowHistory(tester);
+
+      expect(find.text('Haus'), findsOneWidget);
+      expect(find.text('haus'), findsNothing);
+      final rows = await tester.runAsync(
+        () => db.lookupHistoryDao.watchRecent().first,
+      );
+      expect(rows!.map((row) => row.word), ['Haus']);
+
+      // 再查回小写，同一条历史更新为最新输入写法。
+      await _typeQuery(tester, 'haus');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+      await _flushRealDatabase(tester);
+      await _clearQueryAndShowHistory(tester);
+
+      expect(find.text('haus'), findsOneWidget);
+      expect(find.text('Haus'), findsNothing);
+      final after = await tester.runAsync(
+        () => db.lookupHistoryDao.watchRecent().first,
+      );
+      expect(after!, hasLength(1));
+      expect(after.single.word, 'haus');
+      await _disposeRealHistoryScreen(tester);
+    });
+
+    testWidgets('真实数据库：历史读取保留变音字母、ß 与词组写法', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await tester.runAsync(() async {
+        final dao = db.lookupHistoryDao;
+        await dao.record('Häuser', DateTime(2026, 1, 1, 0, 0, 1));
+        await dao.record('Straße', DateTime(2026, 1, 1, 0, 0, 2));
+        await dao.record('Strasse', DateTime(2026, 1, 1, 0, 0, 3));
+        await dao.record('Mädchen', DateTime(2026, 1, 1, 0, 0, 4));
+        await dao.record('Guten Morgen', DateTime(2026, 1, 1, 0, 0, 5));
+      });
+      await tester.pumpWidget(_buildScreen(database: db, useRealHistory: true));
+      await _settle(tester);
+      await _flushRealDatabase(tester);
+
+      expect(find.text('Häuser'), findsOneWidget);
+      expect(find.text('Mädchen'), findsOneWidget);
+      expect(find.text('Straße'), findsOneWidget);
+      expect(find.text('Strasse'), findsOneWidget);
+      expect(find.text('Guten Morgen'), findsOneWidget);
+
+      // 词组输入折叠多余空白与大小写后只保留一条，并显示最近输入写法。
+      await _typeQuery(tester, 'guten  morgen');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+      await _flushRealDatabase(tester);
+      await _clearQueryAndShowHistory(tester);
+
+      expect(find.text('guten morgen'), findsOneWidget);
+      expect(find.text('Guten Morgen'), findsNothing);
+      final rows = await tester.runAsync(
+        () => db.lookupHistoryDao.watchRecent().first,
+      );
+      expect(rows!.where((row) => row.word == 'guten morgen'), hasLength(1));
+      await _disposeRealHistoryScreen(tester);
+    });
+
+    testWidgets('真实数据库：撇号与 ß/ss 边界按归一化语义处理', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await tester.pumpWidget(_buildScreen(database: db, useRealHistory: true));
+      await _settle(tester);
+
+      // Straße 与 Strasse 是不同词，不合并。
+      await _typeQuery(tester, 'Straße');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+      await _clearQueryAndShowHistory(tester);
+
+      await _typeQuery(tester, 'Strasse');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+      await _clearQueryAndShowHistory(tester);
+
+      expect(find.text('Straße'), findsOneWidget);
+      expect(find.text('Strasse'), findsOneWidget);
+
+      // 弯撇号提交后统一为直撇号，再次输入直撇号只保留最近输入写法。
+      await _typeQuery(tester, 'It’s');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+      await _clearQueryAndShowHistory(tester);
+
+      expect(find.text("It's"), findsOneWidget);
+
+      await _typeQuery(tester, "it's");
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+      await _clearQueryAndShowHistory(tester);
+
+      expect(find.text("it's"), findsOneWidget);
+      expect(find.text("It's"), findsNothing);
+      final rows = await tester.runAsync(
+        () => db.lookupHistoryDao.watchRecent().first,
+      );
+      expect(rows, hasLength(3));
+      expect(
+        rows!.map((row) => row.word),
+        containsAll(["it's", 'Strasse', 'Straße']),
+      );
+      await _disposeRealHistoryScreen(tester);
+    });
+
+    testWidgets('真实数据库：确认后清空历史并显示空状态', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await tester.runAsync(() async {
+        await db.lookupHistoryDao.record('Haus', DateTime(2026, 1, 1, 0, 0, 1));
+        await db.lookupHistoryDao.record(
+          'Straße',
+          DateTime(2026, 1, 1, 0, 0, 2),
+        );
+      });
+      await tester.pumpWidget(_buildScreen(database: db, useRealHistory: true));
+      await _settle(tester);
+      await _flushRealDatabase(tester);
+      expect(find.text('Haus'), findsOneWidget);
+      expect(find.text('Straße'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const Key('dictionary-lookup-clear-history')),
+      );
+      await _settle(tester);
+      expect(find.text('Clear all lookup history?'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Clear'),
+        ),
+      );
+      await _settle(tester);
+      await _flushRealDatabase(tester);
+
+      expect(find.text('Words you look up will appear here'), findsOneWidget);
+      expect(find.text('Haus'), findsNothing);
+      expect(find.text('Straße'), findsNothing);
+      final rows = await tester.runAsync(
+        () => db.lookupHistoryDao.watchRecent().first,
+      );
+      expect(rows, isEmpty);
+      await _disposeRealHistoryScreen(tester);
     });
   });
 }

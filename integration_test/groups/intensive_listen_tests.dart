@@ -5,9 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:echo_loop/main.dart';
 import 'package:echo_loop/database/enums.dart';
 import 'package:echo_loop/database/providers.dart';
 import 'package:echo_loop/providers/learning_progress_provider.dart';
@@ -15,34 +13,23 @@ import 'package:echo_loop/providers/learning_session/intensive_listen_player_pro
 import 'package:echo_loop/providers/learning_session/learning_session_provider.dart';
 import 'package:echo_loop/router/app_router.dart';
 import 'package:echo_loop/screens/intensive_listen_player_screen.dart';
-import 'package:echo_loop/widgets/practice/sentence_annotation_card.dart';
+import 'package:echo_loop/widgets/common/playback_controls.dart';
 import 'package:echo_loop/widgets/practice/practice_progress_section.dart';
+import 'package:echo_loop/widgets/practice/sentence_annotation_card.dart';
 
+import '../helpers/g1app_helpers.dart';
 import '../helpers/test_notifiers.dart';
 
-Future<void> _pumpUntilFound(
-  WidgetTester tester,
-  Finder finder, {
-  int maxPumps = 20,
-  int stepMilliseconds = 200,
-}) async {
-  for (var i = 0; i < maxPumps; i++) {
-    await tester.pump(Duration(milliseconds: stepMilliseconds));
-    if (finder.evaluate().isNotEmpty) return;
-  }
-}
+const _audioId = 'test-audio-1';
+const _route = '/collections/test-collection-1/test-audio-1/intensive-listen';
 
 /// 精听播放器集成测试
 void intensiveListenTests() {
   group('流程 6：精听播放器', () {
-    /// 导航到精听播放器的辅助方法
-    ///
-    /// 需要先设置 LearningSession 为精听模式，
-    /// 并初始化 IntensiveListenPlayer 句子数据。
-    Future<void> navigateToIntensiveListen(WidgetTester tester) async {
-      await safeSettle(tester);
-      final context = tester.element(find.byType(EchoLoopApp));
-      final container = ProviderScope.containerOf(context);
+    /// 进入精听播放器前的会话与句子初始化。
+    Future<void> prepareIntensiveListen(WidgetTester tester) async {
+      await g1appWaitForApp(tester);
+      final container = g1appAppContainer(tester);
 
       // 设置学习会话为精听模式
       final session = container.read(
@@ -51,7 +38,7 @@ void intensiveListenTests() {
       session.setState(
         const LearningSessionState(
           learningMode: LearningMode.intensiveListen,
-          audioItemId: 'test-audio-1',
+          audioItemId: _audioId,
         ),
       );
 
@@ -67,22 +54,28 @@ void intensiveListenTests() {
           totalSentences: sentences.length,
         ),
       );
-
-      container
-          .read(appRouterProvider)
-          .push('/collections/test-collection-1/test-audio-1/intensive-listen');
-      await safeSettle(tester);
     }
 
-    /// 获取 ProviderContainer 辅助方法
-    ProviderContainer getContainer(WidgetTester tester) {
-      final context = tester.element(find.byType(IntensiveListenPlayerScreen));
-      return ProviderScope.containerOf(context);
+    /// 导航到精听播放器的辅助方法
+    Future<void> navigateToIntensiveListen(WidgetTester tester) async {
+      await prepareIntensiveListen(tester);
+      final container = g1appAppContainer(tester);
+      container.read(appRouterProvider).push(_route);
+      await g1appWaitFor(
+        tester,
+        find.byType(IntensiveListenPlayerScreen),
+        '应进入精听播放器',
+      );
+      await g1appWaitFor(
+        tester,
+        find.byKey(playbackCenterIconKey(PlaybackToggleIcon.pause)),
+        '精听进入后应自动播放',
+      );
     }
 
     testWidgets('精听页面基本 UI', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -90,9 +83,10 @@ void intensiveListenTests() {
         ),
       );
       await navigateToIntensiveListen(tester);
+      final l10n = g1appL10n(tester);
 
       // 验证 AppBar 标题
-      expect(find.text('Intensive Listening'), findsOneWidget);
+      expect(find.text(l10n.intensiveListenAppBarTitle), findsOneWidget);
 
       // 验证进度条（可拖动进度条：多句时为吸附滑块，单句为 LinearProgressIndicator）
       expect(find.byType(PracticeProgressBar), findsOneWidget);
@@ -100,17 +94,20 @@ void intensiveListenTests() {
       // 验证播放控制按钮
       expect(find.byIcon(Icons.skip_previous_rounded), findsOneWidget);
       expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
-      // 进入后自动播放 → pause 图标
-      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      // 进入后自动播放 → 暂停图标
+      expect(
+        find.byKey(playbackCenterIconKey(PlaybackToggleIcon.pause)),
+        findsOneWidget,
+      );
 
       // 验证偷看和听不懂按钮
-      expect(find.text('Peek'), findsOneWidget);
-      expect(find.text('Unclear'), findsOneWidget);
+      expect(find.text(l10n.intensiveListenPeek), findsOneWidget);
+      expect(find.text(l10n.intensiveListenUnclear), findsOneWidget);
     });
 
     testWidgets('偷看字幕：点击显示，再次点击隐藏', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -118,30 +115,37 @@ void intensiveListenTests() {
         ),
       );
       await navigateToIntensiveListen(tester);
+      final l10n = g1appL10n(tester);
 
       // 初始状态：文字隐藏
       expect(find.text('Test sentence number 1.'), findsNothing);
 
-      // 第一次点击 "Peek" 按钮
-      await tester.tap(find.text('Peek'));
-      await safeSettle(tester);
+      // 第一次点击 "偷看字幕" 按钮
+      await tester.tap(find.text(l10n.intensiveListenPeek));
+      await g1appPump(tester, times: 8);
 
-      // 验证点击后文本显示（逐词可点击布局，token 后带空格）；按钮文案翻转为 "Hide"
-      expect(find.text('sentence '), findsOneWidget);
-      expect(find.text('Hide'), findsOneWidget);
+      // 验证点击后文本显示（统一可点词组件渲染为单个 RichText）；按钮文案翻转为隐藏字幕
+      expect(
+        find.textContaining('Test sentence number', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.intensiveListenHideSubtitle), findsOneWidget);
 
-      // 第二次点击（此时按钮文案为 Hide）后文本隐藏
-      await tester.tap(find.text('Hide'));
-      await safeSettle(tester);
+      // 第二次点击（此时按钮文案为隐藏字幕）后文本隐藏
+      await tester.tap(find.text(l10n.intensiveListenHideSubtitle));
+      await g1appPump(tester, times: 8);
 
-      // 验证再次点击后文本隐藏，按钮文案恢复为 "Peek"
-      expect(find.text('sentence '), findsNothing);
-      expect(find.text('Peek'), findsOneWidget);
+      // 验证再次点击后文本隐藏，按钮文案恢复为偷看字幕
+      expect(
+        find.textContaining('Test sentence number', findRichText: true),
+        findsNothing,
+      );
+      expect(find.text(l10n.intensiveListenPeek), findsOneWidget);
     });
 
     testWidgets('上一句/下一句导航', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -149,35 +153,48 @@ void intensiveListenTests() {
         ),
       );
       await navigateToIntensiveListen(tester);
+      final l10n = g1appL10n(tester);
 
-      // 初始在第 1 句（索引 0），进度显示 "Intensive 1/5"
-      expect(find.textContaining('1/5'), findsOneWidget);
+      // 初始在第 1 句（索引 0）
+      expect(find.text(l10n.intensiveListenProgress(1, 5)), findsOneWidget);
 
       // 点击下一句
       await tester.tap(find.byIcon(Icons.skip_next_rounded));
-      await safeSettle(tester);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.intensiveListenProgress(2, 5)),
+        '应切到第 2 句',
+      );
 
       // 验证进度变为 2/5
-      expect(find.textContaining('2/5'), findsOneWidget);
+      expect(find.text(l10n.intensiveListenProgress(2, 5)), findsOneWidget);
 
       // 再点击下一句
       await tester.tap(find.byIcon(Icons.skip_next_rounded));
-      await safeSettle(tester);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.intensiveListenProgress(3, 5)),
+        '应切到第 3 句',
+      );
 
       // 验证进度变为 3/5
-      expect(find.textContaining('3/5'), findsOneWidget);
+      expect(find.text(l10n.intensiveListenProgress(3, 5)), findsOneWidget);
 
       // 点击上一句
       await tester.tap(find.byIcon(Icons.skip_previous_rounded));
-      await safeSettle(tester);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.intensiveListenProgress(2, 5)),
+        '应回到第 2 句',
+      );
 
       // 验证进度回到 2/5
-      expect(find.textContaining('2/5'), findsOneWidget);
+      expect(find.text(l10n.intensiveListenProgress(2, 5)), findsOneWidget);
     });
 
     testWidgets('标注模式进入', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -185,24 +202,23 @@ void intensiveListenTests() {
         ),
       );
       await navigateToIntensiveListen(tester);
+      final l10n = g1appL10n(tester);
 
-      // 点击"Unclear"进入标注模式（等待按钮渲染，GuideTarget 包装可能延迟）
-      await _pumpUntilFound(tester, find.text('Unclear'));
-      await tester.tap(find.text('Unclear'));
-      await safeSettle(tester);
+      // 点击"听不太懂"进入标注模式（首次会先确认自动收藏说明）
+      await g1appEnterAnnotationMode(tester);
 
       // 验证标注卡片出现
       expect(find.byType(SentenceAnnotationCard), findsOneWidget);
-      // 验证"Continue"按钮
-      expect(find.text('Continue'), findsOneWidget);
+      // 当前标注页通过「下一句」按钮离开标注模式（不再显示继续按钮）
+      expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
       // 偷看和听不懂按钮应消失
-      expect(find.text('Peek'), findsNothing);
-      expect(find.text('Unclear'), findsNothing);
+      expect(find.text(l10n.intensiveListenPeek), findsNothing);
+      expect(find.text(l10n.intensiveListenUnclear), findsNothing);
     });
 
     testWidgets('标注模式退出', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -212,20 +228,13 @@ void intensiveListenTests() {
       await navigateToIntensiveListen(tester);
 
       // 进入标注模式
-      await tester.tap(find.text('Unclear'));
-      await safeSettle(tester);
+      await g1appEnterAnnotationMode(tester);
 
       // 验证标注卡片存在
       expect(find.byType(SentenceAnnotationCard), findsWidgets);
 
-      // 通过 provider 退出标注模式（按钮 tap 在 LiveTest 下可能不生效）
-      final ctx2 = tester.element(find.byType(EchoLoopApp));
-      final c2 = ProviderScope.containerOf(ctx2);
-      final p = c2.read(
-        intensiveListenPlayerProvider.notifier,
-      ) as TestIntensiveListenPlayer;
-      p.setState(p.state.copyWith(isAnnotationMode: false, isPlaying: true));
-      await safeSettle(tester);
+      // 点击下一句离开标注模式
+      await g1appLeaveAnnotationToNextSentence(tester);
 
       // 验证标注卡片消失
       expect(find.byType(SentenceAnnotationCard), findsNothing);
@@ -233,7 +242,7 @@ void intensiveListenTests() {
 
     testWidgets('精听完成对话框', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -241,8 +250,12 @@ void intensiveListenTests() {
         ),
       );
       await navigateToIntensiveListen(tester);
+      final l10n = g1appL10n(tester);
 
-      final container = getContainer(tester);
+      final container = g1appContainerOf(
+        tester,
+        find.byType(IntensiveListenPlayerScreen),
+      );
 
       // 定位到最后一句，点击"下一句"触发完成
       final player = container.read(
@@ -254,23 +267,27 @@ void intensiveListenTests() {
           isPlaying: false,
         ),
       );
-      await safeSettle(tester);
+      await g1appPump(tester);
       // 最后一句时，下一步按钮变为完成图标
       await tester.tap(find.byIcon(Icons.check_circle_rounded));
-      await safeSettle(tester);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.intensiveListenCompleteTitle),
+        '最后一题完成应弹出精听完成对话框',
+      );
 
       // 验证完成对话框弹出
-      expect(find.text('Intensive Listening Complete'), findsOneWidget);
+      expect(find.text(l10n.intensiveListenCompleteTitle), findsOneWidget);
       // v2：精听是第 1 步
       expect(find.textContaining('1/4'), findsOneWidget);
       // 完成后统一回计划页，由用户自选下一项：只有"完成"，没有"继续"
-      expect(find.text('Done'), findsOneWidget);
-      expect(find.textContaining('Continue'), findsNothing);
+      expect(find.text(l10n.done), findsOneWidget);
+      expect(find.textContaining(l10n.continueButton), findsNothing);
     });
 
     testWidgets('精听中退出保存断点', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -278,42 +295,58 @@ void intensiveListenTests() {
         ),
       );
       await navigateToIntensiveListen(tester);
+      final l10n = g1appL10n(tester);
 
       // 导航到第 3 句（索引 2）
       await tester.tap(find.byIcon(Icons.skip_next_rounded));
-      await safeSettle(tester);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.intensiveListenProgress(2, 5)),
+        '应切到第 2 句',
+      );
       await tester.tap(find.byIcon(Icons.skip_next_rounded));
-      await safeSettle(tester);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.intensiveListenProgress(3, 5)),
+        '应切到第 3 句',
+      );
 
       // 验证当前在第 3 句
-      expect(find.textContaining('3/5'), findsOneWidget);
+      expect(find.text(l10n.intensiveListenProgress(3, 5)), findsOneWidget);
 
       // 点击返回按钮触发退出
-      final backButton = find.byIcon(Icons.close);
-      await tester.tap(backButton);
-      await safeSettle(tester);
+      await tester.tap(find.byIcon(Icons.close).last);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.exitIntensiveListenTitle),
+        '应弹出退出确认对话框',
+      );
 
       // 验证确认对话框弹出
-      expect(find.text('Exit Intensive Listening?'), findsOneWidget);
+      expect(find.text(l10n.exitIntensiveListenTitle), findsOneWidget);
 
-      // 点击"Exit"确认退出
-      await tester.tap(find.text('Exit'));
-      await safeSettle(tester, timeout: const Duration(seconds: 10));
+      // 点击"退出"确认退出
+      await tester.tap(find.text(l10n.confirmExit).last);
+      await g1appWaitForAbsent(
+        tester,
+        find.byType(IntensiveListenPlayerScreen),
+        '确认退出后应离开精听页面',
+        timeout: const Duration(seconds: 10),
+      );
 
       // 验证精听页面已退出
       expect(find.byType(IntensiveListenPlayerScreen), findsNothing);
 
       // 验证断点已保存（通过检查进度 state）
-      final context = tester.element(find.byType(EchoLoopApp));
-      final container2 = ProviderScope.containerOf(context);
+      final container2 = g1appAppContainer(tester);
       final progressState = container2.read(learningProgressProvider);
-      final progress = progressState.progressMap['test-audio-1'];
+      final progress = progressState.progressMap[_audioId];
       expect(progress?.intensiveListenSentenceIndex, equals(2));
     });
 
     testWidgets('看不懂标记难句 → 退出 → 书签持久化到数据库', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -321,38 +354,45 @@ void intensiveListenTests() {
         ),
       );
       await navigateToIntensiveListen(tester);
+      final l10n = g1appL10n(tester);
 
-      // 点击"Can't understand"进入标注模式 → 自动标记当前句子为难句
-      await tester.tap(find.text('Unclear'));
-      await safeSettle(tester);
+      // 点击"听不太懂"进入标注模式 → 自动标记当前句子为难句
+      await g1appEnterAnnotationMode(tester);
 
       // 验证进入标注模式
       expect(find.byType(SentenceAnnotationCard), findsOneWidget);
 
-      // 退出标注模式
-      await tester.tap(find.text('Continue'));
-      await safeSettle(tester);
+      // 切到下一句退出标注模式
+      await g1appLeaveAnnotationToNextSentence(tester);
 
       // 点击关闭按钮触发退出
-      await tester.tap(find.byIcon(Icons.close));
-      await safeSettle(tester);
+      await tester.tap(find.byIcon(Icons.close).last);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.exitIntensiveListenTitle),
+        '应弹出退出确认对话框',
+      );
 
       // 确认退出对话框
-      expect(find.text('Exit Intensive Listening?'), findsOneWidget);
-      await tester.tap(find.text('Exit'));
-      // 退出对话框确认后路由 pop + 状态清理需要多帧，5 秒可能不够。
-      await safeSettle(tester, timeout: const Duration(seconds: 10));
+      expect(find.text(l10n.exitIntensiveListenTitle), findsOneWidget);
+      await tester.tap(find.text(l10n.confirmExit).last);
+      // 退出对话框确认后路由 pop + 状态清理需要多帧。
+      await g1appWaitForAbsent(
+        tester,
+        find.byType(IntensiveListenPlayerScreen),
+        '确认退出后应离开精听页面',
+        timeout: const Duration(seconds: 10),
+      );
 
       // 验证精听页面已退出
       expect(find.byType(IntensiveListenPlayerScreen), findsNothing);
 
       // 验证书签已持久化到数据库
-      final context = tester.element(find.byType(EchoLoopApp));
-      final container2 = ProviderScope.containerOf(context);
+      final container2 = g1appAppContainer(tester);
       final bookmarkDao =
           container2.read(bookmarkDaoProvider) as TestBookmarkDao;
       final bookmarkedIndices = await bookmarkDao.getBookmarkedIndices(
-        'test-audio-1',
+        _audioId,
       );
       // 第一句（index 0）被标记为难句
       expect(bookmarkedIndices, contains(0));
@@ -363,7 +403,7 @@ void intensiveListenTests() {
 
     testWidgets('freePlay 模式退出时也持久化难句书签', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -372,9 +412,8 @@ void intensiveListenTests() {
       );
 
       // 导航到精听并设置为 freePlay 模式
-      await safeSettle(tester);
-      final ctx = tester.element(find.byType(EchoLoopApp));
-      final container = ProviderScope.containerOf(ctx);
+      await g1appWaitForApp(tester);
+      final container = g1appAppContainer(tester);
 
       final session = container.read(
         learningSessionProvider.notifier,
@@ -382,7 +421,7 @@ void intensiveListenTests() {
       session.setState(
         const LearningSessionState(
           learningMode: LearningMode.intensiveListen,
-          audioItemId: 'test-audio-1',
+          audioItemId: _audioId,
           isFreePlay: true,
         ),
       );
@@ -399,34 +438,42 @@ void intensiveListenTests() {
         ),
       );
 
-      container
-          .read(appRouterProvider)
-          .push('/collections/test-collection-1/test-audio-1/intensive-listen');
-      await safeSettle(tester);
+      container.read(appRouterProvider).push(_route);
+      await g1appWaitFor(
+        tester,
+        find.byType(IntensiveListenPlayerScreen),
+        '应进入精听播放器',
+      );
+      await g1appWaitFor(
+        tester,
+        find.byKey(playbackCenterIconKey(PlaybackToggleIcon.pause)),
+        '精听进入后应自动播放',
+      );
 
-      // 点击"Can't understand" → 标注模式 → 自动标记难句
-      await tester.tap(find.text('Unclear'));
-      await safeSettle(tester);
+      // 点击"听不太懂" → 标注模式 → 自动标记难句
+      await g1appEnterAnnotationMode(tester);
 
       // 退出标注模式
-      await tester.tap(find.text('Continue'));
-      await safeSettle(tester);
+      await g1appLeaveAnnotationToNextSentence(tester);
 
       // freePlay 模式点击关闭直接退出（无确认对话框）
-      await tester.tap(find.byIcon(Icons.close));
-      await safeSettle(tester, timeout: const Duration(seconds: 10));
+      await tester.tap(find.byIcon(Icons.close).last);
+      await g1appWaitForAbsent(
+        tester,
+        find.byType(IntensiveListenPlayerScreen),
+        'freePlay 模式关闭应直接退出精听页面',
+        timeout: const Duration(seconds: 10),
+      );
 
       // 验证精听页面已退出
       expect(find.byType(IntensiveListenPlayerScreen), findsNothing);
 
       // 验证书签已持久化到数据库
-      final container2 = ProviderScope.containerOf(
-        tester.element(find.byType(EchoLoopApp)),
-      );
+      final container2 = g1appAppContainer(tester);
       final bookmarkDao =
           container2.read(bookmarkDaoProvider) as TestBookmarkDao;
       final bookmarkedIndices = await bookmarkDao.getBookmarkedIndices(
-        'test-audio-1',
+        _audioId,
       );
       expect(bookmarkedIndices, contains(0));
 
@@ -436,7 +483,7 @@ void intensiveListenTests() {
 
     testWidgets('多句标记难句 → 退出 → 全部持久化', (tester) async {
       await tester.pumpWidget(
-        createTestAppWithAudio(
+        createG1AppWithAudio(
           progressOverride: createTestLearningProgress(
             currentSubStage: SubStageType.intensiveListen,
             currentStageStartedAt: DateTime.now(),
@@ -444,38 +491,44 @@ void intensiveListenTests() {
         ),
       );
       await navigateToIntensiveListen(tester);
+      final l10n = g1appL10n(tester);
 
-      // 第 1 句：点击"看不懂"
-      await tester.tap(find.text('Unclear'));
-      await safeSettle(tester);
-      await tester.tap(find.text('Continue'));
-      await safeSettle(tester);
+      // 第 1 句：点击"听不太懂"，再切到下一句退出标注
+      await g1appEnterAnnotationMode(tester);
+      await g1appLeaveAnnotationToNextSentence(tester);
 
       // 导航到第 3 句（索引 2）
       await tester.tap(find.byIcon(Icons.skip_next_rounded));
-      await safeSettle(tester);
-      await tester.tap(find.byIcon(Icons.skip_next_rounded));
-      await safeSettle(tester);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.intensiveListenProgress(3, 5)),
+        '应切到第 3 句',
+      );
 
-      // 第 3 句：点击"看不懂"
-      await tester.tap(find.text('Unclear'));
-      await safeSettle(tester);
-      await tester.tap(find.text('Continue'));
-      await safeSettle(tester);
+      // 第 3 句：点击"听不太懂"
+      await g1appEnterAnnotationMode(tester);
+      await g1appLeaveAnnotationToNextSentence(tester);
 
       // 退出
-      await tester.tap(find.byIcon(Icons.close));
-      await safeSettle(tester);
-      await tester.tap(find.text('Exit'));
-      await safeSettle(tester);
+      await tester.tap(find.byIcon(Icons.close).last);
+      await g1appWaitFor(
+        tester,
+        find.text(l10n.exitIntensiveListenTitle),
+        '应弹出退出确认对话框',
+      );
+      await tester.tap(find.text(l10n.confirmExit).last);
+      await g1appWaitForAbsent(
+        tester,
+        find.byType(IntensiveListenPlayerScreen),
+        '确认退出后应离开精听页面',
+      );
 
       // 验证两个书签都已持久化
-      final context = tester.element(find.byType(EchoLoopApp));
-      final container2 = ProviderScope.containerOf(context);
+      final container2 = g1appAppContainer(tester);
       final bookmarkDao =
           container2.read(bookmarkDaoProvider) as TestBookmarkDao;
       final bookmarkedIndices = await bookmarkDao.getBookmarkedIndices(
-        'test-audio-1',
+        _audioId,
       );
       expect(bookmarkedIndices, containsAll([0, 2]));
       expect(bookmarkedIndices.length, equals(2));

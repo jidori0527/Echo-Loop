@@ -58,7 +58,7 @@ void main() {
     expect(textPlayback.calls, [(text: 'hello', key: 'k')]);
   });
 
-  testWidgets('未登录点击发音先显示登录提示，不调用播放入口', (tester) async {
+  testWidgets('未登录状态点击发音直接经统一入口发音，不弹登录提示', (tester) async {
     final textPlayback = FakeTextPlayback();
     await tester.pumpWidget(
       _wrap(
@@ -71,8 +71,8 @@ void main() {
     await tester.tap(find.byType(IconButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in to play audio'), findsOneWidget);
-    expect(textPlayback.calls, isEmpty);
+    expect(find.text('Sign in to play audio'), findsNothing);
+    expect(textPlayback.calls, [(text: 'hello', key: 'hello')]);
   });
 
   testWidgets('未传 key → 默认用文本作 key', (tester) async {

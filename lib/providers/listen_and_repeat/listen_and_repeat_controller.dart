@@ -316,9 +316,10 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
         .getLatestOrEnsureProgress(audioItemId);
     if (!isCurrentEntry()) return;
     int startIndex = 0;
-    if (isFreePlay) {
+    if (isFreePlay && _isBreakpointValid(progress.freePlayBreakpointSavedAt)) {
       startIndex = progress.freePlayShadowingSentenceIndex ?? 0;
-    } else {
+    } else if (!isFreePlay &&
+        _isBreakpointValid(progress.newLearningBreakpointSavedAt)) {
       startIndex = progress.shadowingSentenceIndex ?? 0;
     }
 
@@ -767,6 +768,13 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
 
   /// 句子列表
   List<Sentence> get sentences => List.unmodifiable(_sentences);
+
+  /// 断点是否有效（距今 ≤3 天）；与既有学习会话的断点恢复判定保持一致，
+  /// 缺失保存时间（历史数据）视为无效。
+  bool _isBreakpointValid(DateTime? savedAt) {
+    if (savedAt == null) return false;
+    return DateTime.now().difference(savedAt).inDays <= 3;
+  }
 
   /// 仅释放仍由指定 generation 持有的媒体，避免旧异步回调释放新会话。
   Future<void> _releaseOwnedMediaEngine(

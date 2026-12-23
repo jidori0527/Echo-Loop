@@ -739,7 +739,7 @@ void main() {
     );
   });
 
-  testWidgets('direct 渠道：未登录点击订阅不创建 Paddle checkout', (tester) async {
+  testWidgets('direct 渠道：免登录点击订阅直接创建 Paddle checkout', (tester) async {
     final spy = _SpyController(const EntitlementState.free());
     await tester.pumpWidget(
       _harness(
@@ -755,10 +755,15 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in to Echo Loop'), findsOneWidget);
-    expect(urlLauncher.launched, isEmpty);
-    expect(spy.refreshCalls, 0);
-    expect(spy.checkoutCalls, 0);
+    expect(find.text('Sign in to Echo Loop'), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(spy.checkoutCalls, 1);
+    expect(spy.checkoutPlanId, 'plus_yearly');
+    expect(urlLauncher.launched, hasLength(1));
+    expect(
+      Uri.parse(urlLauncher.launched.single).host,
+      'sandbox-pay.paddle.io',
+    );
   });
 
   testWidgets('direct 渠道：创建 Paddle checkout 后进入权益确认等待态', (tester) async {
@@ -1498,7 +1503,7 @@ void main() {
     expect(find.textContaining('Expires on'), findsOneWidget);
   });
 
-  testWidgets('未登录点订阅：弹统一登录引导、不发起购买', (tester) async {
+  testWidgets('未登录点订阅：不弹登录、直接发起购买', (tester) async {
     final spy = _SpyController(const EntitlementState.free());
     await tester.pumpWidget(
       _harness(
@@ -1515,17 +1520,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 走通用 ensureSignedInForAction 登录引导弹窗，且未真正发起购买
-    expect(find.text('Sign in to Echo Loop'), findsOneWidget);
-    expect(find.text('Please sign in before subscribing.'), findsOneWidget);
-    expect(
-      find.text('Please sign in before restoring purchases.'),
-      findsNothing,
-    );
-    expect(spy.purchaseCalls, 0);
+    expect(find.text('Sign in to Echo Loop'), findsNothing);
+    expect(find.text('Please sign in before subscribing.'), findsNothing);
+    expect(spy.purchaseCalls, 1);
   });
 
-  testWidgets('未登录点恢复购买：弹统一登录引导、不发起恢复', (tester) async {
+  testWidgets('未登录点恢复购买：不弹登录、直接发起恢复', (tester) async {
     final spy = _SpyController(const EntitlementState.free());
     await tester.pumpWidget(
       _harness(
@@ -1539,13 +1539,12 @@ void main() {
     await tester.tap(find.text('Restore Purchases'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in to Echo Loop'), findsOneWidget);
+    expect(find.text('Sign in to Echo Loop'), findsNothing);
     expect(
       find.text('Please sign in before restoring purchases.'),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.text('Please sign in before subscribing.'), findsNothing);
-    expect(spy.restoreCalls, 0);
+    expect(spy.restoreCalls, 1);
   });
 
   testWidgets('恢复购买归属冲突：展示登录原账号提示', (tester) async {

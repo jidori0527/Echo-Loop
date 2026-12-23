@@ -48,6 +48,7 @@ import '../services/pronunciation/word_audio_identity.dart';
 import '../services/pronunciation/word_audio_repository.dart';
 import '../router/app_router.dart';
 import '../theme/app_theme.dart';
+import '../utils/german_search.dart';
 import '../widgets/favorites/favorites_export_dialog.dart';
 import '../widgets/favorites/sentence_recycle_bin_sheet.dart';
 import '../widgets/favorites/source_sentence_detail_navigation.dart';
@@ -55,6 +56,7 @@ import '../widgets/favorites/vocabulary_recycle_bin_sheet.dart';
 import '../widgets/bookmark_review/bookmark_review_settings_sheet.dart';
 import '../widgets/common/app_popup_menu.dart';
 import '../widgets/common/prewarm_visibility.dart';
+import '../widgets/common/search_app_bar.dart';
 import '../widgets/dictionary/source_switcher.dart';
 import '../widgets/dictionary/dictionary_panel_host.dart';
 import '../widgets/guide_flow.dart';
@@ -313,8 +315,19 @@ class FavoritesScreen extends ConsumerStatefulWidget {
 }
 
 class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
+  static const _keySearchButton = Key('favorites-search-button');
+
   _FavoritesView _currentView = _FavoritesView.sentences;
   late final AppLifecycleListener _lifecycleListener;
+
+  /// 搜索模式开关：搜索态下 AppBar 换成搜索框，当前 Tab 按关键词过滤。
+  bool _isSearching = false;
+
+  /// 搜索输入框的原始内容；过滤时再去除首尾空格。
+  String _searchQuery = '';
+
+  final _searchController = TextEditingController();
+  final _searchFocusNode = FocusNode();
 
   /// 收藏 Tab 新手引导 step key（生命周期内稳定）。
   final GlobalKey _keySentencesTab = GlobalKey();
@@ -336,7 +349,31 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   @override
   void dispose() {
     _lifecycleListener.dispose();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  /// 进入搜索模式。
+  void _enterSearch() {
+    setState(() => _isSearching = true);
+  }
+
+  /// 退出搜索模式：清空关键词并恢复完整收藏列表。
+  void _exitSearch() {
+    _searchController.clear();
+    _searchFocusNode.unfocus();
+    setState(() {
+      _isSearching = false;
+      _searchQuery = '';
+    });
+  }
+
+  /// 清空关键词但保持搜索模式，并把焦点交回输入框。
+  void _clearSearchQuery() {
+    _searchController.clear();
+    _searchFocusNode.requestFocus();
+    setState(() => _searchQuery = '');
   }
 
   /// 收藏页重新可见时同时刷新两类入口，避免 StatefulShell 保留旧 Future。
@@ -427,143 +464,173 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
       GuideFlow(
         flowId: GuideFlowIds.favoritesTabsOverview,
         // 两个目标都是固定存在的 Tab；页面首次可见时连续展示，不依赖收藏数据。
-        shouldRun: true,
+        // 搜索态下不启动，避免引导遮罩挡住搜索输入。
+        shouldRun: !_isSearching,
         steps: [stepSentencesList, stepWordsList],
       ),
     ];
 
     return GuideFlowSequenceHost(
       flows: flows,
-      child: Scaffold(
-        appBar: AppBar(
-          actionsPadding: const EdgeInsets.only(right: AppSpacing.s),
-          title: UserSyncShortcutTitle(title: l10n.favorites),
-          actions: [
-            IconButton(
-              key: const Key('favorites-statistics'),
-              icon: SvgPicture.asset(
-                'assets/icon/bar-chart.svg',
-                width: 21,
-                height: 21,
-                colorFilter: ColorFilter.mode(
-                  Theme.of(context).colorScheme.onSurfaceVariant,
-                  BlendMode.srcIn,
+      child: PopScope(
+        // 搜索态下系统返回先退出搜索，而不是离开收藏页。
+        canPop: !_isSearching,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (_isSearching) _exitSearch();
+        },
+        child: Scaffold(
+          appBar: _buildAppBar(l10n),
+          body: Column(
+            children: [
+              // 句子 / 词汇切换
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.m,
+                  vertical: AppSpacing.s,
                 ),
-              ),
-              tooltip: '复习统计',
-              onPressed: () async {
-                await context.push<void>(AppRoutes.reviewStatistics);
-                if (mounted) _refreshDueCounts();
-              },
-            ),
-            PopupMenuButton<_FavoritesMoreAction>(
-              key: const Key('favorites-more'),
-              icon: const Icon(Icons.more_horiz),
-              tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-              onSelected: (action) {
-                switch (action) {
-                  case _FavoritesMoreAction.recycleBin:
-                    unawaited(_openRecycleBin());
-                  case _FavoritesMoreAction.reviewSettings:
-                    unawaited(_openReviewSettings());
-                  case _FavoritesMoreAction.export:
-                    unawaited(_exportFavorites());
-                }
-              },
-              itemBuilder: (context) => [
-                appPopupMenuItem(
-                  context,
-                  value: _FavoritesMoreAction.reviewSettings,
-                  icon: const Icon(Icons.tune),
-                  label: l10n.bookmarkReviewSettingsTitle,
-                ),
-                appPopupMenuItem(
-                  context,
-                  value: _FavoritesMoreAction.export,
-                  icon: const SvgActionIcon(
-                    assetName: 'assets/icon/upload.svg',
+                child: _FavoritesSegmentedControl(
+                  key: const Key('favorites-segmented-control-shell'),
+                  selected: _currentView,
+                  sentences: _FavoritesSegment(
+                    guideStep: stepSentencesList,
+                    segmentKey: const Key('favorites-sentences-segment'),
+                    selected: _currentView == _FavoritesView.sentences,
+                    // 图标与学习页的收藏复习入口一致。
+                    icon: CupertinoIcons.text_bubble_fill,
+                    title: l10n.favoritesSentences,
+                    count: sentenceCount,
+                    countKey: const Key('favorites-sentences-count'),
+                    onTap: () => _selectFavoritesView(_FavoritesView.sentences),
                   ),
-                  label: l10n.favoritesExportMenu,
-                ),
-                appPopupMenuItem(
-                  context,
-                  value: _FavoritesMoreAction.recycleBin,
-                  icon: const Icon(Icons.restore),
-                  label: l10n.recycleBinTitle,
-                ),
-              ],
-            ),
-          ],
-        ),
-        body: Column(
-          children: [
-            // 句子 / 词汇切换
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.m,
-                vertical: AppSpacing.s,
-              ),
-              child: _FavoritesSegmentedControl(
-                key: const Key('favorites-segmented-control-shell'),
-                selected: _currentView,
-                sentences: _FavoritesSegment(
-                  guideStep: stepSentencesList,
-                  segmentKey: const Key('favorites-sentences-segment'),
-                  selected: _currentView == _FavoritesView.sentences,
-                  // 图标与学习页的收藏复习入口一致。
-                  icon: CupertinoIcons.text_bubble_fill,
-                  title: l10n.favoritesSentences,
-                  count: sentenceCount,
-                  countKey: const Key('favorites-sentences-count'),
-                  onTap: () => _selectFavoritesView(_FavoritesView.sentences),
-                ),
-                words: _FavoritesSegment(
-                  guideStep: stepWordsList,
-                  segmentKey: const Key('favorites-vocabulary-segment'),
-                  selected: _currentView == _FavoritesView.words,
-                  icon: CupertinoIcons.book_fill,
-                  title: l10n.favoritesVocabulary,
-                  count: vocabCount,
-                  countKey: const Key('favorites-vocabulary-count'),
-                  onTap: () => _selectFavoritesView(_FavoritesView.words),
+                  words: _FavoritesSegment(
+                    guideStep: stepWordsList,
+                    segmentKey: const Key('favorites-vocabulary-segment'),
+                    selected: _currentView == _FavoritesView.words,
+                    icon: CupertinoIcons.book_fill,
+                    title: l10n.favoritesVocabulary,
+                    count: vocabCount,
+                    countKey: const Key('favorites-vocabulary-count'),
+                    onTap: () => _selectFavoritesView(_FavoritesView.words),
+                  ),
                 ),
               ),
-            ),
 
-            // 内容区域（Stack：列表 + 底部悬浮按钮）
-            // 词汇列表的 AI 查词面板挂在这里，层级高于底部悬浮按钮
-            Expanded(
-              child: DictionaryPanelHost(
-                handleBackButton: true,
-                child: Stack(
-                  children: [
-                    // 列表（IndexedStack 保留两个 tab 的状态，切换不重建）
-                    IndexedStack(
-                      index: _currentView.index,
-                      children: [
-                        const _SentencesView(),
-                        _WordsView(
-                          // 仅词汇 tab 激活时才预热（IndexedStack 会同时构建两个 tab，
-                          // 不门控则停在句子 tab 也会为词汇起引擎合成、浪费 CPU）。
-                          isActive:
-                              isMainTabActive &&
-                              _currentView == _FavoritesView.words,
-                        ),
-                      ],
-                    ),
+              // 内容区域（Stack：列表 + 底部悬浮按钮）
+              // 词汇列表的 AI 查词面板挂在这里，层级高于底部悬浮按钮
+              Expanded(
+                child: DictionaryPanelHost(
+                  handleBackButton: true,
+                  child: Stack(
+                    children: [
+                      // 列表（IndexedStack 保留两个 tab 的状态，切换不重建）
+                      IndexedStack(
+                        index: _currentView.index,
+                        children: [
+                          _SentencesView(searchQuery: _searchQuery),
+                          _WordsView(
+                            // 仅词汇 tab 激活时才预热（IndexedStack 会同时构建两个 tab，
+                            // 不门控则停在句子 tab 也会为词汇起引擎合成、浪费 CPU）。
+                            isActive:
+                                isMainTabActive &&
+                                _currentView == _FavoritesView.words,
+                            searchQuery: _searchQuery,
+                          ),
+                        ],
+                      ),
 
-                    // 底部悬浮复习按钮
-                    if (_currentView == _FavoritesView.sentences)
-                      const _FloatingSentenceReviewButton()
-                    else if (_currentView == _FavoritesView.words)
-                      const _FloatingFlashcardButton(),
-                  ],
+                      // 底部悬浮复习按钮
+                      if (_currentView == _FavoritesView.sentences)
+                        const _FloatingSentenceReviewButton()
+                      else if (_currentView == _FavoritesView.words)
+                        const _FloatingFlashcardButton(),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// 收藏页 AppBar：搜索态下换成搜索框，否则显示标题与更多操作。
+  PreferredSizeWidget _buildAppBar(AppLocalizations l10n) {
+    if (_isSearching) {
+      return SearchAppBar(
+        controller: _searchController,
+        focusNode: _searchFocusNode,
+        hintText: l10n.favoritesSearchHint,
+        query: _searchQuery,
+        onChanged: (value) => setState(() => _searchQuery = value),
+        onClear: _clearSearchQuery,
+        onCancel: _exitSearch,
+      );
+    }
+    return AppBar(
+      actionsPadding: const EdgeInsets.only(right: AppSpacing.s),
+      title: UserSyncShortcutTitle(title: l10n.favorites),
+      actions: [
+        IconButton(
+          key: _keySearchButton,
+          icon: const SvgActionIcon(assetName: 'assets/icon/search.svg'),
+          tooltip: l10n.favoritesSearchTooltip,
+          onPressed: _enterSearch,
+        ),
+        IconButton(
+          key: const Key('favorites-statistics'),
+          icon: SvgPicture.asset(
+            'assets/icon/bar-chart.svg',
+            width: 21,
+            height: 21,
+            colorFilter: ColorFilter.mode(
+              Theme.of(context).colorScheme.onSurfaceVariant,
+              BlendMode.srcIn,
+            ),
+          ),
+          tooltip: l10n.reviewStatisticsTitle,
+          onPressed: () async {
+            await context.push<void>(AppRoutes.reviewStatistics);
+            if (mounted) _refreshDueCounts();
+          },
+        ),
+        PopupMenuButton<_FavoritesMoreAction>(
+          key: const Key('favorites-more'),
+          icon: const Icon(Icons.more_horiz),
+          tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+          onSelected: (action) {
+            switch (action) {
+              case _FavoritesMoreAction.recycleBin:
+                unawaited(_openRecycleBin());
+              case _FavoritesMoreAction.reviewSettings:
+                unawaited(_openReviewSettings());
+              case _FavoritesMoreAction.export:
+                unawaited(_exportFavorites());
+            }
+          },
+          itemBuilder: (context) => [
+            appPopupMenuItem(
+              context,
+              value: _FavoritesMoreAction.reviewSettings,
+              icon: const Icon(Icons.tune),
+              label: l10n.bookmarkReviewSettingsTitle,
+            ),
+            appPopupMenuItem(
+              context,
+              value: _FavoritesMoreAction.export,
+              icon: const SvgActionIcon(assetName: 'assets/icon/upload.svg'),
+              label: l10n.favoritesExportMenu,
+            ),
+            appPopupMenuItem(
+              context,
+              value: _FavoritesMoreAction.recycleBin,
+              icon: const Icon(Icons.restore),
+              label: l10n.recycleBinTitle,
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -585,7 +652,10 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
 
 /// 句子视图 — 按音频分组展示收藏的书签句子
 class _SentencesView extends ConsumerStatefulWidget {
-  const _SentencesView();
+  /// 搜索输入原文；非空时按句子或来源音频名称过滤。
+  final String searchQuery;
+
+  const _SentencesView({this.searchQuery = ''});
 
   @override
   ConsumerState<_SentencesView> createState() => _SentencesViewState();
@@ -604,9 +674,21 @@ class _SentencesViewState extends ConsumerState<_SentencesView> {
           return _buildEmptyState(context, isSentences: true);
         }
 
+        final query = GermanSearchQuery.tryParse(widget.searchQuery);
+        final visibleBookmarks = query == null
+            ? allBookmarks
+            : filterByGermanSearch(
+                allBookmarks,
+                query,
+                (item) => [item.bookmark.sentenceText, item.audioName],
+              );
+        if (visibleBookmarks.isEmpty) {
+          return _buildSearchEmptyState(context);
+        }
+
         // 按音频名称分组
         final grouped = <String, List<BookmarkWithAudio>>{};
-        for (final item in allBookmarks) {
+        for (final item in visibleBookmarks) {
           (grouped[item.bookmark.audioItemId] ??= []).add(item);
         }
 
@@ -1116,7 +1198,10 @@ class _WordsView extends ConsumerStatefulWidget {
   /// 仅激活时才为词汇起引擎合成，停在句子 tab 不预热）。
   final bool isActive;
 
-  const _WordsView({this.isActive = false});
+  /// 搜索输入原文；非空时按单词、词组或来源句子过滤。
+  final String searchQuery;
+
+  const _WordsView({this.isActive = false, this.searchQuery = ''});
 
   @override
   ConsumerState<_WordsView> createState() => _WordsViewState();
@@ -1249,10 +1334,32 @@ class _WordsViewState extends ConsumerState<_WordsView> {
     _loadDictEntries(words);
 
     // 合并并按 createdAt 倒序排列
-    final items = <_VocabularyItem>[
+    final allItems = <_VocabularyItem>[
       for (final w in words) _VocabularyWord(w),
       for (final p in phrases) _VocabularyPhrase(p),
     ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    final query = GermanSearchQuery.tryParse(widget.searchQuery);
+    final items = query == null
+        ? allItems
+        : filterByGermanSearch(
+            allItems,
+            query,
+            (item) => switch (item) {
+              _VocabularyWord(word: final w) => <String?>[
+                w.word,
+                w.sentenceText,
+              ],
+              _VocabularyPhrase(phrase: final p) => <String?>[
+                p.displayText,
+                p.phraseText,
+                p.sentenceText,
+              ],
+            },
+          );
+    if (items.isEmpty) {
+      return _buildSearchEmptyState(context);
+    }
 
     // Tile 负责提交 CDN 预热；父视图缓存控制器以便切 tab 或离页时取消任务。
     if (widget.isActive) {
@@ -2212,6 +2319,21 @@ class _MissingSourceAudioReference extends StatelessWidget {
 // ============================================================
 // 共用空状态
 // ============================================================
+
+Widget _buildSearchEmptyState(BuildContext context) {
+  final l10n = AppLocalizations.of(context)!;
+  return Center(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Text(
+        l10n.favoritesSearchEmpty,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    ),
+  );
+}
 
 Widget _buildEmptyState(BuildContext context, {required bool isSentences}) {
   final l10n = AppLocalizations.of(context)!;

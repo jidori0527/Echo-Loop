@@ -7,8 +7,10 @@
 ///   到期重试卡排在普通卡之后，普通卡用尽后在 2 分钟窗口内提前出现；
 /// - 收藏词汇复习同样按共用设置装配出队规则。
 ///
-/// 插队依赖真实到期时间，用例会真实等待约 1 分钟。数据库与应用目录都是临时的，
-/// 不读写本机复习数据。
+/// 插队依赖真实到期时间；为避免设备上真实等待约 1 分钟拖到外部 no_progress
+/// 阈值，句子用例通过 Provider 注入同引用的 1 秒学习步长 Profile（真实 FSRS
+/// 调度与到期判断不变），等待到期本身仍由有截止时间的 pump 轮询检查真实
+/// 到期条件。数据库与应用目录都是临时的，不读写本机复习数据。
 ///
 /// 运行：flutter test integration_test/favorite_review_retry_policy_test.dart -d macos --flavor dev
 library;
@@ -23,8 +25,10 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:echo_loop/database/app_database.dart' as db;
 import 'package:echo_loop/database/providers.dart';
+import 'package:echo_loop/features/memory_scheduler/application/memory_profile_registry.dart';
 import 'package:echo_loop/features/memory_scheduler/config/memory_profiles.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_namespaces.dart';
+import 'package:echo_loop/features/memory_scheduler/domain/memory_profile.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_scheduler_commands.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_subject_ref.dart';
 import 'package:echo_loop/features/memory_scheduler/providers/memory_scheduler_providers.dart';
@@ -54,17 +58,33 @@ import 'package:ffmpeg_kit_flutter_new_min/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min/return_code.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../test/helpers/mock_providers.dart';
+import 'helpers/h1_helpers.dart';
 
 const _audioId = 'retry-policy-audio';
 
-/// 新卡「听不懂」的学习步长是 1 分钟；多等几秒避开边界。
-const _retryDueWait = Duration(seconds: 63);
+/// 句子用例注入的快速 FSRS Profile：与默认 Profile 同引用，只把学习步长
+/// 缩短为 1 秒，仍由真实 FSRS 调度计算到期时间，避免在设备上真实等待 1 分钟。
+final _fastLearningProfileRegistry = StaticMemoryProfileRegistry(
+  profiles: [
+    MemoryProfile(
+      ref: kFsrsDefaultProfileRef,
+      modelId: kFsrsDefaultProfile.modelId,
+      parameters: {
+        ...kFsrsDefaultProfile.parameters,
+        'learningStepsSeconds': <int>[1, 600],
+      },
+      enableFuzzing: kFsrsDefaultProfile.enableFuzzing,
+    ),
+  ],
+  defaultsByNamespace: {'*': kFsrsDefaultProfileRef},
+);
 
 class _NoopSentenceAiApiClient extends SentenceAiApiClient {
   _NoopSentenceAiApiClient() : super.withDio(Dio());
@@ -238,8 +258,9 @@ void main() {
 
   Future<ProviderContainer> pumpHost(
     WidgetTester tester,
-    SharedPreferences prefs,
-  ) async {
+    SharedPreferences prefs, {
+    List<Override> extraOverrides = const [],
+  }) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -280,6 +301,7 @@ void main() {
               remoteConfig: RemoteConfig.defaults,
             ),
           ),
+          ...extraOverrides,
         ]),
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -295,53 +317,135 @@ void main() {
   }
 
   testWidgets('收藏句子：默认设置下到期的「听不懂」卡插队，改为 2 分钟并关闭插队后恢复旧顺序', (tester) async {
-    await tester.runAsync(seedSentences);
+    await h1RunBounded(
+      tester,
+      seedSentences,
+      reason: '生成测试音频与写入收藏数据',
+      timeout: const Duration(seconds: 30),
+    );
     final prefs = await preparePrefs(const {});
-    final container = await pumpHost(tester, prefs);
-
-    Future<void> settle([
-      Duration duration = const Duration(milliseconds: 300),
-    ]) async {
-      final end = DateTime.now().add(duration);
-      do {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-      } while (DateTime.now().isBefore(end));
-    }
-
-    Future<void> waitFor(Finder finder, {String? reason}) async {
-      for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
-        await settle(const Duration(milliseconds: 100));
-      }
-      expect(finder, findsWidgets, reason: reason);
-    }
+    final container = await pumpHost(
+      tester,
+      prefs,
+      extraOverrides: [
+        memoryProfileRegistryProvider.overrideWithValue(
+          _fastLearningProfileRegistry,
+        ),
+      ],
+    );
 
     final review = container.read(bookmarkReviewProvider.notifier);
     BookmarkReviewState state() => container.read(bookmarkReviewProvider);
+    String details() {
+      final current = state();
+      final logs = nextLogs();
+      final recent = logs.length <= 8 ? logs : logs.sublist(logs.length - 8);
+      return '当前卡=${current.currentCard?.memorySubjectId} '
+          '文本=${current.currentCard?.sentence.text} '
+          'face=${current.face.name} '
+          '提交中=${current.isSubmittingRating} '
+          '预览就绪=${current.preview != null} '
+          'remaining=${current.remainingCount}/初始=${current.initialTotal} '
+          '完成摘要=${current.completionSummary != null}\n'
+          '最近选卡日志：\n${recent.join('\n')}';
+    }
+
+    addTearDown(
+      () => h1CleanupReviewSession(
+        tester,
+        review.disposeSession,
+        reason: '收藏句复习会话收尾',
+      ),
+    );
 
     /// 在当前卡片上翻面并评分，等待下一张卡就绪。
     Future<void> rate(String rating) async {
       final reveal = find.byKey(const Key('bookmark-review-reveal-zone'));
-      await waitFor(reveal, reason: '应显示可翻面的正面');
+      await h1WaitFor(tester, reveal, reason: '应显示可翻面的正面', details: details);
+      await h1PumpFrames(tester, rounds: 2);
       await tester.tap(reveal);
       final button = find.byKey(Key('flashcard-rating-$rating'));
-      await waitFor(button, reason: '翻面后应显示评分按钮');
-      await settle();
+      await h1WaitFor(tester, button, reason: '翻面后应显示评分按钮', details: details);
+      await h1PumpUntil(
+        tester,
+        () =>
+            state().face == BookmarkReviewFace.back &&
+            state().preview != null &&
+            !state().isSubmittingRating,
+        reason: '翻面后应完成评分预览',
+        details: details,
+      );
+      final beforeNext = nextLogs().length;
       await tester.tap(button);
-      await settle(const Duration(milliseconds: 800));
+      await h1PumpUntil(
+        tester,
+        () =>
+            nextLogs().length > beforeNext &&
+            !state().isSubmittingRating &&
+            state().face == BookmarkReviewFace.front,
+        reason: '评分后应进入下一张卡（$rating）',
+        details: details,
+      );
       expect(tester.takeException(), isNull);
     }
 
-    await tester.runAsync(review.initialize);
+    /// 等待指定收藏句的调度到期；轮询真实到期条件而不是固定 sleep。
+    Future<void> waitUntilRetryDue(String subjectId) async {
+      await h1PumpUntilValue<DateTime>(
+        tester,
+        () async {
+          final rows =
+              await (database.select(database.memorySchedules)..where(
+                    (row) =>
+                        row.namespace.equals(kSavedSentenceNamespace) &
+                        row.subjectId.equals(subjectId),
+                  ))
+                  .get();
+          if (rows.isEmpty) {
+            throw StateError('收藏句 $subjectId 缺少调度快照');
+          }
+          return rows.first.dueAt.toUtc();
+        },
+        // drift 默认按秒存储 DateTime：内存中的重试到期时间可能比库里的
+        // dueAt 晚不足 1 秒，多等 1 秒再翻下一张，确保评 b 时 a 已真正到期。
+        (dueAt) => DateTime.now().toUtc().isAfter(
+          dueAt.add(const Duration(milliseconds: 1050)),
+        ),
+        reason: '收藏句 $subjectId 的重试卡应到期',
+        timeout: const Duration(seconds: 15),
+        details: (dueAt) =>
+            'subject=$subjectId dueAt=${dueAt?.toIso8601String()} '
+            'now=${DateTime.now().toUtc().toIso8601String()}',
+      );
+    }
+
+    await h1RunBounded(tester, review.initialize, reason: '收藏句复习初始化');
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     unawaited(
       navigator.push(
         MaterialPageRoute<void>(builder: (_) => const BookmarkReviewScreen()),
       ),
     );
-    await settle(const Duration(milliseconds: 1200));
+    await h1WaitFor(
+      tester,
+      find.byKey(const Key('bookmark-review-reveal-zone')),
+      reason: '进入复习后应显示正面卡片',
+      details: details,
+    );
+    await h1PumpFrames(tester, rounds: 4);
+    await h1PumpUntil(
+      tester,
+      () =>
+          state().initialTotal == 3 &&
+          nextLogs().isNotEmpty &&
+          AppLogger.instance.entries.any(
+            (entry) => entry.message.contains(
+              'retryPolicy=learnAheadMinutes=20 prioritizeDueRetries=true',
+            ),
+          ),
+      reason: '默认应为提前 20 分钟、开启插队并加载 3 张卡',
+      details: details,
+    );
     expect(state().initialTotal, 3);
     expect(lastNext(), 'pending:saved_sentence:s-a');
     expect(
@@ -356,20 +460,32 @@ void main() {
 
     // 设置面板显示默认 20 分钟。
     await tester.tap(find.byKey(const Key('bookmark-review-settings')));
-    await settle(const Duration(milliseconds: 600));
     final learnAhead = find.byKey(const Key('favorite-review-learn-ahead'));
+    await h1WaitFor(
+      tester,
+      learnAhead,
+      reason: '设置面板应显示提前学习选项',
+      details: details,
+    );
+    await h1PumpFrames(tester, rounds: 2);
     await tester.ensureVisible(learnAhead);
+    await h1PumpFrames(tester, rounds: 2);
     expect(
       find.descendant(of: learnAhead, matching: find.text('20 分钟')),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const Key('bookmark-review-settings-close')));
-    await settle(const Duration(milliseconds: 600));
+    await h1WaitForAbsent(
+      tester,
+      learnAhead,
+      reason: '设置面板应关闭',
+      details: details,
+    );
 
     // a 听不懂 → b；等 a 到期后评 b，a 插队到 c 之前。
     await rate('again');
     expect(lastNext(), 'pending:saved_sentence:s-b');
-    await tester.runAsync(() => Future<void>.delayed(_retryDueWait));
+    await waitUntilRetryDue('s-a');
     await rate('good');
     expect(lastNext(), 'dueRetry:saved_sentence:s-a');
     await rate('good');
@@ -379,10 +495,16 @@ void main() {
     expect(state().completionSummary, isNotNull);
 
     // 设置面板改为 2 分钟；插队开关在开发者选项，这里直接写共用设置。
-    await tester.runAsync(review.disposeSession);
+    await h1RunBounded(tester, review.disposeSession, reason: '退出第一段收藏句复习');
     Navigator.of(tester.element(find.byType(BookmarkReviewScreen))).pop();
-    await settle();
-    await tester.runAsync(() async {
+    await h1WaitForAbsent(
+      tester,
+      find.byType(BookmarkReviewScreen),
+      reason: '退出后应关闭复习页',
+      details: details,
+    );
+    await h1PumpFrames(tester, rounds: 2);
+    await h1RunBounded(tester, () async {
       await database.delete(database.memorySchedules).go();
       await database.delete(database.memoryReviewEvents).go();
       final scheduler = schedulerContainer().read(memorySchedulerProvider);
@@ -399,41 +521,97 @@ void main() {
           ),
         );
       }
-    });
+    }, reason: '重置收藏句调度快照');
     final settings = container.read(favoriteReviewSettingsProvider);
-    await tester.runAsync(
+    await h1RunBounded(
+      tester,
       () => container
           .read(favoriteReviewSettingsProvider.notifier)
           .update(settings.copyWith(shouldPrioritizeDueRetries: false)),
+      reason: '关闭重试卡插队',
     );
     AppLogger.instance.clear();
-    await tester.runAsync(review.initialize);
+    await h1RunBounded(tester, review.initialize, reason: '重新初始化收藏句复习');
     unawaited(
       navigator.push(
         MaterialPageRoute<void>(builder: (_) => const BookmarkReviewScreen()),
       ),
     );
-    await settle(const Duration(milliseconds: 1200));
+    await h1WaitFor(
+      tester,
+      find.byKey(const Key('bookmark-review-reveal-zone')),
+      reason: '重新进入复习后应显示正面卡片',
+      details: details,
+    );
+    await h1PumpFrames(tester, rounds: 4);
     await tester.tap(find.byKey(const Key('bookmark-review-settings')));
-    await settle(const Duration(milliseconds: 600));
+    await h1WaitFor(
+      tester,
+      learnAhead,
+      reason: '设置面板应显示提前学习选项',
+      details: details,
+    );
+    await h1PumpFrames(tester, rounds: 2);
     await tester.ensureVisible(learnAhead);
+    await h1PumpFrames(tester, rounds: 2);
     await tester.tap(learnAhead);
-    await settle(const Duration(milliseconds: 600));
+    await h1WaitFor(
+      tester,
+      find.text('2 分钟'),
+      reason: '提前学习下拉应显示 2 分钟选项',
+      details: details,
+    );
+    await h1PumpFrames(tester, rounds: 4);
     await tester.tap(find.text('2 分钟').last);
-    await settle(const Duration(milliseconds: 600));
+    await h1PumpUntil(
+      tester,
+      () =>
+          container.read(favoriteReviewSettingsProvider).learnAheadMinutes == 2,
+      reason: '提前学习应更新为 2 分钟',
+      details: details,
+    );
+    // 等下拉菜单关闭动画结束，避免关闭按钮被菜单遮罩挡住。
+    await h1PumpFrames(tester, rounds: 4);
     await tester.tap(find.byKey(const Key('bookmark-review-settings-close')));
-    await settle(const Duration(milliseconds: 600));
-    final saved = jsonDecode(
-      prefs.getString('favorite_review_settings_v1')!,
-    ) as Map<String, Object?>;
+    await h1WaitForAbsent(
+      tester,
+      learnAhead,
+      reason: '设置面板应关闭',
+      details: details,
+    );
+    final savedJson = await h1PumpUntilValue<String>(
+      tester,
+      () async => prefs.getString('favorite_review_settings_v1') ?? '',
+      (raw) {
+        if (raw.isEmpty) return false;
+        final decoded = jsonDecode(raw) as Map<String, Object?>;
+        return decoded['learnAheadMinutes'] == 2 &&
+            decoded['prioritizeDueRetries'] == false;
+      },
+      reason: '复习设置应写入偏好',
+      details: (raw) => 'favorite_review_settings=${raw ?? ''}',
+    );
+    final saved = jsonDecode(savedJson) as Map<String, Object?>;
     expect(saved['learnAheadMinutes'], 2);
     expect(saved['prioritizeDueRetries'], isFalse);
 
     // 设置在会话开始时读取：重新进入复习后生效。
-    await tester.runAsync(review.disposeSession);
+    await h1RunBounded(tester, review.disposeSession, reason: '退出第二段收藏句复习');
     AppLogger.instance.clear();
-    await tester.runAsync(review.initialize);
-    await settle();
+    await h1RunBounded(tester, review.initialize, reason: '重新初始化收藏句复习');
+    await h1PumpUntil(
+      tester,
+      () =>
+          state().initialTotal == 3 &&
+          nextLogs().isNotEmpty &&
+          AppLogger.instance.entries.any(
+            (entry) => entry.message.contains(
+              'retryPolicy=learnAheadMinutes=2 prioritizeDueRetries=false',
+            ),
+          ),
+      reason: '重新进入复习应读取 2 分钟、不插队的重试设置',
+      details: details,
+    );
     expect(
       AppLogger.instance.entries.any(
         (entry) => entry.message.contains(
@@ -447,7 +625,7 @@ void main() {
     // 旧行为：a 到期后仍排在 b、c 之后；普通卡用尽时 a 已到期，在窗口内出现。
     await rate('again');
     expect(lastNext(), 'pending:saved_sentence:s-b');
-    await tester.runAsync(() => Future<void>.delayed(_retryDueWait));
+    await waitUntilRetryDue('s-a');
     await rate('good');
     expect(lastNext(), 'pending:saved_sentence:s-c');
     await rate('good');
@@ -455,50 +633,77 @@ void main() {
     await rate('good');
     expect(lastNext(), startsWith('none:'));
 
-    await tester.runAsync(review.disposeSession);
-    await settle();
+    await h1RunBounded(tester, review.disposeSession, reason: '退出收藏句复习');
+    await h1PumpFrames(tester, rounds: 2);
   });
 
   testWidgets('收藏词汇：共用设置装配出队规则，普通卡用尽后提前展示窗口内的重试卡', (tester) async {
-    await tester.runAsync(seedWords);
+    await h1RunBounded(
+      tester,
+      seedWords,
+      reason: '写入收藏词汇与调度数据',
+      timeout: const Duration(seconds: 30),
+    );
     final prefs = await preparePrefs(const {});
     final container = await pumpHost(tester, prefs);
 
-    Future<void> settle([
-      Duration duration = const Duration(milliseconds: 300),
-    ]) async {
-      final end = DateTime.now().add(duration);
-      do {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump(const Duration(milliseconds: 50));
-      } while (DateTime.now().isBefore(end));
+    final review = container.read(favoriteVocabularyReviewProvider.notifier);
+    FavoriteVocabularyReviewState state() =>
+        container.read(favoriteVocabularyReviewProvider);
+    String details() {
+      final current = state();
+      final logs = nextLogs();
+      final recent = logs.length <= 8 ? logs : logs.sublist(logs.length - 8);
+      return '当前卡=${current.currentCard?.memorySubjectId} '
+          'face=${current.face.name} '
+          '提交中=${current.isSubmittingRating} '
+          '预览就绪=${current.preview != null} '
+          'remaining=${current.remainingCount}/初始=${current.initialTotal} '
+          '完成摘要=${current.completionSummary != null}\n'
+          '最近选卡日志：\n${recent.join('\n')}';
     }
 
-    Future<void> waitFor(Finder finder, {String? reason}) async {
-      for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
-        await settle(const Duration(milliseconds: 100));
-      }
-      expect(finder, findsWidgets, reason: reason);
-    }
+    addTearDown(
+      () => h1CleanupReviewSession(
+        tester,
+        review.disposeSession,
+        reason: '收藏词汇复习会话收尾',
+      ),
+    );
 
     Future<void> rate(String rating) async {
       final reveal = find.byKey(
         const Key('favorite-vocabulary-review-reveal-zone'),
       );
-      await waitFor(reveal, reason: '应显示可翻面的正面');
+      await h1WaitFor(tester, reveal, reason: '应显示可翻面的正面', details: details);
+      await h1PumpFrames(tester, rounds: 2);
       await tester.tap(reveal);
       final button = find.byKey(Key('flashcard-rating-$rating'));
-      await waitFor(button, reason: '翻面后应显示评分按钮');
-      await settle();
+      await h1WaitFor(tester, button, reason: '翻面后应显示评分按钮', details: details);
+      await h1PumpUntil(
+        tester,
+        () =>
+            state().face == FavoriteVocabularyReviewFace.back &&
+            state().preview != null &&
+            !state().isSubmittingRating,
+        reason: '翻面后应完成评分预览',
+        details: details,
+      );
+      final beforeNext = nextLogs().length;
       await tester.tap(button);
-      await settle(const Duration(milliseconds: 800));
+      await h1PumpUntil(
+        tester,
+        () =>
+            nextLogs().length > beforeNext &&
+            !state().isSubmittingRating &&
+            state().face == FavoriteVocabularyReviewFace.front,
+        reason: '评分后应进入下一张卡（$rating）',
+        details: details,
+      );
       expect(tester.takeException(), isNull);
     }
 
-    final review = container.read(favoriteVocabularyReviewProvider.notifier);
-    await tester.runAsync(review.initialize);
+    await h1RunBounded(tester, review.initialize, reason: '收藏词汇复习初始化');
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     unawaited(
       navigator.push(
@@ -507,7 +712,26 @@ void main() {
         ),
       ),
     );
-    await settle();
+    await h1WaitFor(
+      tester,
+      find.byKey(const Key('favorite-vocabulary-review-reveal-zone')),
+      reason: '进入词汇复习后应显示正面卡片',
+      details: details,
+    );
+    await h1PumpFrames(tester, rounds: 4);
+    await h1PumpUntil(
+      tester,
+      () =>
+          nextLogs().isNotEmpty &&
+          state().currentCard != null &&
+          AppLogger.instance.entries.any(
+            (entry) => entry.message.contains(
+              'retryPolicy=learnAheadMinutes=20 prioritizeDueRetries=true',
+            ),
+          ),
+      reason: '收藏词汇复习应读取共用默认重试策略',
+      details: details,
+    );
     expect(
       AppLogger.instance.entries.any(
         (entry) => entry.message.contains(
@@ -530,7 +754,7 @@ void main() {
       isNotNull,
     );
 
-    await tester.runAsync(review.disposeSession);
-    await settle();
+    await h1RunBounded(tester, review.disposeSession, reason: '退出收藏词汇复习');
+    await h1PumpFrames(tester, rounds: 2);
   });
 }

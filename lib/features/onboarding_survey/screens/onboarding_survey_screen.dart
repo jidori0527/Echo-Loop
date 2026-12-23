@@ -10,6 +10,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
@@ -18,9 +19,11 @@ import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 import '../../../analytics/analytics_providers.dart';
 import '../../../analytics/models/event_names.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../router/app_router.dart';
 import '../../../providers/learning_settings_provider.dart';
+import '../../../providers/notification_permission_provider.dart';
+import '../../../router/app_router.dart';
 import '../../../services/app_logger.dart';
+import '../../../services/speech_permission_service.dart';
 import '../models/onboarding_answers.dart';
 import '../models/onboarding_question.dart';
 import '../providers/onboarding_survey_provider.dart';
@@ -191,6 +194,10 @@ class _OnboardingSurveyScreenState
   Timer? _advanceTimer;
   late final DateTime _startedAt;
   bool _submitting = false;
+  // 权限开关默认开启：保留原本两项权限都会请求的初始语义；
+  // 用户可分别关闭，返回前面题目或修改答案后仍保留当前选择。
+  bool _requestNotificationPermission = true;
+  bool _requestMicrophonePermission = true;
   // "其他"补充说明输入框；文本同步写入 provider，controller 由本 State 持有并释放。
   late final TextEditingController _otherTextController;
 
@@ -295,6 +302,31 @@ class _OnboardingSurveyScreenState
     });
   }
 
+  /// 从最终页返回修改指定题目；重建对应的步骤历史，保持“上一步”语义一致。
+  void _editFromSummary(_SurveyStep target) {
+    if (_submitting) return;
+    _advanceTimer?.cancel();
+    final answers = ref.read(onboardingAnswersProvider);
+    setState(() {
+      _history.clear();
+      if (target == _SurveyStep.examType) {
+        _history.add(_SurveyStep.goal);
+      } else if (target == _SurveyStep.dailyMinutes) {
+        _history.add(_SurveyStep.goal);
+        if (answers.goal == OnboardingGoal.exam) {
+          _history.add(_SurveyStep.examType);
+        }
+      } else if (target == _SurveyStep.referralSource) {
+        _history.add(_SurveyStep.goal);
+        if (answers.goal == OnboardingGoal.exam) {
+          _history.add(_SurveyStep.examType);
+        }
+        _history.add(_SurveyStep.dailyMinutes);
+      }
+      _step = target;
+    });
+  }
+
   // ─────────────────────── 提交与埋点 ───────────────────────
 
   Future<void> _finish() async {
@@ -347,8 +379,40 @@ class _OnboardingSurveyScreenState
       answers.referralSource,
     );
 
+    await _requestSelectedPermissions();
     if (!mounted) return;
     context.go(AppRoutes.study);
+  }
+
+  /// 按最终页开关分别请求通知与录音权限。
+  ///
+  /// 关闭的权限不发起系统请求；用户拒绝或请求异常都不阻塞问卷完成与进入学习页。
+  Future<void> _requestSelectedPermissions() async {
+    if (_requestNotificationPermission) {
+      try {
+        await ref
+            .read(notificationPermissionServiceProvider)
+            .onUserAcceptedPrompt();
+      } catch (error) {
+        AppLogger.log(
+          'OnboardingSurvey',
+          'notification permission request failed: $error',
+        );
+      }
+    }
+    if (_requestMicrophonePermission) {
+      try {
+        final service = ref.read(speechPermissionServiceProvider);
+        if (service.isSupported) {
+          await service.request();
+        }
+      } catch (error) {
+        AppLogger.log(
+          'OnboardingSurvey',
+          'microphone permission request failed: $error',
+        );
+      }
+    }
   }
 
   void _trackAnswer(String questionId, String code) {
@@ -383,7 +447,7 @@ class _OnboardingSurveyScreenState
                   ),
                   Expanded(
                     child: _step == _SurveyStep.summary
-                        ? _buildSummaryLayout(l10n)
+                        ? _buildSummaryLayout(l10n, answers)
                         : _buildQuestionLayout(
                             l10n,
                             answers,
@@ -490,9 +554,9 @@ class _OnboardingSurveyScreenState
     }
   }
 
-  /// 方法论介绍页布局：内容区垂直居中（headline + 4 要点），
-  /// "开始学习"按钮固定在底部，处于拇指可达区域。
-  Widget _buildSummaryLayout(AppLocalizations l10n) {
+  /// 方法论介绍页布局：顶部展示可核对的答案摘要，下面为方法论要点与权限选择，
+  /// "开始学习"按钮固定在底部，处于拇指可达区域且不随内容滚动。
+  Widget _buildSummaryLayout(AppLocalizations l10n, OnboardingAnswers answers) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final points = [
@@ -509,13 +573,17 @@ class _OnboardingSurveyScreenState
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
           child: Column(
             children: [
-              // 内容区：headline + 要点，整体在上半部分垂直居中
+              // 内容区：答案摘要 + headline + 要点 + 权限选择，空间不足时可滚动。
               Expanded(
                 child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
+                      _buildAnswerSummary(l10n, answers),
+                      const SizedBox(height: 28),
                       Text(
                         l10n.onboardingSummaryEyebrow,
                         style: textTheme.titleSmall?.copyWith(
@@ -550,49 +618,76 @@ class _OnboardingSurveyScreenState
                             textStyle: textTheme.bodyLarge,
                           ),
                         ),
+                      const SizedBox(height: 32),
+                      // 权限选择：分开控制通知与录音，关闭项不请求，仍可稍后开启。
+                      Text(
+                        l10n.onboardingPermissionsHint,
+                        textAlign: TextAlign.center,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SwitchListTile(
+                        key: const ValueKey(
+                          'onboarding_permission_notification_switch',
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        secondary: Icon(
+                          Icons.notifications_outlined,
+                          size: 20,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        title: Text(
+                          l10n.onboardingPermissionsNotification,
+                          style: textTheme.bodyMedium,
+                        ),
+                        value: _requestNotificationPermission,
+                        onChanged: _submitting
+                            ? null
+                            : (value) => setState(() {
+                                _requestNotificationPermission = value;
+                              }),
+                      ),
+                      SwitchListTile(
+                        key: const ValueKey(
+                          'onboarding_permission_microphone_switch',
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        secondary: Icon(
+                          Icons.mic_outlined,
+                          size: 20,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        title: Text(
+                          l10n.onboardingPermissionsMicrophone,
+                          style: textTheme.bodyMedium,
+                        ),
+                        value: _requestMicrophonePermission,
+                        onChanged: _submitting
+                            ? null
+                            : (value) => setState(() {
+                                _requestMicrophonePermission = value;
+                              }),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.onboardingPermissionsLater,
+                        textAlign: TextAlign.center,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                       const SizedBox(height: 16),
                     ],
                   ),
                 ),
               ),
-              // 权限预告：紧贴"开始学习"按钮上方，确保总能看到（无论滚动）。
-              // 纯展示，让用户对开始后的系统弹窗有预期；不实现拦截 / 跳设置等。
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      l10n.onboardingPermissionsHint,
-                      textAlign: TextAlign.center,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 16,
-                      runSpacing: 6,
-                      children: [
-                        _PermissionPreviewChip(
-                          icon: Icons.notifications_outlined,
-                          label: l10n.onboardingPermissionsNotification,
-                          color: colorScheme.onSurfaceVariant,
-                          textStyle: textTheme.bodySmall,
-                        ),
-                        _PermissionPreviewChip(
-                          icon: Icons.mic_outlined,
-                          label: l10n.onboardingPermissionsMicrophone,
-                          color: colorScheme.onSurfaceVariant,
-                          textStyle: textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // 底部按钮区
+              // 底部按钮区固定在滚动区域外，窄屏与横屏下都能在首屏找到主按钮。
               Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: FilledButton(
@@ -614,6 +709,131 @@ class _OnboardingSurveyScreenState
         ),
       ),
     );
+  }
+
+  /// 最终页可核对的答案摘要：目标、仅考试分支的考试类型、每日时长和来源。
+  Widget _buildAnswerSummary(AppLocalizations l10n, OnboardingAnswers answers) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final rows = <Widget>[
+      _SummaryAnswerRow(
+        label: l10n.onboardingSummaryGoalLabel,
+        value: _goalSummaryLabel(l10n, answers.goal),
+        editLabel: l10n.onboardingSummaryEdit,
+        editKey: const ValueKey('onboarding_summary_edit_goal'),
+        onEdit: _submitting ? null : () => _editFromSummary(_SurveyStep.goal),
+      ),
+      if (answers.goal == OnboardingGoal.exam)
+        _SummaryAnswerRow(
+          label: l10n.onboardingSummaryExamLabel,
+          value: _examSummaryLabel(l10n, answers.examType),
+          editLabel: l10n.onboardingSummaryEdit,
+          editKey: const ValueKey('onboarding_summary_edit_exam_type'),
+          onEdit: _submitting
+              ? null
+              : () => _editFromSummary(_SurveyStep.examType),
+        ),
+      _SummaryAnswerRow(
+        label: l10n.onboardingSummaryDailyLabel,
+        value: _dailyMinutesSummaryLabel(l10n, answers.dailyMinutes),
+        editLabel: l10n.onboardingSummaryEdit,
+        editKey: const ValueKey('onboarding_summary_edit_daily_minutes'),
+        onEdit: _submitting
+            ? null
+            : () => _editFromSummary(_SurveyStep.dailyMinutes),
+      ),
+      _SummaryAnswerRow(
+        label: l10n.onboardingSummarySourceLabel,
+        value: _referralSummaryValue(l10n, answers),
+        editLabel: l10n.onboardingSummaryEdit,
+        editKey: const ValueKey('onboarding_summary_edit_referral_source'),
+        onEdit: _submitting
+            ? null
+            : () => _editFromSummary(_SurveyStep.referralSource),
+      ),
+    ];
+
+    return Container(
+      key: const ValueKey('onboarding_summary_answers'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 8, bottom: 4),
+            child: Text(
+              l10n.onboardingSummaryAnswersTitle,
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _goalSummaryLabel(AppLocalizations l10n, String? code) {
+    return switch (code) {
+      OnboardingGoal.exam => l10n.onboardingQ1OptionExam,
+      OnboardingGoal.daily => l10n.onboardingQ1OptionDaily,
+      OnboardingGoal.work => l10n.onboardingQ1OptionWork,
+      OnboardingGoal.travel => l10n.onboardingQ1OptionTravel,
+      OnboardingGoal.content => l10n.onboardingQ1OptionContent,
+      OnboardingGoal.other => l10n.onboardingQ1OptionOther,
+      _ => code ?? '',
+    };
+  }
+
+  String _examSummaryLabel(AppLocalizations l10n, String? code) {
+    return switch (code) {
+      OnboardingExamType.gaokao => l10n.onboardingExamGaokao,
+      OnboardingExamType.cet => l10n.onboardingExamCet,
+      OnboardingExamType.tem => l10n.onboardingExamTem,
+      OnboardingExamType.ielts => l10n.onboardingExamIelts,
+      OnboardingExamType.toefl => l10n.onboardingExamToefl,
+      OnboardingExamType.other => l10n.onboardingExamOther,
+      _ => code ?? '',
+    };
+  }
+
+  String _dailyMinutesSummaryLabel(AppLocalizations l10n, String? code) {
+    return switch (code) {
+      OnboardingDailyMinutes.m5 => l10n.onboardingQ2Option5,
+      OnboardingDailyMinutes.m10 => l10n.onboardingQ2Option10,
+      OnboardingDailyMinutes.m20 => l10n.onboardingQ2Option20,
+      OnboardingDailyMinutes.m30 => l10n.onboardingQ2Option30,
+      _ => code ?? '',
+    };
+  }
+
+  String _referralSummaryValue(
+    AppLocalizations l10n,
+    OnboardingAnswers answers,
+  ) {
+    final code = answers.referralSource;
+    if (code == null) return '';
+    final label = _referralSourceLabel(l10n, code);
+    final otherText = answers.referralOtherText?.trim();
+    if (code == OnboardingReferralSource.other &&
+        otherText != null &&
+        otherText.isNotEmpty) {
+      return '$label · $otherText';
+    }
+    return label;
   }
 
   Widget _buildGoalStep(
@@ -832,6 +1052,7 @@ class _OnboardingSurveyScreenState
           TextField(
             controller: _otherTextController,
             maxLength: OnboardingReferralSource.referralOtherTextMaxLength,
+            maxLengthEnforcement: MaxLengthEnforcement.enforced,
             decoration: InputDecoration(
               hintText: l10n.onboardingQ3OtherHint,
               border: const OutlineInputBorder(),
@@ -885,29 +1106,66 @@ class _OnboardingSurveyScreenState
   }
 }
 
-/// summary 页底部的权限预告 chip：图标 + 简短 label，仅展示，无交互。
-class _PermissionPreviewChip extends StatelessWidget {
-  const _PermissionPreviewChip({
-    required this.icon,
+/// summary 页答案摘要的单行：左侧标签与数值，右侧"修改"入口。
+class _SummaryAnswerRow extends StatelessWidget {
+  const _SummaryAnswerRow({
     required this.label,
-    required this.color,
-    required this.textStyle,
+    required this.value,
+    required this.editLabel,
+    required this.editKey,
+    required this.onEdit,
   });
 
-  final IconData icon;
   final String label;
-  final Color color;
-  final TextStyle? textStyle;
+  final String value;
+  final String editLabel;
+  final Key editKey;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: color),
-        const SizedBox(width: 6),
-        Text(label, style: textStyle?.copyWith(color: color)),
-      ],
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            key: editKey,
+            onPressed: onEdit,
+            style: TextButton.styleFrom(
+              foregroundColor: colorScheme.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 36),
+              visualDensity: VisualDensity.compact,
+            ),
+            child: Text(editLabel, style: textTheme.labelMedium),
+          ),
+        ],
+      ),
     );
   }
 }

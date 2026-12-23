@@ -12,6 +12,7 @@ import '../../models/dictionary/dictionary_lookup_result.dart';
 import '../../providers/dictionary/lookup_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/text_normalize.dart';
+import 'phonetic_text.dart';
 import 'pos_tag.dart';
 
 /// 本地（在线）词典结果视图
@@ -126,8 +127,9 @@ class LocalDictResultView extends StatelessWidget {
   Widget _buildContent(BuildContext context, ThemeData theme, DictEntry entry) {
     // 表面词形未直接收录、经词形还原命中原形时（entry.word 与查询词不同），
     // 顶部加一条弱化提示，说明展示的是原形释义。收藏保存的仍是表面词形。
-    // 两侧同经 normalizeWord 归一，消除大小写/边缘标点等差异导致的误提示。
-    final isBaseFormFallback = normalizeWord(entry.word) != word;
+    // 两侧同经 normalizeWord 归一：大小写、首尾空格/边缘标点一致时不提示；
+    // 真实变形（Häuser→Haus）以及 ß/ss 等不同拼写仍保留提示。
+    final isBaseFormFallback = normalizeWord(entry.word) != normalizeWord(word);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -141,6 +143,13 @@ class LocalDictResultView extends StatelessWidget {
         if (entry.translation != null && entry.translation!.isNotEmpty)
           _buildTranslation(theme, entry.translation!),
         const SizedBox(height: AppSpacing.s),
+        if (entry.translation != null && entry.translation!.isNotEmpty)
+          Text(
+            AppLocalizations.of(context)!.dictionaryAiHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
+          ),
       ],
     );
   }
@@ -179,9 +188,9 @@ class LocalDictResultView extends StatelessWidget {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (entry.phonetic.isNotEmpty)
-          Text(
-            '/${entry.phonetic}/',
+        if (formatPhonetic(entry.phonetic).isNotEmpty)
+          PhoneticText(
+            phonetic: entry.phonetic,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               letterSpacing: 0.2,
@@ -261,8 +270,11 @@ class LocalDictResultView extends StatelessWidget {
 
   /// 单条释义行 — 词性标签 + 释义文本
   Widget _buildDefinitionLine(ThemeData theme, String line) {
-    final posMatch = RegExp(r'^([a-z]+\.(?:\s*&\s*[a-z]+\.)*)\s*')
-        .firstMatch(line);
+    // 词性可能带性别标注（如 n.(n)）或已有句号（如 v.），
+    // 末尾可能残留自动补的句号；整体归属标签，不再额外套一个句号。
+    final posMatch = RegExp(
+      r'^([a-z]+\.(?:\([a-z]+\))?(?:\s*&\s*[a-z]+\.(?:\([a-z]+\))?)*)\.*\s*',
+    ).firstMatch(line);
 
     if (posMatch == null) {
       return Text(

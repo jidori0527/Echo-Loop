@@ -1412,6 +1412,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dictionaryAiHint =>
+      'Definitions may be AI-generated. Verify rare words with another source.';
+
+  @override
   String get dictionaryDefault => 'Default Dictionary';
 
   @override
@@ -1852,6 +1856,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get favoritesNoVocabularyHint =>
       'Tap a word to look it up and save it';
+
+  @override
+  String get favoritesSearchEmpty => 'No matching saved items';
+
+  @override
+  String get favoritesSearchHint => 'Search saved sentences and words';
+
+  @override
+  String get favoritesSearchTooltip => 'Search favorites';
 
   @override
   String get favoritesSaveVocabulary => 'Save';
@@ -3047,6 +3060,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'To ensure the best experience, we\'ll request these permissions';
 
   @override
+  String get onboardingPermissionsLater =>
+      'Turned-off permissions aren\'t requested now; you can enable them later in Settings.';
+
+  @override
   String get onboardingPermissionsMicrophone => 'Microphone';
 
   @override
@@ -3135,7 +3152,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingQ3OptionYoutube => 'YouTube';
 
   @override
-  String get onboardingQ3OtherHint => 'Optional: where did you hear about us?';
+  String get onboardingQ3OtherHint =>
+      'Optional (up to 50 characters): where did you hear about us?';
 
   @override
   String get onboardingQ3Prompt => 'How did you hear about us?';
@@ -3144,7 +3162,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingStart => 'Start Practicing';
 
   @override
+  String get onboardingSummaryAnswersTitle => 'Your answers';
+
+  @override
+  String get onboardingSummaryDailyLabel => 'Daily practice';
+
+  @override
+  String get onboardingSummaryEdit => 'Edit';
+
+  @override
+  String get onboardingSummaryExamLabel => 'Exam';
+
+  @override
   String get onboardingSummaryEyebrow => 'Did you know?';
+
+  @override
+  String get onboardingSummaryGoalLabel => 'Goal';
 
   @override
   String get onboardingSummaryHeadline =>
@@ -3165,6 +3198,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingSummaryPoint4 =>
       'Practice speaking through retelling, and turn what you hear into what you can say.';
+
+  @override
+  String get onboardingSummarySourceLabel => 'Source';
 
   @override
   String get outputWordsShort => 'Output';
@@ -5774,6 +5810,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get asrBackendSystem => 'System Recognition';
+
+  @override
+  String get asrBackendIntro =>
+      'Recognition backend for shadowing and retelling. Cloud Whisper requires internet access and uploads your recording, with better German accuracy; system recognition is available only on iOS, offline use depends on the system, and accuracy is not guaranteed.';
+
+  @override
+  String get asrBackendCloudWhisperRecommended => 'Cloud Whisper (Recommended)';
+
+  @override
+  String get asrBackendCloudWhisperSubtitle =>
+      'Self-hosted Large-v3-Turbo. Requires internet and uploads your recording; better German accuracy.';
+
+  @override
+  String get asrBackendSystemSubtitle =>
+      'Apple system speech recognition. May require internet; offline use depends on the system, and accuracy varies by device.';
+
+  @override
+  String get asrBackendSystemUnavailableSubtitle =>
+      'System recognition is available only on iOS. This device has no on-device recognition; if this option is saved, recordings are still uploaded to the cloud for recognition.';
+
+  @override
+  String get asrBackendUnavailable => 'Unavailable';
+
+  @override
+  String get asrBackendSystemUnavailableLabel =>
+      'System Recognition (Unavailable)';
+
+  @override
+  String get asrBackendSavedPlatformNotice =>
+      'System Recognition is currently saved, but this device has no on-device recognition. Recordings are still uploaded to the cloud for recognition.';
 
   @override
   String get other => 'Other';

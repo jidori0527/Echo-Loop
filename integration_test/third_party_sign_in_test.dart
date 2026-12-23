@@ -194,6 +194,7 @@ void main() {
 
   late _FakeAuthServer server;
   late _RedirectingBrowser browser;
+  late GoTrueClient auth;
   late ProviderContainer container;
 
   setUp(() async {
@@ -218,7 +219,7 @@ void main() {
       isNativeAppleSignInAvailable: hasNativeSignIn,
       isGooglePlayServicesAvailable: hasNativeSignIn,
     );
-    final auth = GoTrueClient(
+    auth = GoTrueClient(
       url: server.url,
       autoRefreshToken: false,
       asyncStorage: _MemoryAsyncStorage(),
@@ -301,6 +302,7 @@ void main() {
       () => find.text('登录完成').evaluate().isNotEmpty,
     );
     expect(find.text('登录完成'), findsOneWidget);
+    expect(auth.currentSession?.user.id, 'user-1');
     expect(container.read(isAuthenticatedProvider), isTrue);
   }
 
@@ -420,7 +422,13 @@ void main() {
     browser.isClosedByUser = true;
     await tapAndWait(tester, _googleLabel, () => browser.openCount == 1);
     expect(find.byType(SnackBar), findsNothing);
-    expect(container.read(isAuthenticatedProvider), isFalse);
+    // 德语版免登录运行，isAuthenticatedProvider 恒为 true；取消授权应体现在
+    // 未产生真实会话且仍停留在登录页。
+    expect(find.text('登录完成'), findsNothing);
+    expect(find.text(_googleLabel), findsOneWidget);
+    expect(auth.currentSession, isNull);
+    expect(server.authorizeRequests, isEmpty);
+    expect(server.grantTypes, isEmpty);
 
     browser.isClosedByUser = false;
     server.denyAuthorization = true;
@@ -430,6 +438,8 @@ void main() {
       () => server.authorizeRequests.isNotEmpty,
     );
     expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('登录完成'), findsNothing);
+    expect(auth.currentSession, isNull);
     expect(server.grantTypes, isEmpty);
 
     server.denyAuthorization = false;

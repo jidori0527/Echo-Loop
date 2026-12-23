@@ -220,6 +220,31 @@ class _Drive extends Fake implements BaiduNetdiskApi {
   }
 }
 
+
+
+Future<void> _pumpFrames(WidgetTester tester, [int count = 12]) async {
+  for (var i = 0; i < count; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// 确保控件在可视区域内再真实点击，避免首帧布局或底部弹窗外按钮未命中。
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  expect(finder, findsWidgets, reason: '点击目标不存在: $finder');
+  await tester.ensureVisible(finder.first);
+  await _pumpFrames(tester, 5);
+  await tester.tap(finder.first);
+  await _pumpFrames(tester, 12);
+}
+
+Future<void> _waitText(WidgetTester tester, String text) async {
+  for (var i = 0; i < 120 && find.text(text).evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(find.text(text), findsWidgets, reason: '等待文本超时: $text');
+  await _pumpFrames(tester, 4);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('网盘订阅持久化、刷新合并与多文件并发下载', (tester) async {
@@ -267,18 +292,22 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => chooseCloudFolder(context),
-                child: const Text('Choose'),
+            body: SafeArea(
+              child: Center(
+                child: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => chooseCloudFolder(context),
+                    child: const Text('Choose'),
+                  ),
+                ),
               ),
             ),
           ),
         ),
       ),
     );
-    await tester.tap(find.text('Choose'));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, find.text('Choose'));
+    await _waitText(tester, 'preview.mp3');
     expect(find.text('preview.mp3'), findsOneWidget);
     const waveform = 'assets/icon/waveform-6.svg';
     expect(
@@ -292,8 +321,8 @@ void main() {
       tester.element(find.text('preview.mp3')),
     );
     expect((await bundle.load(waveform)).lengthInBytes, greaterThan(0));
-    await tester.tap(find.text('English'));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, find.text('English'));
+    await _waitText(tester, '1.mp4');
     expect(find.text('1.mp4'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
@@ -308,7 +337,7 @@ void main() {
     expect(find.text('other.lrc'), findsNothing);
     expect(find.text('a.txt'), findsNothing);
     expect(find.textContaining('New media is checked hourly'), findsNothing);
-    await tester.tap(find.text('Subscribe to this folder'));
+    await _tapVisible(tester, find.text('Subscribe to this folder'));
     for (
       var i = 0;
       i < 100 &&
@@ -322,7 +351,7 @@ void main() {
     ) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester, 15);
     final id = container.read(collectionListProvider).rawCollections.single.id;
     final before = drive.reads;
     await container.read(collectionListProvider.notifier).loadCollections();
@@ -362,18 +391,17 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester, 15);
     Future<void> tapAccount() async {
-      await tester.tap(find.byKey(const ValueKey('cloud-account')));
-      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.byKey(const ValueKey('cloud-account')));
     }
 
     expect(find.byKey(const ValueKey('cloud-disconnected')), findsOneWidget);
     await tapAccount();
     expect(find.textContaining('Check your network'), findsOneWidget);
     drive.offline = false;
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, find.text('Retry'));
+    await _pumpFrames(tester, 15);
     expect(find.byKey(const ValueKey('cloud-connected')), findsOneWidget);
     await tapAccount();
     expect(find.text('User 1'), findsOneWidget);
@@ -383,25 +411,27 @@ void main() {
       tester.getSize(find.byKey(const ValueKey('baidu-dialog-avatar'))),
       const Size.square(72),
     );
-    await tester.tap(find.text('Disconnect Baidu Netdisk'));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, find.text('Disconnect Baidu Netdisk'));
+    await _pumpFrames(tester, 15);
     expect(credentials.token, isNull);
     expect(find.byKey(const ValueKey('cloud-disconnected')), findsOneWidget);
     await tapAccount();
     expect(find.text('User 1'), findsOneWidget);
     drive.account = 2;
-    await tester.tap(
+    await _tapVisible(
+      tester,
       find.widgetWithText(FilledButton, 'Connect Baidu Netdisk'),
     );
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester, 15);
     expect(find.textContaining('Wrong account'), findsOneWidget);
     expect(credentials.token, isNull);
     expect(restored, isFalse);
     drive.account = 1;
-    await tester.tap(
+    await _tapVisible(
+      tester,
       find.widgetWithText(FilledButton, 'Connect Baidu Netdisk'),
     );
-    await tester.pumpAndSettle();
+    await _pumpFrames(tester, 15);
     expect(restored, isTrue);
     expect(credentials.token, 'restored');
     expect(find.byKey(const ValueKey('cloud-connected')), findsOneWidget);
@@ -483,13 +513,13 @@ void main() {
         isScrollControlled: true,
         builder: (_) => ManageSubtitlesSheet(audioItem: item),
       );
-      await tester.pumpAndSettle();
+      await _pumpFrames(tester, 15);
       expect(find.text('Import from cloud drive'), findsOneWidget);
     }
 
     Future<void> download() async {
-      await tester.tap(find.text('Download Subtitles'));
-      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.text('Download Subtitles'));
+      await _pumpFrames(tester, 15);
     }
 
     await openSheet(first.id);

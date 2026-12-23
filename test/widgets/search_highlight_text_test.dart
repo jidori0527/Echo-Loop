@@ -42,6 +42,31 @@ void main() {
     expect(spans[2].style?.backgroundColor, isNotNull);
   });
 
+  testWidgets('德语转写查询高亮原文中的变音词', (tester) async {
+    await pump(tester, 'Über die Übung', 'uebung');
+
+    final spans = _spansOf(tester);
+    expect(spans.map((s) => s.text), ['Über die ', 'Übung']);
+    expect(spans[1].style?.backgroundColor, isNotNull);
+  });
+
+  testWidgets('同屏同时有精确写法与变音写法时只高亮精确命中', (tester) async {
+    await pump(tester, 'Über und Ueber', 'ueber');
+
+    final spans = _spansOf(tester);
+    expect(spans.map((s) => s.text), ['Über und ', 'Ueber']);
+    expect(spans[0].style?.backgroundColor, isNull);
+    expect(spans[1].style?.backgroundColor, isNotNull);
+  });
+
+  testWidgets('中文查询保持高亮', (tester) async {
+    await pump(tester, '学习德语', '德语');
+
+    final spans = _spansOf(tester);
+    expect(spans.map((s) => s.text), ['学习', '德语']);
+    expect(spans[1].style?.backgroundColor, isNotNull);
+  });
+
   testWidgets('无关键词时不做高亮', (tester) async {
     await pump(tester, 'Coffee', '  ');
 

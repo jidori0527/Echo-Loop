@@ -15,6 +15,15 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+val echoDevX64Enabled: Boolean = providers.gradleProperty("echoDevX64").orNull == "true"
+if (echoDevX64Enabled) {
+    val requestedTasks = gradle.startParameter.taskNames
+    val allowedTaskNames = setOf("assembleDevDebug", ":app:assembleDevDebug")
+    require(requestedTasks.isNotEmpty() && requestedTasks.all { it in allowedTaskNames }) {
+        "echoDevX64=true 仅允许请求 assembleDevDebug（或 :app:assembleDevDebug），当前请求：$requestedTasks"
+    }
+}
+
 android {
     namespace = "app.echoloop"
     compileSdk = flutter.compileSdkVersion
@@ -41,16 +50,25 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        // 只打包 arm64
+        // 默认只打包 arm64；echoDevX64 显式开启时仅供 devDebug 模拟器使用 x86_64
         ndk {
-            abiFilters += "arm64-v8a"
+            if (echoDevX64Enabled) {
+                abiFilters.clear()
+                abiFilters.add("x86_64")
+            } else {
+                abiFilters += "arm64-v8a"
+            }
         }
     }
 
     packaging {
         jniLibs {
-            // 强制排除非 arm64 的 so，防止 Flutter 插件绕过 abiFilters
-            excludes += listOf("lib/x86_64/**", "lib/armeabi-v7a/**", "lib/x86/**")
+            // 强制排除非目标 ABI 的 so，防止 Flutter 插件绕过 abiFilters
+            excludes += if (echoDevX64Enabled) {
+                listOf("lib/arm64-v8a/**", "lib/armeabi-v7a/**", "lib/x86/**")
+            } else {
+                listOf("lib/x86_64/**", "lib/armeabi-v7a/**", "lib/x86/**")
+            }
         }
     }
 

@@ -2315,6 +2315,7 @@
   "transcriptionErrorAudioExpired": "已上传的音频已过期，请重试。",
   "transcriptionErrorAudioNotFound": "未找到已上传的音频，请重试。",
   "transcriptionErrorCompressedFileTooLarge": "压缩后文件仍超过 25MB",
+  "transcriptionErrorAudioExtractionFailed": "无法从视频中提取音轨，请重试",
   "transcriptionErrorCompression": "音频压缩失败，请检查音频后重试",
   "transcriptionErrorConnection": "无法连接服务器",
   "transcriptionErrorFileTooLarge": "文件过大（最大 {maxMb}MB）",

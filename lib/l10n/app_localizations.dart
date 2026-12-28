@@ -9472,6 +9472,12 @@ abstract class AppLocalizations {
   /// **'Compressed file still exceeds 25MB'**
   String get transcriptionErrorCompressedFileTooLarge;
 
+  /// No description provided for @transcriptionErrorAudioExtractionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not extract audio from this video. Please try again.'**
+  String get transcriptionErrorAudioExtractionFailed;
+
   /// No description provided for @transcriptionErrorCompression.
   ///
   /// In en, this message translates to:

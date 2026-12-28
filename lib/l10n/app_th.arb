@@ -575,6 +575,7 @@
   "transcriptionErrorUnknown": "โปรดตรวจสอบไฟล์เสียงแล้วลองอีกครั้งภายหลัง",
   "transcriptionErrorCompression": "บีบอัดเสียงไม่สำเร็จ โปรดตรวจสอบไฟล์เสียงแล้วลองอีกครั้ง.",
   "transcriptionErrorCompressedFileTooLarge": "ไฟล์ที่บีบอัดแล้วยังมีขนาดเกิน 25MB",
+  "transcriptionErrorAudioExtractionFailed": "ไม่สามารถแยกเสียงออกจากวิดีโอนี้ได้ โปรดลองอีกครั้ง",
   "transcriptionErrorAudioNotFound": "ไม่พบไฟล์เสียงที่อัปโหลด โปรดลองอีกครั้ง.",
   "transcriptionErrorAudioExpired": "ไฟล์เสียงที่อัปโหลดหมดอายุแล้ว โปรดลองอีกครั้ง.",
   "transcriptionErrorRequestInvalid": "คำขอถอดเสียงไม่ถูกต้อง โปรดอัปเดตแอปแล้วลองอีกครั้ง.",

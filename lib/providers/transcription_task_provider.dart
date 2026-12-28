@@ -258,19 +258,27 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
       // ── 步骤 2: 视频先抽音轨；超限时再压缩实际上传文件。 ──
 
       // 视频条目：转录前抽出音轨，只上传音频（省带宽、免服务端解码视频）。
-      // uploadPath 指向实际上传的文件，视频抽取成功时为临时 m4a，否则为原文件。
-      // 抽取失败静默回退上传原视频（后端兼容 mp4 容器）。缓存 key
-      // (transcriptionSha256) 不受影响，仍是稳定的视频 sha——音轨仅作上传内容。
+      // uploadPath 指向实际上传的文件：视频为临时 m4a，音频为原文件。
+      // 抽取失败直接 TranscriptionFailed('audioExtractionFailed') 并返回，
+      // 不再静默回退上传整段视频。缓存 key (transcriptionSha256) 不受影响，
+      // 仍是稳定的视频 sha——音轨仅作上传内容。
       var uploadPath = fullPath;
       if (audioItem.isVideo) {
         final extracted = await ref
             .read(transcriptionAudioExtractorProvider)
             .extractAudioTrack(dataDir: docDir, videoAbsolutePath: fullPath);
         if (cancelToken.isCancelled) return;
-        if (extracted != null) {
-          tempAudioPath = extracted;
-          uploadPath = extracted;
+        if (extracted == null) {
+          // 抽音轨失败不再静默回退上传整段视频（带宽翻几倍、服务端还要解码）。
+          // 明确失败让用户重试，而不是在用户不知情下上传几百 MB 视频。
+          _updateState(
+            audioId,
+            const TranscriptionFailed(message: 'audioExtractionFailed'),
+          );
+          return;
         }
+        tempAudioPath = extracted;
+        uploadPath = extracted;
       }
 
       final remoteMaxUploadBytes = ref

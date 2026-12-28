@@ -2999,6 +2999,7 @@
   "transcriptionErrorAudioExpired": "Uploaded audio has expired. Please retry.",
   "transcriptionErrorAudioNotFound": "Uploaded audio was not found. Please retry.",
   "transcriptionErrorCompressedFileTooLarge": "Compressed file still exceeds 25MB",
+  "transcriptionErrorAudioExtractionFailed": "Could not extract audio from this video. Please try again.",
   "transcriptionErrorCompression": "Audio compression failed. Please check the audio and try again.",
   "transcriptionErrorConnection": "Unable to connect to server",
   "transcriptionErrorFileTooLarge": "File too large (max {maxMb}MB)",

@@ -5320,6 +5320,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'ไฟล์ที่บีบอัดแล้วยังมีขนาดเกิน 25MB';
 
   @override
+  String get transcriptionErrorAudioExtractionFailed =>
+      'ไม่สามารถแยกเสียงออกจากวิดีโอนี้ได้ โปรดลองอีกครั้ง';
+
+  @override
   String get transcriptionErrorCompression =>
       'บีบอัดเสียงไม่สำเร็จ โปรดตรวจสอบไฟล์เสียงแล้วลองอีกครั้ง.';
 

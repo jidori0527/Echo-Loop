@@ -541,6 +541,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       'compression' => l10n.transcriptionErrorCompression,
       'fileTooLarge' => l10n.transcriptionErrorFileTooLarge(25),
       'compressedFileTooLarge' => l10n.transcriptionErrorCompressedFileTooLarge,
+      'audioExtractionFailed' => l10n.transcriptionErrorAudioExtractionFailed,
       'audioNotFound' => l10n.transcriptionErrorAudioNotFound,
       'audioExpired' => l10n.transcriptionErrorAudioExpired,
       'requestInvalid' => l10n.transcriptionErrorRequestInvalid,

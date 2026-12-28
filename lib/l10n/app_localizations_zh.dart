@@ -5087,6 +5087,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transcriptionErrorCompressedFileTooLarge => '压缩后文件仍超过 25MB';
 
   @override
+  String get transcriptionErrorAudioExtractionFailed => '无法从视频中提取音轨，请重试';
+
+  @override
   String get transcriptionErrorCompression => '音频压缩失败，请检查音频后重试';
 
   @override

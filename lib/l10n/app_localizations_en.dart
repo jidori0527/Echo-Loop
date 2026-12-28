@@ -5344,6 +5344,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Compressed file still exceeds 25MB';
 
   @override
+  String get transcriptionErrorAudioExtractionFailed =>
+      'Could not extract audio from this video. Please try again.';
+
+  @override
   String get transcriptionErrorCompression =>
       'Audio compression failed. Please check the audio and try again.';
 

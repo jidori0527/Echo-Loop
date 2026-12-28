@@ -6708,4 +6708,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cefrListeningNoAnswer => 'Please choose an answer first';
+
+  @override
+  String get pronunciationDrillTitle => 'Pronunciation drills';
+
+  @override
+  String get pronunciationDrillIntro =>
+      'Listen to minimal pairs and pick the word you hear; repeat it aloud after listening.';
+
+  @override
+  String get pronunciationDrillPlay => 'Play audio';
+
+  @override
+  String get pronunciationDrillNext => 'Next';
+
+  @override
+  String get pronunciationDrillFinish => 'Show result';
+
+  @override
+  String pronunciationDrillScore(int correct, int total) {
+    return '$correct/$total correct';
+  }
+
+  @override
+  String get pronunciationDrillRetry => 'Practice again';
+
+  @override
+  String get pronunciationDrillSettingsSubtitle =>
+      'Minimal pairs for vowels, umlauts, ich-Laut and final devoicing';
 }

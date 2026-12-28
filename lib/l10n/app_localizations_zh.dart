@@ -6355,4 +6355,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cefrListeningNoAnswer => '请先选择一个答案';
+
+  @override
+  String get pronunciationDrillTitle => '发音专项训练';
+
+  @override
+  String get pronunciationDrillIntro => '听最小对立词，选出你听到的词；听完可跟读一遍。';
+
+  @override
+  String get pronunciationDrillPlay => '播放发音';
+
+  @override
+  String get pronunciationDrillNext => '下一题';
+
+  @override
+  String get pronunciationDrillFinish => '查看结果';
+
+  @override
+  String pronunciationDrillScore(int correct, int total) {
+    return '答对 $correct/$total';
+  }
+
+  @override
+  String get pronunciationDrillRetry => '再练一次';
+
+  @override
+  String get pronunciationDrillSettingsSubtitle => '元音长短、变音、ich-Laut、词尾清浊听辨练习';
 }

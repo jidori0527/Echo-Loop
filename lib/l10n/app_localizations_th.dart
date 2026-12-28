@@ -6683,4 +6683,32 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get cefrListeningNoAnswer => 'กรุณาเลือกคำตอบก่อน';
+
+  @override
+  String get pronunciationDrillTitle => 'ฝึกการออกเสียง';
+
+  @override
+  String get pronunciationDrillIntro =>
+      'ฟังคำที่ต่างกันเล็กน้อยแล้วเลือกคำที่ได้ยิน ฟังเสร็จแล้วลองออกเสียงตาม';
+
+  @override
+  String get pronunciationDrillPlay => 'เล่นเสียง';
+
+  @override
+  String get pronunciationDrillNext => 'ถัดไป';
+
+  @override
+  String get pronunciationDrillFinish => 'ดูผลลัพธ์';
+
+  @override
+  String pronunciationDrillScore(int correct, int total) {
+    return 'ตอบถูก $correct/$total';
+  }
+
+  @override
+  String get pronunciationDrillRetry => 'ฝึกอีกครั้ง';
+
+  @override
+  String get pronunciationDrillSettingsSubtitle =>
+      'แบบฝึกเสียงสระ สระผสม ich-Laut และเสียงท้ายคำ';
 }

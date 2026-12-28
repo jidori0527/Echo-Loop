@@ -11835,6 +11835,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please choose an answer first'**
   String get cefrListeningNoAnswer;
+
+  /// No description provided for @pronunciationDrillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation drills'**
+  String get pronunciationDrillTitle;
+
+  /// No description provided for @pronunciationDrillIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to minimal pairs and pick the word you hear; repeat it aloud after listening.'**
+  String get pronunciationDrillIntro;
+
+  /// No description provided for @pronunciationDrillPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio'**
+  String get pronunciationDrillPlay;
+
+  /// No description provided for @pronunciationDrillNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get pronunciationDrillNext;
+
+  /// No description provided for @pronunciationDrillFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Show result'**
+  String get pronunciationDrillFinish;
+
+  /// No description provided for @pronunciationDrillScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct}/{total} correct'**
+  String pronunciationDrillScore(int correct, int total);
+
+  /// No description provided for @pronunciationDrillRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice again'**
+  String get pronunciationDrillRetry;
+
+  /// No description provided for @pronunciationDrillSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal pairs for vowels, umlauts, ich-Laut and final devoicing'**
+  String get pronunciationDrillSettingsSubtitle;
 }
 
 class _AppLocalizationsDelegate

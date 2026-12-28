@@ -78,6 +78,7 @@ import 'toast_debug_screen.dart';
 import 'learning_settings_screen.dart';
 import 'wrong_words_screen.dart';
 import 'cefr_listening_screen.dart';
+import 'pronunciation_drill_screen.dart';
 import 'log_viewer_screen.dart';
 import 'playback_settings_screen.dart';
 import 'sound_settings_screen.dart';
@@ -418,6 +419,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const CefrListeningScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/book-open.svg'),
+          title: Text(l10n.pronunciationDrillTitle),
+          subtitle: Text(l10n.pronunciationDrillSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const PronunciationDrillScreen(),
             ),
           ),
         ),

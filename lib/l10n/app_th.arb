@@ -1962,5 +1962,13 @@
   "cefrListeningBelowA1": "ต่ำกว่า A1",
   "cefrListeningRetry": "ทำใหม่",
   "cefrListeningSettingsSubtitle": "แบบทดสอบการฟัง 12 ข้อเพื่อประเมินระดับ CEFR",
-  "cefrListeningNoAnswer": "กรุณาเลือกคำตอบก่อน"
+  "cefrListeningNoAnswer": "กรุณาเลือกคำตอบก่อน",
+  "pronunciationDrillTitle": "ฝึกการออกเสียง",
+  "pronunciationDrillIntro": "ฟังคำที่ต่างกันเล็กน้อยแล้วเลือกคำที่ได้ยิน ฟังเสร็จแล้วลองออกเสียงตาม",
+  "pronunciationDrillPlay": "เล่นเสียง",
+  "pronunciationDrillNext": "ถัดไป",
+  "pronunciationDrillFinish": "ดูผลลัพธ์",
+  "pronunciationDrillScore": "ตอบถูก {correct}/{total}",
+  "pronunciationDrillRetry": "ฝึกอีกครั้ง",
+  "pronunciationDrillSettingsSubtitle": "แบบฝึกเสียงสระ สระผสม ich-Laut และเสียงท้ายคำ"
 }

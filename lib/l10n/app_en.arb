@@ -3584,5 +3584,23 @@
         "type": "String"
       }
     }
+  },
+  "pronunciationDrillTitle": "Pronunciation drills",
+  "pronunciationDrillIntro": "Listen to minimal pairs and pick the word you hear; repeat it aloud after listening.",
+  "pronunciationDrillPlay": "Play audio",
+  "pronunciationDrillNext": "Next",
+  "pronunciationDrillFinish": "Show result",
+  "pronunciationDrillScore": "{correct}/{total} correct",
+  "pronunciationDrillRetry": "Practice again",
+  "pronunciationDrillSettingsSubtitle": "Minimal pairs for vowels, umlauts, ich-Laut and final devoicing",
+  "@pronunciationDrillScore": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

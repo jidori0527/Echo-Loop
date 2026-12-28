@@ -1548,4 +1548,61 @@ void main() {
     expect(alpha.style?.color, const Color(0xFF2E9B51));
     expect(alpha.style?.decoration, TextDecoration.underline);
   });
+
+  group('德语定冠词性别色：按格判定，判不出不染色', () {
+    Color masc() => const Color(0xFF2F6FEB).withValues(alpha: 0.9);
+    Color fem() => const Color(0xFFD14343).withValues(alpha: 0.9);
+    Color neu() => const Color(0xFF2E9B51).withValues(alpha: 0.9);
+    TextSpan spanOf(List<TextSpan> spans, String text) =>
+        spans.firstWhere((s) => s.text == text);
+
+    testWidgets('Dativ 阴性：mit der Frau → der 与 Frau 都是阴性红', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Er spricht mit der Frau'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'der').style?.color, fem());
+      expect(spanOf(spans, 'Frau').style?.color, fem());
+    });
+
+    testWidgets('Akkusativ 阳性：für den Mann → den 与 Mann 都是阳性蓝', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Das ist für den Mann'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'den').style?.color, masc());
+      expect(spanOf(spans, 'Mann').style?.color, masc());
+    });
+
+    testWidgets('Dativ 阳/中同形：dem Kind 判不出性别，不染色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Er hilft dem Kind'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'dem').style?.color, isNull);
+      expect(spanOf(spans, 'Kind').style?.color, isNull);
+    });
+
+    testWidgets('Dativ 复数：mit den Kindern 判不出性别，不染色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Er spielt mit den Kindern'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'den').style?.color, isNull);
+      expect(spanOf(spans, 'Kindern').style?.color, isNull);
+    });
+
+    testWidgets('Genitiv 阳/中同形：des Mannes 不染色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Das ist das Buch des Mannes'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'des').style?.color, isNull);
+      expect(spanOf(spans, 'Mannes').style?.color, isNull);
+    });
+
+    testWidgets('无介词提示的 Nom 三性照常上色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Der Mann kommt. Die Frau kommt. Das Kind spielt'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'Mann').style?.color, masc());
+      expect(spanOf(spans, 'Frau').style?.color, fem());
+      expect(spanOf(spans, 'Kind').style?.color, neu());
+    });
+  });
 }

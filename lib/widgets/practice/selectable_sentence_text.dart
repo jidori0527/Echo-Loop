@@ -426,16 +426,48 @@ class _SelectableSentenceTextState
     return spans;
   }
 
-  /// 定冠词 → 性别色：der/den/dem/des 阳性蓝、die 阴性红、das 中性绿。
-  /// 复数三性同形（die），这里统一按阴性红显示，靠上下文自行判断。
-  static const Map<String, Color> _definiteArticles = {
-    'der': _genderMasculine,
-    'den': _genderMasculine,
-    'dem': _genderMasculine,
-    'des': _genderMasculine,
-    'die': _genderFeminine,
-    'das': _genderNeuter,
+  /// 定冠词形式表。**不能**直接按形式映射性别：
+  /// der 还是 Dativ/Genitiv 阴性「der Frau」；den 还是 Dativ 复数「den Kindern」；
+  /// dem/des 是阳/中同形；die 是阴/复数同形。必须结合格提示（见
+  /// `_definiteArticleGenderColor`），判不出性别就不染色。
+  static const Set<String> _definiteArticles = {
+    'der', 'den', 'dem', 'des', 'die', 'das',
   };
+
+  /// 固定支配格的介词 → 格；in/an/auf/über… 双格介词不给提示（拿不准按无提示）。
+  static const Map<String, String> _prepositionCases = {
+    'mit': 'dat', 'nach': 'dat', 'aus': 'dat', 'zu': 'dat', 'von': 'dat',
+    'bei': 'dat', 'seit': 'dat', 'außer': 'dat', 'gegenüber': 'dat',
+    'entgegen': 'dat', 'gemäß': 'dat', 'zufolge': 'dat',
+    'durch': 'akk', 'für': 'akk', 'gegen': 'akk', 'ohne': 'akk', 'um': 'akk',
+    'bis': 'akk', 'entlang': 'akk',
+    'wegen': 'gen', 'während': 'gen', 'trotz': 'gen', 'statt': 'gen',
+    'anstatt': 'gen', 'innerhalb': 'gen', 'außerhalb': 'gen',
+    'aufgrund': 'gen', 'infolge': 'gen',
+  };
+
+  /// 定冠词 + 已知格 → 性别色；判不出性别返回 null（宁可不涂，也不涂错）。
+  static Color? _definiteArticleGenderColor(String article, String? caseHint) {
+    switch (article) {
+      case 'das':
+        return _genderNeuter; // Nom/Akk 中性（不作冠词时是关系代词，无性别）
+      case 'die':
+        return _genderFeminine; // Nom/Akk 阴性或复数，沿用「复数按阴性红」约定
+      case 'der':
+        // Nom 阳性；介词后 Dat/Gen 则是阴性（der Frau / der Frauen）。
+        return caseHint == 'dat' || caseHint == 'gen'
+            ? _genderFeminine
+            : _genderMasculine;
+      case 'den':
+        // Akk 阳性；Dat 复数（den Kindern）判不出性别。
+        return caseHint == 'dat' ? null : _genderMasculine;
+      case 'dem':
+      case 'des':
+        // Dat 阳/中同形、Gen 阳/中同形：只看冠词判不出性别。
+        return null;
+    }
+    return null;
+  }
 
   /// 不定冠词/否定冠词/物主冠词：性别有歧义（ein 可阳可中），统一灰色。
   static const Set<String> _indefiniteArticles = {
@@ -457,35 +489,53 @@ class _SelectableSentenceTextState
   /// 逐 token 计算语法颜色。
   ///
   /// 规则：
-  /// - 定冠词按性别上色，并把该颜色传给紧随其后的名词（跳过形容词等小写词）；
+  /// - 只看定冠词+格提示判性别上色（der/den/dem/des 会随格变义，见
+  ///   [_definiteArticleGenderColor]），判不出性别就不上色；
+  /// - 判出的性别传给紧随其后的名词（跳过形容词等小写词）；
   /// - 不定/否定/物主冠词灰色（性别有歧义），不传色；
-  /// - 其余大写名词用最近一个定冠词的颜色；拿不到性别就不上色，
+  /// - 其余大写名词用最近一个定冠词的颜色；拿不到性别就不上色；
   /// - 句首词不上色（分不清是名词还是句首大写）；
-  /// - 逗号、句号、分号等断句标点清空待继承颜色。
+  /// - 逗号、句号、分号等断句标点清空待继承颜色与格提示。
   List<Color?> _buildGrammarColors(String text) {
     final colors = List<Color?>.filled(_tokens.length, null);
     Color? pendingNounColor;
+    String? caseHint; // 固定介词支配的格：dat/akk/gen；拿不准为 null
     var wordIndex = 0;
     for (var i = 0; i < _tokens.length; i++) {
       final token = _tokens[i];
       final raw = text.substring(token.start, token.end);
       if (!token.isWord) {
-        if (RegExp(r'^[,.;:!?。，；]$').hasMatch(raw)) pendingNounColor = null;
+        if (RegExp(r'^[,.;:!?。，；]$').hasMatch(raw)) {
+          pendingNounColor = null;
+          caseHint = null;
+        }
         continue;
       }
       final lower = raw.toLowerCase();
       final isSentenceStart = wordIndex == 0;
       wordIndex++;
 
-      final definite = _definiteArticles[lower];
-      if (definite != null) {
-        colors[i] = definite.withValues(alpha: 0.9);
-        pendingNounColor = definite;
+      final prepositionCase = _prepositionCases[lower];
+      if (prepositionCase != null) {
+        caseHint = prepositionCase;
+        pendingNounColor = null;
+        continue;
+      }
+      if (_definiteArticles.contains(lower)) {
+        final genderColor = _definiteArticleGenderColor(lower, caseHint);
+        caseHint = null;
+        if (genderColor == null) {
+          pendingNounColor = null;
+          continue; // 判不出性别 → 保持默认字色
+        }
+        colors[i] = genderColor.withValues(alpha: 0.9);
+        pendingNounColor = genderColor;
         continue;
       }
       if (_indefiniteArticles.contains(lower)) {
         colors[i] = _indefiniteColor.withValues(alpha: 0.9);
         pendingNounColor = null;
+        caseHint = null;
         continue;
       }
       final first = raw.codeUnitAt(0);
@@ -495,6 +545,7 @@ class _SelectableSentenceTextState
         // 性别未知就保持默认字色：涂色会把「不知道」包装成第四类信息。
         colors[i] = pendingNounColor?.withValues(alpha: 0.9);
         pendingNounColor = null;
+        caseHint = null;
       }
     }
     return colors;

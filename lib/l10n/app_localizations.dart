@@ -11845,7 +11845,7 @@ abstract class AppLocalizations {
   /// No description provided for @pronunciationDrillIntro.
   ///
   /// In en, this message translates to:
-  /// **'Listen to minimal pairs and pick the word you hear; repeat it aloud after listening.'**
+  /// **'Listen to minimal pairs and pick the word you hear; after answering, record yourself for a repeat score.'**
   String get pronunciationDrillIntro;
 
   /// No description provided for @pronunciationDrillPlay.
@@ -11881,7 +11881,7 @@ abstract class AppLocalizations {
   /// No description provided for @pronunciationDrillSettingsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Minimal pairs for vowels, umlauts, ich-Laut and final devoicing'**
+  /// **'Minimal pairs for vowels, umlauts, ich-Laut and final devoicing, with repeat scoring'**
   String get pronunciationDrillSettingsSubtitle;
 
   /// No description provided for @speechRegionTitle.
@@ -11895,6 +11895,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Normalizes Austrian/Swiss words for scoring (e.g. Jänner/Januar, Velo/Fahrrad); German transcription adds a regional prompt while keeping base language de.'**
   String get speechRegionSubtitle;
+
+  /// No description provided for @pronunciationDrillRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record and repeat'**
+  String get pronunciationDrillRecord;
+
+  /// No description provided for @pronunciationDrillRecordStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop recording'**
+  String get pronunciationDrillRecordStop;
+
+  /// No description provided for @pronunciationDrillProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Scoring…'**
+  String get pronunciationDrillProcessing;
+
+  /// No description provided for @pronunciationDrillRecordScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat score {score}% · heard: {text}'**
+  String pronunciationDrillRecordScore(int score, String text);
+
+  /// No description provided for @pronunciationDrillRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording evaluation failed, please retry'**
+  String get pronunciationDrillRecordFailed;
 }
 
 class _AppLocalizationsDelegate

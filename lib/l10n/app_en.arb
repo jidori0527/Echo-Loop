@@ -3586,13 +3586,13 @@
     }
   },
   "pronunciationDrillTitle": "Pronunciation drills",
-  "pronunciationDrillIntro": "Listen to minimal pairs and pick the word you hear; repeat it aloud after listening.",
+  "pronunciationDrillIntro": "Listen to minimal pairs and pick the word you hear; after answering, record yourself for a repeat score.",
   "pronunciationDrillPlay": "Play audio",
   "pronunciationDrillNext": "Next",
   "pronunciationDrillFinish": "Show result",
   "pronunciationDrillScore": "{correct}/{total} correct",
   "pronunciationDrillRetry": "Practice again",
-  "pronunciationDrillSettingsSubtitle": "Minimal pairs for vowels, umlauts, ich-Laut and final devoicing",
+  "pronunciationDrillSettingsSubtitle": "Minimal pairs for vowels, umlauts, ich-Laut and final devoicing, with repeat scoring",
   "@pronunciationDrillScore": {
     "placeholders": {
       "correct": {
@@ -3604,5 +3604,20 @@
     }
   },
   "speechRegionTitle": "German regional variant",
-  "speechRegionSubtitle": "Normalizes Austrian/Swiss words for scoring (e.g. Jänner/Januar, Velo/Fahrrad); German transcription adds a regional prompt while keeping base language de."
+  "speechRegionSubtitle": "Normalizes Austrian/Swiss words for scoring (e.g. Jänner/Januar, Velo/Fahrrad); German transcription adds a regional prompt while keeping base language de.",
+  "pronunciationDrillRecord": "Record and repeat",
+  "pronunciationDrillRecordStop": "Stop recording",
+  "pronunciationDrillProcessing": "Scoring…",
+  "pronunciationDrillRecordScore": "Repeat score {score}% · heard: {text}",
+  "pronunciationDrillRecordFailed": "Recording evaluation failed, please retry",
+  "@pronunciationDrillRecordScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  }
 }

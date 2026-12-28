@@ -1,25 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../providers/speech/speech_recording_controller.dart';
 import '../utils/german_pronunciation_drills.dart';
+import '../widgets/common/recording_button.dart';
 import '../widgets/tts/speak_button.dart';
 
-/// 发音专项训练：先听最小对立词并选出听到的词，可跟读；不录音评分。
-class PronunciationDrillScreen extends StatefulWidget {
+/// 发音专项训练：听最小对立词并选出词，接录音跟读评分。
+class PronunciationDrillScreen extends ConsumerStatefulWidget {
   const PronunciationDrillScreen({super.key});
 
   @override
-  State<PronunciationDrillScreen> createState() =>
+  ConsumerState<PronunciationDrillScreen> createState() =>
       _PronunciationDrillScreenState();
 }
 
-class _PronunciationDrillScreenState extends State<PronunciationDrillScreen> {
+class _PronunciationDrillScreenState
+    extends ConsumerState<PronunciationDrillScreen> {
   int _index = 0;
   int? _selected;
   int _correct = 0;
   bool _showResult = false;
 
   PronunciationDrillItem get _item => pronunciationDrillItems[_index];
+
+  String get _promptId => 'pron-drill-$_index';
+
+  SpeechRecordingController? _recordingController;
 
   void _choose(int side) {
     if (_selected != null) return;
@@ -29,8 +37,15 @@ class _PronunciationDrillScreenState extends State<PronunciationDrillScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _recordingController?.cancelActiveRecording();
+    super.dispose();
+  }
+
   void _next() {
     if (_selected == null) return;
+    ref.read(speechRecordingControllerProvider.notifier).clearRecording();
     if (_index == pronunciationDrillItems.length - 1) {
       setState(() => _showResult = true);
     } else {
@@ -42,6 +57,7 @@ class _PronunciationDrillScreenState extends State<PronunciationDrillScreen> {
   }
 
   void _restart() {
+    ref.read(speechRecordingControllerProvider.notifier).clearRecording();
     setState(() {
       _index = 0;
       _selected = null;
@@ -50,10 +66,26 @@ class _PronunciationDrillScreenState extends State<PronunciationDrillScreen> {
     });
   }
 
+  Future<void> _toggleRecording() async {
+    final controller = ref.read(speechRecordingControllerProvider.notifier);
+    final state = ref.read(speechRecordingControllerProvider);
+    if (state.isRecordingPrompt(_promptId)) {
+      await controller.stopAndEvaluate(referenceText: _item.correctWord);
+    } else {
+      await controller.startRecording(
+        promptId: _promptId,
+        referenceText: _item.correctWord,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    _recordingController = ref.read(
+      speechRecordingControllerProvider.notifier,
+    );
     if (_showResult) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.pronunciationDrillTitle)),
@@ -85,6 +117,14 @@ class _PronunciationDrillScreenState extends State<PronunciationDrillScreen> {
     final item = _item;
     final selected = _selected;
     final options = [item.first, item.second];
+    final recordingState = ref.watch(speechRecordingControllerProvider);
+    final isRecording = recordingState.isRecordingPrompt(_promptId);
+    final isProcessing =
+        recordingState.promptId == _promptId &&
+        recordingState.phase == SpeechRecordingPhase.processing;
+    final attempt = recordingState.currentAttempt?.promptId == _promptId
+        ? recordingState.currentAttempt
+        : null;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.pronunciationDrillTitle)),
       body: SafeArea(
@@ -151,6 +191,47 @@ class _PronunciationDrillScreenState extends State<PronunciationDrillScreen> {
                         ),
                         title: Text(options[side]),
                         onTap: () => _choose(side),
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      RecordingButton(
+                        mode: isProcessing
+                            ? RecordingButtonMode.disabled
+                            : isRecording
+                            ? RecordingButtonMode.recording
+                            : RecordingButtonMode.idle,
+                        onTap: isProcessing ? () {} : _toggleRecording,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          isProcessing
+                              ? l10n.pronunciationDrillProcessing
+                              : isRecording
+                              ? l10n.pronunciationDrillRecordStop
+                              : l10n.pronunciationDrillRecord,
+                          style: theme.textTheme.labelLarge,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (attempt != null && !isRecording)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        attempt.errorMessage != null
+                            ? l10n.pronunciationDrillRecordFailed
+                            : l10n.pronunciationDrillRecordScore(
+                                ((attempt.score ?? 0) * 100).round(),
+                                attempt.finalTranscript ?? '',
+                              ),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: attempt.errorMessage != null
+                              ? theme.colorScheme.error
+                              : theme.colorScheme.primary,
+                        ),
                       ),
                     ),
                   const SizedBox(height: 12),

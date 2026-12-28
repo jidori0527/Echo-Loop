@@ -11893,7 +11893,7 @@ abstract class AppLocalizations {
   /// No description provided for @speechRegionSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Normalizes Austrian/Swiss words to standard German when scoring (e.g. Jänner/Januar, Velo/Fahrrad) for reading and dictation matching; does not change transcription.'**
+  /// **'Normalizes Austrian/Swiss words for scoring (e.g. Jänner/Januar, Velo/Fahrrad); German transcription adds a regional prompt while keeping base language de.'**
   String get speechRegionSubtitle;
 }
 

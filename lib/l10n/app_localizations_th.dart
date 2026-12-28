@@ -6717,5 +6717,5 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get speechRegionSubtitle =>
-      'ปรับคำในภาษาถิ่นออสเตรีย/สวิสให้เป็นภาษาเยอรมันมาตรฐานตอนให้คะแนน (เช่น Jänner/Januar, Velo/Fahrrad) สำหรับการอ่านและเขียนตามคำบอก ไม่เปลี่ยนการถอดเสียง';
+      'ปรับคำออสเตรีย/สวิสให้เป็นมาตรฐานตอนให้คะแนน (เช่น Jänner/Januar, Velo/Fahrrad) และการถอดเสียงภาษาเยอรมันจะเพิ่มพรอมป์ตามภูมิภาค โดยใช้ภาษา de เป็น พื้นฐาน';
 }

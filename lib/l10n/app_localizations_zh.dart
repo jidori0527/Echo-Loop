@@ -6387,5 +6387,5 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get speechRegionSubtitle =>
-      '评分时把奥地利/瑞士常用词归一为标准德语（如 Jänner/Januar、Velo/Fahrrad），用于跟读与听写比对；不改变录音转写。';
+      '评分时把奥地利/瑞士常用词归一为标准德语（如 Jänner/Januar、Velo/Fahrrad）；德语转写会附带地区提示词，基础语言仍为 de。';
 }

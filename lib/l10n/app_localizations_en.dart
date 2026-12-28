@@ -6742,5 +6742,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get speechRegionSubtitle =>
-      'Normalizes Austrian/Swiss words to standard German when scoring (e.g. Jänner/Januar, Velo/Fahrrad) for reading and dictation matching; does not change transcription.';
+      'Normalizes Austrian/Swiss words for scoring (e.g. Jänner/Januar, Velo/Fahrrad); German transcription adds a regional prompt while keeping base language de.';
 }

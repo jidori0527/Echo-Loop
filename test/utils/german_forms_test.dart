@@ -91,14 +91,28 @@ void main() {
       expect(germanLemma('Kinder'), germanLemma('Kind'));
       expect(germanLemma('kind'), 'kind');
       expect(germanLemma('Häuser'), germanLemma('Haus'));
+      expect(germanLemma('Schule'), germanLemma('Schulen'));
+      expect(germanLemma('Tasche'), germanLemma('Taschen'));
       expect(germanLemma('arbeitete'), germanLemma('arbeiten'));
       expect(germanLemma('arbeitet'), germanLemma('arbeiten'));
     });
 
     test('变音折叠与 ß→ss', () {
-      expect(germanLemma('Straße'), 'strasse');
-      expect(germanLemma('schön'), 'schon');
+      expect(germanLemma('Straße'), 'strass');
+      expect(germanLemma('Straßen'), germanLemma('Straße'));
       expect(germanLemma('Äpfel'), germanLemma('Apfel'));
+      expect(germanLemma('schön'), 'schön');
+    });
+
+    test('折叠会误并不同真词时保持分离', () {
+      expect(germanLemma('schön'), isNot(germanLemma('schon')));
+      expect(germanLemma('wurde'), isNot(germanLemma('würde')));
+      expect(germanLemma('Maße'), isNot(germanLemma('Masse')));
+      expect(germanLemma('Leiter'), isNot(germanLemma('leiten')));
+      expect(germanLemma('Miete'), isNot(germanLemma('mieten')));
+      expect(germanLemma('Steuer'), isNot(germanLemma('steuern')));
+      expect(germanLemma('Lehrer'), isNot(germanLemma('lehren')));
+      expect(germanLemma('schöner'), germanLemma('schön'));
     });
 
     test('短词与例外词不被削空或误并', () {
@@ -106,6 +120,11 @@ void main() {
       expect(germanLemma('ist'), 'ist');
       expect(germanLemma('Basis'), 'basis');
       expect(germanLemma('Virus'), 'virus');
+      expect(germanLemma('Abend'), 'abend');
+      expect(germanLemma('Jugend'), 'jugend');
+      expect(germanLemma('Seite'), 'seite');
+      expect(germanLemma('heute'), 'heute');
+      expect(germanLemma('Karte'), 'karte');
     });
   });
 }

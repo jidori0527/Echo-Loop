@@ -52,43 +52,76 @@ String? germanFormsHint(AiDictionaryEntry? entry) {
 /// 德语词元启发式归一：把已学词形折叠到词元口径计数（child/children 此类
 /// 英德通用的屈折对在德语里对应 Kind/Kinder、Haus/Häuser 等）。
 ///
-/// 只做保守规则：小写 + ß→ss + 变音折叠（ä→a、ö→o、ü→u）+ 常见
-/// 屈折/复数尾缀剥离；拿不准就保留原形（宁可多算一个词元，不误并两个
-/// 真词）。这是统计口径，不是查词词干——不用于词典查询键。
+/// 规则：小写 + ß→ss + 变音折叠（ä→a、ö→o、ü→u）+ 名词复数尾缀剥离
+/// （-ern/-en/-e/-er/-es 与部分动词 -ete/-et）。折叠前先查：
+/// - [_lemmaPreserve]：同一折叠形会与另一个真词撞车（Leiter/leiten、
+///   Miete/mieten、Lehrer/lehren、Steuer/steuern、fragen/fragen 名词复数与
+///   动词同形）时保留原形，宁可多计一个词元也不误并两个真词；
+/// - [_foldGuards]：变音词折叠后会撞上常用基础词（schön→schon、
+///   würde→wurde、Maße→Masse）时改用保留变音的归一键（schön / würd / maß）。
+///
+/// 这是统计口径，不是查词词干——不用于词典查询键。词形入库时已小写，
+/// 拿不到「句首大写=名词」的信号，所以不靠大小写断言词性。
 String germanLemma(String surface) {
-  var w = surface.trim().toLowerCase().replaceAll('ß', 'ss');
-  if (w.isEmpty) return w;
-  // 变音折叠为基字母（ä→a、ö→o、ü→u）：Häuser→hauser→(剥-er)haus 与 Haus 对齐；
-  // 若展开为 ae/oe/ue，haeuser 剥-er 得 haeus 与 haus 永不相等。
-  w = w
+  final raw = surface.trim().toLowerCase();
+  if (raw.isEmpty) return raw;
+  if (_lemmaPreserve.contains(raw)) return raw;
+
+  final folded = raw
+      .replaceAll('ß', 'ss')
       .replaceAll('ä', 'a')
       .replaceAll('ö', 'o')
       .replaceAll('ü', 'u');
+  final key = _stripInflection(folded);
 
-  // 复数/屈折尾缀（长者优先，只剥明确屈折形）：-ern/-en/-er/-es/-end/-et/-st/-e
-  // 单字母 -s/-t/-n 裸剥会把 Haus→hau、Gas 类真词削错，故不剥。
-  // -e 只在词形以双元音/辅音收尾且剩余 ≥4 时剥（如 Tasche→tasch 不剥、Kind e 类）。
-  // 只在剩余长度 ≥3 时才剥，避免把短词削没（如 „die“→“di“）。
-  const suffixes = ['ern', 'end', 'en', 'ete', 'et', 'er', 'es', 'st', 'te'];
-  for (final sfx in suffixes) {
-    if (w.length - sfx.length >= 3 && w.endsWith(sfx)) {
-      // -en 误剥常见例外：Basis→Basi 类，靠“剩余≥3”与白名单兜底。
-      final stem = w.substring(0, w.length - sfx.length);
-      if (_lemmaExceptions.contains(w)) return w;
-      return stem;
-    }
+  // 折叠改动过拼写且撞上真实基础词：改用保变音归一键。
+  if (raw != folded && _foldGuards.contains(key)) {
+    final preserved = _stripInflection(raw);
+    if (!_foldGuards.contains(preserved)) return preserved;
   }
-  return w;
+  return key;
 }
 
-/// 宁可不并也不猜的保留原形词（剥尾缀会误并真词）。
-const Set<String> _lemmaExceptions = {
-  'basis',   // Basis（基数）不是 Basi 的屈折
-  'virus',   // Virus
-  'status',  // Status
-  'genius',  // Genie 的复数同形，易误判
-  'chaos',   // Chaos 无复数
-  'atlas',   // Atlas
-  'gas',     // Gas
-  'bus',     // Bus（长度已挡，仍列明）
+String _stripInflection(String word) {
+  // 尾缀长者优先；去掉 -st/-te/-end（angest、Miete、Abend 类误伤）。
+  const suffixes = ['ern', 'en', 'ete', 'et', 'er', 'es', 'e'];
+  for (final sfx in suffixes) {
+    if (word.length - sfx.length >= 3 && word.endsWith(sfx)) {
+      return word.substring(0, word.length - sfx.length);
+    }
+  }
+  return word;
+}
+
+/// 折叠会误并真词时保留原形的词（已小写）。
+const Set<String> _lemmaPreserve = {
+  // 动词与同形名词：德语里本身同形（die Fragen = 名词复数 = 动词 fragen），
+  // 无法靠规则分开，优先不误并动词义。
+  'frage',
+  'fragen',
+  'miete',
+  'mieten',
+  'leiter',
+  'leiten',
+  'lehrer',
+  'lehren',
+  'steuer',
+  'steuern',
+  // 含尾缀但并非屈折的词。
+  'abend',
+  'jugend',
+  'seite',
+  'leute',
+  'heute',
+  'karte',
+  'bitte',
+  'knete',
+  'beete',
+};
+
+/// 折叠后会撞上高频基础词的归一键（小写、已折叠）。
+const Set<String> _foldGuards = {
+  'schon', // schön→schon
+  'wurd', // würde→wurd、wurde→wurd
+  'mass', // Maße→mass、Masse→mass
 };

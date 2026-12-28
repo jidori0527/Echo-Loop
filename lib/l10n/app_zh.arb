@@ -2720,5 +2720,15 @@
   "dictAiPluralCases": "复数定冠词变格：Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
   "favoritesExportAnkiAudioOption": "附带原声音频（ZIP）",
   "favoritesExportAnkiAudioOptionHint": "按句子时间裁出素材原声，Anki 卡片可听原话",
-  "favoritesExportAnkiAudioHint": "ZIP 内 notes.txt 用于导入；把 media 目录里的音频复制到 Anki 的 collection.media 后再导入。"
+  "favoritesExportAnkiAudioHint": "ZIP 内 notes.txt 用于导入；把 media 目录里的音频复制到 Anki 的 collection.media 后再导入。",
+  "dictationPracticeTitle": "听写训练",
+  "dictationPracticePrompt": "听原句，写出你听到的德语句子。",
+  "dictationPracticePlay": "播放原句",
+  "dictationPracticeInputHint": "在这里输入德语句子",
+  "dictationPracticeCheck": "检查",
+  "dictationPracticeRetry": "再听一次",
+  "dictationPracticeScore": "正确 {correct}/{total} · 正确率 {percent}%",
+  "dictationPracticeUmlautHint": "变音符号：{words} 请写 ä/ö/ü/ß（ae/oe/ue/ss 不算正确）",
+  "dictationPracticeWrongTitle": "需要改的词",
+  "dictationPracticeAllCorrect": "全对！"
 }

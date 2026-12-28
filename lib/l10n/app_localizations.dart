@@ -11655,6 +11655,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import notes.txt; copy audio files from media/ into Anki\'s collection.media folder first.'**
   String get favoritesExportAnkiAudioHint;
+
+  /// No description provided for @dictationPracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictation practice'**
+  String get dictationPracticeTitle;
+
+  /// No description provided for @dictationPracticePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen and type the German sentence you hear.'**
+  String get dictationPracticePrompt;
+
+  /// No description provided for @dictationPracticePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play sentence'**
+  String get dictationPracticePlay;
+
+  /// No description provided for @dictationPracticeInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the German sentence here'**
+  String get dictationPracticeInputHint;
+
+  /// No description provided for @dictationPracticeCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get dictationPracticeCheck;
+
+  /// No description provided for @dictationPracticeRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen again'**
+  String get dictationPracticeRetry;
+
+  /// No description provided for @dictationPracticeScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct}/{total} correct · {percent}%'**
+  String dictationPracticeScore(int correct, int total, int percent);
+
+  /// No description provided for @dictationPracticeUmlautHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Umlauts: {words} — write ä/ö/ü/ß (ae/oe/ue/ss is not correct)'**
+  String dictationPracticeUmlautHint(String words);
+
+  /// No description provided for @dictationPracticeWrongTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Words to fix'**
+  String get dictationPracticeWrongTitle;
+
+  /// No description provided for @dictationPracticeAllCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'All correct!'**
+  String get dictationPracticeAllCorrect;
 }
 
 class _AppLocalizationsDelegate

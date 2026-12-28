@@ -6255,4 +6255,38 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get favoritesExportAnkiAudioHint =>
       'ZIP 内 notes.txt 用于导入；把 media 目录里的音频复制到 Anki 的 collection.media 后再导入。';
+
+  @override
+  String get dictationPracticeTitle => '听写训练';
+
+  @override
+  String get dictationPracticePrompt => '听原句，写出你听到的德语句子。';
+
+  @override
+  String get dictationPracticePlay => '播放原句';
+
+  @override
+  String get dictationPracticeInputHint => '在这里输入德语句子';
+
+  @override
+  String get dictationPracticeCheck => '检查';
+
+  @override
+  String get dictationPracticeRetry => '再听一次';
+
+  @override
+  String dictationPracticeScore(int correct, int total, int percent) {
+    return '正确 $correct/$total · 正确率 $percent%';
+  }
+
+  @override
+  String dictationPracticeUmlautHint(String words) {
+    return '变音符号：$words 请写 ä/ö/ü/ß（ae/oe/ue/ss 不算正确）';
+  }
+
+  @override
+  String get dictationPracticeWrongTitle => '需要改的词';
+
+  @override
+  String get dictationPracticeAllCorrect => '全对！';
 }

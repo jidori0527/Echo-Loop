@@ -3507,5 +3507,35 @@
   },
   "favoritesExportAnkiAudioOption": "Include source audio (ZIP)",
   "favoritesExportAnkiAudioOptionHint": "Cuts clips from the source recording by sentence timing so cards can play the original audio",
-  "favoritesExportAnkiAudioHint": "Import notes.txt; copy audio files from media/ into Anki's collection.media folder first."
+  "favoritesExportAnkiAudioHint": "Import notes.txt; copy audio files from media/ into Anki's collection.media folder first.",
+  "dictationPracticeTitle": "Dictation practice",
+  "dictationPracticePrompt": "Listen and type the German sentence you hear.",
+  "dictationPracticePlay": "Play sentence",
+  "dictationPracticeInputHint": "Type the German sentence here",
+  "dictationPracticeCheck": "Check",
+  "dictationPracticeRetry": "Listen again",
+  "dictationPracticeScore": "{correct}/{total} correct · {percent}%",
+  "dictationPracticeUmlautHint": "Umlauts: {words} — write ä/ö/ü/ß (ae/oe/ue/ss is not correct)",
+  "dictationPracticeWrongTitle": "Words to fix",
+  "dictationPracticeAllCorrect": "All correct!",
+  "@dictationPracticeScore": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@dictationPracticeUmlautHint": {
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -1932,5 +1932,15 @@
   "dictAiPluralCases": "คำนำหน้านามพหูพจน์ตามกรณี: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
   "favoritesExportAnkiAudioOption": "แนบเสียงต้นฉบับ (ZIP)",
   "favoritesExportAnkiAudioOptionHint": "ตัดเสียงตามเวลาของประโยคให้การ์ด Anki เล่นเสียงต้นฉบับได้",
-  "favoritesExportAnkiAudioHint": "ใช้ notes.txt ในการนำเข้า และคัดลอกไฟล์ใน media/ ไปที่ collection.media ของ Anki ก่อน"
+  "favoritesExportAnkiAudioHint": "ใช้ notes.txt ในการนำเข้า และคัดลอกไฟล์ใน media/ ไปที่ collection.media ของ Anki ก่อน",
+  "dictationPracticeTitle": "ฝึกเขียนตามคำบอก",
+  "dictationPracticePrompt": "ฟังแล้วพิมพ์ประโยคภาษาเยอรมันที่ได้ยิน",
+  "dictationPracticePlay": "เล่นประโยค",
+  "dictationPracticeInputHint": "พิมพ์ประโยคภาษาเยอรมันที่นี่",
+  "dictationPracticeCheck": "ตรวจสอบ",
+  "dictationPracticeRetry": "ฟังอีกครั้ง",
+  "dictationPracticeScore": "ถูก {correct}/{total} · {percent}%",
+  "dictationPracticeUmlautHint": "ตัวอักษรพิเศษ: {words} — เขียน ä/ö/ü/ß",
+  "dictationPracticeWrongTitle": "คำที่ต้องแก้",
+  "dictationPracticeAllCorrect": "ถูกทั้งหมด!"
 }

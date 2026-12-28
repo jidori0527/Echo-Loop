@@ -6576,4 +6576,39 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get favoritesExportAnkiAudioHint =>
       'ใช้ notes.txt ในการนำเข้า และคัดลอกไฟล์ใน media/ ไปที่ collection.media ของ Anki ก่อน';
+
+  @override
+  String get dictationPracticeTitle => 'ฝึกเขียนตามคำบอก';
+
+  @override
+  String get dictationPracticePrompt =>
+      'ฟังแล้วพิมพ์ประโยคภาษาเยอรมันที่ได้ยิน';
+
+  @override
+  String get dictationPracticePlay => 'เล่นประโยค';
+
+  @override
+  String get dictationPracticeInputHint => 'พิมพ์ประโยคภาษาเยอรมันที่นี่';
+
+  @override
+  String get dictationPracticeCheck => 'ตรวจสอบ';
+
+  @override
+  String get dictationPracticeRetry => 'ฟังอีกครั้ง';
+
+  @override
+  String dictationPracticeScore(int correct, int total, int percent) {
+    return 'ถูก $correct/$total · $percent%';
+  }
+
+  @override
+  String dictationPracticeUmlautHint(String words) {
+    return 'ตัวอักษรพิเศษ: $words — เขียน ä/ö/ü/ß';
+  }
+
+  @override
+  String get dictationPracticeWrongTitle => 'คำที่ต้องแก้';
+
+  @override
+  String get dictationPracticeAllCorrect => 'ถูกทั้งหมด!';
 }

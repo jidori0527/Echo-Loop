@@ -49,6 +49,7 @@ import '../widgets/common/practice_media_presentation_host.dart';
 import '../widgets/common/practice_media_split_layout.dart';
 import '../widgets/dictionary/dictionary_panel_host.dart';
 import '../widgets/player_hotkey_scope.dart';
+import '../widgets/practice/dictation_practice_sheet.dart';
 import '../widgets/practice/practice_progress_section.dart';
 import '../widgets/practice/practice_sentence_pager.dart';
 import '../widgets/practice/sentence_explanation_view.dart';
@@ -464,6 +465,21 @@ class _SentenceDetailScreenState extends ConsumerState<SentenceDetailScreen> {
     }
   }
 
+  /// 打开单句听写训练弹层：先停原声，弹层内播放按钮复用当前句区间播放。
+  Future<void> _openDictationPractice() async {
+    await _stopPlayback();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => DictationPracticeSheet(
+        expectedText: _currentSentence.text,
+        onPlay: _togglePlayback,
+      ),
+    );
+  }
+
   /// 切换播放：播放当前句的原声片段；播放中则暂停并记住位置，便于续播。
   Future<void> _togglePlayback() async {
     if (_isPlaying) {
@@ -664,6 +680,11 @@ class _SentenceDetailScreenState extends ConsumerState<SentenceDetailScreen> {
               title: Text(args.audioName),
               centerTitle: true,
               actions: [
+                IconButton(
+                  tooltip: l10n.dictationPracticeTitle,
+                  icon: const Icon(Icons.keyboard_alt_outlined),
+                  onPressed: _openDictationPractice,
+                ),
                 SentenceChatButton(
                   target: SentenceChatTarget(
                     text: current.text,

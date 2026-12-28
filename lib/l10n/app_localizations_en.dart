@@ -6601,4 +6601,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get favoritesExportAnkiAudioHint =>
       'Import notes.txt; copy audio files from media/ into Anki\'s collection.media folder first.';
+
+  @override
+  String get dictationPracticeTitle => 'Dictation practice';
+
+  @override
+  String get dictationPracticePrompt =>
+      'Listen and type the German sentence you hear.';
+
+  @override
+  String get dictationPracticePlay => 'Play sentence';
+
+  @override
+  String get dictationPracticeInputHint => 'Type the German sentence here';
+
+  @override
+  String get dictationPracticeCheck => 'Check';
+
+  @override
+  String get dictationPracticeRetry => 'Listen again';
+
+  @override
+  String dictationPracticeScore(int correct, int total, int percent) {
+    return '$correct/$total correct · $percent%';
+  }
+
+  @override
+  String dictationPracticeUmlautHint(String words) {
+    return 'Umlauts: $words — write ä/ö/ü/ß (ae/oe/ue/ss is not correct)';
+  }
+
+  @override
+  String get dictationPracticeWrongTitle => 'Words to fix';
+
+  @override
+  String get dictationPracticeAllCorrect => 'All correct!';
 }

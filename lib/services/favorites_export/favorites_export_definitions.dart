@@ -6,6 +6,7 @@ library;
 import '../../models/dict_entry.dart';
 import '../../models/dictionary/dictionary_entry.dart';
 import '../../models/favorites_export/favorites_export_data.dart';
+import '../../utils/german_forms.dart';
 
 /// 收藏词汇的释义（全部可选，缺失的字段渲染层直接省略）
 class WordDefinition {
@@ -17,7 +18,15 @@ class WordDefinition {
   /// 第一个义项的第一个例句
   final FavoriteExample? example;
 
-  const WordDefinition({this.phonetic, this.definition, this.example});
+  /// 德语名词提示（冠词 + 复数，如 `die Tasche · Plural: die Taschen`）
+  final String? formsHint;
+
+  const WordDefinition({
+    this.phonetic,
+    this.definition,
+    this.example,
+    this.formsHint,
+  });
 }
 
 /// 收藏词汇的查找单元：展示词形 + 查询键 + 来源
@@ -80,6 +89,7 @@ WordDefinition? definitionFromAiEntry(AiDictionaryEntry entry) {
                 FavoriteExample(text: e.sentence, translation: e.translation),
           ),
         ),
+        formsHint: germanFormsHint(entry),
       );
     case MultiWordDictionaryEntry():
       if (entry.meanings.isEmpty) return null;

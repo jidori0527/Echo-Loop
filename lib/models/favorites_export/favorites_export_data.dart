@@ -73,6 +73,9 @@ class FavoriteVocabularyEntry {
   /// 来源句原文（来源句已清除或无记录时为 null）
   final String? sourceSentence;
 
+  /// 德语名词提示（冠词 + 复数，来自 AI 词典 forms；无则 null）
+  final String? formsHint;
+
   /// 来源材料名（材料已删除时为 null）
   final String? sourceName;
 
@@ -86,6 +89,7 @@ class FavoriteVocabularyEntry {
     this.definition,
     this.example,
     this.sourceSentence,
+    this.formsHint,
     this.sourceName,
     this.sourceMedia,
   });

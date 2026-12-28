@@ -234,6 +234,7 @@ class FavoritesExportLoader {
           definition: definitions[seed.key]?.definition,
           example: definitions[seed.key]?.example,
           sourceSentence: nonEmptyOrNull(seed.sentenceText),
+          formsHint: definitions[seed.key]?.formsHint,
           sourceName: sources[seed.audioItemId]?.name,
           sourceMedia: _mediaOf(sources[seed.audioItemId]),
         ),

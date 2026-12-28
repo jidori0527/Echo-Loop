@@ -58,6 +58,26 @@ void main() {
       expect(definition?.example, isNull);
     });
 
+    test('名词带 forms 时生成德语冠词+复数提示', () {
+      final entry = DictionaryEntry.fromJson({
+        'headword': 'Tasche',
+        'meanings': [
+          {
+            'partOfSpeech': 'n.',
+            'translation': ['包'],
+          },
+        ],
+        'forms': [
+          {'form': 'die', 'label': 'Artikel'},
+          {'form': 'die Taschen', 'label': 'Plural'},
+        ],
+      });
+
+      final definition = definitionFromAiEntry(entry);
+
+      expect(definition?.formsHint, 'die Tasche · Plural: die Taschen');
+    });
+
     test('义项列表为空返回 null', () {
       final entry = DictionaryEntry.fromJson({
         'headword': 'empty',

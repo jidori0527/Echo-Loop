@@ -26,6 +26,7 @@ void main() {
           isPhrase: false,
           phonetic: '/ˈtaʃə/',
           definition: 'n. 包',
+          formsHint: 'die Tasche · Plural: die Taschen',
           example: FavoriteExample(
             text: 'Meine Tasche\tist neu.',
             translation: '我的包是新的。',
@@ -53,7 +54,8 @@ void main() {
     expect(
       lines[6],
       'die Tasche\t'
-      '/ˈtaʃə/<br>n. 包<br>例句：Meine Tasche ist neu.<br>'
+      '/ˈtaʃə/<br>n. 包<br>die Tasche · Plural: die Taschen<br>'
+      '例句：Meine Tasche ist neu.<br>'
       '我的包是新的。<br>来源句：Die Tasche steht dort.\t'
       'echoloop 德语 词汇',
     );

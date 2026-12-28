@@ -67,6 +67,9 @@ String _vocabularyBack(FavoriteVocabularyEntry entry) {
   final definition = entry.definition;
   if (definition != null) parts.add(_ankiField(definition));
 
+  final formsHint = entry.formsHint;
+  if (formsHint != null) parts.add(_ankiField(formsHint));
+
   final example = entry.example;
   if (example != null) {
     parts.add('例句：${_ankiField(example.text)}');

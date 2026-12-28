@@ -355,10 +355,11 @@ class StudyPdfLoader {
     }
 
     // ② 词典缓存两路**各一次性批量查**（只查收藏词本身，不查整句）：
-    //    - AI 词典缓存（键 = hashText('词|语言')，与 ai_dictionary_source 契约一致）
+    //    - AI 词典缓存（键 = aiDictionaryCacheHash(词, 语言)，保留大小写，与 ai_dictionary_source 契约一致）
     //    - 在线词典（仅按收藏词的表面词形精确匹配）
     final aiHashes = {
-      for (final c in candidates) hashText('${c.lookupKey}|$targetLanguage'),
+      for (final c in candidates)
+        aiDictionaryCacheHash(c.lookupKey, targetLanguage),
     };
     final aiDictRaw = await _aiCacheDao.getManyByHash(
       aiHashes,
@@ -561,9 +562,10 @@ class StudyPdfLoader {
     String targetLanguage,
     Map<String, DictEntry> localDict,
   ) {
-    // AI 词典缓存：键 = hashText('词|目标语言')，与 ai_dictionary_source 契约一致
+    // AI 词典缓存：键 = aiDictionaryCacheHash(词, 目标语言)（保留大小写），
+    // 与 ai_dictionary_source 契约一致
     final entry = _decodeAiDict(
-      aiDictRaw[hashText('${c.lookupKey}|$targetLanguage')],
+      aiDictRaw[aiDictionaryCacheHash(c.lookupKey, targetLanguage)],
     );
     if (entry != null) {
       // 有 AI 查词结果时只用 AI，不再混入在线词典

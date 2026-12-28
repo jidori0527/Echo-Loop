@@ -87,7 +87,8 @@ String normalizeWord(String word) {
 /// 归一化查词输入但保留大小写，供 AI 词典请求 / 后端 prompt 使用。
 ///
 /// 处理步骤：去首尾空白 → 弯撇号归一为直撇号 → 剥离首尾标点（右侧直撇号除外）
-/// → 折叠内部连续空白为单个空格。缓存和收藏仍使用 [normalizeWord]。
+/// → 折叠内部连续空白为单个空格。AI 词典缓存键也用它保留大小写
+/// （Essen 名词与 essen 动词分开缓存）；收藏等词表键仍用 [normalizeWord] 小写。
 String normalizeDictionaryQueryForPrompt(String word) {
   final stripped = word
       .trim()
@@ -96,3 +97,18 @@ String normalizeDictionaryQueryForPrompt(String word) {
   return _stripQuotedTrailingApostrophes(stripped)
       .replaceAll(RegExp(r'\s+'), ' ');
 }
+
+/// AI 词典缓存键哈希（SQLite `sentence_ai_cache` hash 列）。
+///
+/// 必须保留大小写（sha256 直接对原文取，不走 [hashText] 的小写归一）：
+/// 德语 Essen（餐）与 essen（吃）是两个词。PDF 导出等只读缓存方也用它，
+/// 保证与 [AiDictionarySource] 写入端一致。
+String aiDictionaryCacheHash(String word, String language) {
+  final normalized = normalizeDictionaryQueryForPrompt(word);
+  return sha256.convert(utf8.encode('$normalized|$language')).toString();
+}
+
+/// 旧版全小写 AI 词典缓存键（hashText 会把语言标签也小写），
+/// 仅供只读回退命中旧缓存，不再用于新写入。
+String legacyAiDictionaryCacheHash(String word, String language) =>
+    hashText('$word|$language');

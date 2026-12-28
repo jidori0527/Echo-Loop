@@ -97,6 +97,10 @@ String _vocabularyBack(FavoriteVocabularyEntry entry, bool includeAudio) {
     if (translation != null) parts.add(_ankiField(translation));
   }
 
+  final sourceName = entry.sourceName;
+  if (sourceName != null && sourceName.trim().isNotEmpty) {
+    parts.add('来源素材：${_ankiField(sourceName)}');
+  }
   final sourceSentence = entry.sourceSentence;
   if (sourceSentence != null && sourceSentence != example?.text) {
     parts.add('来源句：${_ankiField(sourceSentence)}');

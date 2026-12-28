@@ -62,6 +62,27 @@ void main() {
     expect(lines[7], 'auf jeden Fall\t\techoloop 德语 词汇');
   });
 
+  test('词汇卡带来源素材时输出来源素材行', () {
+    const document = FavoritesExportDocument(
+      vocabulary: [
+        FavoriteVocabularyEntry(
+          term: 'aufstehen',
+          isPhrase: false,
+          sourceName: 'Tagesschau',
+          sourceSentence: 'Ich stehe früh auf.',
+        ),
+      ],
+    );
+    final lines = utf8
+        .decode(buildFavoritesAnkiTsvBytes(document))
+        .split('\n');
+    expect(
+      lines[4],
+      'aufstehen\t来源素材：Tagesschau<br>来源句：Ich stehe früh auf.\t'
+      'echoloop 德语 词汇',
+    );
+  });
+
   test('空文档只输出指令头', () {
     final lines = utf8
         .decode(buildFavoritesAnkiTsvBytes(const FavoritesExportDocument()))

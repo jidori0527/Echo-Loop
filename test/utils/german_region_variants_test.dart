@@ -36,6 +36,17 @@ void main() {
       );
     });
 
+    test('转写请求语言按地区变体编码', () {
+      expect(germanApiLanguageForRegion('de', GermanRegion.germany), 'de');
+      expect(germanApiLanguageForRegion('de', GermanRegion.austria), 'de-AT');
+      expect(
+        germanApiLanguageForRegion('de', GermanRegion.switzerland),
+        'de-CH',
+      );
+      expect(germanApiLanguageForRegion('en', GermanRegion.austria), 'en');
+      expect(germanApiLanguageForRegion('auto', GermanRegion.austria), 'auto');
+    });
+
     test('跟读评分按地区容错（奥地利 Semmel / 瑞士 Velo）', () {
       final at = SpeechTranscriptMatcher(
         region: GermanRegion.austria,

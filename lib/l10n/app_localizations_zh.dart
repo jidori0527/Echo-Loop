@@ -6360,7 +6360,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pronunciationDrillTitle => '发音专项训练';
 
   @override
-  String get pronunciationDrillIntro => '听最小对立词，选出你听到的词；听完可跟读一遍。';
+  String get pronunciationDrillIntro => '听最小对立词，选出你听到的词；答完可录音跟读评分。';
 
   @override
   String get pronunciationDrillPlay => '播放发音';
@@ -6380,12 +6380,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pronunciationDrillRetry => '再练一次';
 
   @override
-  String get pronunciationDrillSettingsSubtitle => '元音长短、变音、ich-Laut、词尾清浊听辨练习';
+  String get pronunciationDrillSettingsSubtitle =>
+      '元音长短、变音、ich-Laut、词尾清浊听辨与录音跟读评分';
 
   @override
   String get speechRegionTitle => '德语地区变体';
 
   @override
   String get speechRegionSubtitle =>
-      '评分时把奥地利/瑞士常用词归一为标准德语（如 Jänner/Januar、Velo/Fahrrad），用于跟读与听写比对；不改变录音转写。';
+      '评分时把奥地利/瑞士常用词归一为标准德语（如 Jänner/Januar、Velo/Fahrrad）；德语转写会附带地区提示词，基础语言仍为 de。';
+
+  @override
+  String get pronunciationDrillRecord => '录音跟读';
+
+  @override
+  String get pronunciationDrillRecordStop => '结束录音';
+
+  @override
+  String get pronunciationDrillProcessing => '正在评分…';
+
+  @override
+  String pronunciationDrillRecordScore(int score, String text) {
+    return '跟读评分 $score% · 识别：$text';
+  }
+
+  @override
+  String get pronunciationDrillRecordFailed => '录音评分失败，请重试';
 }

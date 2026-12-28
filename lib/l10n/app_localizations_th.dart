@@ -6689,7 +6689,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pronunciationDrillIntro =>
-      'ฟังคำที่ต่างกันเล็กน้อยแล้วเลือกคำที่ได้ยิน ฟังเสร็จแล้วลองออกเสียงตาม';
+      'ฟังคำที่ต่างกันเล็กน้อยแล้วเลือกคำที่ได้ยิน หลังตอบแล้วสามารถอัดเสียงเพื่อให้คะแนนการออกเสียงตาม';
 
   @override
   String get pronunciationDrillPlay => 'เล่นเสียง';
@@ -6710,12 +6710,30 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pronunciationDrillSettingsSubtitle =>
-      'แบบฝึกเสียงสระ สระผสม ich-Laut และเสียงท้ายคำ';
+      'แบบฝึกเสียงสระ สระผสม ich-Laut และเสียงท้ายคำ พร้อมให้คะแนนการออกเสียงตาม';
 
   @override
   String get speechRegionTitle => 'ภาษาถิ่นเยอรมัน';
 
   @override
   String get speechRegionSubtitle =>
-      'ปรับคำในภาษาถิ่นออสเตรีย/สวิสให้เป็นภาษาเยอรมันมาตรฐานตอนให้คะแนน (เช่น Jänner/Januar, Velo/Fahrrad) สำหรับการอ่านและเขียนตามคำบอก ไม่เปลี่ยนการถอดเสียง';
+      'ปรับคำออสเตรีย/สวิสให้เป็นมาตรฐานตอนให้คะแนน (เช่น Jänner/Januar, Velo/Fahrrad) และการถอดเสียงภาษาเยอรมันจะเพิ่มพรอมป์ตามภูมิภาค โดยใช้ภาษา de เป็น พื้นฐาน';
+
+  @override
+  String get pronunciationDrillRecord => 'อัดเสียงและออกเสียงตาม';
+
+  @override
+  String get pronunciationDrillRecordStop => 'หยุดอัดเสียง';
+
+  @override
+  String get pronunciationDrillProcessing => 'กำลังให้คะแนน…';
+
+  @override
+  String pronunciationDrillRecordScore(int score, String text) {
+    return 'คะแนนออกเสียงตาม $score% · ได้ยิน: $text';
+  }
+
+  @override
+  String get pronunciationDrillRecordFailed =>
+      'ให้คะแนนเสียงไม่สำเร็จ ลองอีกครั้ง';
 }

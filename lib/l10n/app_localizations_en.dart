@@ -6714,7 +6714,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pronunciationDrillIntro =>
-      'Listen to minimal pairs and pick the word you hear; repeat it aloud after listening.';
+      'Listen to minimal pairs and pick the word you hear; after answering, record yourself for a repeat score.';
 
   @override
   String get pronunciationDrillPlay => 'Play audio';
@@ -6735,12 +6735,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pronunciationDrillSettingsSubtitle =>
-      'Minimal pairs for vowels, umlauts, ich-Laut and final devoicing';
+      'Minimal pairs for vowels, umlauts, ich-Laut and final devoicing, with repeat scoring';
 
   @override
   String get speechRegionTitle => 'German regional variant';
 
   @override
   String get speechRegionSubtitle =>
-      'Normalizes Austrian/Swiss words to standard German when scoring (e.g. Jänner/Januar, Velo/Fahrrad) for reading and dictation matching; does not change transcription.';
+      'Normalizes Austrian/Swiss words for scoring (e.g. Jänner/Januar, Velo/Fahrrad); German transcription adds a regional prompt while keeping base language de.';
+
+  @override
+  String get pronunciationDrillRecord => 'Record and repeat';
+
+  @override
+  String get pronunciationDrillRecordStop => 'Stop recording';
+
+  @override
+  String get pronunciationDrillProcessing => 'Scoring…';
+
+  @override
+  String pronunciationDrillRecordScore(int score, String text) {
+    return 'Repeat score $score% · heard: $text';
+  }
+
+  @override
+  String get pronunciationDrillRecordFailed =>
+      'Recording evaluation failed, please retry';
 }

@@ -28,9 +28,11 @@ import '../features/subscription/providers/subscription_controller.dart'
     show entitlementQuotaDivergenceHandlerProvider;
 import '../features/subscription/models/ai_quota_rejection.dart';
 import '../models/audio_item.dart';
+import '../models/german_region.dart';
 import '../models/sentence.dart';
 import '../models/word_timestamp.dart';
 import '../providers/audio_library_provider.dart';
+import '../providers/german_region_provider.dart';
 import '../services/app_logger.dart';
 import '../services/subtitle_auto_align_service.dart';
 import '../services/subtitle_parser.dart';
@@ -182,6 +184,12 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     bool force = false,
   }) async {
     final audioId = audioItem.id;
+    // 奥地利/瑞士选项：转写请求用 de-AT / de-CH（网关附地区提示并单独缓存），
+    // 本地字幕语言仍记录为原始 language。
+    final apiLanguage = germanApiLanguageForRegion(
+      language,
+      ref.read(germanRegionProvider),
+    );
 
     // 防止重复发起
     final current = state[audioId];
@@ -236,7 +244,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         final cachedTranscript = await _fetchExistingTranscript(
           api: api,
           sha256: transcriptionSha256,
-          language: language,
+          language: apiLanguage,
           accessToken: accessToken,
           mergeSentences: autoMergeShortSentences,
         );
@@ -372,7 +380,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         publicUrl: uploadResp.publicUrl,
         mimeType: mimeType,
         fileSize: fileSize,
-        language: language,
+        language: apiLanguage,
         accessToken: accessToken,
         mergeSentences: autoMergeShortSentences,
         durationSeconds: durationSeconds > 0 ? durationSeconds : null,
@@ -408,6 +416,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         transcriptionSha256,
         finalAudioSha256,
         language,
+        apiLanguage,
         accessToken,
         cancelToken,
         autoMergeShortSentences,
@@ -570,6 +579,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     String transcriptionSha256,
     String finalAudioSha256,
     String language,
+    String apiLanguage,
     String accessToken,
     CancelToken cancelToken,
     bool autoMergeShortSentences,
@@ -600,7 +610,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         if (status.isCompleted) {
           final transcript = await api.getTranscript(
             transcriptionSha256,
-            language,
+            apiLanguage,
             accessToken: accessToken,
             jobId: jobId,
             mergeSentences: autoMergeShortSentences,

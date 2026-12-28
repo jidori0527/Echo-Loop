@@ -73,15 +73,20 @@ class SubtitleTextPrefs {
   /// 字重百分比，取值来自 [subtitleFontWeightPercentSteps]；默认 100%。
   final int fontWeightPercent;
 
+  /// 是否在所有字幕列表中自动显示母语译文（双语字幕）；默认关闭。
+  final bool showTranslationBelow;
+
   const SubtitleTextPrefs({
     this.fontSizePercent = subtitleFontSizePercentDefault,
     this.fontWeightPercent = subtitleFontWeightPercentDefault,
+    this.showTranslationBelow = false,
   });
 
   /// 从持久化原始值还原；缺失或非法值回退默认。
   factory SubtitleTextPrefs.fromStored({
     int? fontSizePercent,
     int? fontWeightPercent,
+    bool? showTranslationBelow,
   }) {
     return SubtitleTextPrefs(
       fontSizePercent: fontSizePercent == null
@@ -90,6 +95,7 @@ class SubtitleTextPrefs {
       fontWeightPercent: fontWeightPercent == null
           ? subtitleFontWeightPercentDefault
           : snapSubtitleFontWeightPercent(fontWeightPercent),
+      showTranslationBelow: showTranslationBelow ?? false,
     );
   }
 
@@ -176,12 +182,16 @@ class SubtitleTextPrefs {
   bool operator ==(Object other) =>
       other is SubtitleTextPrefs &&
       other.fontSizePercent == fontSizePercent &&
-      other.fontWeightPercent == fontWeightPercent;
+      other.fontWeightPercent == fontWeightPercent &&
+      other.showTranslationBelow == showTranslationBelow;
 
   @override
-  int get hashCode => Object.hash(fontSizePercent, fontWeightPercent);
+  int get hashCode =>
+      Object.hash(fontSizePercent, fontWeightPercent, showTranslationBelow);
 
   @override
   String toString() =>
-      'SubtitleTextPrefs(fontSizePercent: $fontSizePercent, fontWeightPercent: $fontWeightPercent)';
+      'SubtitleTextPrefs(fontSizePercent: $fontSizePercent, '
+      'fontWeightPercent: $fontWeightPercent, '
+      'showTranslationBelow: $showTranslationBelow)';
 }

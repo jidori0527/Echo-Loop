@@ -6289,4 +6289,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dictationPracticeAllCorrect => '全对！';
+
+  @override
+  String get subtitleShowTranslation => '双语字幕（德语 + 母语译文）';
+
+  @override
+  String get subtitleShowTranslationHint => '在所有字幕列表中自动显示母语译文；会消耗 AI 翻译额度';
 }

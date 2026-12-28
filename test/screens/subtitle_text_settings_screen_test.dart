@@ -79,6 +79,21 @@ void main() {
     expect(prefs.getInt('subtitle_font_weight_percent'), 120);
   });
 
+  testWidgets('双语字幕开关默认关闭，打开后持久化', (tester) async {
+    final prefs = await _pumpScreen(tester);
+    final switchFinder = find.byType(SwitchListTile);
+    expect(switchFinder, findsOneWidget);
+    expect(tester.widget<SwitchListTile>(switchFinder).value, isFalse);
+
+    await tester.ensureVisible(switchFinder);
+    await tester.pumpAndSettle();
+    tester.widget<SwitchListTile>(switchFinder).onChanged!(true);
+    await tester.pumpAndSettle();
+
+    expect(prefs.getBool('subtitle_show_translation_below'), isTrue);
+    expect(tester.widget<SwitchListTile>(switchFinder).value, isTrue);
+  });
+
   testWidgets('点加粗按钮：粗细逐档加重并持久化', (tester) async {
     final prefs = await _pumpScreen(tester);
 

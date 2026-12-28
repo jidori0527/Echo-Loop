@@ -31,6 +31,7 @@ import '../models/word_highlight_binding.dart';
 import '../providers/learning_plan_provider.dart';
 import '../providers/learning_progress_provider.dart';
 import '../providers/learning_settings_provider.dart';
+import '../providers/subtitle_text_prefs_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/listening_practice/listening_practice_provider.dart';
 import '../providers/learning_session/learning_session_provider.dart';
@@ -1889,6 +1890,9 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
                             audioItemId: widget.audioItemId,
                             bookmarkedSentenceIndices:
                                 state.bookmarkedSentenceIndices,
+                            allSentences: ref
+                                .watch(subtitleTextPrefsProvider)
+                                .showTranslationBelow,
                           )
                         : null,
                     keywordMap: keywords,

@@ -11715,6 +11715,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All correct!'**
   String get dictationPracticeAllCorrect;
+
+  /// No description provided for @subtitleShowTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Bilingual subtitles (German + native translation)'**
+  String get subtitleShowTranslation;
+
+  /// No description provided for @subtitleShowTranslationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show native-language translations in all subtitle lists; uses AI translation quota'**
+  String get subtitleShowTranslationHint;
 }
 
 class _AppLocalizationsDelegate

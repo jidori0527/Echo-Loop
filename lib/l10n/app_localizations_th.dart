@@ -6611,4 +6611,12 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get dictationPracticeAllCorrect => 'ถูกทั้งหมด!';
+
+  @override
+  String get subtitleShowTranslation =>
+      'คำบรรยายสองภาษา (เยอรมัน + คำแปลภาษาแม่)';
+
+  @override
+  String get subtitleShowTranslationHint =>
+      'แสดงคำแปลภาษาแม่ในรายการคำบรรยายทั้งหมด ใช้โควตาการแปล AI';
 }

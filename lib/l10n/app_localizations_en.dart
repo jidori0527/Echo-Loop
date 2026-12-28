@@ -6636,4 +6636,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictationPracticeAllCorrect => 'All correct!';
+
+  @override
+  String get subtitleShowTranslation =>
+      'Bilingual subtitles (German + native translation)';
+
+  @override
+  String get subtitleShowTranslationHint =>
+      'Show native-language translations in all subtitle lists; uses AI translation quota';
 }

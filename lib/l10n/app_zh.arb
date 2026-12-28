@@ -2730,5 +2730,7 @@
   "dictationPracticeScore": "正确 {correct}/{total} · 正确率 {percent}%",
   "dictationPracticeUmlautHint": "变音符号：{words} 请写 ä/ö/ü/ß（ae/oe/ue/ss 不算正确）",
   "dictationPracticeWrongTitle": "需要改的词",
-  "dictationPracticeAllCorrect": "全对！"
+  "dictationPracticeAllCorrect": "全对！",
+  "subtitleShowTranslation": "双语字幕（德语 + 母语译文）",
+  "subtitleShowTranslationHint": "在所有字幕列表中自动显示母语译文；会消耗 AI 翻译额度"
 }

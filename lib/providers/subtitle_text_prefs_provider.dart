@@ -27,6 +27,9 @@ const subtitleFontSizePercentKey = 'subtitle_font_size_percent';
 /// 字重百分比持久化 key（整数，如 100 表示 100%）。
 const subtitleFontWeightPercentKey = 'subtitle_font_weight_percent';
 
+/// 双语字幕持久化 key（布尔；默认关闭，仅收藏句显示译文）。
+const subtitleShowTranslationKey = 'subtitle_show_translation_below';
+
 const _logTag = 'SubtitleTextPrefs';
 
 @riverpod
@@ -50,6 +53,7 @@ class SubtitleTextPrefsNotifier extends _$SubtitleTextPrefsNotifier {
     return SubtitleTextPrefs.fromStored(
       fontSizePercent: prefs.getInt(subtitleFontSizePercentKey),
       fontWeightPercent: prefs.getInt(subtitleFontWeightPercentKey),
+      showTranslationBelow: prefs.getBool(subtitleShowTranslationKey),
     );
   }
 
@@ -66,6 +70,7 @@ class SubtitleTextPrefsNotifier extends _$SubtitleTextPrefsNotifier {
     state = SubtitleTextPrefs(
       fontSizePercent: snapped,
       fontWeightPercent: state.fontWeightPercent,
+      showTranslationBelow: state.showTranslationBelow,
     );
     AppLogger.log(_logTag, 'setFontSizePercent: $percent → $snapped');
     final prefs = await SharedPreferences.getInstance();
@@ -80,10 +85,24 @@ class SubtitleTextPrefsNotifier extends _$SubtitleTextPrefsNotifier {
     state = SubtitleTextPrefs(
       fontSizePercent: state.fontSizePercent,
       fontWeightPercent: snapped,
+      showTranslationBelow: state.showTranslationBelow,
     );
     AppLogger.log(_logTag, 'setFontWeightPercent: $percent → $snapped');
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(subtitleFontWeightPercentKey, snapped);
     userPreferencesSyncEvents.notifyLocalChange();
+  }
+
+  /// 设置是否在所有字幕列表显示母语译文（双语字幕）并持久化。
+  Future<void> setShowTranslationBelow(bool enabled) async {
+    _loadGeneration++;
+    state = SubtitleTextPrefs(
+      fontSizePercent: state.fontSizePercent,
+      fontWeightPercent: state.fontWeightPercent,
+      showTranslationBelow: enabled,
+    );
+    AppLogger.log(_logTag, 'setShowTranslationBelow: $enabled');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(subtitleShowTranslationKey, enabled);
   }
 }

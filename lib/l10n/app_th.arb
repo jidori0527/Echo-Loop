@@ -1942,5 +1942,7 @@
   "dictationPracticeScore": "ถูก {correct}/{total} · {percent}%",
   "dictationPracticeUmlautHint": "ตัวอักษรพิเศษ: {words} — เขียน ä/ö/ü/ß",
   "dictationPracticeWrongTitle": "คำที่ต้องแก้",
-  "dictationPracticeAllCorrect": "ถูกทั้งหมด!"
+  "dictationPracticeAllCorrect": "ถูกทั้งหมด!",
+  "subtitleShowTranslation": "คำบรรยายสองภาษา (เยอรมัน + คำแปลภาษาแม่)",
+  "subtitleShowTranslationHint": "แสดงคำแปลภาษาแม่ในรายการคำบรรยายทั้งหมด ใช้โควตาการแปล AI"
 }

@@ -3537,5 +3537,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "subtitleShowTranslation": "Bilingual subtitles (German + native translation)",
+  "subtitleShowTranslationHint": "Show native-language translations in all subtitle lists; uses AI translation quota"
 }

@@ -30,7 +30,7 @@ void main() {
         'gehe',
         'über',
         'die',
-        'straße',
+        'strasse',
         'und',
         'möchte',
         'schöne',
@@ -1055,5 +1055,14 @@ void main() {
         const Duration(seconds: 5),
       );
     });
+  });
+
+  test('ß/ss 归一：Straße 与 strasse 视为同一词（与主匹配器同口径）', () {
+    final ctx = buildMatchContext(
+      referenceText: 'Die Straße ist schön.',
+      partialTranscript: 'die strasse ist schön',
+    );
+    expect(ctx.matchRate, 1.0);
+    expect(detectTailMatch(ctx).triggered, isTrue);
   });
 }

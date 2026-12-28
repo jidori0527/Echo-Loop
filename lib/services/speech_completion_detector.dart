@@ -496,7 +496,9 @@ final RegExp _wordPattern = RegExp(r"[\p{L}]+(?:['’][\p{L}]+)*", unicode: true
 List<String> _tokenize(String text) {
   return _wordPattern
       .allMatches(text.toLowerCase())
-      .map((match) => match.group(0) ?? '')
+      // 与 SpeechTranscriptMatcher 同口径：ß→ss、弯撇号归一（ASR 两种写法都出）
+      .map((match) => (match.group(0) ?? '').replaceAll('’', "'"))
+      .map((token) => token.replaceAll('ß', 'ss'))
       .where((token) => token.isNotEmpty)
       .toList();
 }

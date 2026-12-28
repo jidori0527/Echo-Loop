@@ -11,6 +11,7 @@ import '../tts/tts_engine.dart';
 import '../../utils/file_size.dart';
 import '../../utils/audio_bytes_probe.dart';
 import 'sentence_audio_identity.dart';
+import 'pronunciation_voice.dart';
 import 'speak_sentence_api_client.dart';
 
 typedef SentenceAudioSynthesizer = Future<TtsSynthesisResult?> Function(
@@ -65,13 +66,15 @@ class SentenceAudioRepository {
     final normalizedText = normalizeSpeakSentenceText(text);
     if (normalizedText.isEmpty) return null;
     final filename = speakSentenceFileName(normalizedText);
-    final inFlightKey = '$locale|$filename';
+    final voiceKey = pronunciationVoiceKey(edgeConfig.voiceName);
+    final inFlightKey = '$locale|$voiceKey|$filename';
     final running = _inFlight[inFlightKey];
     if (running != null) return running;
     final future = _resolve(
       normalizedText,
       locale: locale,
       filename: filename,
+      voiceKey: voiceKey,
       isPremium: isPremium,
       edgeConfig: edgeConfig,
     );
@@ -87,16 +90,26 @@ class SentenceAudioRepository {
     String text, {
     required String locale,
     required String filename,
+    required String voiceKey,
     required bool isPremium,
     required TtsSpeechConfig edgeConfig,
   }) async {
-    final cachedPath = await _loadLocalOrCdn(
-      locale: locale,
-      filename: filename,
-    );
+    final useCdn = usesSharedPronunciationCdn(locale, voiceKey);
+    final cachedPath = useCdn
+        ? await _loadLocalOrCdn(
+            locale: locale,
+            filename: filename,
+          )
+        : await _loadLocalOnly(
+            locale: locale,
+            filename: filename,
+            voiceKey: voiceKey,
+          );
     if (cachedPath != null) return cachedPath;
 
-    final file = File(p.join(await _cacheDirectory(locale), filename));
+    final file = File(
+      p.join(await _cacheDirectory(locale, voiceKey), filename),
+    );
     if (!isPremium) {
       try {
         final result = await _synthesizeEdge(
@@ -117,7 +130,26 @@ class SentenceAudioRepository {
         AppLogger.log('SentenceAudio', 'Edge 不可用，回退 API：$error\n$stackTrace');
       }
     }
-    return _createWithApi(text, locale, filename, file);
+    return _createWithApi(text, locale, filename, file, voiceKey: voiceKey);
+  }
+
+  /// 非默认音色只查本音色自己的本地缓存，不碰共享 CDN（默认音色音频）。
+  Future<String?> _loadLocalOnly({
+    required String locale,
+    required String filename,
+    required String voiceKey,
+  }) async {
+    final file = File(
+      p.join(await _cacheDirectory(locale, voiceKey), filename),
+    );
+    if (await file.exists()) {
+      if (await isValidAudioFile(file)) {
+        AppLogger.log('SentenceAudio', '本地缓存命中：$filename voice=$voiceKey');
+        return file.path;
+      }
+      await file.delete();
+    }
+    return null;
   }
 
   Future<String?> _loadLocalOrCdn({
@@ -145,7 +177,12 @@ class SentenceAudioRepository {
     required String filename,
     required String key,
   }) async {
-    final file = File(p.join(await _cacheDirectory(locale), filename));
+    final file = File(
+      p.join(
+        await _cacheDirectory(locale, kDefaultPronunciationVoice),
+        filename,
+      ),
+    );
     if (await file.exists()) {
       if (await isValidAudioFile(file)) {
         AppLogger.log('SentenceAudio', '本地缓存命中：$filename');
@@ -188,11 +225,20 @@ class SentenceAudioRepository {
     String text,
     String locale,
     String filename,
-    File file,
-  ) async {
+    File file, {
+    required String voiceKey,
+  }) async {
+    final useCdn = usesSharedPronunciationCdn(locale, voiceKey);
     try {
-      AppLogger.log('SentenceAudio', '调用 speak-sentence API：locale=$locale');
-      final audio = await _apiClient.createAudio(text: text, locale: locale);
+      AppLogger.log(
+        'SentenceAudio',
+        '调用 speak-sentence API：locale=$locale voice=$voiceKey',
+      );
+      final audio = await _apiClient.createAudio(
+        text: text,
+        locale: locale,
+        voice: useCdn ? null : voiceKey,
+      );
       final bytes = audio.audioBytes;
       if (bytes != null) {
         if (!looksLikeAudioBytes(bytes)) {
@@ -211,6 +257,14 @@ class SentenceAudioRepository {
       final uri = audio.audioUrl;
       if (uri == null) {
         throw const FormatException('句子发音 API 未返回音频内容');
+      }
+      if (!useCdn) {
+        // 共享 CDN 句子音频是默认音色合成的，非默认音色下拿到地址也不能用。
+        AppLogger.log(
+          'SentenceAudio',
+          '非默认音色忽略共享 CDN 返回地址：voice=$voiceKey',
+        );
+        return null;
       }
       final expectedUri = _endpointRouter.staticCdnUri(
         '/sentences/$locale/$filename',
@@ -246,9 +300,14 @@ class SentenceAudioRepository {
     }
   }
 
-  Future<String> _cacheDirectory(String locale) async {
+  Future<String> _cacheDirectory(String locale, String voiceKey) async {
     final base = await _resolveCacheDir();
-    final directory = Directory(p.join(base.path, 'sentence_audio', locale));
+    final voiceSegment = usesSharedPronunciationCdn(locale, voiceKey)
+        ? locale
+        : p.join(locale, 'voice_$voiceKey');
+    final directory = Directory(
+      p.join(base.path, 'sentence_audio', voiceSegment),
+    );
     await directory.create(recursive: true);
     return directory.path;
   }

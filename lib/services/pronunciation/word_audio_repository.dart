@@ -16,6 +16,7 @@ import '../reliable_http_downloader.dart';
 import '../runtime_endpoint_router.dart';
 import '../../utils/file_size.dart';
 import 'speak_word_api_client.dart';
+import 'pronunciation_voice.dart';
 import 'word_audio_identity.dart';
 
 const _logTag = 'WordAudio';
@@ -78,25 +79,36 @@ class WordAudioRepository {
 
   /// 先查现有词音缓存；未命中时通过后端 API 创建或取得新词音并缓存。
   /// API 不可用或文本不符合接口合同则返回 null，不回退离线 TTS。
+  ///
+  /// [voice] 为用户所选德语音色：非默认音色时缓存分目录、跳过共享 CDN
+  /// （CDN 音频是默认音色合成的），并把音色传给 speak-word API。
   Future<String?> resolveWithSpeakWordApi(
     String text, {
     required String locale,
+    String? voice,
   }) async {
+    final voiceKey = pronunciationVoiceKey(voice);
+    final useCdn = usesSharedPronunciationCdn(locale, voiceKey);
     if (_speakWordApi != null && supportsSpeakWordText(text)) {
-      final cachedM4a = await _cachedM4aPath(text);
-      if (cachedM4a != null) return cachedM4a;
-
-      final cachedMp3 = await _cachedSpeakWordPath(text, locale);
+      if (useCdn) {
+        final cachedM4a = await _cachedM4aPath(text);
+        if (cachedM4a != null) return cachedM4a;
+      }
+      final cachedMp3 = await _cachedSpeakWordPath(text, locale, voiceKey);
       if (cachedMp3 != null) return cachedMp3;
     } else {
       return resolve(text);
     }
 
     final normalized = normalizeWordForAudio(text);
-    final key = '$locale|$normalized';
+    final key = '$locale|$voiceKey|$normalized';
     final running = _speakWordInFlight[key];
     if (running != null) return running;
-    final future = _createSpeakWordAudio(normalized, locale: locale);
+    final future = _createSpeakWordAudio(
+      normalized,
+      locale: locale,
+      voiceKey: voiceKey,
+    );
     _speakWordInFlight[key] = future;
     try {
       return await future;
@@ -105,33 +117,52 @@ class WordAudioRepository {
     }
   }
 
+  /// 非默认音色的音频单独一个目录，避免命中默认音色缓存。
+  String _speakWordVoiceDir(String locale, String voiceKey) =>
+      usesSharedPronunciationCdn(locale, voiceKey)
+      ? locale
+      : p.join(locale, 'voice_$voiceKey');
+
   Future<String?> _createSpeakWordAudio(
     String text, {
     required String locale,
+    required String voiceKey,
   }) async {
+    final useCdn = usesSharedPronunciationCdn(locale, voiceKey);
     try {
       final digest = speakWordAudioDigest(text);
       final cacheDirectory = await _resolveCacheDir();
       final cachedFile = File(
-        p.join(cacheDirectory.path, 'speak_word', locale, '$digest.mp3'),
+        p.join(
+          cacheDirectory.path,
+          'speak_word',
+          _speakWordVoiceDir(locale, voiceKey),
+          '$digest.mp3',
+        ),
       );
       await cachedFile.parent.create(recursive: true);
-      // 并行检查两种 CDN 格式以缩短等待；都命中时仍优先使用存量 M4A。
-      final m4aFuture = resolve(text);
-      final mp3Future = _downloadSpeakWordMp3(
-        digest,
-        locale: locale,
-        savePath: cachedFile.path,
-      );
-      final m4aFile = await m4aFuture;
-      if (m4aFile != null) return m4aFile;
-      final mp3File = await mp3Future;
-      if (mp3File != null) return mp3File;
+      if (useCdn) {
+        // 并行检查两种 CDN 格式以缩短等待；都命中时仍优先使用存量 M4A。
+        final m4aFuture = resolve(text);
+        final mp3Future = _downloadSpeakWordMp3(
+          digest,
+          locale: locale,
+          savePath: cachedFile.path,
+        );
+        final m4aFile = await m4aFuture;
+        if (m4aFile != null) return m4aFile;
+        final mp3File = await mp3Future;
+        if (mp3File != null) return mp3File;
+      }
 
-      AppLogger.log(_logTag, 'CDN 音频未命中，调用 speak-word API：locale=$locale');
+      AppLogger.log(
+        _logTag,
+        'CDN 音频未命中，调用 speak-word API：locale=$locale voice=$voiceKey',
+      );
       final audio = await _speakWordApi!.createAudio(
         text: text,
         locale: locale,
+        voice: useCdn ? null : voiceKey,
       );
       final audioBytes = audio.audioBytes;
       if (audioBytes != null) {
@@ -147,6 +178,14 @@ class WordAudioRepository {
         return cachedFile.path;
       }
 
+      if (!useCdn) {
+        // 共享 CDN 音频是默认音色合成的，非默认音色下拿到地址也不能用。
+        AppLogger.log(
+          _logTag,
+          '非默认音色忽略共享 CDN 返回地址：voice=$voiceKey',
+        );
+        return null;
+      }
       final uri = audio.audioUrl;
       if (uri == null) {
         throw const FormatException('单词发音 API 未返回音频内容');
@@ -184,11 +223,20 @@ class WordAudioRepository {
     }
   }
 
-  Future<String?> _cachedSpeakWordPath(String text, String locale) async {
+  Future<String?> _cachedSpeakWordPath(
+    String text,
+    String locale,
+    String voiceKey,
+  ) async {
     final digest = speakWordAudioDigest(text);
     final cacheDirectory = await _resolveCacheDir();
     final file = File(
-      p.join(cacheDirectory.path, 'speak_word', locale, '$digest.mp3'),
+      p.join(
+        cacheDirectory.path,
+        'speak_word',
+        _speakWordVoiceDir(locale, voiceKey),
+        '$digest.mp3',
+      ),
     );
     if (!await isValidAudioFile(file)) {
       if (await file.exists()) await file.delete();

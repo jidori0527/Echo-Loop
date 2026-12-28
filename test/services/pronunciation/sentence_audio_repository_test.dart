@@ -393,4 +393,73 @@ void main() {
     expect(edgeCalls, 1);
     expect(downloader.requestedUris, hasLength(2));
   });
+
+  test('德语非默认音色：不查共享 CDN，按所选音色合成并缓存到 voice 目录', () async {
+    final configs = <TtsSpeechConfig>[];
+    final repository = createRepository(
+      synthesizeEdge: (
+        String text, {
+        required String outputDir,
+        required String baseName,
+        required TtsSpeechConfig config,
+      }) async {
+        configs.add(config);
+        final path = p.join(outputDir, '$baseName.mp3');
+        File(path).writeAsBytesSync(_audioBytes, flush: true);
+        return TtsSynthesisResult(filePath: path, format: 'mp3');
+      },
+    );
+    const deConfig = TtsSpeechConfig(languageTag: 'de-DE', voiceName: 'de2');
+
+    final path = await repository.resolve(
+      text: 'Hallo Welt.',
+      locale: 'de-DE',
+      isPremium: false,
+      edgeConfig: deConfig,
+    );
+
+    expect(
+      path,
+      p.join(
+        tempDir.path,
+        'sentence_audio',
+        'de-DE',
+        'voice_de2',
+        speakSentenceFileName('Hallo Welt.'),
+      ),
+    );
+    expect(downloader.requestedUris, isEmpty);
+    expect(configs.single.voiceName, 'de2');
+  });
+
+  test('切换德语音色后不会命中旧音色的缓存文件', () async {
+    final filename = speakSentenceFileName('Hallo Welt.');
+    final oldVoiceFile = File(
+      p.join(tempDir.path, 'sentence_audio', 'de-DE', filename),
+    )..createSync(recursive: true);
+    oldVoiceFile.writeAsBytesSync(_audioBytes);
+
+    final repository = createRepository(
+      synthesizeEdge: (
+        String text, {
+        required String outputDir,
+        required String baseName,
+        required TtsSpeechConfig config,
+      }) async {
+        final path = p.join(outputDir, '$baseName.mp3');
+        File(path).writeAsBytesSync(_audioBytes2, flush: true);
+        return TtsSynthesisResult(filePath: path, format: 'mp3');
+      },
+    );
+
+    final path = await repository.resolve(
+      text: 'Hallo Welt.',
+      locale: 'de-DE',
+      isPremium: false,
+      edgeConfig: const TtsSpeechConfig(languageTag: 'de-DE', voiceName: 'de2'),
+    );
+
+    expect(path, isNot(oldVoiceFile.path));
+    expect(File(path!).readAsBytesSync(), _audioBytes2);
+  });
 }

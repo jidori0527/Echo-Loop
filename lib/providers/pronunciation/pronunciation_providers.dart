@@ -175,7 +175,11 @@ class TextPlaybackController extends Notifier<TextPlaybackState> {
             'TextPlayback',
             '预热单词缓存：key=${wordAudioFileName(text) ?? speakWordMp3FileName(text)}',
           );
-          await words.resolveWithSpeakWordApi(text, locale: locale);
+          await words.resolveWithSpeakWordApi(
+            text,
+            locale: locale,
+            voice: ref.read(germanTtsVoiceProvider),
+          );
           continue;
         }
 
@@ -277,7 +281,11 @@ class TextPlaybackController extends Notifier<TextPlaybackState> {
     }
     final cachedPath = await ref
         .read(wordAudioRepositoryProvider)
-        .resolveWithSpeakWordApi(text, locale: locale);
+        .resolveWithSpeakWordApi(
+          text,
+          locale: locale,
+          voice: ref.read(germanTtsVoiceProvider),
+        );
     if (sessionId != _sessionId) return AudioPlaybackResult.cancelled;
     if (cachedPath != null) {
       final result = await _playCachedFile(

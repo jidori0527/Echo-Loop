@@ -1605,4 +1605,43 @@ void main() {
       expect(spanOf(spans, 'Kind').style?.color, neu());
     });
   });
+
+  group('可分动词：动词与句末前缀同色关联', () {
+    Color sep() => const Color(0xFF8E44AD).withValues(alpha: 0.9);
+    // 分词按空白切，句末前缀会带标点（"auf."），按前缀匹配 span。
+    TextSpan spanOf(List<TextSpan> spans, String text) =>
+        spans.firstWhere((s) => s.text == text || (s.text?.startsWith(text) ?? false));
+
+    testWidgets('Ich stehe um 7 Uhr auf. → stehe 与句末 auf 同色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Ich stehe um 7 Uhr auf.'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'stehe').style?.color, sep());
+      expect(spanOf(spans, 'auf').style?.color, sep());
+    });
+
+    testWidgets('Stehst du heute auf? → 句首大写动词仍匹配', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Stehst du heute auf?'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'Stehst').style?.color, sep());
+      expect(spanOf(spans, 'auf').style?.color, sep());
+    });
+
+    testWidgets('Er steht auf dem Tisch. → auf 是介词不染色、不误配', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Er steht auf dem Tisch.'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'steht').style?.color, isNull);
+      expect(spanOf(spans, 'auf').style?.color, isNull);
+    });
+
+    testWidgets('Wir kaufen heute ein. → ein 与 kaufen 同色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Wir kaufen heute ein.'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'kaufen').style?.color, sep());
+      expect(spanOf(spans, 'ein').style?.color, sep());
+    });
+  });
 }

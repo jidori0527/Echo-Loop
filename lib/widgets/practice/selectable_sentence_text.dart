@@ -485,6 +485,214 @@ class _SelectableSentenceTextState
   static const Color _genderFeminine = Color(0xFFD14343);
   static const Color _genderNeuter = Color(0xFF2E9B51);
   static const Color _indefiniteColor = Color(0xFF8A8F98);
+  static const Color _separableVerbColor = Color(0xFF8E44AD);
+
+  /// 可分动词：前缀词 → 可搭配的动词变位形式（小写）。
+  ///
+  /// 只收高频词且必须「动词在前、前缀在句末/标点前」成对命中；
+  /// 不靠裸前缀字符串上色，避免把 `auf dem Tisch` 里的介词 auf 涂错。
+  static const Map<String, Set<String>> _separableVerbPrefixes = {
+    'auf': {
+      'stehe', 'stehst', 'steht', 'stehen', 'stand', 'standen',
+      'mache', 'machst', 'macht', 'machen',
+      'räume', 'räumst', 'räumt', 'räumen',
+      'wache', 'wachst', 'wacht', 'wachen',
+      'schreibe', 'schreibst', 'schreibt', 'schreiben',
+      'passe', 'passt', 'passen',
+      'höre', 'hörst', 'hört', 'hören',
+      'esse', 'isst', 'essen',
+      'gebe', 'gibst', 'gibt', 'geben',
+      'suche', 'suchst', 'sucht', 'suchen',
+    },
+    'an': {
+      'fange', 'fängst', 'fängt', 'fangen', 'fing', 'fingen',
+      'rufe', 'rufst', 'ruft', 'rufen', 'rief', 'riefen',
+      'ziehe', 'ziehst', 'zieht', 'ziehen', 'zog', 'zogen',
+      'mache', 'machst', 'macht', 'machen',
+      'schaue', 'schaust', 'schaut', 'schauen',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'aus': {
+      'sehe', 'siehst', 'sieht', 'sehen', 'sah', 'sahen',
+      'gehe', 'gehst', 'geht', 'gehen', 'ging', 'gingen',
+      'mache', 'machst', 'macht', 'machen',
+      'steige', 'steigst', 'steigt', 'steigen', 'stieg',
+      'trinke', 'trinkst', 'trinkt', 'trinken',
+      'ziehe', 'ziehst', 'zieht', 'ziehen', 'zog', 'zogen',
+      'schalte', 'schaltest', 'schaltet', 'schalten',
+      'spreche', 'sprichst', 'spricht', 'sprechen', 'sprach',
+    },
+    'ein': {
+      'kaufe', 'kaufst', 'kauft', 'kaufen',
+      'lade', 'lädst', 'lädt', 'laden', 'lud',
+      'schlafe', 'schläfst', 'schläft', 'schlafen', 'schlief',
+      'steige', 'steigst', 'steigt', 'steigen', 'stieg',
+      'schalte', 'schaltest', 'schaltet', 'schalten',
+      'packe', 'packst', 'packt', 'packen',
+    },
+    'mit': {
+      'komme', 'kommst', 'kommt', 'kommen', 'kam', 'kamen',
+      'nehme', 'nimmst', 'nimmt', 'nehmen', 'nahm', 'nahmen',
+      'mache', 'machst', 'macht', 'machen',
+      'bringe', 'bringst', 'bringt', 'bringen', 'brachte',
+      'spiele', 'spielst', 'spielt', 'spielen',
+      'fahre', 'fährst', 'fährt', 'fahren', 'fuhr',
+      'gehe', 'gehst', 'geht', 'gehen', 'ging',
+    },
+    'zu': {
+      'mache', 'machst', 'macht', 'machen',
+      'höre', 'hörst', 'hört', 'hören',
+      'rufe', 'rufst', 'ruft', 'rufen',
+      'sehe', 'siehst', 'sieht', 'sehen',
+      'stimme', 'stimmst', 'stimmt', 'stimmen', 'stimmte',
+      'greife', 'greifst', 'greift', 'greifen',
+    },
+    'ab': {
+      'fahre', 'fährst', 'fährt', 'fahren', 'fuhr',
+      'hole', 'holst', 'holt', 'holen', 'holte',
+      'nehme', 'nimmst', 'nimmt', 'nehmen', 'nahm',
+      'lege', 'legst', 'legt', 'legen',
+      'schließe', 'schließt', 'schließen', 'schloss',
+      'gebe', 'gibst', 'gibt', 'geben', 'gab',
+    },
+    'bei': {
+      'bringe', 'bringst', 'bringt', 'bringen',
+      'trage', 'trägst', 'trägt', 'tragen',
+      'trete', 'trittst', 'tritt', 'treten',
+    },
+    'vor': {
+      'bereite', 'bereitest', 'bereitet', 'bereiten',
+      'stelle', 'stellst', 'stellt', 'stellen',
+      'lese', 'liest', 'lest', 'lesen', 'las',
+      'schlage', 'schlägst', 'schlägt', 'schlagen', 'schlug',
+    },
+    'nach': {
+      'denke', 'denkst', 'denkt', 'denken', 'dachte', 'dachten',
+      'schaue', 'schaust', 'schaut', 'schauen',
+      'gehe', 'gehst', 'geht', 'gehen',
+    },
+    'weg': {
+      'gehe', 'gehst', 'geht', 'gehen',
+      'lasse', 'lässt', 'lassen', 'ließ',
+      'werfe', 'wirfst', 'wirft', 'werfen', 'warf',
+      'nehme', 'nimmst', 'nimmt', 'nehmen',
+    },
+    'teil': {
+      'nehme', 'nimmst', 'nimmt', 'nehmen', 'nahm', 'nahmen',
+    },
+    'zurück': {
+      'komme', 'kommst', 'kommt', 'kommen', 'kam', 'kamen',
+      'gehe', 'gehst', 'geht', 'gehen', 'ging',
+      'kehre', 'kehrst', 'kehrt', 'kehren',
+      'bringe', 'bringst', 'bringt', 'bringen',
+      'rufe', 'rufst', 'ruft', 'rufen',
+      'ziehe', 'ziehst', 'zieht', 'ziehen',
+    },
+    'zusammen': {
+      'arbeite', 'arbeitest', 'arbeitet', 'arbeiten',
+      'fasse', 'fasst', 'fassen',
+      'setze', 'setzt', 'setzen',
+      'lebe', 'lebst', 'lebt', 'leben',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'fern': {
+      'sehe', 'siehst', 'sieht', 'sehen', 'sah', 'sahen',
+    },
+    'statt': {
+      'finde', 'findest', 'findet', 'finden', 'fand', 'fanden',
+    },
+    'weiter': {
+      'gehe', 'gehst', 'geht', 'gehen',
+      'mache', 'machst', 'macht', 'machen',
+      'arbeite', 'arbeitest', 'arbeitet', 'arbeiten',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'klar': {
+      'mache', 'machst', 'macht', 'machen',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'fest': {
+      'halte', 'hältst', 'hält', 'halten', 'hielt',
+      'stelle', 'stellst', 'stellt', 'stellen',
+      'lege', 'legst', 'legt', 'legen',
+      'setze', 'setzt', 'setzen',
+    },
+    'los': {
+      'gehe', 'gehst', 'geht', 'gehen',
+      'lasse', 'lässt', 'lassen',
+      'fahre', 'fährst', 'fährt', 'fahren',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'her': {
+      'komme', 'kommst', 'kommt', 'kommen',
+      'stelle', 'stellst', 'stellt', 'stellen',
+      'hole', 'holst', 'holt', 'holen',
+    },
+    'vorbei': {
+      'komme', 'kommst', 'kommt', 'kommen',
+      'gehe', 'gehst', 'geht', 'gehen',
+      'fahre', 'fährst', 'fährt', 'fahren',
+    },
+  };
+
+  /// 前缀在句末或标点前才认定为可分动词被拆出的前缀；否则只是介词/副词。
+  static const Set<String> _clauseBoundaryPunctuation = {
+    ',', '.', ';', ':', '!', '?', '。', '，', '；', '！', '？', ')', '）', '»', '"', '”',
+  };
+
+  /// 词 token 可能带边缘标点（"auf."、"stehe,"），截出纯词核再匹配。
+  static String _wordCore(String raw) {
+    var start = 0;
+    var end = raw.length;
+    while (start < end &&
+        _clauseBoundaryPunctuation.contains(raw[start])) {
+      start++;
+    }
+    while (end > start &&
+        _clauseBoundaryPunctuation.contains(raw[end - 1])) {
+      end--;
+    }
+    return raw.substring(start, end);
+  }
+
+  /// 查可分动词配对，命中则把动词与句末前缀涂成同一色。
+  /// 只处理「动词在词序上先出现、前缀在它后面且后面紧接标点/句末」的组合。
+  void _applySeparableVerbColors(List<Color?> colors, String text) {
+    final wordTokenIndexes = <int>[];
+    final wordLowers = <String>[];
+    for (var i = 0; i < _tokens.length; i++) {
+      final token = _tokens[i];
+      if (!token.isWord) continue;
+      final raw = text.substring(token.start, token.end);
+      final core = _wordCore(raw).toLowerCase();
+      if (core.isEmpty) continue;
+      wordTokenIndexes.add(i);
+      wordLowers.add(core);
+    }
+    for (var wi = 0; wi < wordLowers.length; wi++) {
+      final verb = wordLowers[wi];
+      for (var pi = wi + 1; pi < wordLowers.length; pi++) {
+        final prefix = wordLowers[pi];
+        final verbs = _separableVerbPrefixes[prefix];
+        if (verbs == null || !verbs.contains(verb)) continue;
+        final prefixTokenIndex = wordTokenIndexes[pi];
+        final prefixRaw = text.substring(
+          _tokens[prefixTokenIndex].start,
+          _tokens[prefixTokenIndex].end,
+        );
+        final atClauseEnd = pi == wordLowers.length - 1 ||
+            (prefixRaw.isNotEmpty &&
+                _clauseBoundaryPunctuation.contains(
+                  prefixRaw[prefixRaw.length - 1],
+                ));
+        if (!atClauseEnd) continue;
+        final hit = _separableVerbColor.withValues(alpha: 0.9);
+        colors[wordTokenIndexes[wi]] = hit;
+        colors[prefixTokenIndex] = hit;
+        break;
+      }
+    }
+  }
 
   /// 逐 token 计算语法颜色。
   ///
@@ -548,6 +756,7 @@ class _SelectableSentenceTextState
         caseHint = null;
       }
     }
+    _applySeparableVerbColors(colors, text);
     return colors;
   }
 

@@ -42,6 +42,15 @@ class SpeechTranscriptMatcher {
   static final RegExp _digitStart = RegExp(r'^\d');
   static final RegExp _hasLetter = RegExp(r'[\p{Script=Latin}]', unicode: true);
 
+  /// 否定词（德语 + 英语）。复述时原文与复述只在一边出现，语义可能相反，
+  /// 与网关 `_basic_coverage` 同口径：折减一半，不给高评级。
+  static const Set<String> _negationTokens = {
+    'nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'keines',
+    'nein', 'nie', 'niemals', 'nichts', 'niemand', 'weder', 'ohne',
+    'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor',
+    'without',
+  };
+
   /// 计算识别文本与目标文本的覆盖率，并输出 transcript 高亮片段。
   ///
   /// 规则：
@@ -49,9 +58,13 @@ class SpeechTranscriptMatcher {
   /// - 全部小写
   /// - 英文模式做词形还原；德语模式（german=true）跳过英文还原
   /// - 使用 token 级 LCS，保留基本词序
+  /// - [retellMode]：复述口径，与网关 `_basic_coverage` 一致 —— 覆盖率按
+  ///   `2*匹配词数 / (原文字数 + 识别字数)`（多说/漏说都扣），且原文/复述的
+  ///   否定词只在一边出现时折减 0.5；跟读（false）保持「原文召回率」口径。
   SpeechMatchResult evaluate({
     required String referenceText,
     required String transcript,
+    bool retellMode = false,
   }) {
     final trimmedTranscript = transcript.trim();
     final targetTokens = _tokenize(referenceText);
@@ -77,9 +90,20 @@ class SpeechTranscriptMatcher {
 
     final totalTargetTokenCount = targetTokens.length;
     final matchedTokenCount = alignment.transcriptIndexes.length;
-    final score = totalTargetTokenCount == 0
+    var score = totalTargetTokenCount == 0
         ? 0.0
         : matchedTokenCount / totalTargetTokenCount;
+    if (retellMode && totalTargetTokenCount > 0) {
+      final denominator = totalTargetTokenCount + recognizedTokens.length;
+      score = (2.0 * matchedTokenCount) / denominator;
+      final targetHasNegation = targetTokens.any(
+        (token) => _negationTokens.contains(token.normalizedText),
+      );
+      final transcriptHasNegation = recognizedTokens.any(
+        (token) => _negationTokens.contains(token.normalizedText),
+      );
+      if (targetHasNegation != transcriptHasNegation) score *= 0.5;
+    }
 
     return SpeechMatchResult(
       status: score >= 0.5

@@ -112,5 +112,42 @@ void main() {
         greaterThanOrEqualTo(3),
       );
     });
+
+    test('复述口径：否定词只在一边出现时得分减半，不能判通过', () {
+      final result = matcher.evaluate(
+        referenceText: 'Ich komme heute.',
+        transcript: 'ich komme heute nicht',
+        retellMode: true,
+      );
+      expect(result.matchedTokenCount, 3);
+      expect(result.score, closeTo(0.5 * (2 * 3 / 7), 0.001));
+      expect(result.score, lessThan(0.5));
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
+    test('复述口径：多说词也扣分（F1），完全一致仍近 1.0', () {
+      const reference = 'Der Mann gibt dem Kind ein Buch';
+      final extra = matcher.evaluate(
+        referenceText: reference,
+        transcript: 'also der Mann gibt dem Kind ein Buch ja',
+        retellMode: true,
+      );
+      expect(extra.score, lessThan(1.0));
+
+      final exact = matcher.evaluate(
+        referenceText: reference,
+        transcript: 'der mann gibt dem kind ein buch',
+        retellMode: true,
+      );
+      expect(exact.score, closeTo(1.0, 0.001));
+    });
+
+    test('跟读口径仍是原文召回率：多说的词不影响得分', () {
+      final result = matcher.evaluate(
+        referenceText: 'Der Mann gibt dem Kind ein Buch',
+        transcript: 'der mann gibt dem kind ein buch ähm',
+      );
+      expect(result.score, closeTo(1.0, 0.001));
+    });
   });
 }

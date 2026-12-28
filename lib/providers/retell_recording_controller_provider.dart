@@ -610,6 +610,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     final matchResult = matcher.evaluate(
       referenceText: referenceText,
       transcript: transcript,
+      retellMode: true,
     );
 
     final effectiveScore = scoreOverride ?? matchResult.score;

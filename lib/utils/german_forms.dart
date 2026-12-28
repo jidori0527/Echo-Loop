@@ -8,34 +8,64 @@ import '../models/dictionary/dictionary_entry.dart';
 /// 德语冠词集合（der/die/das 及其变体）
 const Set<String> _articles = {'der', 'die', 'das'};
 
+/// 从词典条目提取德语名词原始冠词（单一 der/die/das；不确定则 null）。
+String? germanBaseArticle(AiDictionaryEntry? entry) {
+  if (entry is! DictionaryEntry) return null;
+  final headword = entry.headword.trim();
+  final headFirst = headword.split(' ').first.toLowerCase();
+  for (final form in entry.forms) {
+    final label = form.label.trim().toLowerCase();
+    if (label != 'artikel' && label != 'article') continue;
+    final value = form.form.trim().toLowerCase();
+    // 只接受单一冠词（der / die / das）；"der/die/das" 这类模型不确定时的
+    // 占位写法直接忽略，避免在卡片上印出病句。
+    if (_articles.contains(value) && !_articles.contains(headFirst)) {
+      return value;
+    }
+  }
+  return null;
+}
+
+/// 定冠词四格变格表（原始冠词 → Nom./Akk./Dat./Gen. 形式）。
+///
+/// 原始冠词 die 按阴性处理；复数冠词另用 [germanPluralArticleDeclension]。
+Map<String, String>? germanDefiniteArticleDeclension(String? artikel) {
+  switch (artikel?.trim().toLowerCase()) {
+    case 'der':
+      return const {'nom': 'der', 'akk': 'den', 'dat': 'dem', 'gen': 'des'};
+    case 'die':
+      return const {'nom': 'die', 'akk': 'die', 'dat': 'der', 'gen': 'der'};
+    case 'das':
+      return const {'nom': 'das', 'akk': 'das', 'dat': 'dem', 'gen': 'des'};
+    default:
+      return null;
+  }
+}
+
+/// 复数定冠词四格变格表（与名词性别无关）。
+Map<String, String> germanPluralArticleDeclension() =>
+    const {'nom': 'die', 'akk': 'die', 'dat': 'den', 'gen': 'der'};
+
 /// 从词典条目提取「冠词 + 复数」提示。
 ///
 /// 输出示例：`die Tasche · Plural: die Taschen`；只有一项时只输出一项。
 /// 词头本身已带冠词时不重复加冠词。
 String? germanFormsHint(AiDictionaryEntry? entry) {
   if (entry is! DictionaryEntry) return null;
-  String? artikel;
+  final artikel = germanBaseArticle(entry);
   String? plural;
   for (final form in entry.forms) {
     final label = form.label.trim().toLowerCase();
     final value = form.form.trim();
     if (value.isEmpty) continue;
-    if (label == 'artikel' || label == 'article') {
-      artikel ??= value;
-    } else if (label == 'plural') {
+    if (label == 'plural') {
       plural ??= value;
     }
   }
   final headword = entry.headword.trim();
   final parts = <String>[];
   if (artikel != null) {
-    // 只接受单一冠词（der / die / das）；"der/die/das" 这类模型不确定时的
-    // 占位写法直接忽略，避免在卡片上印出病句。
-    final value = artikel.trim().toLowerCase();
-    final headFirst = headword.split(' ').first.toLowerCase();
-    if (_articles.contains(value) && !_articles.contains(headFirst)) {
-      parts.add('$value $headword');
-    }
+    parts.add('$artikel $headword');
   }
   if (parts.isEmpty) {
     parts.add(headword);

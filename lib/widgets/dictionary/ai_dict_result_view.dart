@@ -19,6 +19,7 @@ import '../../features/subscription/models/ai_quota_rejection.dart';
 import '../../features/subscription/utils/ai_quota_copy.dart';
 import '../../providers/pronunciation/pronunciation_providers.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/german_forms.dart';
 import '../common/shimmer_placeholder.dart';
 import 'ai_multi_word_result_view.dart';
 import 'phonetic_text.dart';
@@ -329,11 +330,50 @@ class _AiEntryContent extends StatelessWidget {
         .where(_hasDisplayableWordForm)
         .toList(growable: false);
     if (visibleForms.isNotEmpty) {
+      final declension = germanDefiniteArticleDeclension(
+        germanBaseArticle(entry),
+      );
+      final plural = germanPluralArticleDeclension();
       children.add(
         _Section(
           title: l10n.dictAiForms,
           icon: const Icon(Icons.text_fields_rounded, size: 14),
-          child: _FormsGrid(forms: visibleForms),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _FormsGrid(forms: visibleForms),
+              if (declension != null) ...[
+                const SizedBox(height: AppSpacing.s),
+                Text(
+                  l10n.dictAiArticleCases(
+                    declension['nom']!,
+                    declension['akk']!,
+                    declension['dat']!,
+                    declension['gen']!,
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              if (visibleForms.any(
+                (f) => f.label.trim().toLowerCase() == 'plural',
+              )) ...[
+                const SizedBox(height: AppSpacing.s),
+                Text(
+                  l10n.dictAiPluralCases(
+                    plural['nom']!,
+                    plural['akk']!,
+                    plural['dat']!,
+                    plural['gen']!,
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       );
     }

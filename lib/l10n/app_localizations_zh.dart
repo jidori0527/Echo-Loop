@@ -6235,4 +6235,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsDefaultModel => '默认模型';
+
+  @override
+  String dictAiArticleCases(String nom, String akk, String dat, String gen) {
+    return '定冠词变格：Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
+
+  @override
+  String dictAiPluralCases(String nom, String akk, String dat, String gen) {
+    return '复数定冠词变格：Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
 }

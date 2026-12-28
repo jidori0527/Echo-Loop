@@ -3470,5 +3470,39 @@
   "customAiSelectModel": "Select model",
   "customAiSaving": "Saving…",
   "customAiSaveAndSwitch": "Save & switch",
-  "settingsDefaultModel": "Default model"
+  "settingsDefaultModel": "Default model",
+  "dictAiArticleCases": "Definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
+  "@dictAiArticleCases": {
+    "placeholders": {
+      "nom": {
+        "type": "String"
+      },
+      "akk": {
+        "type": "String"
+      },
+      "dat": {
+        "type": "String"
+      },
+      "gen": {
+        "type": "String"
+      }
+    }
+  },
+  "dictAiPluralCases": "Plural definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
+  "@dictAiPluralCases": {
+    "placeholders": {
+      "nom": {
+        "type": "String"
+      },
+      "akk": {
+        "type": "String"
+      },
+      "dat": {
+        "type": "String"
+      },
+      "gen": {
+        "type": "String"
+      }
+    }
+  }
 }

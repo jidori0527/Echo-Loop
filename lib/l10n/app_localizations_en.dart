@@ -6580,4 +6580,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDefaultModel => 'Default model';
+
+  @override
+  String dictAiArticleCases(String nom, String akk, String dat, String gen) {
+    return 'Definite article by case: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
+
+  @override
+  String dictAiPluralCases(String nom, String akk, String dat, String gen) {
+    return 'Plural definite article by case: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
 }

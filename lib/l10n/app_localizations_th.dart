@@ -6555,4 +6555,14 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get settingsDefaultModel => 'โมเดลเริ่มต้น';
+
+  @override
+  String dictAiArticleCases(String nom, String akk, String dat, String gen) {
+    return 'คำนำหน้านามตามกรณี: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
+
+  @override
+  String dictAiPluralCases(String nom, String akk, String dat, String gen) {
+    return 'คำนำหน้านามพหูพจน์ตามกรณี: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
 }

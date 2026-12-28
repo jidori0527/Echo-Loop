@@ -11625,6 +11625,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Default model'**
   String get settingsDefaultModel;
+
+  /// No description provided for @dictAiArticleCases.
+  ///
+  /// In en, this message translates to:
+  /// **'Definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}'**
+  String dictAiArticleCases(String nom, String akk, String dat, String gen);
+
+  /// No description provided for @dictAiPluralCases.
+  ///
+  /// In en, this message translates to:
+  /// **'Plural definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}'**
+  String dictAiPluralCases(String nom, String akk, String dat, String gen);
 }
 
 class _AppLocalizationsDelegate

@@ -2715,5 +2715,7 @@
   "customAiSelectModel": "选择模型",
   "customAiSaving": "保存中…",
   "customAiSaveAndSwitch": "保存并切换",
-  "settingsDefaultModel": "默认模型"
+  "settingsDefaultModel": "默认模型",
+  "dictAiArticleCases": "定冠词变格：Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
+  "dictAiPluralCases": "复数定冠词变格：Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}"
 }

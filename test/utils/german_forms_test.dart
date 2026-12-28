@@ -127,4 +127,47 @@ void main() {
       expect(germanLemma('Karte'), 'karte');
     });
   });
+
+  group('德语名词冠词与格变格', () {
+    test('germanBaseArticle 取单一 Artikel，忽略不确定占位', () {
+      final entry = _entry(
+        headword: 'Frau',
+        forms: const [WordForm(label: 'Artikel', form: 'die')],
+      );
+      expect(germanBaseArticle(entry), 'die');
+      final uncertain = _entry(
+        headword: 'Kind',
+        forms: const [WordForm(label: 'Artikel', form: 'der/die/das')],
+      );
+      expect(germanBaseArticle(uncertain), isNull);
+    });
+
+    test('定冠词四格变格表覆盖三性', () {
+      expect(germanDefiniteArticleDeclension('der'), {
+        'nom': 'der',
+        'akk': 'den',
+        'dat': 'dem',
+        'gen': 'des',
+      });
+      expect(germanDefiniteArticleDeclension('die'), {
+        'nom': 'die',
+        'akk': 'die',
+        'dat': 'der',
+        'gen': 'der',
+      });
+      expect(germanDefiniteArticleDeclension('das'), {
+        'nom': 'das',
+        'akk': 'das',
+        'dat': 'dem',
+        'gen': 'des',
+      });
+      expect(germanDefiniteArticleDeclension('der/die/das'), isNull);
+      expect(germanPluralArticleDeclension(), {
+        'nom': 'die',
+        'akk': 'die',
+        'dat': 'den',
+        'gen': 'der',
+      });
+    });
+  });
 }

@@ -1927,5 +1927,7 @@
   "customAiSelectModel": "เลือกโมเดล",
   "customAiSaving": "กำลังบันทึก…",
   "customAiSaveAndSwitch": "บันทึกและสลับ",
-  "settingsDefaultModel": "โมเดลเริ่มต้น"
+  "settingsDefaultModel": "โมเดลเริ่มต้น",
+  "dictAiArticleCases": "คำนำหน้านามตามกรณี: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
+  "dictAiPluralCases": "คำนำหน้านามพหูพจน์ตามกรณี: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}"
 }

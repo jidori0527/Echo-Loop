@@ -631,4 +631,35 @@ void main() {
     expect(find.text('v.'), findsOneWidget);
     expect(find.text('v..'), findsNothing);
   });
+
+  testWidgets('名词词形区追加定冠词四格变格行（原始冠词 die）', (tester) async {
+    final entry = DictionaryEntry(
+      headword: 'Frau',
+      pronunciation: const Pronunciation(uk: '', us: ''),
+      meanings: const [],
+      commonExpressions: const [],
+      wordFamily: const [],
+      forms: const [
+        WordForm(label: 'Artikel', form: 'die'),
+        WordForm(label: 'Plural', form: 'die Frauen'),
+      ],
+      etymology: '',
+      learnerTips: const [],
+    );
+    await tester.pumpWidget(
+      _wrap(view(LookupLoaded(AiDictResult(entry)))),
+    );
+    expect(
+      find.text(
+        'Definite article by case: Nom. die · Akk. die · Dat. der · Gen. der',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Plural definite article by case: Nom. die · Akk. die · Dat. den · Gen. der',
+      ),
+      findsOneWidget,
+    );
+  });
 }

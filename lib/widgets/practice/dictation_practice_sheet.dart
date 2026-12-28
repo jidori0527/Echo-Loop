@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/german_region_provider.dart';
 import '../../services/wrong_words_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/dictation_comparison.dart';
@@ -33,7 +35,15 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
   }
 
   void _check() {
-    final result = compareDictation(widget.expectedText, _controller.text);
+    final region = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(germanRegionProvider);
+    final result = compareDictation(
+      widget.expectedText,
+      _controller.text,
+      region: region,
+    );
     setState(() => _result = result);
     final wrong = result.words
         .where((w) => w.status != DictationWordStatus.correct)

@@ -1,6 +1,9 @@
 /// 听写训练：把用户输入与原文做词级 LCS 对齐，定位漏词 / 错词并给出变音提示。
 library;
 
+import '../models/german_region.dart';
+import 'german_region_variants.dart';
+
 enum DictationWordStatus { correct, wrong, missing }
 
 class DictationWordMark {
@@ -63,22 +66,27 @@ List<String> tokenizeDictation(String text) => _dictationToken
     .map((m) => m.group(0)!)
     .toList(growable: false);
 
-String _compareForm(String word) =>
-    word.toLowerCase().replaceAll('ß', 'ss');
+String _compareForm(String word, GermanRegion region) =>
+    normalizeGermanRegionToken(word.toLowerCase(), region).replaceAll('ß', 'ss');
 
-String _foldUmlauts(String word) => _compareForm(word)
-    .replaceAll('ä', 'ae')
-    .replaceAll('ö', 'oe')
-    .replaceAll('ü', 'ue');
+String _foldUmlauts(String word, GermanRegion region) =>
+    _compareForm(word, region)
+        .replaceAll('ä', 'ae')
+        .replaceAll('ö', 'oe')
+        .replaceAll('ü', 'ue');
 
 /// 是否只是变音符号 / ß 的写法差异（如 ue ↔ ü、ss ↔ ß）。
-bool _isUmlautDiff(String expected, String typed) {
-  final a = _compareForm(expected);
-  final b = _compareForm(typed);
-  return a != b && _foldUmlauts(expected) == _foldUmlauts(typed);
+bool _isUmlautDiff(String expected, String typed, GermanRegion region) {
+  final a = _compareForm(expected, region);
+  final b = _compareForm(typed, region);
+  return a != b && _foldUmlauts(expected, region) == _foldUmlauts(typed, region);
 }
 
-DictationResult compareDictation(String expected, String input) {
+DictationResult compareDictation(
+  String expected,
+  String input, {
+  GermanRegion region = GermanRegion.germany,
+}) {
   final e = tokenizeDictation(expected);
   final t = tokenizeDictation(input);
   final n = e.length;
@@ -88,7 +96,7 @@ DictationResult compareDictation(String expected, String input) {
   final dp = List.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
   for (var i = n - 1; i >= 0; i--) {
     for (var j = m - 1; j >= 0; j--) {
-      dp[i][j] = _compareForm(e[i]) == _compareForm(t[j])
+      dp[i][j] = _compareForm(e[i], region) == _compareForm(t[j], region)
           ? dp[i + 1][j + 1] + 1
           : (dp[i + 1][j] >= dp[i][j + 1]
                 ? dp[i + 1][j]
@@ -101,7 +109,7 @@ DictationResult compareDictation(String expected, String input) {
   var i = 0;
   var j = 0;
   while (i < n && j < m) {
-    if (_compareForm(e[i]) == _compareForm(t[j])) {
+    if (_compareForm(e[i], region) == _compareForm(t[j], region)) {
       pairs.add((i, j));
       i++;
       j++;
@@ -137,7 +145,7 @@ DictationResult compareDictation(String expected, String input) {
           DictationWrongPair(expected: expectedWord, typed: typedWord),
         );
       }
-      if (_isUmlautDiff(expectedWord, typedWord)) {
+      if (_isUmlautDiff(expectedWord, typedWord, region)) {
         umlautWords.add(expectedWord);
       }
     }

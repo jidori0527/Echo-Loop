@@ -6711,4 +6711,11 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get pronunciationDrillSettingsSubtitle =>
       'แบบฝึกเสียงสระ สระผสม ich-Laut และเสียงท้ายคำ';
+
+  @override
+  String get speechRegionTitle => 'ภาษาถิ่นเยอรมัน';
+
+  @override
+  String get speechRegionSubtitle =>
+      'ปรับคำในภาษาถิ่นออสเตรีย/สวิสให้เป็นภาษาเยอรมันมาตรฐานตอนให้คะแนน (เช่น Jänner/Januar, Velo/Fahrrad) สำหรับการอ่านและเขียนตามคำบอก ไม่เปลี่ยนการถอดเสียง';
 }

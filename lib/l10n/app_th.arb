@@ -1970,5 +1970,7 @@
   "pronunciationDrillFinish": "ดูผลลัพธ์",
   "pronunciationDrillScore": "ตอบถูก {correct}/{total}",
   "pronunciationDrillRetry": "ฝึกอีกครั้ง",
-  "pronunciationDrillSettingsSubtitle": "แบบฝึกเสียงสระ สระผสม ich-Laut และเสียงท้ายคำ"
+  "pronunciationDrillSettingsSubtitle": "แบบฝึกเสียงสระ สระผสม ich-Laut และเสียงท้ายคำ",
+  "speechRegionTitle": "ภาษาถิ่นเยอรมัน",
+  "speechRegionSubtitle": "ปรับคำในภาษาถิ่นออสเตรีย/สวิสให้เป็นภาษาเยอรมันมาตรฐานตอนให้คะแนน (เช่น Jänner/Januar, Velo/Fahrrad) สำหรับการอ่านและเขียนตามคำบอก ไม่เปลี่ยนการถอดเสียง"
 }

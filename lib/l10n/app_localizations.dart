@@ -11883,6 +11883,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Minimal pairs for vowels, umlauts, ich-Laut and final devoicing'**
   String get pronunciationDrillSettingsSubtitle;
+
+  /// No description provided for @speechRegionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'German regional variant'**
+  String get speechRegionTitle;
+
+  /// No description provided for @speechRegionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Normalizes Austrian/Swiss words to standard German when scoring (e.g. Jänner/Januar, Velo/Fahrrad) for reading and dictation matching; does not change transcription.'**
+  String get speechRegionSubtitle;
 }
 
 class _AppLocalizationsDelegate

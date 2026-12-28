@@ -3,14 +3,16 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/german_region.dart';
 import '../models/speech_practice_models.dart';
+import '../providers/german_region_provider.dart';
+import '../utils/german_region_variants.dart';
 
 /// 文本匹配器 provider。
-final speechTranscriptMatcherProvider = Provider<SpeechTranscriptMatcher>((
-  ref,
-) {
+final speechTranscriptMatcherProvider = Provider<SpeechTranscriptMatcher>((ref) {
   // 本 fork 即德语版：恒用德语比对（跳过英文词形还原）。
-  return SpeechTranscriptMatcher(german: true);
+  final region = ref.watch(germanRegionProvider);
+  return SpeechTranscriptMatcher(german: true, region: region);
 });
 
 class _IndexedToken {
@@ -31,7 +33,9 @@ class _IndexedToken {
 class SpeechTranscriptMatcher {
   /// 德语版：不再引入英文词形还原（lemmatizerx 对德语变位词不可靠，也会把
   /// 德语词误映射成英文 lemma）。`german`/`lemmatizer` 形参保留只为兼容旧调用点。
-  SpeechTranscriptMatcher({bool german = true, Object? lemmatizer});
+  SpeechTranscriptMatcher({bool german = true, Object? lemmatizer, this.region = GermanRegion.germany});
+
+  final GermanRegion region;
 
   static final RegExp _wordPattern = RegExp(
     r"[\p{Script=Latin}]+(?:['’][\p{Script=Latin}]+)?"
@@ -251,9 +255,11 @@ class SpeechTranscriptMatcher {
     return value < 20 ? '${base}te' : '${base}ste';
   }
 
-  /// 德语归一：小写 + `ß`→`ss`（ASR 对 Straße/Strasse 两种写法都会输出）+ 弯撇号归一。
-  String _lemmatize(String token) =>
-      token.toLowerCase().replaceAll('’', "'").replaceAll('ß', 'ss');
+  /// 德语归一：小写 + 地区词汇归一 + `ß`→`ss`（ASR 对 Straße/Strasse 两种写法都会输出）+ 弯撇号归一。
+  String _lemmatize(String token) => normalizeGermanRegionToken(
+    token.toLowerCase().replaceAll('’', "'"),
+    region,
+  ).replaceAll('ß', 'ss');
 
   static const List<String> _belowTwenty = [
     'null',

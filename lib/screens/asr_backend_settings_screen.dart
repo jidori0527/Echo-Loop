@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/german_region.dart';
 import '../providers/asr_backend_provider.dart';
+import '../providers/german_region_provider.dart';
 import '../theme/app_theme.dart';
 
 class AsrBackendSettingsScreen extends ConsumerWidget {
@@ -18,6 +20,7 @@ class AsrBackendSettingsScreen extends ConsumerWidget {
     final backend = ref.watch(asrBackendProvider);
     final capabilities = ref.watch(asrBackendCapabilitiesProvider);
     final systemAvailable = capabilities.supports(AsrBackend.platform);
+    final germanRegion = ref.watch(germanRegionProvider);
 
     Widget option({
       required AsrBackend value,
@@ -117,6 +120,57 @@ class AsrBackendSettingsScreen extends ConsumerWidget {
                       : l10n.asrBackendSystemUnavailableSubtitle,
                   available: systemAvailable,
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.l),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s,
+              0,
+              AppSpacing.s,
+              AppSpacing.s,
+            ),
+            child: Text(
+              l10n.speechRegionTitle,
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s,
+              0,
+              AppSpacing.s,
+              AppSpacing.m,
+            ),
+            child: Text(
+              l10n.speechRegionSubtitle,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final region in GermanRegion.values) ...[
+                  ListTile(
+                    title: Text(region.name),
+                    subtitle: Text(region.code),
+                    trailing: germanRegion == region
+                        ? Icon(
+                            Icons.radio_button_checked,
+                            color: theme.colorScheme.primary,
+                          )
+                        : null,
+                    onTap: () => ref
+                        .read(germanRegionProvider.notifier)
+                        .select(region),
+                  ),
+                  if (region != GermanRegion.values.last)
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                ],
               ],
             ),
           ),

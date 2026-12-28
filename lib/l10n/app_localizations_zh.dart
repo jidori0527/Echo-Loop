@@ -6381,4 +6381,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pronunciationDrillSettingsSubtitle => '元音长短、变音、ich-Laut、词尾清浊听辨练习';
+
+  @override
+  String get speechRegionTitle => '德语地区变体';
+
+  @override
+  String get speechRegionSubtitle =>
+      '评分时把奥地利/瑞士常用词归一为标准德语（如 Jänner/Januar、Velo/Fahrrad），用于跟读与听写比对；不改变录音转写。';
 }

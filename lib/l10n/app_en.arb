@@ -3602,5 +3602,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "speechRegionTitle": "German regional variant",
+  "speechRegionSubtitle": "Normalizes Austrian/Swiss words to standard German when scoring (e.g. Jänner/Januar, Velo/Fahrrad) for reading and dictation matching; does not change transcription."
 }

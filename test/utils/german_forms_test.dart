@@ -173,6 +173,18 @@ void main() {
     });
   });
 
+  group('德语名词候选与词典冠词', () {
+    test('germanNounCandidates 忽略句首词、去重并保序', () {
+      expect(
+        germanNounCandidates('Der große Mann kauft frisches Brot und Milch.'),
+        ['Mann', 'Brot', 'Milch'],
+      );
+      expect(germanNounCandidates('\nFrau kommt'), isEmpty); // 段首词仍视为句首
+      expect(germanNounCandidates('Der Mann und der Mann'), ['Mann']);
+      expect(germanNounCandidates('nur klein'), isEmpty);
+    });
+  });
+
   group('德语名词冠词与格变格', () {
     test('germanBaseArticle 取单一 Artikel，忽略不确定占位', () {
       final entry = _entry(

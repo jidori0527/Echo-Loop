@@ -88,6 +88,27 @@ String? germanFormsHint(AiDictionaryEntry? entry) {
   return parts.join(' · ');
 }
 
+/// 从德语句子提取候选名词（带变音符号，忽略句首词），用于查 AI 词典缓存；
+/// 只做候选集，不确定的词由调用方跳过。
+List<String> germanNounCandidates(String sentence, {int max = 8}) {
+  final pattern = RegExp(r'[A-ZÄÖÜ][A-Za-zÄÖÜäöüß-]+');
+  final firstNonSpace = sentence.trimLeft();
+  final leading =
+      sentence.length -
+      firstNonSpace.length; // 句首词（大写也可能是句首效应）的起点
+  final seen = <String>{};
+  final result = <String>[];
+  for (final match in pattern.allMatches(sentence)) {
+    if (match.start == leading) continue; // 句首词不当作名词推断性别
+    final word = match.group(0)!;
+    if (word.length > 24) continue;
+    if (!seen.add(word)) continue;
+    result.add(word);
+    if (result.length >= max) break;
+  }
+  return result;
+}
+
 /// forms 里值得带到 Anki 背面 / 词卡提示的德语词形标签（原文标签 → 展示名）。
 const Map<String, String> _germanFormsHintLabels = {
   'präsens': 'Präsens',

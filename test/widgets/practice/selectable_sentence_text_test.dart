@@ -28,6 +28,7 @@ import 'package:echo_loop/providers/dictionary/dictionary_registry.dart';
 import 'package:echo_loop/providers/dictionary/lookup_controller.dart';
 import 'package:echo_loop/providers/dictionary/visible_sources_provider.dart';
 import 'package:echo_loop/providers/saved_sense_group_provider.dart';
+import 'package:echo_loop/providers/sentence_noun_articles_provider.dart';
 import 'package:echo_loop/providers/saved_word_provider.dart';
 import 'package:echo_loop/providers/favorite_vocabulary_lifecycle_provider.dart';
 import 'package:echo_loop/services/dictionary/dictionary_source.dart';
@@ -1594,6 +1595,39 @@ void main() {
       final spans = sentenceSpans(tester);
       expect(spanOf(spans, 'des').style?.color, isNull);
       expect(spanOf(spans, 'Mannes').style?.color, isNull);
+    });
+
+    testWidgets('词典确认原始冠词：dem Kind → dem/Kind 变为中性绿', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          text: 'Er hilft dem Kind',
+          overrides: dedupeOverrides([
+            sentenceNounArticlesProvider.overrideWith(
+              (ref, sentence) async => {'Kind': 'das'},
+            ),
+          ]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'dem').style?.color, neu());
+      expect(spanOf(spans, 'Kind').style?.color, neu());
+    });
+
+    testWidgets('词典确认原始冠词：无冠词提示的名词也能上色', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          text: 'Ich kaufe ein Buch',
+          overrides: dedupeOverrides([
+            sentenceNounArticlesProvider.overrideWith(
+              (ref, sentence) async => {'Buch': 'das'},
+            ),
+          ]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'Buch').style?.color, neu());
     });
 
     testWidgets('无介词提示的 Nom 三性照常上色', (tester) async {

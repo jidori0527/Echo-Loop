@@ -29,6 +29,7 @@ import '../../features/remote_config/remote_config_providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/speech_practice_models.dart';
 import '../../providers/subtitle_text_prefs_provider.dart';
+import '../../providers/sentence_noun_articles_provider.dart';
 import '../../providers/saved_word_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/saved_text_index.dart';
@@ -392,7 +393,10 @@ class _SelectableSentenceTextState
     final colorAt = _segmentColorLookup();
     final text = _fullText;
     final spans = <InlineSpan>[];
-    final grammarColors = _buildGrammarColors(text);
+    final nounArticles =
+        ref.watch(sentenceNounArticlesProvider(text)).value ??
+        const <String, String>{};
+    final grammarColors = _buildGrammarColors(text, nounArticles: nounArticles);
     var wordIndex = 0;
     for (var tokenIndex = 0; tokenIndex < _tokens.length; tokenIndex++) {
       final t = _tokens[tokenIndex];
@@ -465,6 +469,54 @@ class _SelectableSentenceTextState
       case 'des':
         // Dat 阳/中同形、Gen 阳/中同形：只看冠词判不出性别。
         return null;
+    }
+    return null;
+  }
+
+  /// 原始冠词（der/die/das）→ 性别色；无法确认返回 null。
+  static Color? _genderColorForBaseArticle(String? artikel) {
+    switch (artikel?.trim().toLowerCase()) {
+      case 'der':
+        return _genderMasculine;
+      case 'die':
+        return _genderFeminine;
+      case 'das':
+        return _genderNeuter;
+      default:
+        return null;
+    }
+  }
+
+  /// 取词形（去掉标点/引号）后查词典冠词色。
+  static Color? _dictionaryColorForWord(
+    String raw,
+    Map<String, String> nounArticles,
+  ) {
+    if (nounArticles.isEmpty) return null;
+    final cleaned = raw.replaceAll(RegExp(r'[^A-Za-zÄÖÜäöüß-]'), '');
+    if (cleaned.isEmpty) return null;
+    return _genderColorForBaseArticle(nounArticles[cleaned]);
+  }
+
+  /// 定冠词后看下 1-3 个词（如「der großen Frau」跳过形容词），
+  /// 若名词在词典缓存的原始冠词里，返回它的性别色。
+  Color? _nextNounDictionaryColor(
+    int tokenIndex,
+    String text,
+    Map<String, String> nounArticles,
+  ) {
+    if (nounArticles.isEmpty) return null;
+    var seenWords = 0;
+    for (var j = tokenIndex + 1; j < _tokens.length; j++) {
+      final token = _tokens[j];
+      final raw = text.substring(token.start, token.end);
+      if (!token.isWord) {
+        if (RegExp(r'^[,.;:!?。，；]$').hasMatch(raw)) break; // 断句
+        continue;
+      }
+      if (++seenWords > 3) break;
+      final color = _dictionaryColorForWord(raw, nounArticles);
+      if (color != null) return color;
     }
     return null;
   }
@@ -704,7 +756,10 @@ class _SelectableSentenceTextState
   /// - 其余大写名词用最近一个定冠词的颜色；拿不到性别就不上色；
   /// - 句首词不上色（分不清是名词还是句首大写）；
   /// - 逗号、句号、分号等断句标点清空待继承颜色与格提示。
-  List<Color?> _buildGrammarColors(String text) {
+  List<Color?> _buildGrammarColors(
+    String text, {
+    Map<String, String> nounArticles = const {},
+  }) {
     final colors = List<Color?>.filled(_tokens.length, null);
     Color? pendingNounColor;
     String? caseHint; // 固定介词支配的格：dat/akk/gen；拿不准为 null
@@ -730,7 +785,13 @@ class _SelectableSentenceTextState
         continue;
       }
       if (_definiteArticles.contains(lower)) {
-        final genderColor = _definiteArticleGenderColor(lower, caseHint);
+        final dictionaryColor = _nextNounDictionaryColor(
+          i,
+          text,
+          nounArticles,
+        );
+        final genderColor =
+            dictionaryColor ?? _definiteArticleGenderColor(lower, caseHint);
         caseHint = null;
         if (genderColor == null) {
           pendingNounColor = null;
@@ -750,8 +811,12 @@ class _SelectableSentenceTextState
       final isUpper =
           (first >= 0x41 && first <= 0x5A) || (first >= 0xC0 && first <= 0xDE);
       if (isUpper && !isSentenceStart) {
-        // 性别未知就保持默认字色：涂色会把「不知道」包装成第四类信息。
-        colors[i] = pendingNounColor?.withValues(alpha: 0.9);
+        final dictionaryColor = _dictionaryColorForWord(raw, nounArticles);
+        // 词典确认过原始冠词时优先词典色（即使冠词判不出性别，如 dem/des/den 复数）；
+        // 否则沿用冠词给的 pending 色；仍未知就保持默认字色。
+        colors[i] = (dictionaryColor ?? pendingNounColor)?.withValues(
+          alpha: 0.9,
+        );
         pendingNounColor = null;
         caseHint = null;
       }

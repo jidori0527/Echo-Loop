@@ -36,6 +36,14 @@ private final class IOSSpeechPracticeHandler: NSObject, FlutterStreamHandler {
   private var recognitionTask: SFSpeechRecognitionTask?
   private var sessionGeneration: Int = 0
 
+  // 系统识别收尾兜底：记录已收到的最后一段文本、已发送 final 的 generation，
+  // 以及停录后等待 isFinal 的超时工作项（防止识别任务挂死让 Dart 一直等）。
+  private var lastRecognitionTranscript = ""
+  private var finalizedGeneration = -1
+  private var finalizeFallbackWork: DispatchWorkItem?
+  /// 停录后等待 SFSpeech isFinal 的兜底时长（Dart 侧等 5s；这里提前收尾）。
+  private static let finalizeFallbackDelay: TimeInterval = 4.0
+
   // 句子级资源（每次录音创建/释放）
   private var audioFile: AVAudioFile?
   private var currentFileURL: URL?
@@ -434,6 +442,10 @@ private final class IOSSpeechPracticeHandler: NSObject, FlutterStreamHandler {
         "promptId": promptId,
         "transcript": "",
       ])
+    } else if recognitionEnabled, let promptId = currentPromptId {
+      // 已 endAudio 但 isFinal 迟迟不来（识别任务挂起/网络异常）时，用已收到的
+      // 部分文本在 4s 兜底收尾，避免 Dart 侧等到 5s 超时报错又丢掉已识别内容。
+      scheduleFinalizeFallback(promptId: promptId)
     }
   }
 
@@ -474,14 +486,35 @@ private final class IOSSpeechPracticeHandler: NSObject, FlutterStreamHandler {
     error: Error?
   ) {
     guard let promptId = currentPromptId else { return }
+    // 本回合已发过 final（或已走兜底收尾）：迟到的回调一律忽略。
+    guard finalizedGeneration != sessionGeneration else { return }
 
     if let error {
+      let ns = error as NSError
+      // 停录后或已收到部分文本时，系统常以「取消 / 无语音」结束回调：
+      // 有文本就照常收尾，不把已识别内容丢掉；完全没文本才报错。
+      if finalizeFallbackWork != nil || !lastRecognitionTranscript.isEmpty {
+        deliverFinalTranscript(
+          promptId: promptId,
+          transcript: lastRecognitionTranscript
+        )
+        return
+      }
+      // 仅「确实没听到语音」才报 noSpeech；服务被取消、Siri 关闭等归为不可用。
+      let isNoSpeech =
+        ns.domain == "kAFAssistantErrorDomain" && ns.code == 1101
       emitEvent([
         "type": "error",
         "promptId": promptId,
-        "errorCode": SpeechPracticeError.noSpeech.rawValue,
+        "errorCode": (isNoSpeech
+          ? SpeechPracticeError.noSpeech.rawValue
+          : SpeechPracticeError.notAvailable.rawValue),
         "errorMessage": error.localizedDescription
       ])
+      finalizedGeneration = sessionGeneration
+      cancelFinalizeFallback()
+      isRecording = false
+      cleanupSentenceState(cancelRecognition: true)
       return
     }
 
@@ -490,15 +523,12 @@ private final class IOSSpeechPracticeHandler: NSObject, FlutterStreamHandler {
     }
 
     let transcript = recognitionResult.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !transcript.isEmpty {
+      lastRecognitionTranscript = transcript
+    }
     if recognitionResult.isFinal {
       // isFinal 时无论 transcript 是否为空都必须发送，否则 Dart 端 completer 永远收不到完成事件
-      emitEvent([
-        "type": "finalTranscriptReady",
-        "promptId": promptId,
-        "transcript": transcript
-      ])
-      isRecording = false
-      cleanupSentenceState(cancelRecognition: false)
+      deliverFinalTranscript(promptId: promptId, transcript: transcript)
     } else if !transcript.isEmpty {
       emitEvent([
         "type": "partialTranscriptUpdated",
@@ -506,6 +536,47 @@ private final class IOSSpeechPracticeHandler: NSObject, FlutterStreamHandler {
         "transcript": transcript
       ])
     }
+  }
+
+  /// 发送一次 finalTranscriptReady 并收尾系统识别状态（同一回合只发一次）。
+  private func deliverFinalTranscript(promptId: String, transcript: String) {
+    guard finalizedGeneration != sessionGeneration else { return }
+    finalizedGeneration = sessionGeneration
+    cancelFinalizeFallback()
+    emitEvent([
+      "type": "finalTranscriptReady",
+      "promptId": promptId,
+      "transcript": transcript
+    ])
+    isRecording = false
+    cleanupSentenceState(cancelRecognition: false)
+  }
+
+  /// 停录后若 in-flight 的 isFinal 迟到，就用最后收到的部分文本兜底收尾。
+  private func scheduleFinalizeFallback(promptId: String) {
+    cancelFinalizeFallback()
+    let generation = sessionGeneration
+    let work = DispatchWorkItem { [weak self] in
+      guard let self else { return }
+      guard self.sessionGeneration == generation,
+            self.finalizedGeneration != generation,
+            self.currentPromptId == promptId
+      else { return }
+      self.deliverFinalTranscript(
+        promptId: promptId,
+        transcript: self.lastRecognitionTranscript
+      )
+    }
+    finalizeFallbackWork = work
+    DispatchQueue.main.asyncAfter(
+      deadline: .now() + Self.finalizeFallbackDelay,
+      execute: work
+    )
+  }
+
+  private func cancelFinalizeFallback() {
+    finalizeFallbackWork?.cancel()
+    finalizeFallbackWork = nil
   }
 
   private func emitError(code: String, message: String) {
@@ -606,10 +677,14 @@ private final class IOSSpeechPracticeHandler: NSObject, FlutterStreamHandler {
   /// 句子级清理录音文件、识别任务和状态，不动 engine。
   private func cleanupSentenceState(cancelRecognition: Bool = true) {
     audioFile = nil
+    cancelFinalizeFallback()
     recognitionRequest?.endAudio()
     recognitionRequest = nil
     if cancelRecognition {
       recognitionTask?.cancel()
+      // 主动取消后 SFSpeech 仍会回调 cancellation error：标记本回合已收尾，
+      // 防止迟到回调误发 finalTranscriptReady（用户已放弃的录音不该出结果）。
+      finalizedGeneration = sessionGeneration
     }
     recognitionTask = nil
     currentPromptId = nil
@@ -640,6 +715,9 @@ private final class IOSSpeechPracticeHandler: NSObject, FlutterStreamHandler {
     currentFileURL = fileURL
     self.audioFile = audioFile
     recognitionRequest = request
+    lastRecognitionTranscript = ""
+    cancelFinalizeFallback()
+    finalizedGeneration = -1
   }
 
   private func configureRecordingSession() throws {

@@ -33,6 +33,7 @@ import '../providers/audio_engine/audio_engine_sense_group_range_playback.dart';
 import '../providers/audio_sentences_provider.dart';
 import '../providers/listening_practice/bookmark_manager.dart';
 import '../providers/favorite_sentence_lifecycle_provider.dart';
+import '../providers/german_region_provider.dart';
 import '../providers/learning_settings_provider.dart';
 import '../providers/notification_permission_provider.dart';
 import '../providers/sentence_ai_provider.dart';
@@ -476,6 +477,7 @@ class _SentenceDetailScreenState extends ConsumerState<SentenceDetailScreen> {
       builder: (_) => DictationPracticeSheet(
         expectedText: _currentSentence.text,
         onPlay: _togglePlayback,
+        region: ref.read(germanRegionProvider),
       ),
     );
   }

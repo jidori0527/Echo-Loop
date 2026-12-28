@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../providers/german_region_provider.dart';
+import '../../models/german_region.dart';
 import '../../services/wrong_words_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/dictation_comparison.dart';
@@ -12,10 +11,14 @@ class DictationPracticeSheet extends StatefulWidget {
     super.key,
     required this.expectedText,
     required this.onPlay,
+    this.region = GermanRegion.germany,
   });
 
   /// 原文（作为听写标准答案）
   final String expectedText;
+
+  /// 地区变体归一（奥地利/瑞士词映射到标准德语）
+  final GermanRegion region;
 
   /// 播放当前句原声（复用宿主页面的区间播放器）
   final Future<void> Function() onPlay;
@@ -35,14 +38,10 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
   }
 
   void _check() {
-    final region = ProviderScope.containerOf(
-      context,
-      listen: false,
-    ).read(germanRegionProvider);
     final result = compareDictation(
       widget.expectedText,
       _controller.text,
-      region: region,
+      region: widget.region,
     );
     setState(() => _result = result);
     final wrong = result.words

@@ -465,14 +465,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             final active = customAi != null && customAi.isComplete;
             return ListTile(
               leading: _settingsMaterialIcon(Icons.tune),
-              title: const Text('自定义 AI 模型'),
+              title: Text(l10n.customAiTitle),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 120),
                     child: Text(
-                      active ? customAi.model : '默认模型',
+                      active ? customAi.model : l10n.settingsDefaultModel,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: colorScheme.onSurfaceVariant),
                     ),

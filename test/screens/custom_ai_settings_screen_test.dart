@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/screens/custom_ai_profile_editor_screen.dart';
 import 'package:echo_loop/screens/custom_ai_settings_screen.dart';
 import 'package:echo_loop/services/custom_ai_config.dart';
@@ -42,9 +43,23 @@ void main() {
 
   tearDown(() => CustomAiConfigStore.debugReset());
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Widget localized(Widget home, {Locale locale = const Locale('zh')}) {
+    return MaterialApp(
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: home,
+    );
+  }
+
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    Locale locale = const Locale('zh'),
+  }) async {
     await CustomAiConfigStore.load();
-    await tester.pumpWidget(const MaterialApp(home: CustomAiSettingsScreen()));
+    await tester.pumpWidget(
+      localized(const CustomAiSettingsScreen(), locale: locale),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -83,7 +98,7 @@ void main() {
     await CustomAiConfigStore.load();
 
     await tester.pumpWidget(
-      const MaterialApp(home: CustomAiProfileEditorScreen()),
+      localized(const CustomAiProfileEditorScreen()),
     );
     await tester.pumpAndSettle();
 
@@ -99,5 +114,13 @@ void main() {
     expect(CustomAiConfigStore.current?.baseUrl, 'https://api.deepseek.com');
     expect(CustomAiConfigStore.current?.model, 'deepseek-chat');
     expect(CustomAiConfigStore.activeProfile?.name, 'DeepSeek 官方');
+  });
+
+  testWidgets('泰语界面全部走 l10n，不回落中文/英文硬编码', (tester) async {
+    await pumpScreen(tester, locale: const Locale('th'));
+
+    expect(find.text('โมเดล AI ที่กำหนดเอง'), findsOneWidget);
+    expect(find.text('ปัจจุบัน'), findsOneWidget);
+    expect(find.text('เพิ่มโปรไฟล์'), findsWidgets);
   });
 }

@@ -11421,6 +11421,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{sentences} sentences · {words} words'**
   String subtitleHistoryMeta(int sentences, int words);
+
+  /// No description provided for @customAiSavedSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and switched to \"{label}\"'**
+  String customAiSavedSwitch(String label);
+
+  /// No description provided for @customAiSwitched.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to \"{label}\"'**
+  String customAiSwitched(String label);
+
+  /// No description provided for @customAiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom AI model'**
+  String get customAiTitle;
+
+  /// No description provided for @customAiAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add profile'**
+  String get customAiAdd;
+
+  /// No description provided for @customAiIntro1.
+  ///
+  /// In en, this message translates to:
+  /// **'Save multiple OpenAI-compatible endpoints (Base URL / API Key / model).'**
+  String get customAiIntro1;
+
+  /// No description provided for @customAiIntro2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a profile in the list to switch — translation, analysis, sense grouping, lookup, evaluation and the AI tutor switch immediately.'**
+  String get customAiIntro2;
+
+  /// No description provided for @customAiEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved profiles yet'**
+  String get customAiEmpty;
+
+  /// No description provided for @customAiEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one and AI features will use your model directly.'**
+  String get customAiEmptyHint;
+
+  /// No description provided for @customAiCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get customAiCurrent;
+
+  /// No description provided for @customAiEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get customAiEdit;
+
+  /// No description provided for @customAiUrlRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the Base URL first'**
+  String get customAiUrlRequired;
+
+  /// No description provided for @customAiEmptyModels.
+  ///
+  /// In en, this message translates to:
+  /// **'The endpoint returned an empty model list'**
+  String get customAiEmptyModels;
+
+  /// No description provided for @customAiModelsFetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched {count} models — choose below'**
+  String customAiModelsFetched(int count);
+
+  /// No description provided for @customAiUrlModelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the Base URL and model'**
+  String get customAiUrlModelRequired;
+
+  /// No description provided for @customAiSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Save failed: {error}'**
+  String customAiSaveFailed(String error);
+
+  /// No description provided for @customAiDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this profile?'**
+  String get customAiDeleteTitle;
+
+  /// No description provided for @customAiDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{label}\" will be removed from the list; if it is active, AI features switch to another profile or back to the default model.'**
+  String customAiDeleteBody(String label);
+
+  /// No description provided for @customAiCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get customAiCancel;
+
+  /// No description provided for @customAiDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get customAiDelete;
+
+  /// No description provided for @customAiEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit AI profile'**
+  String get customAiEditTitle;
+
+  /// No description provided for @customAiNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New AI profile'**
+  String get customAiNewTitle;
+
+  /// No description provided for @customAiEditorIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own OpenAI-compatible endpoint. Saving switches it active immediately; translation, analysis, sense grouping, lookup, evaluation and the AI tutor use this model.'**
+  String get customAiEditorIntro;
+
+  /// No description provided for @customAiNameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get customAiNameOptional;
+
+  /// No description provided for @customAiNameExample.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. DeepSeek official'**
+  String get customAiNameExample;
+
+  /// No description provided for @customAiShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get customAiShow;
+
+  /// No description provided for @customAiHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get customAiHide;
+
+  /// No description provided for @customAiModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get customAiModel;
+
+  /// No description provided for @customAiRefreshing.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing…'**
+  String get customAiRefreshing;
+
+  /// No description provided for @customAiRefreshModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh model list'**
+  String get customAiRefreshModels;
+
+  /// No description provided for @customAiPickFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from list'**
+  String get customAiPickFromList;
+
+  /// No description provided for @customAiSelectModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select model'**
+  String get customAiSelectModel;
+
+  /// No description provided for @customAiSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get customAiSaving;
+
+  /// No description provided for @customAiSaveAndSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & switch'**
+  String get customAiSaveAndSwitch;
+
+  /// No description provided for @settingsDefaultModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get settingsDefaultModel;
 }
 
 class _AppLocalizationsDelegate

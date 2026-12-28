@@ -6464,4 +6464,120 @@ class AppLocalizationsEn extends AppLocalizations {
   String subtitleHistoryMeta(int sentences, int words) {
     return '$sentences sentences · $words words';
   }
+
+  @override
+  String customAiSavedSwitch(String label) {
+    return 'Saved and switched to \"$label\"';
+  }
+
+  @override
+  String customAiSwitched(String label) {
+    return 'Switched to \"$label\"';
+  }
+
+  @override
+  String get customAiTitle => 'Custom AI model';
+
+  @override
+  String get customAiAdd => 'Add profile';
+
+  @override
+  String get customAiIntro1 =>
+      'Save multiple OpenAI-compatible endpoints (Base URL / API Key / model).';
+
+  @override
+  String get customAiIntro2 =>
+      'Tap a profile in the list to switch — translation, analysis, sense grouping, lookup, evaluation and the AI tutor switch immediately.';
+
+  @override
+  String get customAiEmpty => 'No saved profiles yet';
+
+  @override
+  String get customAiEmptyHint =>
+      'Add one and AI features will use your model directly.';
+
+  @override
+  String get customAiCurrent => 'Current';
+
+  @override
+  String get customAiEdit => 'Edit';
+
+  @override
+  String get customAiUrlRequired => 'Enter the Base URL first';
+
+  @override
+  String get customAiEmptyModels => 'The endpoint returned an empty model list';
+
+  @override
+  String customAiModelsFetched(int count) {
+    return 'Fetched $count models — choose below';
+  }
+
+  @override
+  String get customAiUrlModelRequired => 'Enter the Base URL and model';
+
+  @override
+  String customAiSaveFailed(String error) {
+    return 'Save failed: $error';
+  }
+
+  @override
+  String get customAiDeleteTitle => 'Delete this profile?';
+
+  @override
+  String customAiDeleteBody(String label) {
+    return '\"$label\" will be removed from the list; if it is active, AI features switch to another profile or back to the default model.';
+  }
+
+  @override
+  String get customAiCancel => 'Cancel';
+
+  @override
+  String get customAiDelete => 'Delete';
+
+  @override
+  String get customAiEditTitle => 'Edit AI profile';
+
+  @override
+  String get customAiNewTitle => 'New AI profile';
+
+  @override
+  String get customAiEditorIntro =>
+      'Use your own OpenAI-compatible endpoint. Saving switches it active immediately; translation, analysis, sense grouping, lookup, evaluation and the AI tutor use this model.';
+
+  @override
+  String get customAiNameOptional => 'Name (optional)';
+
+  @override
+  String get customAiNameExample => 'e.g. DeepSeek official';
+
+  @override
+  String get customAiShow => 'Show';
+
+  @override
+  String get customAiHide => 'Hide';
+
+  @override
+  String get customAiModel => 'Model';
+
+  @override
+  String get customAiRefreshing => 'Refreshing…';
+
+  @override
+  String get customAiRefreshModels => 'Refresh model list';
+
+  @override
+  String get customAiPickFromList => 'Choose from list';
+
+  @override
+  String get customAiSelectModel => 'Select model';
+
+  @override
+  String get customAiSaving => 'Saving…';
+
+  @override
+  String get customAiSaveAndSwitch => 'Save & switch';
+
+  @override
+  String get settingsDefaultModel => 'Default model';
 }

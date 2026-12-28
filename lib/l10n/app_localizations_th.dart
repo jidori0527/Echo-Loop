@@ -6439,4 +6439,120 @@ class AppLocalizationsTh extends AppLocalizations {
   String subtitleHistoryMeta(int sentences, int words) {
     return '$sentences ประโยค · $words คำ';
   }
+
+  @override
+  String customAiSavedSwitch(String label) {
+    return 'บันทึกและสลับไปที่ \"$label\"';
+  }
+
+  @override
+  String customAiSwitched(String label) {
+    return 'สลับไปที่ \"$label\"';
+  }
+
+  @override
+  String get customAiTitle => 'โมเดล AI ที่กำหนดเอง';
+
+  @override
+  String get customAiAdd => 'เพิ่มโปรไฟล์';
+
+  @override
+  String get customAiIntro1 =>
+      'บันทึกปลายทางที่เข้ากันได้กับ OpenAI หลายชุดได้ (Base URL / API Key / โมเดล)';
+
+  @override
+  String get customAiIntro2 =>
+      'แตะโปรไฟล์ในรายการเพื่อสลับ การแปล การวิเคราะห์ การจัดกลุ่มความหมาย การค้นหา การประเมิน และผู้ช่วย AI จะเปลี่ยนไปใช้ทันที';
+
+  @override
+  String get customAiEmpty => 'ยังไม่มีโปรไฟล์ที่บันทึก';
+
+  @override
+  String get customAiEmptyHint =>
+      'เพิ่มโปรไฟล์แล้วฟีเจอร์ AI จะใช้โมเดลของคุณทันที';
+
+  @override
+  String get customAiCurrent => 'ปัจจุบัน';
+
+  @override
+  String get customAiEdit => 'แก้ไข';
+
+  @override
+  String get customAiUrlRequired => 'กรุณากรอก Base URL ก่อน';
+
+  @override
+  String get customAiEmptyModels => 'ปลายทางส่งรายการโมเดลว่างกลับมา';
+
+  @override
+  String customAiModelsFetched(int count) {
+    return 'ดึงโมเดลได้ $count รายการ เลือกด้านล่าง';
+  }
+
+  @override
+  String get customAiUrlModelRequired => 'กรุณากรอก Base URL และโมเดล';
+
+  @override
+  String customAiSaveFailed(String error) {
+    return 'บันทึกไม่สำเร็จ: $error';
+  }
+
+  @override
+  String get customAiDeleteTitle => 'ลบโปรไฟล์นี้?';
+
+  @override
+  String customAiDeleteBody(String label) {
+    return '\"$label\" จะถูกลบออกจากรายการ หากเป็นโปรไฟล์ปัจจุบัน ฟีเจอร์ AI จะสลับไปใช้โปรไฟล์อื่นหรือกลับไปใช้โมเดลเริ่มต้น';
+  }
+
+  @override
+  String get customAiCancel => 'ยกเลิก';
+
+  @override
+  String get customAiDelete => 'ลบ';
+
+  @override
+  String get customAiEditTitle => 'แก้ไขโปรไฟล์ AI';
+
+  @override
+  String get customAiNewTitle => 'เพิ่มโปรไฟล์ AI';
+
+  @override
+  String get customAiEditorIntro =>
+      'ใส่ปลายทางที่เข้ากันได้กับ OpenAI ของคุณ เมื่อบันทึกจะสลับเป็นโปรไฟล์ปัจจุบันทันที การแปล การวิเคราะห์ การจัดกลุ่มความหมาย การค้นหา การประเมิน และผู้ช่วย AI จะใช้โมเดลนี้';
+
+  @override
+  String get customAiNameOptional => 'ชื่อ (ไม่บังคับ)';
+
+  @override
+  String get customAiNameExample => 'เช่น DeepSeek official';
+
+  @override
+  String get customAiShow => 'แสดง';
+
+  @override
+  String get customAiHide => 'ซ่อน';
+
+  @override
+  String get customAiModel => 'โมเดล';
+
+  @override
+  String get customAiRefreshing => 'กำลังรีเฟรช…';
+
+  @override
+  String get customAiRefreshModels => 'รีเฟรชรายการโมเดล';
+
+  @override
+  String get customAiPickFromList => 'เลือกจากรายการ';
+
+  @override
+  String get customAiSelectModel => 'เลือกโมเดล';
+
+  @override
+  String get customAiSaving => 'กำลังบันทึก…';
+
+  @override
+  String get customAiSaveAndSwitch => 'บันทึกและสลับ';
+
+  @override
+  String get settingsDefaultModel => 'โมเดลเริ่มต้น';
 }

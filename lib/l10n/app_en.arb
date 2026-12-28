@@ -3401,5 +3401,74 @@
         "type": "int"
       }
     }
-  }
+  },
+  "customAiSavedSwitch": "Saved and switched to \"{label}\"",
+  "@customAiSavedSwitch": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiSwitched": "Switched to \"{label}\"",
+  "@customAiSwitched": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiTitle": "Custom AI model",
+  "customAiAdd": "Add profile",
+  "customAiIntro1": "Save multiple OpenAI-compatible endpoints (Base URL / API Key / model).",
+  "customAiIntro2": "Tap a profile in the list to switch — translation, analysis, sense grouping, lookup, evaluation and the AI tutor switch immediately.",
+  "customAiEmpty": "No saved profiles yet",
+  "customAiEmptyHint": "Add one and AI features will use your model directly.",
+  "customAiCurrent": "Current",
+  "customAiEdit": "Edit",
+  "customAiUrlRequired": "Enter the Base URL first",
+  "customAiEmptyModels": "The endpoint returned an empty model list",
+  "customAiModelsFetched": "Fetched {count} models — choose below",
+  "@customAiModelsFetched": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customAiUrlModelRequired": "Enter the Base URL and model",
+  "customAiSaveFailed": "Save failed: {error}",
+  "@customAiSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiDeleteTitle": "Delete this profile?",
+  "customAiDeleteBody": "\"{label}\" will be removed from the list; if it is active, AI features switch to another profile or back to the default model.",
+  "@customAiDeleteBody": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiCancel": "Cancel",
+  "customAiDelete": "Delete",
+  "customAiEditTitle": "Edit AI profile",
+  "customAiNewTitle": "New AI profile",
+  "customAiEditorIntro": "Use your own OpenAI-compatible endpoint. Saving switches it active immediately; translation, analysis, sense grouping, lookup, evaluation and the AI tutor use this model.",
+  "customAiNameOptional": "Name (optional)",
+  "customAiNameExample": "e.g. DeepSeek official",
+  "customAiShow": "Show",
+  "customAiHide": "Hide",
+  "customAiModel": "Model",
+  "customAiRefreshing": "Refreshing…",
+  "customAiRefreshModels": "Refresh model list",
+  "customAiPickFromList": "Choose from list",
+  "customAiSelectModel": "Select model",
+  "customAiSaving": "Saving…",
+  "customAiSaveAndSwitch": "Save & switch",
+  "settingsDefaultModel": "Default model"
 }

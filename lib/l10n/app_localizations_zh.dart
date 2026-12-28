@@ -6122,4 +6122,117 @@ class AppLocalizationsZh extends AppLocalizations {
   String subtitleHistoryMeta(int sentences, int words) {
     return '$sentences 句 · $words 词';
   }
+
+  @override
+  String customAiSavedSwitch(String label) {
+    return '已保存并切换到「$label」';
+  }
+
+  @override
+  String customAiSwitched(String label) {
+    return '已切换到「$label」';
+  }
+
+  @override
+  String get customAiTitle => '自定义 AI 模型';
+
+  @override
+  String get customAiAdd => '新增配置';
+
+  @override
+  String get customAiIntro1 => '可以保存多套 OpenAI 兼容端点（Base URL / API Key / 模型）。';
+
+  @override
+  String get customAiIntro2 => '点一下列表中的配置即可切换，翻译、解析、意群、查词、评测和 AI 助教马上改用当前选中这套。';
+
+  @override
+  String get customAiEmpty => '还没有保存的配置';
+
+  @override
+  String get customAiEmptyHint => '新增一套后，AI 功能会直接使用你的模型。';
+
+  @override
+  String get customAiCurrent => '当前';
+
+  @override
+  String get customAiEdit => '编辑';
+
+  @override
+  String get customAiUrlRequired => '请先填写 Base URL';
+
+  @override
+  String get customAiEmptyModels => '接口返回了空的模型列表';
+
+  @override
+  String customAiModelsFetched(int count) {
+    return '已获取 $count 个模型，在下方选择';
+  }
+
+  @override
+  String get customAiUrlModelRequired => '请填写 Base URL 和模型';
+
+  @override
+  String customAiSaveFailed(String error) {
+    return '保存失败：$error';
+  }
+
+  @override
+  String get customAiDeleteTitle => '删除这套配置？';
+
+  @override
+  String customAiDeleteBody(String label) {
+    return '「$label」会从列表移除；如果它是当前配置，AI 功能会切换到另一套或回到默认模型。';
+  }
+
+  @override
+  String get customAiCancel => '取消';
+
+  @override
+  String get customAiDelete => '删除';
+
+  @override
+  String get customAiEditTitle => '编辑 AI 配置';
+
+  @override
+  String get customAiNewTitle => '新增 AI 配置';
+
+  @override
+  String get customAiEditorIntro =>
+      '填入自己的 OpenAI 兼容端点。保存后会立即切换为当前配置，翻译、解析、意群、查词、评测和 AI 助教都会用这套模型。';
+
+  @override
+  String get customAiNameOptional => '名称（可选）';
+
+  @override
+  String get customAiNameExample => '例如 DeepSeek 官方';
+
+  @override
+  String get customAiShow => '显示';
+
+  @override
+  String get customAiHide => '隐藏';
+
+  @override
+  String get customAiModel => '模型';
+
+  @override
+  String get customAiRefreshing => '刷新中…';
+
+  @override
+  String get customAiRefreshModels => '刷新模型列表';
+
+  @override
+  String get customAiPickFromList => '从列表选择模型';
+
+  @override
+  String get customAiSelectModel => '选择模型';
+
+  @override
+  String get customAiSaving => '保存中…';
+
+  @override
+  String get customAiSaveAndSwitch => '保存并切换';
+
+  @override
+  String get settingsDefaultModel => '默认模型';
 }

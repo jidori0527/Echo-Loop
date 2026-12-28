@@ -217,12 +217,66 @@ void main() {
       expect(_restore(fixture), isNull);
     });
 
-    test('多句转录不处理', () {
-      final fixture = _buildFixture();
+    test('多句字幕中的长句单独拆分，其他句子与索引保持原样', () {
+      final long = _buildFixture(includeWordIndices: true);
+      final words = <WordTimestamp>[
+        ...long.words,
+        WordTimestamp(
+          word: 'kurz1',
+          startTime: const Duration(milliseconds: 11000),
+          endTime: const Duration(milliseconds: 11300),
+        ),
+        WordTimestamp(
+          word: 'kurz2',
+          startTime: const Duration(milliseconds: 11300),
+          endTime: const Duration(milliseconds: 11600),
+        ),
+      ];
+      final shortSentence = TranscriptSentence(
+        text: 'kurz1 kurz2',
+        startTime: const Duration(milliseconds: 11000),
+        endTime: const Duration(milliseconds: 11600),
+        startWordIndex: 20,
+        endWordIndex: 21,
+      );
       final result = restoreGermanSentenceBoundariesIfPossible(
-        sentences: [fixture.sentence, fixture.sentence],
-        words: fixture.words,
-        audioData: fixture.audio,
+        sentences: [long.sentence, shortSentence],
+        words: words,
+        audioData: long.audio,
+        language: 'de',
+      );
+      expect(result, isNotNull);
+      expect(result!, hasLength(6));
+      expect(result.last.text, 'kurz1 kurz2');
+      expect(result.last.startWordIndex, 20);
+      expect(result.last.endWordIndex, 21);
+      expect(result[4].endWordIndex, 19);
+      // 切出来的句子保持全局词索引连续
+      for (var i = 1; i < 5; i++) {
+        expect(result[i].startWordIndex, result[i - 1].endWordIndex! + 1);
+      }
+    });
+
+    test('多句但都短时不处理', () {
+      final first = _buildFixture(
+        phraseWordCounts: const [3],
+        includeWordIndices: true,
+      );
+      final words = <WordTimestamp>[...first.words, ...first.words];
+      final sentences = <TranscriptSentence>[
+        first.sentence,
+        TranscriptSentence(
+          text: first.sentence.text,
+          startTime: first.sentence.endTime,
+          endTime: first.sentence.endTime + first.sentence.endTime,
+          startWordIndex: 3,
+          endWordIndex: 5,
+        ),
+      ];
+      final result = restoreGermanSentenceBoundariesIfPossible(
+        sentences: sentences,
+        words: words,
+        audioData: first.audio,
         language: 'de',
       );
       expect(result, isNull);

@@ -29,6 +29,7 @@ import '../../features/remote_config/remote_config_providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/speech_practice_models.dart';
 import '../../providers/subtitle_text_prefs_provider.dart';
+import '../../providers/sentence_noun_articles_provider.dart';
 import '../../providers/saved_word_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/saved_text_index.dart';
@@ -392,7 +393,10 @@ class _SelectableSentenceTextState
     final colorAt = _segmentColorLookup();
     final text = _fullText;
     final spans = <InlineSpan>[];
-    final grammarColors = _buildGrammarColors(text);
+    final nounArticles =
+        ref.watch(sentenceNounArticlesProvider(text)).value ??
+        const <String, String>{};
+    final grammarColors = _buildGrammarColors(text, nounArticles: nounArticles);
     var wordIndex = 0;
     for (var tokenIndex = 0; tokenIndex < _tokens.length; tokenIndex++) {
       final t = _tokens[tokenIndex];
@@ -426,16 +430,96 @@ class _SelectableSentenceTextState
     return spans;
   }
 
-  /// 定冠词 → 性别色：der/den/dem/des 阳性蓝、die 阴性红、das 中性绿。
-  /// 复数三性同形（die），这里统一按阴性红显示，靠上下文自行判断。
-  static const Map<String, Color> _definiteArticles = {
-    'der': _genderMasculine,
-    'den': _genderMasculine,
-    'dem': _genderMasculine,
-    'des': _genderMasculine,
-    'die': _genderFeminine,
-    'das': _genderNeuter,
+  /// 定冠词形式表。**不能**直接按形式映射性别：
+  /// der 还是 Dativ/Genitiv 阴性「der Frau」；den 还是 Dativ 复数「den Kindern」；
+  /// dem/des 是阳/中同形；die 是阴/复数同形。必须结合格提示（见
+  /// `_definiteArticleGenderColor`），判不出性别就不染色。
+  static const Set<String> _definiteArticles = {
+    'der', 'den', 'dem', 'des', 'die', 'das',
   };
+
+  /// 固定支配格的介词 → 格；in/an/auf/über… 双格介词不给提示（拿不准按无提示）。
+  static const Map<String, String> _prepositionCases = {
+    'mit': 'dat', 'nach': 'dat', 'aus': 'dat', 'zu': 'dat', 'von': 'dat',
+    'bei': 'dat', 'seit': 'dat', 'außer': 'dat', 'gegenüber': 'dat',
+    'entgegen': 'dat', 'gemäß': 'dat', 'zufolge': 'dat',
+    'durch': 'akk', 'für': 'akk', 'gegen': 'akk', 'ohne': 'akk', 'um': 'akk',
+    'bis': 'akk', 'entlang': 'akk',
+    'wegen': 'gen', 'während': 'gen', 'trotz': 'gen', 'statt': 'gen',
+    'anstatt': 'gen', 'innerhalb': 'gen', 'außerhalb': 'gen',
+    'aufgrund': 'gen', 'infolge': 'gen',
+  };
+
+  /// 定冠词 + 已知格 → 性别色；判不出性别返回 null（宁可不涂，也不涂错）。
+  static Color? _definiteArticleGenderColor(String article, String? caseHint) {
+    switch (article) {
+      case 'das':
+        return _genderNeuter; // Nom/Akk 中性（不作冠词时是关系代词，无性别）
+      case 'die':
+        return _genderFeminine; // Nom/Akk 阴性或复数，沿用「复数按阴性红」约定
+      case 'der':
+        // Nom 阳性；介词后 Dat/Gen 则是阴性（der Frau / der Frauen）。
+        return caseHint == 'dat' || caseHint == 'gen'
+            ? _genderFeminine
+            : _genderMasculine;
+      case 'den':
+        // Akk 阳性；Dat 复数（den Kindern）判不出性别。
+        return caseHint == 'dat' ? null : _genderMasculine;
+      case 'dem':
+      case 'des':
+        // Dat 阳/中同形、Gen 阳/中同形：只看冠词判不出性别。
+        return null;
+    }
+    return null;
+  }
+
+  /// 原始冠词（der/die/das）→ 性别色；无法确认返回 null。
+  static Color? _genderColorForBaseArticle(String? artikel) {
+    switch (artikel?.trim().toLowerCase()) {
+      case 'der':
+        return _genderMasculine;
+      case 'die':
+        return _genderFeminine;
+      case 'das':
+        return _genderNeuter;
+      default:
+        return null;
+    }
+  }
+
+  /// 取词形（去掉标点/引号）后查词典冠词色。
+  static Color? _dictionaryColorForWord(
+    String raw,
+    Map<String, String> nounArticles,
+  ) {
+    if (nounArticles.isEmpty) return null;
+    final cleaned = raw.replaceAll(RegExp(r'[^A-Za-zÄÖÜäöüß-]'), '');
+    if (cleaned.isEmpty) return null;
+    return _genderColorForBaseArticle(nounArticles[cleaned]);
+  }
+
+  /// 定冠词后看下 1-3 个词（如「der großen Frau」跳过形容词），
+  /// 若名词在词典缓存的原始冠词里，返回它的性别色。
+  Color? _nextNounDictionaryColor(
+    int tokenIndex,
+    String text,
+    Map<String, String> nounArticles,
+  ) {
+    if (nounArticles.isEmpty) return null;
+    var seenWords = 0;
+    for (var j = tokenIndex + 1; j < _tokens.length; j++) {
+      final token = _tokens[j];
+      final raw = text.substring(token.start, token.end);
+      if (!token.isWord) {
+        if (RegExp(r'^[,.;:!?。，；]$').hasMatch(raw)) break; // 断句
+        continue;
+      }
+      if (++seenWords > 3) break;
+      final color = _dictionaryColorForWord(raw, nounArticles);
+      if (color != null) return color;
+    }
+    return null;
+  }
 
   /// 不定冠词/否定冠词/物主冠词：性别有歧义（ein 可阳可中），统一灰色。
   static const Set<String> _indefiniteArticles = {
@@ -453,50 +537,291 @@ class _SelectableSentenceTextState
   static const Color _genderFeminine = Color(0xFFD14343);
   static const Color _genderNeuter = Color(0xFF2E9B51);
   static const Color _indefiniteColor = Color(0xFF8A8F98);
+  static const Color _separableVerbColor = Color(0xFF8E44AD);
+
+  /// 可分动词：前缀词 → 可搭配的动词变位形式（小写）。
+  ///
+  /// 只收高频词且必须「动词在前、前缀在句末/标点前」成对命中；
+  /// 不靠裸前缀字符串上色，避免把 `auf dem Tisch` 里的介词 auf 涂错。
+  static const Map<String, Set<String>> _separableVerbPrefixes = {
+    'auf': {
+      'stehe', 'stehst', 'steht', 'stehen', 'stand', 'standen',
+      'mache', 'machst', 'macht', 'machen',
+      'räume', 'räumst', 'räumt', 'räumen',
+      'wache', 'wachst', 'wacht', 'wachen',
+      'schreibe', 'schreibst', 'schreibt', 'schreiben',
+      'passe', 'passt', 'passen',
+      'höre', 'hörst', 'hört', 'hören',
+      'esse', 'isst', 'essen',
+      'gebe', 'gibst', 'gibt', 'geben',
+      'suche', 'suchst', 'sucht', 'suchen',
+    },
+    'an': {
+      'fange', 'fängst', 'fängt', 'fangen', 'fing', 'fingen',
+      'rufe', 'rufst', 'ruft', 'rufen', 'rief', 'riefen',
+      'ziehe', 'ziehst', 'zieht', 'ziehen', 'zog', 'zogen',
+      'mache', 'machst', 'macht', 'machen',
+      'schaue', 'schaust', 'schaut', 'schauen',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'aus': {
+      'sehe', 'siehst', 'sieht', 'sehen', 'sah', 'sahen',
+      'gehe', 'gehst', 'geht', 'gehen', 'ging', 'gingen',
+      'mache', 'machst', 'macht', 'machen',
+      'steige', 'steigst', 'steigt', 'steigen', 'stieg',
+      'trinke', 'trinkst', 'trinkt', 'trinken',
+      'ziehe', 'ziehst', 'zieht', 'ziehen', 'zog', 'zogen',
+      'schalte', 'schaltest', 'schaltet', 'schalten',
+      'spreche', 'sprichst', 'spricht', 'sprechen', 'sprach',
+    },
+    'ein': {
+      'kaufe', 'kaufst', 'kauft', 'kaufen',
+      'lade', 'lädst', 'lädt', 'laden', 'lud',
+      'schlafe', 'schläfst', 'schläft', 'schlafen', 'schlief',
+      'steige', 'steigst', 'steigt', 'steigen', 'stieg',
+      'schalte', 'schaltest', 'schaltet', 'schalten',
+      'packe', 'packst', 'packt', 'packen',
+    },
+    'mit': {
+      'komme', 'kommst', 'kommt', 'kommen', 'kam', 'kamen',
+      'nehme', 'nimmst', 'nimmt', 'nehmen', 'nahm', 'nahmen',
+      'mache', 'machst', 'macht', 'machen',
+      'bringe', 'bringst', 'bringt', 'bringen', 'brachte',
+      'spiele', 'spielst', 'spielt', 'spielen',
+      'fahre', 'fährst', 'fährt', 'fahren', 'fuhr',
+      'gehe', 'gehst', 'geht', 'gehen', 'ging',
+    },
+    'zu': {
+      'mache', 'machst', 'macht', 'machen',
+      'höre', 'hörst', 'hört', 'hören',
+      'rufe', 'rufst', 'ruft', 'rufen',
+      'sehe', 'siehst', 'sieht', 'sehen',
+      'stimme', 'stimmst', 'stimmt', 'stimmen', 'stimmte',
+      'greife', 'greifst', 'greift', 'greifen',
+    },
+    'ab': {
+      'fahre', 'fährst', 'fährt', 'fahren', 'fuhr',
+      'hole', 'holst', 'holt', 'holen', 'holte',
+      'nehme', 'nimmst', 'nimmt', 'nehmen', 'nahm',
+      'lege', 'legst', 'legt', 'legen',
+      'schließe', 'schließt', 'schließen', 'schloss',
+      'gebe', 'gibst', 'gibt', 'geben', 'gab',
+    },
+    'bei': {
+      'bringe', 'bringst', 'bringt', 'bringen',
+      'trage', 'trägst', 'trägt', 'tragen',
+      'trete', 'trittst', 'tritt', 'treten',
+    },
+    'vor': {
+      'bereite', 'bereitest', 'bereitet', 'bereiten',
+      'stelle', 'stellst', 'stellt', 'stellen',
+      'lese', 'liest', 'lest', 'lesen', 'las',
+      'schlage', 'schlägst', 'schlägt', 'schlagen', 'schlug',
+    },
+    'nach': {
+      'denke', 'denkst', 'denkt', 'denken', 'dachte', 'dachten',
+      'schaue', 'schaust', 'schaut', 'schauen',
+      'gehe', 'gehst', 'geht', 'gehen',
+    },
+    'weg': {
+      'gehe', 'gehst', 'geht', 'gehen',
+      'lasse', 'lässt', 'lassen', 'ließ',
+      'werfe', 'wirfst', 'wirft', 'werfen', 'warf',
+      'nehme', 'nimmst', 'nimmt', 'nehmen',
+    },
+    'teil': {
+      'nehme', 'nimmst', 'nimmt', 'nehmen', 'nahm', 'nahmen',
+    },
+    'zurück': {
+      'komme', 'kommst', 'kommt', 'kommen', 'kam', 'kamen',
+      'gehe', 'gehst', 'geht', 'gehen', 'ging',
+      'kehre', 'kehrst', 'kehrt', 'kehren',
+      'bringe', 'bringst', 'bringt', 'bringen',
+      'rufe', 'rufst', 'ruft', 'rufen',
+      'ziehe', 'ziehst', 'zieht', 'ziehen',
+    },
+    'zusammen': {
+      'arbeite', 'arbeitest', 'arbeitet', 'arbeiten',
+      'fasse', 'fasst', 'fassen',
+      'setze', 'setzt', 'setzen',
+      'lebe', 'lebst', 'lebt', 'leben',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'fern': {
+      'sehe', 'siehst', 'sieht', 'sehen', 'sah', 'sahen',
+    },
+    'statt': {
+      'finde', 'findest', 'findet', 'finden', 'fand', 'fanden',
+    },
+    'weiter': {
+      'gehe', 'gehst', 'geht', 'gehen',
+      'mache', 'machst', 'macht', 'machen',
+      'arbeite', 'arbeitest', 'arbeitet', 'arbeiten',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'klar': {
+      'mache', 'machst', 'macht', 'machen',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'fest': {
+      'halte', 'hältst', 'hält', 'halten', 'hielt',
+      'stelle', 'stellst', 'stellt', 'stellen',
+      'lege', 'legst', 'legt', 'legen',
+      'setze', 'setzt', 'setzen',
+    },
+    'los': {
+      'gehe', 'gehst', 'geht', 'gehen',
+      'lasse', 'lässt', 'lassen',
+      'fahre', 'fährst', 'fährt', 'fahren',
+      'komme', 'kommst', 'kommt', 'kommen',
+    },
+    'her': {
+      'komme', 'kommst', 'kommt', 'kommen',
+      'stelle', 'stellst', 'stellt', 'stellen',
+      'hole', 'holst', 'holt', 'holen',
+    },
+    'vorbei': {
+      'komme', 'kommst', 'kommt', 'kommen',
+      'gehe', 'gehst', 'geht', 'gehen',
+      'fahre', 'fährst', 'fährt', 'fahren',
+    },
+  };
+
+  /// 前缀在句末或标点前才认定为可分动词被拆出的前缀；否则只是介词/副词。
+  static const Set<String> _clauseBoundaryPunctuation = {
+    ',', '.', ';', ':', '!', '?', '。', '，', '；', '！', '？', ')', '）', '»', '"', '”',
+  };
+
+  /// 词 token 可能带边缘标点（"auf."、"stehe,"），截出纯词核再匹配。
+  static String _wordCore(String raw) {
+    var start = 0;
+    var end = raw.length;
+    while (start < end &&
+        _clauseBoundaryPunctuation.contains(raw[start])) {
+      start++;
+    }
+    while (end > start &&
+        _clauseBoundaryPunctuation.contains(raw[end - 1])) {
+      end--;
+    }
+    return raw.substring(start, end);
+  }
+
+  /// 查可分动词配对，命中则把动词与句末前缀涂成同一色。
+  /// 只处理「动词在词序上先出现、前缀在它后面且后面紧接标点/句末」的组合。
+  void _applySeparableVerbColors(List<Color?> colors, String text) {
+    final wordTokenIndexes = <int>[];
+    final wordLowers = <String>[];
+    for (var i = 0; i < _tokens.length; i++) {
+      final token = _tokens[i];
+      if (!token.isWord) continue;
+      final raw = text.substring(token.start, token.end);
+      final core = _wordCore(raw).toLowerCase();
+      if (core.isEmpty) continue;
+      wordTokenIndexes.add(i);
+      wordLowers.add(core);
+    }
+    for (var wi = 0; wi < wordLowers.length; wi++) {
+      final verb = wordLowers[wi];
+      for (var pi = wi + 1; pi < wordLowers.length; pi++) {
+        final prefix = wordLowers[pi];
+        final verbs = _separableVerbPrefixes[prefix];
+        if (verbs == null || !verbs.contains(verb)) continue;
+        final prefixTokenIndex = wordTokenIndexes[pi];
+        final prefixRaw = text.substring(
+          _tokens[prefixTokenIndex].start,
+          _tokens[prefixTokenIndex].end,
+        );
+        final atClauseEnd = pi == wordLowers.length - 1 ||
+            (prefixRaw.isNotEmpty &&
+                _clauseBoundaryPunctuation.contains(
+                  prefixRaw[prefixRaw.length - 1],
+                ));
+        if (!atClauseEnd) continue;
+        final hit = _separableVerbColor.withValues(alpha: 0.9);
+        colors[wordTokenIndexes[wi]] = hit;
+        colors[prefixTokenIndex] = hit;
+        break;
+      }
+    }
+  }
 
   /// 逐 token 计算语法颜色。
   ///
   /// 规则：
-  /// - 定冠词按性别上色，并把该颜色传给紧随其后的名词（跳过形容词等小写词）；
+  /// - 只看定冠词+格提示判性别上色（der/den/dem/des 会随格变义，见
+  ///   [_definiteArticleGenderColor]），判不出性别就不上色；
+  /// - 判出的性别传给紧随其后的名词（跳过形容词等小写词）；
   /// - 不定/否定/物主冠词灰色（性别有歧义），不传色；
-  /// - 其余大写名词用最近一个定冠词的颜色；拿不到性别就不上色，
+  /// - 其余大写名词用最近一个定冠词的颜色；拿不到性别就不上色；
   /// - 句首词不上色（分不清是名词还是句首大写）；
-  /// - 逗号、句号、分号等断句标点清空待继承颜色。
-  List<Color?> _buildGrammarColors(String text) {
+  /// - 逗号、句号、分号等断句标点清空待继承颜色与格提示。
+  List<Color?> _buildGrammarColors(
+    String text, {
+    Map<String, String> nounArticles = const {},
+  }) {
     final colors = List<Color?>.filled(_tokens.length, null);
     Color? pendingNounColor;
+    String? caseHint; // 固定介词支配的格：dat/akk/gen；拿不准为 null
     var wordIndex = 0;
     for (var i = 0; i < _tokens.length; i++) {
       final token = _tokens[i];
       final raw = text.substring(token.start, token.end);
       if (!token.isWord) {
-        if (RegExp(r'^[,.;:!?。，；]$').hasMatch(raw)) pendingNounColor = null;
+        if (RegExp(r'^[,.;:!?。，；]$').hasMatch(raw)) {
+          pendingNounColor = null;
+          caseHint = null;
+        }
         continue;
       }
       final lower = raw.toLowerCase();
       final isSentenceStart = wordIndex == 0;
       wordIndex++;
 
-      final definite = _definiteArticles[lower];
-      if (definite != null) {
-        colors[i] = definite.withValues(alpha: 0.9);
-        pendingNounColor = definite;
+      final prepositionCase = _prepositionCases[lower];
+      if (prepositionCase != null) {
+        caseHint = prepositionCase;
+        pendingNounColor = null;
+        continue;
+      }
+      if (_definiteArticles.contains(lower)) {
+        final dictionaryColor = _nextNounDictionaryColor(
+          i,
+          text,
+          nounArticles,
+        );
+        final genderColor =
+            dictionaryColor ?? _definiteArticleGenderColor(lower, caseHint);
+        caseHint = null;
+        if (genderColor == null) {
+          pendingNounColor = null;
+          continue; // 判不出性别 → 保持默认字色
+        }
+        colors[i] = genderColor.withValues(alpha: 0.9);
+        pendingNounColor = genderColor;
         continue;
       }
       if (_indefiniteArticles.contains(lower)) {
         colors[i] = _indefiniteColor.withValues(alpha: 0.9);
         pendingNounColor = null;
+        caseHint = null;
         continue;
       }
       final first = raw.codeUnitAt(0);
       final isUpper =
           (first >= 0x41 && first <= 0x5A) || (first >= 0xC0 && first <= 0xDE);
       if (isUpper && !isSentenceStart) {
-        // 性别未知就保持默认字色：涂色会把「不知道」包装成第四类信息。
-        colors[i] = pendingNounColor?.withValues(alpha: 0.9);
+        final dictionaryColor = _dictionaryColorForWord(raw, nounArticles);
+        // 词典确认过原始冠词时优先词典色（即使冠词判不出性别，如 dem/des/den 复数）；
+        // 否则沿用冠词给的 pending 色；仍未知就保持默认字色。
+        colors[i] = (dictionaryColor ?? pendingNounColor)?.withValues(
+          alpha: 0.9,
+        );
         pendingNounColor = null;
+        caseHint = null;
       }
     }
+    _applySeparableVerbColors(colors, text);
     return colors;
   }
 

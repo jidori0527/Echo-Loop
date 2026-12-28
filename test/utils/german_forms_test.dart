@@ -72,6 +72,51 @@ void main() {
       expect(germanFormsHint(null), isNull);
     });
 
+    test('动词带 Präsens/Präteritum/Partizip II/Präposition 时依次拼出', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'warten',
+          forms: const [
+            WordForm(label: 'Präsens', form: 'wartet'),
+            WordForm(label: 'Präteritum', form: 'wartete'),
+            WordForm(label: 'Partizip II', form: 'gewartet'),
+            WordForm(label: 'Präposition', form: 'auf + Akkusativ'),
+          ],
+        ),
+      );
+      expect(
+        hint,
+        'warten · Präsens: wartet · Präteritum: wartete · '
+        'Partizip II: gewartet · Präposition: auf + Akkusativ',
+      );
+    });
+
+    test('形容词带 Komparativ/Superlativ 时拼出', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'schön',
+          forms: const [
+            WordForm(label: 'Komparativ', form: 'schöner'),
+            WordForm(label: 'Superlativ', form: 'am schönsten'),
+          ],
+        ),
+      );
+      expect(hint, 'schön · Komparativ: schöner · Superlativ: am schönsten');
+    });
+
+    test('复合词 Bestandteile 也进提示', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'Bundeskanzler',
+          forms: const [
+            WordForm(label: 'Artikel', form: 'der'),
+            WordForm(label: 'Bestandteile', form: 'Bund + Kanzler'),
+          ],
+        ),
+      );
+      expect(hint, 'der Bundeskanzler · Bestandteile: Bund + Kanzler');
+    });
+
     test('复数里已带冠词时按原样保留', () {
       final hint = germanFormsHint(
         _entry(
@@ -91,14 +136,28 @@ void main() {
       expect(germanLemma('Kinder'), germanLemma('Kind'));
       expect(germanLemma('kind'), 'kind');
       expect(germanLemma('Häuser'), germanLemma('Haus'));
+      expect(germanLemma('Schule'), germanLemma('Schulen'));
+      expect(germanLemma('Tasche'), germanLemma('Taschen'));
       expect(germanLemma('arbeitete'), germanLemma('arbeiten'));
       expect(germanLemma('arbeitet'), germanLemma('arbeiten'));
     });
 
     test('变音折叠与 ß→ss', () {
-      expect(germanLemma('Straße'), 'strasse');
-      expect(germanLemma('schön'), 'schon');
+      expect(germanLemma('Straße'), 'strass');
+      expect(germanLemma('Straßen'), germanLemma('Straße'));
       expect(germanLemma('Äpfel'), germanLemma('Apfel'));
+      expect(germanLemma('schön'), 'schön');
+    });
+
+    test('折叠会误并不同真词时保持分离', () {
+      expect(germanLemma('schön'), isNot(germanLemma('schon')));
+      expect(germanLemma('wurde'), isNot(germanLemma('würde')));
+      expect(germanLemma('Maße'), isNot(germanLemma('Masse')));
+      expect(germanLemma('Leiter'), isNot(germanLemma('leiten')));
+      expect(germanLemma('Miete'), isNot(germanLemma('mieten')));
+      expect(germanLemma('Steuer'), isNot(germanLemma('steuern')));
+      expect(germanLemma('Lehrer'), isNot(germanLemma('lehren')));
+      expect(germanLemma('schöner'), germanLemma('schön'));
     });
 
     test('短词与例外词不被削空或误并', () {
@@ -106,6 +165,66 @@ void main() {
       expect(germanLemma('ist'), 'ist');
       expect(germanLemma('Basis'), 'basis');
       expect(germanLemma('Virus'), 'virus');
+      expect(germanLemma('Abend'), 'abend');
+      expect(germanLemma('Jugend'), 'jugend');
+      expect(germanLemma('Seite'), 'seite');
+      expect(germanLemma('heute'), 'heute');
+      expect(germanLemma('Karte'), 'karte');
+    });
+  });
+
+  group('德语名词候选与词典冠词', () {
+    test('germanNounCandidates 忽略句首词、去重并保序', () {
+      expect(
+        germanNounCandidates('Der große Mann kauft frisches Brot und Milch.'),
+        ['Mann', 'Brot', 'Milch'],
+      );
+      expect(germanNounCandidates('\nFrau kommt'), isEmpty); // 段首词仍视为句首
+      expect(germanNounCandidates('Der Mann und der Mann'), ['Mann']);
+      expect(germanNounCandidates('nur klein'), isEmpty);
+    });
+  });
+
+  group('德语名词冠词与格变格', () {
+    test('germanBaseArticle 取单一 Artikel，忽略不确定占位', () {
+      final entry = _entry(
+        headword: 'Frau',
+        forms: const [WordForm(label: 'Artikel', form: 'die')],
+      );
+      expect(germanBaseArticle(entry), 'die');
+      final uncertain = _entry(
+        headword: 'Kind',
+        forms: const [WordForm(label: 'Artikel', form: 'der/die/das')],
+      );
+      expect(germanBaseArticle(uncertain), isNull);
+    });
+
+    test('定冠词四格变格表覆盖三性', () {
+      expect(germanDefiniteArticleDeclension('der'), {
+        'nom': 'der',
+        'akk': 'den',
+        'dat': 'dem',
+        'gen': 'des',
+      });
+      expect(germanDefiniteArticleDeclension('die'), {
+        'nom': 'die',
+        'akk': 'die',
+        'dat': 'der',
+        'gen': 'der',
+      });
+      expect(germanDefiniteArticleDeclension('das'), {
+        'nom': 'das',
+        'akk': 'das',
+        'dat': 'dem',
+        'gen': 'des',
+      });
+      expect(germanDefiniteArticleDeclension('der/die/das'), isNull);
+      expect(germanPluralArticleDeclension(), {
+        'nom': 'die',
+        'akk': 'die',
+        'dat': 'den',
+        'gen': 'der',
+      });
     });
   });
 }

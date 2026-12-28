@@ -2106,6 +2106,18 @@
   "languageThai": "ไทย",
   "later": "Later",
   "learnedWordFormsShort": "Vocab",
+  "learnedWordFormsSubtitle": "Unique lemmas learned and word forms heard",
+  "vocabCountSummary": "{lemmas} lemmas · {forms} word forms",
+  "@vocabCountSummary": {
+    "placeholders": {
+      "lemmas": {
+        "type": "int"
+      },
+      "forms": {
+        "type": "int"
+      }
+    }
+  },
   "learnedWordsEmptyHint": "No words learned yet. Complete a listening session first.",
   "learnedWordsSortTimeAsc": "Oldest Learned",
   "learnedWordsSortTimeDesc": "Recently Learned",
@@ -2999,6 +3011,7 @@
   "transcriptionErrorAudioExpired": "Uploaded audio has expired. Please retry.",
   "transcriptionErrorAudioNotFound": "Uploaded audio was not found. Please retry.",
   "transcriptionErrorCompressedFileTooLarge": "Compressed file still exceeds 25MB",
+  "transcriptionErrorAudioExtractionFailed": "Could not extract audio from this video. Please try again.",
   "transcriptionErrorCompression": "Audio compression failed. Please check the audio and try again.",
   "transcriptionErrorConnection": "Unable to connect to server",
   "transcriptionErrorFileTooLarge": "File too large (max {maxMb}MB)",
@@ -3371,5 +3384,225 @@
   },
   "autoPlayListenAndRepeatRecordingToggle": "Auto-play shadowing recording",
   "autoPlayListenAndRepeatRecordingSubtitle": "After you repeat a sentence, automatically play your recording for pronunciation review",
-  "languageGerman": "German"
+  "languageGerman": "German",
+  "subtitleHistory": "Subtitle history",
+  "subtitleHistoryEmpty": "No previous subtitle versions yet.",
+  "subtitleHistoryRestore": "Restore",
+  "subtitleHistoryRestored": "Restored to this version.",
+  "subtitleHistoryFailed": "Could not restore this version.",
+  "subtitleHistoryHint": "Earlier subtitles are kept here before they are replaced.",
+  "subtitleHistoryMeta": "{sentences} sentences · {words} words",
+  "@subtitleHistoryMeta": {
+    "placeholders": {
+      "sentences": {
+        "type": "int"
+      },
+      "words": {
+        "type": "int"
+      }
+    }
+  },
+  "customAiSavedSwitch": "Saved and switched to \"{label}\"",
+  "@customAiSavedSwitch": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiSwitched": "Switched to \"{label}\"",
+  "@customAiSwitched": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiTitle": "Custom AI model",
+  "customAiAdd": "Add profile",
+  "customAiIntro1": "Save multiple OpenAI-compatible endpoints (Base URL / API Key / model).",
+  "customAiIntro2": "Tap a profile in the list to switch — translation, analysis, sense grouping, lookup, evaluation and the AI tutor switch immediately.",
+  "customAiEmpty": "No saved profiles yet",
+  "customAiEmptyHint": "Add one and AI features will use your model directly.",
+  "customAiCurrent": "Current",
+  "customAiEdit": "Edit",
+  "customAiUrlRequired": "Enter the Base URL first",
+  "customAiEmptyModels": "The endpoint returned an empty model list",
+  "customAiModelsFetched": "Fetched {count} models — choose below",
+  "@customAiModelsFetched": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customAiUrlModelRequired": "Enter the Base URL and model",
+  "customAiSaveFailed": "Save failed: {error}",
+  "@customAiSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiDeleteTitle": "Delete this profile?",
+  "customAiDeleteBody": "\"{label}\" will be removed from the list; if it is active, AI features switch to another profile or back to the default model.",
+  "@customAiDeleteBody": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiCancel": "Cancel",
+  "customAiDelete": "Delete",
+  "customAiEditTitle": "Edit AI profile",
+  "customAiNewTitle": "New AI profile",
+  "customAiEditorIntro": "Use your own OpenAI-compatible endpoint. Saving switches it active immediately; translation, analysis, sense grouping, lookup, evaluation and the AI tutor use this model.",
+  "customAiNameOptional": "Name (optional)",
+  "customAiNameExample": "e.g. DeepSeek official",
+  "customAiShow": "Show",
+  "customAiHide": "Hide",
+  "customAiModel": "Model",
+  "customAiRefreshing": "Refreshing…",
+  "customAiRefreshModels": "Refresh model list",
+  "customAiPickFromList": "Choose from list",
+  "customAiSelectModel": "Select model",
+  "customAiSaving": "Saving…",
+  "customAiSaveAndSwitch": "Save & switch",
+  "settingsDefaultModel": "Default model",
+  "dictAiArticleCases": "Definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
+  "@dictAiArticleCases": {
+    "placeholders": {
+      "nom": {
+        "type": "String"
+      },
+      "akk": {
+        "type": "String"
+      },
+      "dat": {
+        "type": "String"
+      },
+      "gen": {
+        "type": "String"
+      }
+    }
+  },
+  "dictAiPluralCases": "Plural definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
+  "@dictAiPluralCases": {
+    "placeholders": {
+      "nom": {
+        "type": "String"
+      },
+      "akk": {
+        "type": "String"
+      },
+      "dat": {
+        "type": "String"
+      },
+      "gen": {
+        "type": "String"
+      }
+    }
+  },
+  "favoritesExportAnkiAudioOption": "Include source audio (ZIP)",
+  "favoritesExportAnkiAudioOptionHint": "Cuts clips from the source recording by sentence timing so cards can play the original audio",
+  "favoritesExportAnkiAudioHint": "Import notes.txt; copy audio files from media/ into Anki's collection.media folder first.",
+  "dictationPracticeTitle": "Dictation practice",
+  "dictationPracticePrompt": "Listen and type the German sentence you hear.",
+  "dictationPracticePlay": "Play sentence",
+  "dictationPracticeInputHint": "Type the German sentence here",
+  "dictationPracticeCheck": "Check",
+  "dictationPracticeRetry": "Listen again",
+  "dictationPracticeScore": "{correct}/{total} correct · {percent}%",
+  "dictationPracticeUmlautHint": "Umlauts: {words} — write ä/ö/ü/ß (ae/oe/ue/ss is not correct)",
+  "dictationPracticeWrongTitle": "Words to fix",
+  "dictationPracticeAllCorrect": "All correct!",
+  "@dictationPracticeScore": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@dictationPracticeUmlautHint": {
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
+  "subtitleShowTranslation": "Bilingual subtitles (German + native translation)",
+  "subtitleShowTranslationHint": "Show native-language translations in all subtitle lists; uses AI translation quota",
+  "wrongWordsTitle": "Wrong words",
+  "wrongWordsEmpty": "No wrong words yet. Words you miss in dictation are collected here.",
+  "wrongWordsClear": "Clear wrong words",
+  "wrongWordsClearConfirm": "Clear all wrong words?",
+  "wrongWordsSourceDictation": "Dictation",
+  "wrongWordsSettingsSubtitle": "Words missed in dictation are collected automatically",
+  "cefrListeningTitle": "CEFR listening test",
+  "cefrListeningIntro": "Listen and choose the correct answer. 12 questions, about 3 minutes; result is for self-assessment only.",
+  "cefrListeningPlay": "Play audio",
+  "cefrListeningQuestion": "Question {current}/{total}",
+  "cefrListeningNext": "Next",
+  "cefrListeningFinish": "Show result",
+  "cefrListeningResult": "{correct}/{total} correct",
+  "cefrListeningLevelLabel": "Estimated level: {level}",
+  "cefrListeningBelowA1": "Below A1",
+  "cefrListeningRetry": "Retake",
+  "cefrListeningSettingsSubtitle": "12 listening questions to estimate your CEFR level (self-assessment)",
+  "cefrListeningNoAnswer": "Please choose an answer first",
+  "@cefrListeningQuestion": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@cefrListeningResult": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@cefrListeningLevelLabel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "pronunciationDrillTitle": "Pronunciation drills",
+  "pronunciationDrillIntro": "Listen to minimal pairs and pick the word you hear; repeat it aloud after listening.",
+  "pronunciationDrillPlay": "Play audio",
+  "pronunciationDrillNext": "Next",
+  "pronunciationDrillFinish": "Show result",
+  "pronunciationDrillScore": "{correct}/{total} correct",
+  "pronunciationDrillRetry": "Practice again",
+  "pronunciationDrillSettingsSubtitle": "Minimal pairs for vowels, umlauts, ich-Laut and final devoicing",
+  "@pronunciationDrillScore": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "speechRegionTitle": "German regional variant",
+  "speechRegionSubtitle": "Normalizes Austrian/Swiss words to standard German when scoring (e.g. Jänner/Januar, Velo/Fahrrad) for reading and dictation matching; does not change transcription."
 }

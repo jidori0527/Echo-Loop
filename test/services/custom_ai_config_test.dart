@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:echo_loop/services/custom_ai_config.dart';
+import 'package:echo_loop/utils/text_normalize.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _RecordingAdapter implements HttpClientAdapter {
@@ -133,6 +134,48 @@ void main() {
 
       await dio.post<Object?>('/api/v1/stream/translate', data: {'text': 'x'});
       expect(adapter.headers.last.containsKey(kCustomAiApiKeyHeader), isFalse);
+    });
+  });
+
+  group('customAiCacheTag', () {
+    test('默认模型返回空串，不改写既有缓存键', () {
+      CustomAiConfigStore.debugSetCurrent(null);
+      expect(customAiCacheTag(), '');
+      expect(withAiModelTag('abc', customAiCacheTag()), 'abc');
+    });
+
+    test('同 baseUrl+model 指纹稳定，换 apiKey 不变，换模型即变', () {
+      const a = CustomAiConfig(
+        baseUrl: 'https://api.deepseek.com',
+        apiKey: 'k1',
+        model: 'deepseek-chat',
+      );
+      const b = CustomAiConfig(
+        baseUrl: 'https://api.deepseek.com',
+        apiKey: 'k2',
+        model: 'deepseek-chat',
+      );
+      const c = CustomAiConfig(
+        baseUrl: 'https://api.deepseek.com',
+        apiKey: 'k1',
+        model: 'deepseek-reasoner',
+      );
+      expect(customAiCacheTag(a), startsWith('ai-'));
+      expect(customAiCacheTag(a), customAiCacheTag(b));
+      expect(customAiCacheTag(a), isNot(customAiCacheTag(c)));
+      expect(
+        withAiModelTag('abc', customAiCacheTag(a)),
+        isNot(withAiModelTag('abc', customAiCacheTag(c))),
+      );
+    });
+
+    test('缺 model 的配置视为未启用', () {
+      const incomplete = CustomAiConfig(
+        baseUrl: 'https://api.deepseek.com',
+        apiKey: 'k1',
+        model: ' ',
+      );
+      expect(customAiCacheTag(incomplete), '');
     });
   });
 }

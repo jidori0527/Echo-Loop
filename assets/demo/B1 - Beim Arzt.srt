@@ -1,23 +1,23 @@
 1
-00:00:00,000 --> 00:00:02,664
+00:00:00,000 --> 00:00:02,500
 Guten Morgen, ich habe einen Termin um neun Uhr.
 
 2
-00:00:03,014 --> 00:00:04,294
+00:00:02,760 --> 00:00:03,960
 Was fehlt Ihnen denn?
 
 3
-00:00:04,644 --> 00:00:07,413
+00:00:04,320 --> 00:00:07,120
 Ich habe seit drei Tagen Kopfschmerzen und Fieber.
 
 4
-00:00:07,763 --> 00:00:09,697
+00:00:07,520 --> 00:00:09,480
 Haben Sie auch Husten oder Schnupfen?
 
 5
-00:00:10,047 --> 00:00:13,312
+00:00:09,880 --> 00:00:13,080
 Ja, ein wenig Husten. Ich fühle mich sehr müde.
 
 6
-00:00:13,662 --> 00:00:17,397
+00:00:13,380 --> 00:00:17,140
 Ich verschreibe Ihnen ein Medikament. Ruhen Sie sich zwei Tage aus.

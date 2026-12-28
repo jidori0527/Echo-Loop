@@ -1,0 +1,46 @@
+import 'package:echo_loop/services/wrong_words_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    WrongWordStore.instance.resetForTest();
+    await WrongWordStore.instance.ensureLoaded();
+  });
+
+  test('听写错词自动收集、重复累加，清空后持久化为空', () async {
+    await WrongWordStore.instance.recordErrors(
+      const ['München', 'Brot', 'München'],
+      source: 'dictation',
+    );
+    var entries = WrongWordStore.instance.entries.value;
+    expect(entries.map((e) => e.word), containsAll(['München', 'Brot']));
+    expect(entries.firstWhere((e) => e.word == 'München').count, 1);
+
+    await WrongWordStore.instance.recordErrors(const ['München']);
+    entries = WrongWordStore.instance.entries.value;
+    expect(entries.firstWhere((e) => e.word == 'München').count, 2);
+
+    await WrongWordStore.instance.remove('Brot');
+    expect(
+      WrongWordStore.instance.entries.value.map((e) => e.word),
+      isNot(contains('Brot')),
+    );
+
+    await WrongWordStore.instance.clear();
+    expect(WrongWordStore.instance.entries.value, isEmpty);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(WrongWordStore.storageKey), isNull);
+  });
+
+  test('重启后从本地恢复错词本', () async {
+    await WrongWordStore.instance.recordErrors(const ['Tasche']);
+    WrongWordStore.instance.resetForTest();
+    await WrongWordStore.instance.ensureLoaded();
+    expect(
+      WrongWordStore.instance.entries.value.map((e) => e.word),
+      ['Tasche'],
+    );
+  });
+}

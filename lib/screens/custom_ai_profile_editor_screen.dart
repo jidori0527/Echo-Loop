@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/custom_ai_config.dart';
 import '../services/custom_ai_model_catalog.dart';
 import '../theme/app_theme.dart';
@@ -70,7 +71,7 @@ class _CustomAiProfileEditorScreenState
   Future<void> _refreshModels() async {
     final baseUrl = normalizeCustomAiBaseUrl(_baseUrlController.text);
     if (baseUrl.isEmpty) {
-      _showNotice('请先填写 Base URL', error: true);
+      _showNotice(AppLocalizations.of(context)!.customAiUrlRequired, error: true);
       return;
     }
     FocusScope.of(context).unfocus();
@@ -89,10 +90,10 @@ class _CustomAiProfileEditorScreenState
         _models = models;
         _loadingModels = false;
         if (models.isEmpty) {
-          _notice = '接口返回了空的模型列表';
+          _notice = AppLocalizations.of(context)!.customAiEmptyModels;
           _noticeIsError = true;
         } else {
-          _notice = '已获取 ${models.length} 个模型，在下方选择';
+          _notice = AppLocalizations.of(context)!.customAiModelsFetched(models.length);
           _noticeIsError = false;
           if (!models.contains(currentModel)) {
             final saved = widget.profile?.config.model;
@@ -119,7 +120,7 @@ class _CustomAiProfileEditorScreenState
       model: _modelController.text,
     ).normalizedConfig;
     if (config.baseUrl.isEmpty || config.model.isEmpty) {
-      _showNotice('请填写 Base URL 和模型', error: true);
+      _showNotice(AppLocalizations.of(context)!.customAiUrlModelRequired, error: true);
       return;
     }
     setState(() {
@@ -138,7 +139,7 @@ class _CustomAiProfileEditorScreenState
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _notice = '保存失败：$error';
+        _notice = AppLocalizations.of(context)!.customAiSaveFailed('$error');
         _noticeIsError = true;
       });
     }
@@ -150,19 +151,18 @@ class _CustomAiProfileEditorScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('删除这套配置？'),
+        title: Text(AppLocalizations.of(context)!.customAiDeleteTitle),
         content: Text(
-          '「${profile.label}」会从列表移除；如果它是当前配置，'
-          'AI 功能会切换到另一套或回到默认模型。',
+          AppLocalizations.of(context)!.customAiDeleteBody(profile.label),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+            child: Text(AppLocalizations.of(context)!.customAiCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('删除'),
+            child: Text(AppLocalizations.of(context)!.customAiDelete),
           ),
         ],
       ),
@@ -176,11 +176,14 @@ class _CustomAiProfileEditorScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final isEditing = widget.profile != null;
     final selectedModel = _modelController.text.trim();
 
     return Scaffold(
-      appBar: AppBar(title: Text(isEditing ? '编辑 AI 配置' : '新增 AI 配置')),
+      appBar: AppBar(
+        title: Text(isEditing ? l10n.customAiEditTitle : l10n.customAiNewTitle),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
@@ -192,8 +195,7 @@ class _CustomAiProfileEditorScreenState
               AppSpacing.m,
             ),
             child: Text(
-              '填入自己的 OpenAI 兼容端点。保存后会立即切换为当前配置，'
-              '翻译、解析、意群、查词、评测和 AI 助教都会用这套模型。',
+              l10n.customAiEditorIntro,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -209,10 +211,10 @@ class _CustomAiProfileEditorScreenState
                   TextField(
                     controller: _nameController,
                     autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: '名称（可选）',
-                      hintText: '例如 DeepSeek 官方',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: l10n.customAiNameOptional,
+                      hintText: l10n.customAiNameExample,
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.s),
@@ -237,7 +239,7 @@ class _CustomAiProfileEditorScreenState
                       hintText: 'sk-...',
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
-                        tooltip: _obscureApiKey ? '显示' : '隐藏',
+                        tooltip: _obscureApiKey ? l10n.customAiShow : l10n.customAiHide,
                         icon: Icon(
                           _obscureApiKey
                               ? Icons.visibility_off
@@ -254,10 +256,10 @@ class _CustomAiProfileEditorScreenState
                     controller: _modelController,
                     autocorrect: false,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: '模型',
+                    decoration: InputDecoration(
+                      labelText: l10n.customAiModel,
                       hintText: 'deepseek-chat',
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.s),
@@ -270,15 +272,19 @@ class _CustomAiProfileEditorScreenState
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.refresh),
-                    label: Text(_loadingModels ? '刷新中…' : '刷新模型列表'),
+                    label: Text(
+                      _loadingModels
+                          ? l10n.customAiRefreshing
+                          : l10n.customAiRefreshModels,
+                    ),
                   ),
                   if (_models.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.s),
                     InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: '从列表选择模型',
-                        border: OutlineInputBorder(),
-                        contentPadding: EdgeInsets.symmetric(
+                      decoration: InputDecoration(
+                        labelText: l10n.customAiPickFromList,
+                        border: const OutlineInputBorder(),
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 2,
                         ),
@@ -289,7 +295,7 @@ class _CustomAiProfileEditorScreenState
                               ? selectedModel
                               : null,
                           isExpanded: true,
-                          hint: const Text('选择模型'),
+                          hint: Text(l10n.customAiSelectModel),
                           items: [
                             for (final model in _models)
                               DropdownMenuItem<String>(
@@ -325,7 +331,11 @@ class _CustomAiProfileEditorScreenState
                       Expanded(
                         child: FilledButton(
                           onPressed: _saving ? null : _save,
-                          child: Text(_saving ? '保存中…' : '保存并切换'),
+                          child: Text(
+                            _saving
+                                ? l10n.customAiSaving
+                                : l10n.customAiSaveAndSwitch,
+                          ),
                         ),
                       ),
                       if (isEditing) ...[
@@ -335,7 +345,7 @@ class _CustomAiProfileEditorScreenState
                           style: TextButton.styleFrom(
                             foregroundColor: theme.colorScheme.error,
                           ),
-                          child: const Text('删除'),
+                          child: Text(AppLocalizations.of(context)!.customAiDelete),
                         ),
                       ],
                     ],

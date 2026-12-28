@@ -2279,6 +2279,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get learnedWordFormsShort => 'คำศัพท์';
 
   @override
+  String get learnedWordFormsSubtitle =>
+      'คำหลักที่เรียนสะสมและรูปคำที่เคยได้ยิน';
+
+  @override
+  String vocabCountSummary(int lemmas, int forms) {
+    return '$lemmas คำหลัก · $forms รูปคำ';
+  }
+
+  @override
   String get learnedWordsEmptyHint =>
       'ยังไม่มีคำที่เรียนรู้ กรุณาฟังให้จบหนึ่งรอบก่อน';
 
@@ -5320,6 +5329,10 @@ class AppLocalizationsTh extends AppLocalizations {
       'ไฟล์ที่บีบอัดแล้วยังมีขนาดเกิน 25MB';
 
   @override
+  String get transcriptionErrorAudioExtractionFailed =>
+      'ไม่สามารถแยกเสียงออกจากวิดีโอนี้ได้ โปรดลองอีกครั้ง';
+
+  @override
   String get transcriptionErrorCompression =>
       'บีบอัดเสียงไม่สำเร็จ โปรดตรวจสอบไฟล์เสียงแล้วลองอีกครั้ง.';
 
@@ -6402,4 +6415,307 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get languageGerman => 'ภาษาเยอรมัน';
+
+  @override
+  String get subtitleHistory => 'ประวัติคำบรรยาย';
+
+  @override
+  String get subtitleHistoryEmpty => 'ยังไม่มีเวอร์ชันคำบรรยายก่อนหน้า';
+
+  @override
+  String get subtitleHistoryRestore => 'กู้คืน';
+
+  @override
+  String get subtitleHistoryRestored => 'กู้คืนเวอร์ชันนี้แล้ว';
+
+  @override
+  String get subtitleHistoryFailed => 'กู้คืนไม่สำเร็จ';
+
+  @override
+  String get subtitleHistoryHint =>
+      'คำบรรยายเดิมจะถูกเก็บไว้ที่นี่ก่อนถูกแทนที่';
+
+  @override
+  String subtitleHistoryMeta(int sentences, int words) {
+    return '$sentences ประโยค · $words คำ';
+  }
+
+  @override
+  String customAiSavedSwitch(String label) {
+    return 'บันทึกและสลับไปที่ \"$label\"';
+  }
+
+  @override
+  String customAiSwitched(String label) {
+    return 'สลับไปที่ \"$label\"';
+  }
+
+  @override
+  String get customAiTitle => 'โมเดล AI ที่กำหนดเอง';
+
+  @override
+  String get customAiAdd => 'เพิ่มโปรไฟล์';
+
+  @override
+  String get customAiIntro1 =>
+      'บันทึกปลายทางที่เข้ากันได้กับ OpenAI หลายชุดได้ (Base URL / API Key / โมเดล)';
+
+  @override
+  String get customAiIntro2 =>
+      'แตะโปรไฟล์ในรายการเพื่อสลับ การแปล การวิเคราะห์ การจัดกลุ่มความหมาย การค้นหา การประเมิน และผู้ช่วย AI จะเปลี่ยนไปใช้ทันที';
+
+  @override
+  String get customAiEmpty => 'ยังไม่มีโปรไฟล์ที่บันทึก';
+
+  @override
+  String get customAiEmptyHint =>
+      'เพิ่มโปรไฟล์แล้วฟีเจอร์ AI จะใช้โมเดลของคุณทันที';
+
+  @override
+  String get customAiCurrent => 'ปัจจุบัน';
+
+  @override
+  String get customAiEdit => 'แก้ไข';
+
+  @override
+  String get customAiUrlRequired => 'กรุณากรอก Base URL ก่อน';
+
+  @override
+  String get customAiEmptyModels => 'ปลายทางส่งรายการโมเดลว่างกลับมา';
+
+  @override
+  String customAiModelsFetched(int count) {
+    return 'ดึงโมเดลได้ $count รายการ เลือกด้านล่าง';
+  }
+
+  @override
+  String get customAiUrlModelRequired => 'กรุณากรอก Base URL และโมเดล';
+
+  @override
+  String customAiSaveFailed(String error) {
+    return 'บันทึกไม่สำเร็จ: $error';
+  }
+
+  @override
+  String get customAiDeleteTitle => 'ลบโปรไฟล์นี้?';
+
+  @override
+  String customAiDeleteBody(String label) {
+    return '\"$label\" จะถูกลบออกจากรายการ หากเป็นโปรไฟล์ปัจจุบัน ฟีเจอร์ AI จะสลับไปใช้โปรไฟล์อื่นหรือกลับไปใช้โมเดลเริ่มต้น';
+  }
+
+  @override
+  String get customAiCancel => 'ยกเลิก';
+
+  @override
+  String get customAiDelete => 'ลบ';
+
+  @override
+  String get customAiEditTitle => 'แก้ไขโปรไฟล์ AI';
+
+  @override
+  String get customAiNewTitle => 'เพิ่มโปรไฟล์ AI';
+
+  @override
+  String get customAiEditorIntro =>
+      'ใส่ปลายทางที่เข้ากันได้กับ OpenAI ของคุณ เมื่อบันทึกจะสลับเป็นโปรไฟล์ปัจจุบันทันที การแปล การวิเคราะห์ การจัดกลุ่มความหมาย การค้นหา การประเมิน และผู้ช่วย AI จะใช้โมเดลนี้';
+
+  @override
+  String get customAiNameOptional => 'ชื่อ (ไม่บังคับ)';
+
+  @override
+  String get customAiNameExample => 'เช่น DeepSeek official';
+
+  @override
+  String get customAiShow => 'แสดง';
+
+  @override
+  String get customAiHide => 'ซ่อน';
+
+  @override
+  String get customAiModel => 'โมเดล';
+
+  @override
+  String get customAiRefreshing => 'กำลังรีเฟรช…';
+
+  @override
+  String get customAiRefreshModels => 'รีเฟรชรายการโมเดล';
+
+  @override
+  String get customAiPickFromList => 'เลือกจากรายการ';
+
+  @override
+  String get customAiSelectModel => 'เลือกโมเดล';
+
+  @override
+  String get customAiSaving => 'กำลังบันทึก…';
+
+  @override
+  String get customAiSaveAndSwitch => 'บันทึกและสลับ';
+
+  @override
+  String get settingsDefaultModel => 'โมเดลเริ่มต้น';
+
+  @override
+  String dictAiArticleCases(String nom, String akk, String dat, String gen) {
+    return 'คำนำหน้านามตามกรณี: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
+
+  @override
+  String dictAiPluralCases(String nom, String akk, String dat, String gen) {
+    return 'คำนำหน้านามพหูพจน์ตามกรณี: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
+
+  @override
+  String get favoritesExportAnkiAudioOption => 'แนบเสียงต้นฉบับ (ZIP)';
+
+  @override
+  String get favoritesExportAnkiAudioOptionHint =>
+      'ตัดเสียงตามเวลาของประโยคให้การ์ด Anki เล่นเสียงต้นฉบับได้';
+
+  @override
+  String get favoritesExportAnkiAudioHint =>
+      'ใช้ notes.txt ในการนำเข้า และคัดลอกไฟล์ใน media/ ไปที่ collection.media ของ Anki ก่อน';
+
+  @override
+  String get dictationPracticeTitle => 'ฝึกเขียนตามคำบอก';
+
+  @override
+  String get dictationPracticePrompt =>
+      'ฟังแล้วพิมพ์ประโยคภาษาเยอรมันที่ได้ยิน';
+
+  @override
+  String get dictationPracticePlay => 'เล่นประโยค';
+
+  @override
+  String get dictationPracticeInputHint => 'พิมพ์ประโยคภาษาเยอรมันที่นี่';
+
+  @override
+  String get dictationPracticeCheck => 'ตรวจสอบ';
+
+  @override
+  String get dictationPracticeRetry => 'ฟังอีกครั้ง';
+
+  @override
+  String dictationPracticeScore(int correct, int total, int percent) {
+    return 'ถูก $correct/$total · $percent%';
+  }
+
+  @override
+  String dictationPracticeUmlautHint(String words) {
+    return 'ตัวอักษรพิเศษ: $words — เขียน ä/ö/ü/ß';
+  }
+
+  @override
+  String get dictationPracticeWrongTitle => 'คำที่ต้องแก้';
+
+  @override
+  String get dictationPracticeAllCorrect => 'ถูกทั้งหมด!';
+
+  @override
+  String get subtitleShowTranslation =>
+      'คำบรรยายสองภาษา (เยอรมัน + คำแปลภาษาแม่)';
+
+  @override
+  String get subtitleShowTranslationHint =>
+      'แสดงคำแปลภาษาแม่ในรายการคำบรรยายทั้งหมด ใช้โควตาการแปล AI';
+
+  @override
+  String get wrongWordsTitle => 'สมุดคำผิด';
+
+  @override
+  String get wrongWordsEmpty =>
+      'ยังไม่มีคำผิด คำที่เขียนผิดในการเขียนตามคำบอกจะถูกรวบรวมที่นี่';
+
+  @override
+  String get wrongWordsClear => 'ล้างสมุดคำผิด';
+
+  @override
+  String get wrongWordsClearConfirm => 'ล้างคำผิดทั้งหมดหรือไม่';
+
+  @override
+  String get wrongWordsSourceDictation => 'เขียนตามคำบอก';
+
+  @override
+  String get wrongWordsSettingsSubtitle =>
+      'คำที่ผิดในการเขียนตามคำบอกจะถูกรวบรวมอัตโนมัติ';
+
+  @override
+  String get cefrListeningTitle => 'แบบทดสอบการฟัง CEFR';
+
+  @override
+  String get cefrListeningIntro =>
+      'ฟังเสียงแล้วเลือกคำตอบที่ถูกต้อง 12 ข้อ ประมาณ 3 นาที ผลใช้เพื่อประเมินตนเองเท่านั้น';
+
+  @override
+  String get cefrListeningPlay => 'เล่นเสียง';
+
+  @override
+  String cefrListeningQuestion(int current, int total) {
+    return 'ข้อ $current/$total';
+  }
+
+  @override
+  String get cefrListeningNext => 'ถัดไป';
+
+  @override
+  String get cefrListeningFinish => 'ดูผลลัพธ์';
+
+  @override
+  String cefrListeningResult(int correct, int total) {
+    return 'ตอบถูก $correct/$total';
+  }
+
+  @override
+  String cefrListeningLevelLabel(String level) {
+    return 'ระดับโดยประมาณ: $level';
+  }
+
+  @override
+  String get cefrListeningBelowA1 => 'ต่ำกว่า A1';
+
+  @override
+  String get cefrListeningRetry => 'ทำใหม่';
+
+  @override
+  String get cefrListeningSettingsSubtitle =>
+      'แบบทดสอบการฟัง 12 ข้อเพื่อประเมินระดับ CEFR';
+
+  @override
+  String get cefrListeningNoAnswer => 'กรุณาเลือกคำตอบก่อน';
+
+  @override
+  String get pronunciationDrillTitle => 'ฝึกการออกเสียง';
+
+  @override
+  String get pronunciationDrillIntro =>
+      'ฟังคำที่ต่างกันเล็กน้อยแล้วเลือกคำที่ได้ยิน ฟังเสร็จแล้วลองออกเสียงตาม';
+
+  @override
+  String get pronunciationDrillPlay => 'เล่นเสียง';
+
+  @override
+  String get pronunciationDrillNext => 'ถัดไป';
+
+  @override
+  String get pronunciationDrillFinish => 'ดูผลลัพธ์';
+
+  @override
+  String pronunciationDrillScore(int correct, int total) {
+    return 'ตอบถูก $correct/$total';
+  }
+
+  @override
+  String get pronunciationDrillRetry => 'ฝึกอีกครั้ง';
+
+  @override
+  String get pronunciationDrillSettingsSubtitle =>
+      'แบบฝึกเสียงสระ สระผสม ich-Laut และเสียงท้ายคำ';
+
+  @override
+  String get speechRegionTitle => 'ภาษาถิ่นเยอรมัน';
+
+  @override
+  String get speechRegionSubtitle =>
+      'ปรับคำในภาษาถิ่นออสเตรีย/สวิสให้เป็นภาษาเยอรมันมาตรฐานตอนให้คะแนน (เช่น Jänner/Januar, Velo/Fahrrad) สำหรับการอ่านและเขียนตามคำบอก ไม่เปลี่ยนการถอดเสียง';
 }

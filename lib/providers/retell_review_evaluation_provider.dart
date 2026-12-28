@@ -139,9 +139,12 @@ class RetellReviewEvaluationController
       await for (final frame in frames) {
         if (!_isCurrent(generation, attemptKey)) return;
         final basicRating = transcriptCache.cachedBasicRating(recordingPath);
-        final evaluation = basicRating == null
-            ? frame.evaluation
-            : frame.evaluation.withRating(basicRating.reviewRating);
+        // 基础评分（词面覆盖）只在 AI 评级还没到达时当占位；
+        // AI 详细点评的评级到了就以 AI 为准，不能被覆盖率覆盖掉。
+        final evaluation =
+            frame.evaluation.rating == null && basicRating != null
+            ? frame.evaluation.withRating(basicRating.reviewRating)
+            : frame.evaluation;
         state = RetellReviewEvaluationState(
           attemptKey: attemptKey,
           phase: frame.isFinal

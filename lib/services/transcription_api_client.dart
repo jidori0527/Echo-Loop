@@ -231,6 +231,8 @@ class TranscriptionApiClient {
     required String accessToken,
     bool mergeSentences = false,
     int? durationSeconds,
+    /// 强制重新转录：通知后端忽略旧字幕缓存重新提交任务。
+    bool force = false,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v2/user-audio/submit-transcription',
@@ -246,6 +248,7 @@ class TranscriptionApiClient {
         'language': language,
         // 关闭「自动合并短句」时传 false，后端返回未合并基线
         'mergeSentences': mergeSentences,
+        if (force) 'force': true,
       },
       options: _authOptions(accessToken),
     );

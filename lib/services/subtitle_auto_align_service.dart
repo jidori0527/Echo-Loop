@@ -688,37 +688,51 @@ const _germanSplitTimeToleranceMs = 250.0;
 final _sentencePunctuationPattern = RegExp(r'[.,;:!?…。，；：！？]');
 final _sentenceTokenPattern = RegExp(r'\S+');
 
-/// 德语长串句界恢复的元数据前置条件（不依赖音频解码）。
+/// 逐句找出「德语长串恢复」可以处理的句子词区间。
 ///
-/// 同时用于服务入口门禁与恢复纯函数，避免正常德语单句缓存触发不必要的解码。
-bool _isGermanRestoreCandidate({
-  required List<TranscriptSentence> sentences,
-  required List<WordTimestamp> words,
+/// 有 startWordIndex/endWordIndex：按索引取切片（单句且索引没覆盖全部词时不处理，
+/// 与旧行为一致）；句索引缺失时只有「整段仅一句」才退回全量词表（兼容旧字幕）。
+({int start, int end})? _germanRestoreWordRange(
+  TranscriptSentence sentence,
+  List<WordTimestamp> words,
+  int sentenceCount,
+) {
+  final startWordIndex = sentence.startWordIndex;
+  final endWordIndex = sentence.endWordIndex;
+  if (startWordIndex != null && endWordIndex != null) {
+    if (startWordIndex < 0 ||
+        endWordIndex < startWordIndex ||
+        endWordIndex >= words.length) {
+      return null;
+    }
+    if (sentenceCount == 1 &&
+        (startWordIndex != 0 || endWordIndex != words.length - 1)) {
+      return null;
+    }
+    return (start: startWordIndex, end: endWordIndex);
+  }
+  if (sentenceCount == 1 && words.isNotEmpty) {
+    return (start: 0, end: words.length - 1);
+  }
+  return null;
+}
+
+/// 单句候选条件（[slice] 为该句对应的词表切片）。
+bool _isGermanSentenceRestoreCandidate({
+  required TranscriptSentence sentence,
+  required List<WordTimestamp> slice,
   required String? language,
   required bool autoMergeShortSentences,
 }) {
   if (!isGermanLanguageCode(language) || autoMergeShortSentences) {
     return false;
   }
-  if (sentences.length != 1 || words.isEmpty) {
-    return false;
-  }
-
-  final sentence = sentences.single;
-  final startWordIndex = sentence.startWordIndex;
-  final endWordIndex = sentence.endWordIndex;
-  if (startWordIndex != null || endWordIndex != null) {
-    if (startWordIndex != 0 || endWordIndex != words.length - 1) {
-      return false;
-    }
-  }
-  if (words.length < _germanSplitMinWordCount) {
+  if (slice.isEmpty || slice.length < _germanSplitMinWordCount) {
     return false;
   }
   if (_sentencePunctuationPattern.hasMatch(sentence.text)) {
     return false;
   }
-
   final startSec = sentence.startTime.inMilliseconds / 1000;
   final endSec = sentence.endTime.inMilliseconds / 1000;
   if (!startSec.isFinite || !endSec.isFinite || endSec <= startSec) {
@@ -728,14 +742,13 @@ bool _isGermanRestoreCandidate({
       _germanSplitMinSentenceDurationMs) {
     return false;
   }
-
   final matches = _sentenceTokenPattern.allMatches(sentence.text).toList();
-  if (matches.length != words.length) {
+  if (matches.length != slice.length) {
     return false;
   }
-  for (var i = 0; i < words.length; i++) {
+  for (var i = 0; i < slice.length; i++) {
     final token = matches[i].group(0)!.trim();
-    final wordText = words[i].word.trim();
+    final wordText = slice[i].word.trim();
     if (token.isEmpty ||
         wordText.isEmpty ||
         token.toLowerCase() != wordText.toLowerCase()) {
@@ -743,6 +756,40 @@ bool _isGermanRestoreCandidate({
     }
   }
   return true;
+}
+
+/// 德语长串句界恢复的元数据前置条件（不依赖音频解码）。
+///
+/// 同时用于服务入口门禁与恢复纯函数，避免正常德语单句缓存触发不必要的解码。
+/// 多句字幕里只要有一句满足条件就返回 true。
+bool _isGermanRestoreCandidate({
+  required List<TranscriptSentence> sentences,
+  required List<WordTimestamp> words,
+  required String? language,
+  required bool autoMergeShortSentences,
+}) {
+  if (!isGermanLanguageCode(language) || autoMergeShortSentences) {
+    return false;
+  }
+  if (sentences.isEmpty || words.isEmpty) {
+    return false;
+  }
+  for (final sentence in sentences) {
+    final range = _germanRestoreWordRange(sentence, words, sentences.length);
+    if (range == null) {
+      continue;
+    }
+    final slice = words.sublist(range.start, range.end + 1);
+    if (_isGermanSentenceRestoreCandidate(
+      sentence: sentence,
+      slice: slice,
+      language: language,
+      autoMergeShortSentences: autoMergeShortSentences,
+    )) {
+      return true;
+    }
+  }
+  return false;
 }
 
 class _GermanSplitCandidate {
@@ -761,12 +808,12 @@ class _GermanSplitCandidate {
   });
 }
 
-/// 对德语、未合并短句的单一无标点超长异常串，结合可靠的文本/词时间映射与
-/// 已有静音检测恢复句界。
+/// 对德语、未合并短句的无标点超长异常句（单句或长句嵌在多句里都可），结合可靠的
+/// 文本/词时间映射与已有静音检测恢复句界。
 ///
 /// 仅在同时满足以下条件时返回按词区间切分的新句子列表，否则返回 null（原样保留）：
 /// - 语言为德语且未开启短句合并；
-/// - 只有一条句子、无标点、词数/时长异常偏长；
+/// - 目标句无标点、词数/时长异常偏长，且词索引能定位到它的词区间；
 /// - 句子文本与词级时间戳逐词对应、时间单调且仅轻微重叠；
 /// - 检测到足够长且能可靠对应到词边界的静音。
 ///
@@ -781,16 +828,68 @@ List<TranscriptSentence>? restoreGermanSentenceBoundariesIfPossible({
   SilenceDetectionStrategy strategy = const FixedThresholdSilenceStrategy(),
   AutoAlignConfig config = defaultAutoAlignConfig,
 }) {
-  if (!_isGermanRestoreCandidate(
-    sentences: sentences,
-    words: words,
-    language: language,
-    autoMergeShortSentences: autoMergeShortSentences,
-  )) {
+  if (!isGermanLanguageCode(language) || autoMergeShortSentences) {
+    return null;
+  }
+  if (sentences.isEmpty || words.isEmpty) {
     return null;
   }
 
-  final sentence = sentences.single;
+  final out = <TranscriptSentence>[];
+  var changed = false;
+  for (final sentence in sentences) {
+    final range = _germanRestoreWordRange(sentence, words, sentences.length);
+    if (range == null) {
+      out.add(sentence);
+      continue;
+    }
+    final slice = words.sublist(range.start, range.end + 1);
+    if (!_isGermanSentenceRestoreCandidate(
+      sentence: sentence,
+      slice: slice,
+      language: language,
+      autoMergeShortSentences: autoMergeShortSentences,
+    )) {
+      out.add(sentence);
+      continue;
+    }
+    final restored = _restoreGermanForSlice(
+      sentence: sentence,
+      words: slice,
+      audioData: audioData,
+      config: config,
+      strategy: strategy,
+    );
+    if (restored == null) {
+      out.add(sentence);
+      continue;
+    }
+    changed = true;
+    for (final s in restored) {
+      final sw = s.startWordIndex;
+      final ew = s.endWordIndex;
+      out.add(
+        TranscriptSentence(
+          text: s.text,
+          startTime: s.startTime,
+          endTime: s.endTime,
+          startWordIndex: sw == null ? null : sw + range.start,
+          endWordIndex: ew == null ? null : ew + range.start,
+        ),
+      );
+    }
+  }
+  return changed ? out : null;
+}
+
+/// 对单句的词区间做静音切分（输出索引相对该切片），失败返回 null。
+List<TranscriptSentence>? _restoreGermanForSlice({
+  required TranscriptSentence sentence,
+  required List<WordTimestamp> words,
+  required DecodedAudioData audioData,
+  required AutoAlignConfig config,
+  required SilenceDetectionStrategy strategy,
+}) {
   final startSec = sentence.startTime.inMilliseconds / 1000;
   final endSec = sentence.endTime.inMilliseconds / 1000;
   final durationSec = audioData.samples.length / audioData.sampleRate;
@@ -1365,7 +1464,8 @@ class SubtitleAutoAlignService {
   /// 尝试使用本地音频静音区间校准句子边界。
   ///
   /// [language] 与 [autoMergeShortSentences] 用于识别「德语 + 未合并短句」的
-  /// 单条无标点超长异常串，并复用同一次解码结果恢复句界；其他情况行为不变。
+  /// 无标点超长异常句（整段单句或嵌在多句里均可），并复用同一次解码结果恢复句界；
+  /// 其他情况行为不变。
   /// 任意阶段失败都只记录日志并返回原始 [sentences]。
   Future<List<TranscriptSentence>> alignIfPossible({
     required String audioPath,

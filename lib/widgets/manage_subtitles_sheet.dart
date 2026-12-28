@@ -22,6 +22,7 @@ import '../features/remote_config/remote_config_providers.dart';
 import '../features/usage/usage_event.dart';
 import '../features/usage/usage_providers.dart';
 import '../models/audio_item.dart';
+import '../database/app_database.dart' hide AudioItem;
 import '../database/providers.dart';
 import '../providers/audio_library_provider.dart';
 import '../providers/favorite_sentence_lifecycle_provider.dart';
@@ -306,6 +307,17 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
                         ),
                       ),
                     ],
+                    if (!isTaskActive && taskState is! TranscriptionCompleted)
+                      Tooltip(
+                        message: l10n.subtitleHistory,
+                        child: IconButton(
+                          onPressed: () =>
+                              _openSubtitleHistory(context, audioItem),
+                          icon: const Icon(Icons.history, size: 20),
+                          color: theme.colorScheme.onSurfaceVariant,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -374,6 +386,16 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       ),
     );
     return content;
+  }
+
+  /// 打开字幕历史版本列表（可恢复被覆盖/清空的旧字幕）。
+  void _openSubtitleHistory(BuildContext context, AudioItem audioItem) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (sheetContext) => _SubtitleHistorySheet(audioItem: audioItem),
+    );
   }
 
   /// 关闭管理弹窗后打开字幕编辑器，与音频菜单的编辑入口保持一致。
@@ -541,6 +563,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       'compression' => l10n.transcriptionErrorCompression,
       'fileTooLarge' => l10n.transcriptionErrorFileTooLarge(25),
       'compressedFileTooLarge' => l10n.transcriptionErrorCompressedFileTooLarge,
+      'audioExtractionFailed' => l10n.transcriptionErrorAudioExtractionFailed,
       'audioNotFound' => l10n.transcriptionErrorAudioNotFound,
       'audioExpired' => l10n.transcriptionErrorAudioExpired,
       'requestInvalid' => l10n.transcriptionErrorRequestInvalid,
@@ -1056,21 +1079,10 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         audioItem.podcastTranscriptFormat != null;
   }
 
-  /// AI 转录按钮是否禁用
-  ///
-  /// 当 transcriptSource==ai 且选中的语言==transcriptLanguage 时禁用
-  bool _isAiDisabled(AudioItem audioItem) {
-    return audioItem.transcriptSource == TranscriptSource.ai &&
-        audioItem.transcriptLanguage == _selectedLanguage;
-  }
-
   /// 操作按钮是否可用
   bool _getActionEnabled(AudioItem audioItem) {
-    if (_selectedAction == _SubtitleAction.podcastDownload) return true;
-    if (_selectedAction == _SubtitleAction.embeddedExtract) return true;
-    if (_selectedAction == _SubtitleAction.localUpload) return true;
-    // 同语言已完成 AI 转录时禁用。
-    return !_isAiDisabled(audioItem);
+    // 同语言已转录也保持可用：确认覆盖时会强制重转（force），不再依赖缓存。
+    return true;
   }
 
   Widget _buildActionButton(
@@ -1092,9 +1104,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         ? l10n.extractEmbeddedSubtitleButton
         : _selectedAction == _SubtitleAction.localUpload
         ? l10n.uploadTranscript
-        : _selectedAction == _SubtitleAction.aiTranscription &&
-              _isAiDisabled(audioItem)
-        ? l10n.alreadyTranscribedWithOption
         : l10n.startTranscription;
 
     final downloading = _isDownloadingSubtitle || _isExtractingEmbeddedSubtitle;
@@ -1530,7 +1539,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       if (confirmed != true) return;
     }
 
-    // 启动后台转录任务
+    // 启动后台转录任务。已有字幕且用户确认覆盖时强制重转，跳过服务端缓存。
     ref
         .read(transcriptionTaskManagerProvider.notifier)
         .startTranscription(
@@ -1538,6 +1547,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
           _selectedLanguage,
           accessToken: accessToken,
           autoMergeShortSentences: _autoMergeShortSentences,
+          force: audioItem.hasTranscript,
         );
     ref
         .read(usageTrackerProvider)
@@ -1779,3 +1789,204 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
 }
 
 /// 模型档位下载状态 badge：已就绪（primaryContainer）/ 需下载（surfaceVariant）。
+
+
+/// 字幕历史版本弹窗：列出覆盖/清空前的旧字幕，可一键恢复。
+class _SubtitleHistorySheet extends ConsumerStatefulWidget {
+  const _SubtitleHistorySheet({required this.audioItem});
+
+  final AudioItem audioItem;
+
+  @override
+  ConsumerState<_SubtitleHistorySheet> createState() =>
+      _SubtitleHistorySheetState();
+}
+
+class _SubtitleHistorySheetState extends ConsumerState<_SubtitleHistorySheet> {
+  late Future<List<SubtitleVersion>> _versionsFuture;
+  int? _restoringId;
+
+  @override
+  void initState() {
+    super.initState();
+    _versionsFuture = _load();
+  }
+
+  Future<List<SubtitleVersion>> _load() {
+    return ref
+        .read(audioItemDaoProvider)
+        .listSubtitleVersions(widget.audioItem.id);
+  }
+
+  Future<void> _restore(SubtitleVersion version) async {
+    if (_restoringId != null) return;
+    setState(() => _restoringId = version.id);
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final dao = ref.read(audioItemDaoProvider);
+    final library = ref.read(audioLibraryProvider.notifier);
+    final restored = await dao.restoreSubtitleVersion(version.id);
+    if (!mounted) return;
+    if (!restored) {
+      setState(() => _restoringId = null);
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.subtitleHistoryFailed)),
+      );
+      return;
+    }
+    final latest = library.getItemById(widget.audioItem.id) ?? widget.audioItem;
+    final updated = latest.copyWith(
+      transcriptPath: null,
+      transcriptSource: version.transcriptSource,
+      transcriptLanguage: version.transcriptLanguage,
+      sentenceCount: version.sentenceCount,
+      wordCount: version.wordCount,
+    );
+    await library.updateAudioItem(updated);
+    ref.invalidate(audioSentencesProvider(widget.audioItem.id));
+    final practiceState = ref.read(listeningPracticeProvider);
+    if (practiceState.currentAudioItem?.id == widget.audioItem.id) {
+      ref
+          .read(listeningPracticeProvider.notifier)
+          .loadAudio(updated, forceTranscriptReload: true);
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    messenger?.showSnackBar(
+      SnackBar(content: Text(l10n.subtitleHistoryRestored)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(0, AppSpacing.m, 0, AppSpacing.s),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 32,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: AppSpacing.m),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+              child: Text(
+                l10n.subtitleHistory,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.m,
+                AppSpacing.xs,
+                AppSpacing.m,
+                0,
+              ),
+              child: Text(
+                l10n.subtitleHistoryHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s),
+            FutureBuilder<List<SubtitleVersion>>(
+              future: _versionsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Padding(
+                    padding: EdgeInsets.all(AppSpacing.l),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Padding(
+                    padding: const EdgeInsets.all(AppSpacing.l),
+                    child: Center(
+                      child: Text(
+                        l10n.subtitleHistoryFailed,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                final versions = snapshot.data ?? const <SubtitleVersion>[];
+                if (versions.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.all(AppSpacing.l),
+                    child: Center(
+                      child: Text(
+                        l10n.subtitleHistoryEmpty,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                return ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.55,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: versions.length,
+                    separatorBuilder: (_, _) => Divider(
+                      height: 1,
+                      indent: AppSpacing.m,
+                      endIndent: AppSpacing.m,
+                    ),
+                    itemBuilder: (context, index) {
+                      final version = versions[index];
+                      return ListTile(
+                        title: Text(
+                          _formatSubtitleVersionTime(
+                            version.createdAt.toLocal(),
+                          ),
+                        ),
+                        subtitle: Text(
+                          l10n.subtitleHistoryMeta(
+                            version.sentenceCount,
+                            version.wordCount,
+                          ),
+                        ),
+                        trailing: TextButton(
+                          onPressed: _restoringId == null
+                              ? () => _restore(version)
+                              : null,
+                          child: Text(l10n.subtitleHistoryRestore),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.s),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _formatSubtitleVersionTime(DateTime time) {
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${time.year}-${two(time.month)}-${two(time.day)} '
+      '${two(time.hour)}:${two(time.minute)}';
+}

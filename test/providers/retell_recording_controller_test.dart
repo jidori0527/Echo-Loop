@@ -867,6 +867,12 @@ void main() {
       expect(client.transcriptCalls, 0);
       expect(state.currentAttempt?.status, SpeechPracticeAttemptStatus.passed);
       expect(state.currentAttempt?.score, 1.0);
+      // 系统识别的文本已进共享转录缓存：AI 点评复用该文本，不再上传录音。
+      final cached = await container
+          .read(listenRepeatRatingTranscriberProvider)
+          .transcribe(state.currentAttempt!.filePath!);
+      expect(cached, 'Hello world');
+      expect(client.transcriptCalls, 0);
     });
 
     test('未登录时不上传音频，直接标记 authRequired', () async {

@@ -39,7 +39,7 @@ class BundledExampleInstaller {
       audioRelPath: 'audios/A2 - Die neue Wohnung.m4a',
       durationSeconds: 17,
       sentenceCount: 6,
-      wordCount: 44,
+      wordCount: 45,
     ),
     _BundledExample(
       id: 'bundled-example-audio-b1',

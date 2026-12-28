@@ -154,7 +154,7 @@ void manageSubtitlesTests() {
       expect(svgIcon('assets/icon/trash-bin.svg'), findsOneWidget);
     });
 
-    testWidgets('AI 已转录(de) — 同语言按钮禁用，切换语言后可用', (tester) async {
+    testWidgets('AI 已转录(de) — 同语言仍可重新转录（确认覆盖后强制重转）', (tester) async {
       await tester.pumpWidget(
         g2bManageSubtitlesApp(
           audioItemOverride: AudioItem(
@@ -173,17 +173,14 @@ void manageSubtitlesTests() {
       await g2bOpenManageSubtitlesSheet(tester);
       final l10n = g2appL10n(tester);
 
-      // 默认云端转录 + 德语，同语言已转录 → 按钮禁用并显示提示。
+      // 默认云端转录 + 德语，同语言已转录：按钮保持可用，不再显示禁用文案。
       expect(g2appOptionSelected(tester, l10n.aiTranscription), isTrue);
       expect(find.text(l10n.languageGerman), findsOneWidget);
-      expect(find.text(l10n.alreadyTranscribedWithOption), findsOneWidget);
-      final disabledButton = tester.widget<FilledButton>(
-        find.ancestor(
-          of: find.text(l10n.alreadyTranscribedWithOption),
-          matching: find.byType(FilledButton),
-        ),
+      expect(find.text(l10n.alreadyTranscribedWithOption), findsNothing);
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, l10n.startTranscription),
       );
-      expect(disabledButton.onPressed, isNull);
+      expect(button.onPressed, isNotNull);
 
       // 打开语言菜单切到自动检测
       await tester.tap(find.text(l10n.languageGerman));
@@ -201,8 +198,6 @@ void manageSubtitlesTests() {
         '切换到自动检测后按钮应显示开始转录',
       );
 
-      // 禁用提示消失，按钮恢复可用
-      expect(find.text(l10n.alreadyTranscribedWithOption), findsNothing);
       expect(find.text(l10n.startTranscription), findsWidgets);
       final enabledButton = tester.widget<FilledButton>(
         find.widgetWithText(FilledButton, l10n.startTranscription),

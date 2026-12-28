@@ -20,6 +20,7 @@ import '../features/subscription/providers/subscription_controller.dart';
 import '../models/sense_group_result.dart';
 import '../models/sentence_ai_result.dart';
 import '../services/sentence_ai_api_client.dart';
+import '../services/custom_ai_config.dart';
 import '../utils/sense_group_validate.dart';
 import '../utils/text_normalize.dart';
 
@@ -211,6 +212,20 @@ class _PendingSenseGroupStream {
   }
 }
 
+/// 当前自定义 AI 模型指纹（默认模型为空串：缓存键不变）。
+String _aiModelTag() => customAiCacheTag();
+
+/// 单句哈希（解析/意群/AI 词典等无上下文缓存），并入当前模型指纹。
+String _sentenceAiHash(String text) =>
+    withAiModelTag(hashText(text), _aiModelTag());
+
+/// 翻译上下文哈希，并入当前模型指纹。
+String _translationAiHash(String text, {String? previous, String? next}) =>
+    withAiModelTag(
+      translationContextHash(text, previous: previous, next: next),
+      _aiModelTag(),
+    );
+
 /// AI 句子翻译/解析服务
 ///
 /// 通过三级缓存（内存 → SQLite → API）获取句子的翻译和解析结果。
@@ -259,7 +274,7 @@ class SentenceAiNotifier {
     String? accessToken,
     CancelToken? cancelToken,
   }) async* {
-    final hash = translationContextHash(text, previous: previous, next: next);
+    final hash = _translationAiHash(text, previous: previous, next: next);
     final cacheKey = '$hash:$targetLanguage';
     final l2Type = 'translation_v2:$targetLanguage';
 
@@ -427,7 +442,7 @@ class SentenceAiNotifier {
     String? accessToken,
     CancelToken? cancelToken,
   }) async* {
-    final hash = hashText(text);
+    final hash = _sentenceAiHash(text);
     final cacheKey = '$hash:$targetLanguage';
     final l2Type = 'analysis_v2:$targetLanguage';
 
@@ -591,7 +606,7 @@ class SentenceAiNotifier {
     String? accessToken,
     CancelToken? cancelToken,
   }) async* {
-    final hash = hashText(text);
+    final hash = _sentenceAiHash(text);
 
     // L1: 内存缓存（空结果不视为有效缓存）
     final l1 = _senseGroupCache[hash];
@@ -752,7 +767,7 @@ class SentenceAiNotifier {
     String? next,
     String? targetLanguage,
   }) {
-    final hash = translationContextHash(text, previous: previous, next: next);
+    final hash = _translationAiHash(text, previous: previous, next: next);
     if (targetLanguage != null) {
       return _translationCache['$hash:$targetLanguage'];
     }
@@ -767,7 +782,7 @@ class SentenceAiNotifier {
   ///
   /// [targetLanguage] 不传时遍历所有语言版本（向后兼容），传入时精确匹配。
   SentenceAnalysis? getCachedAnalysis(String text, {String? targetLanguage}) {
-    final hash = hashText(text);
+    final hash = _sentenceAiHash(text);
     if (targetLanguage != null) {
       return _analysisCache['$hash:$targetLanguage'];
     }
@@ -779,7 +794,7 @@ class SentenceAiNotifier {
 
   /// 同步查找 L1 意群缓存（仅内存）
   SenseGroupResult? getCachedSenseGroups(String text) {
-    return _senseGroupCache[hashText(text)];
+    return _senseGroupCache[_sentenceAiHash(text)];
   }
 
   /// 从 L2 SQLite 预加载翻译到 L1 内存（不调用 L3 API）
@@ -791,7 +806,7 @@ class SentenceAiNotifier {
     String? previous,
     String? next,
   }) async {
-    final hash = translationContextHash(text, previous: previous, next: next);
+    final hash = _translationAiHash(text, previous: previous, next: next);
     final cacheKey = '$hash:$targetLanguage';
     if (_translationCache.containsKey(cacheKey)) return true;
     final dbResult = await _cacheDao.getByHash(
@@ -820,7 +835,7 @@ class SentenceAiNotifier {
     String text, {
     required String targetLanguage,
   }) async {
-    final hash = hashText(text);
+    final hash = _sentenceAiHash(text);
     final cacheKey = '$hash:$targetLanguage';
     if (_analysisCache.containsKey(cacheKey)) return true;
     final dbResult = await _cacheDao.getByHash(
@@ -847,7 +862,7 @@ class SentenceAiNotifier {
   ///
   /// 返回 true 表示 L1 或 L2 命中，false 表示无缓存。
   Future<bool> preloadSenseGroupsFromDb(String text) async {
-    final hash = hashText(text);
+    final hash = _sentenceAiHash(text);
     if (_senseGroupCache.containsKey(hash)) return true;
     final dbResult = await _cacheDao.getByHash(hash, 'sense_groups');
     if (dbResult != null) {

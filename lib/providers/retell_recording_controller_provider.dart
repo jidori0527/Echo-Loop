@@ -601,6 +601,14 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     required int generation,
     double? scoreOverride,
   }) {
+    // 系统识别（不调云端）拿到的文本写进共享转录缓存：随后 AI 点评
+    // （stream/evaluate-review-transcript）直接复用这段文本，不会再上传一次录音。
+    final trimmedTranscript = transcript.trim();
+    if (scoreOverride == null && trimmedTranscript.isNotEmpty) {
+      ref
+          .read(listenRepeatRatingTranscriberProvider)
+          .cacheTranscript(filePath, trimmedTranscript);
+    }
     final matcher = ref.read(speechTranscriptMatcherProvider);
     AppLogger.log(
       'RetellRec',
@@ -610,6 +618,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     final matchResult = matcher.evaluate(
       referenceText: referenceText,
       transcript: transcript,
+      retellMode: true,
     );
 
     final effectiveScore = scoreOverride ?? matchResult.score;

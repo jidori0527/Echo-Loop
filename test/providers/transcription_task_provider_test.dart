@@ -388,6 +388,87 @@ void main() {
       );
     });
 
+    test('强制重转：跳过预取并带 force:true 提交', () async {
+      final audioItem = _testAudioItem(audioSha256: 'final-sha');
+      await _seedAudioRows(database, [audioItem]);
+      // 即使服务端有旧字幕，force 时也不能被取回
+      stubPrefetch(transcript: prefetched);
+      when(() => mockFileOps.getFileSize(any())).thenAnswer((_) async => 1024);
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const UploadUrlResponse(
+          audioExists: true,
+          objectName: 'user-audio/final-sha.mp3',
+          publicUrl: 'https://example.com/final-sha.mp3',
+        ),
+      );
+      when(
+        () => mockApi.submitTranscription(
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          durationSeconds: any(named: 'durationSeconds'),
+          force: true,
+        ),
+      ).thenThrow(dioError(500));
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        mockAutoAlignService: mockAutoAlignService,
+        audioItems: [audioItem],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      await notifier.startTranscription(
+        audioItem,
+        'de',
+        accessToken: 'token',
+        force: true,
+      );
+
+      verifyNever(
+        () => mockApi.getTranscript(
+          any(),
+          any(),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+        ),
+      );
+      verify(
+        () => mockApi.submitTranscription(
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          durationSeconds: any(named: 'durationSeconds'),
+          force: true,
+        ),
+      ).called(1);
+      expect(notifier.getTaskState(audioItem.id), isA<TranscriptionFailed>());
+    });
+
     test('视频命中：不抽音轨', () async {
       final audioItem = _testAudioItem(
         audioPath: 'audios/test.mp4',
@@ -2180,6 +2261,11 @@ void main() {
       await videoFile.create(recursive: true);
       await videoFile.writeAsBytes([1, 2, 3]);
 
+      // 抽出的临时音轨（.m4a），抽取成功才会有它。
+      final tmpAudio = File('${dataDir.path}/tmp/transcription/orig-sha.m4a');
+      await tmpAudio.create(recursive: true);
+      await tmpAudio.writeAsBytes([4, 5, 6]);
+
       final videoItem = _testAudioItem(
         audioPath: videoRel,
         audioSha256: 'orig-sha',
@@ -2206,8 +2292,8 @@ void main() {
         mockFileOps: mockFileOps,
         database: database,
         finalizationService: fakeFinalization,
-        // 抽音轨失败 → 回退上传原视频（不触达真实 ffmpeg）。
-        audioExtractor: _FakeAudioExtractor(),
+        // 抽音轨成功 → 上传临时 m4a（不触达真实 ffmpeg），原视频文件保持不动。
+        audioExtractor: _FakeAudioExtractor(output: tmpAudio.path),
         audioItems: [videoItem],
       );
       await _seedAudioRows(database, [videoItem]);
@@ -2387,7 +2473,7 @@ void main() {
       container.dispose();
     });
 
-    test('视频抽音轨失败 — 回退上传原视频', () async {
+    test('视频抽音轨失败 — 直接失败，不静默上传整段视频', () async {
       final dataDir = await Directory.systemTemp.createTemp('tx_video_fb_');
       addTearDown(() async {
         if (await dataDir.exists()) await dataDir.delete(recursive: true);
@@ -2472,34 +2558,35 @@ void main() {
 
       await notifier.startTranscription(videoItem, 'en', accessToken: 'token');
 
-      // 回退：上传原视频、用视频 sha 与 video/mp4 提交。
-      verify(
+      // 抽取失败直接失败：不上传原视频、不提交转录。
+      verifyNever(
         () => mockApi.uploadToR2(
-          uploadUrl: 'https://r2.example.com/put',
-          filePath: videoFile.path,
-          contentType: 'video/mp4',
+          uploadUrl: any(named: 'uploadUrl'),
+          filePath: any(named: 'filePath'),
+          contentType: any(named: 'contentType'),
           cancelToken: any(named: 'cancelToken'),
           onProgress: any(named: 'onProgress'),
         ),
-      ).called(1);
-      verify(
+      );
+      verifyNever(
         () => mockApi.submitTranscription(
           durationSeconds: any(named: 'durationSeconds'),
-          sha256: 'video-sha',
+          sha256: any(named: 'sha256'),
           fileName: any(named: 'fileName'),
           objectName: any(named: 'objectName'),
           publicUrl: any(named: 'publicUrl'),
-          mimeType: 'video/mp4',
-          fileSize: 2048,
-          language: 'en',
-          accessToken: 'token',
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
         ),
-      ).called(1);
-
-      expect(
-        notifier.getTaskState('test-audio-1'),
-        isA<TranscriptionCompleted>(),
       );
+
+      final failState = notifier.getTaskState('test-audio-1');
+      expect(failState, isA<TranscriptionFailed>());
+      expect((failState as TranscriptionFailed).message, 'audioExtractionFailed');
+      // 原始视频文件保留，用户可重试。
+      expect(await videoFile.exists(), isTrue);
 
       container.dispose();
     });

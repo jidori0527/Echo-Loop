@@ -48,12 +48,16 @@ pw.Document createPdfDocument(PdfAssets assets) {
   final latinBold = pw.Font.ttf(ByteData.sublistView(assets.latinBold));
   final latinItalic = pw.Font.ttf(ByteData.sublistView(assets.latinItalic));
   final cjk = pw.Font.ttf(ByteData.sublistView(assets.cjkRegular));
+  final thaiBytes = assets.thaiRegular;
+  final thai = thaiBytes == null
+      ? null
+      : pw.Font.ttf(ByteData.sublistView(thaiBytes));
   return pw.Document(
     theme: pw.ThemeData.withFont(
       base: latin,
       bold: latinBold,
       italic: latinItalic,
-      fontFallback: [cjk],
+      fontFallback: [if (thai != null) thai, cjk],
     ),
   );
 }

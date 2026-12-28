@@ -2191,6 +2191,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learnedWordFormsShort => '词汇量';
 
   @override
+  String get learnedWordFormsSubtitle => '累计掌握的词元与累计接触的词形';
+
+  @override
+  String vocabCountSummary(int lemmas, int forms) {
+    return '$lemmas 词元 · $forms 词形';
+  }
+
+  @override
   String get learnedWordsEmptyHint => '还没有记录到已学词汇，先完成一些学习内容吧。';
 
   @override
@@ -5087,6 +5095,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transcriptionErrorCompressedFileTooLarge => '压缩后文件仍超过 25MB';
 
   @override
+  String get transcriptionErrorAudioExtractionFailed => '无法从视频中提取音轨，请重试';
+
+  @override
   String get transcriptionErrorCompression => '音频压缩失败，请检查音频后重试';
 
   @override
@@ -6088,4 +6099,293 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get languageGerman => '德语';
+
+  @override
+  String get subtitleHistory => '字幕历史';
+
+  @override
+  String get subtitleHistoryEmpty => '还没有历史版本。';
+
+  @override
+  String get subtitleHistoryRestore => '恢复';
+
+  @override
+  String get subtitleHistoryRestored => '已恢复到该版本。';
+
+  @override
+  String get subtitleHistoryFailed => '恢复失败。';
+
+  @override
+  String get subtitleHistoryHint => '字幕被覆盖或清空前会保留在这里。';
+
+  @override
+  String subtitleHistoryMeta(int sentences, int words) {
+    return '$sentences 句 · $words 词';
+  }
+
+  @override
+  String customAiSavedSwitch(String label) {
+    return '已保存并切换到「$label」';
+  }
+
+  @override
+  String customAiSwitched(String label) {
+    return '已切换到「$label」';
+  }
+
+  @override
+  String get customAiTitle => '自定义 AI 模型';
+
+  @override
+  String get customAiAdd => '新增配置';
+
+  @override
+  String get customAiIntro1 => '可以保存多套 OpenAI 兼容端点（Base URL / API Key / 模型）。';
+
+  @override
+  String get customAiIntro2 => '点一下列表中的配置即可切换，翻译、解析、意群、查词、评测和 AI 助教马上改用当前选中这套。';
+
+  @override
+  String get customAiEmpty => '还没有保存的配置';
+
+  @override
+  String get customAiEmptyHint => '新增一套后，AI 功能会直接使用你的模型。';
+
+  @override
+  String get customAiCurrent => '当前';
+
+  @override
+  String get customAiEdit => '编辑';
+
+  @override
+  String get customAiUrlRequired => '请先填写 Base URL';
+
+  @override
+  String get customAiEmptyModels => '接口返回了空的模型列表';
+
+  @override
+  String customAiModelsFetched(int count) {
+    return '已获取 $count 个模型，在下方选择';
+  }
+
+  @override
+  String get customAiUrlModelRequired => '请填写 Base URL 和模型';
+
+  @override
+  String customAiSaveFailed(String error) {
+    return '保存失败：$error';
+  }
+
+  @override
+  String get customAiDeleteTitle => '删除这套配置？';
+
+  @override
+  String customAiDeleteBody(String label) {
+    return '「$label」会从列表移除；如果它是当前配置，AI 功能会切换到另一套或回到默认模型。';
+  }
+
+  @override
+  String get customAiCancel => '取消';
+
+  @override
+  String get customAiDelete => '删除';
+
+  @override
+  String get customAiEditTitle => '编辑 AI 配置';
+
+  @override
+  String get customAiNewTitle => '新增 AI 配置';
+
+  @override
+  String get customAiEditorIntro =>
+      '填入自己的 OpenAI 兼容端点。保存后会立即切换为当前配置，翻译、解析、意群、查词、评测和 AI 助教都会用这套模型。';
+
+  @override
+  String get customAiNameOptional => '名称（可选）';
+
+  @override
+  String get customAiNameExample => '例如 DeepSeek 官方';
+
+  @override
+  String get customAiShow => '显示';
+
+  @override
+  String get customAiHide => '隐藏';
+
+  @override
+  String get customAiModel => '模型';
+
+  @override
+  String get customAiRefreshing => '刷新中…';
+
+  @override
+  String get customAiRefreshModels => '刷新模型列表';
+
+  @override
+  String get customAiPickFromList => '从列表选择模型';
+
+  @override
+  String get customAiSelectModel => '选择模型';
+
+  @override
+  String get customAiSaving => '保存中…';
+
+  @override
+  String get customAiSaveAndSwitch => '保存并切换';
+
+  @override
+  String get settingsDefaultModel => '默认模型';
+
+  @override
+  String dictAiArticleCases(String nom, String akk, String dat, String gen) {
+    return '定冠词变格：Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
+
+  @override
+  String dictAiPluralCases(String nom, String akk, String dat, String gen) {
+    return '复数定冠词变格：Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
+
+  @override
+  String get favoritesExportAnkiAudioOption => '附带原声音频（ZIP）';
+
+  @override
+  String get favoritesExportAnkiAudioOptionHint => '按句子时间裁出素材原声，Anki 卡片可听原话';
+
+  @override
+  String get favoritesExportAnkiAudioHint =>
+      'ZIP 内 notes.txt 用于导入；把 media 目录里的音频复制到 Anki 的 collection.media 后再导入。';
+
+  @override
+  String get dictationPracticeTitle => '听写训练';
+
+  @override
+  String get dictationPracticePrompt => '听原句，写出你听到的德语句子。';
+
+  @override
+  String get dictationPracticePlay => '播放原句';
+
+  @override
+  String get dictationPracticeInputHint => '在这里输入德语句子';
+
+  @override
+  String get dictationPracticeCheck => '检查';
+
+  @override
+  String get dictationPracticeRetry => '再听一次';
+
+  @override
+  String dictationPracticeScore(int correct, int total, int percent) {
+    return '正确 $correct/$total · 正确率 $percent%';
+  }
+
+  @override
+  String dictationPracticeUmlautHint(String words) {
+    return '变音符号：$words 请写 ä/ö/ü/ß（ae/oe/ue/ss 不算正确）';
+  }
+
+  @override
+  String get dictationPracticeWrongTitle => '需要改的词';
+
+  @override
+  String get dictationPracticeAllCorrect => '全对！';
+
+  @override
+  String get subtitleShowTranslation => '双语字幕（德语 + 母语译文）';
+
+  @override
+  String get subtitleShowTranslationHint => '在所有字幕列表中自动显示母语译文；会消耗 AI 翻译额度';
+
+  @override
+  String get wrongWordsTitle => '错词本';
+
+  @override
+  String get wrongWordsEmpty => '还没有错词。听写中写错的词会自动收进来。';
+
+  @override
+  String get wrongWordsClear => '清空错词本';
+
+  @override
+  String get wrongWordsClearConfirm => '确定清空全部错词吗？';
+
+  @override
+  String get wrongWordsSourceDictation => '听写';
+
+  @override
+  String get wrongWordsSettingsSubtitle => '听写错词自动收集，支持逐个删除';
+
+  @override
+  String get cefrListeningTitle => 'CEFR 听力测评';
+
+  @override
+  String get cefrListeningIntro => '听音频，选出正确答案。共 12 题，约 3 分钟，结果仅作自评参考。';
+
+  @override
+  String get cefrListeningPlay => '播放听力';
+
+  @override
+  String cefrListeningQuestion(int current, int total) {
+    return '第 $current/$total 题';
+  }
+
+  @override
+  String get cefrListeningNext => '下一题';
+
+  @override
+  String get cefrListeningFinish => '查看结果';
+
+  @override
+  String cefrListeningResult(int correct, int total) {
+    return '答对 $correct/$total';
+  }
+
+  @override
+  String cefrListeningLevelLabel(String level) {
+    return '估算等级：$level';
+  }
+
+  @override
+  String get cefrListeningBelowA1 => 'A1 以下';
+
+  @override
+  String get cefrListeningRetry => '重新测评';
+
+  @override
+  String get cefrListeningSettingsSubtitle => '12 题听力理解，估算 CEFR 等级（自评参考）';
+
+  @override
+  String get cefrListeningNoAnswer => '请先选择一个答案';
+
+  @override
+  String get pronunciationDrillTitle => '发音专项训练';
+
+  @override
+  String get pronunciationDrillIntro => '听最小对立词，选出你听到的词；听完可跟读一遍。';
+
+  @override
+  String get pronunciationDrillPlay => '播放发音';
+
+  @override
+  String get pronunciationDrillNext => '下一题';
+
+  @override
+  String get pronunciationDrillFinish => '查看结果';
+
+  @override
+  String pronunciationDrillScore(int correct, int total) {
+    return '答对 $correct/$total';
+  }
+
+  @override
+  String get pronunciationDrillRetry => '再练一次';
+
+  @override
+  String get pronunciationDrillSettingsSubtitle => '元音长短、变音、ich-Laut、词尾清浊听辨练习';
+
+  @override
+  String get speechRegionTitle => '德语地区变体';
+
+  @override
+  String get speechRegionSubtitle =>
+      '评分时把奥地利/瑞士常用词归一为标准德语（如 Jänner/Januar、Velo/Fahrrad），用于跟读与听写比对；不改变录音转写。';
 }

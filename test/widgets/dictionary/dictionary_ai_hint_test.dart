@@ -1,4 +1,4 @@
-/// 词典释义 AI 提示：仅单词释义成功时在末尾展示本地化低干扰提示。
+/// 词典释义 AI 提示：仅 AI 单词释义成功时末尾展示低干扰提示（本地词典来源明确，不挂 AI 提示）。
 library;
 
 import 'package:echo_loop/l10n/app_localizations.dart';
@@ -88,7 +88,7 @@ void main() {
     final locale = Locale(entry.key);
     final hint = entry.value;
 
-    testWidgets('本地词典成功释义显示本地化提示（${entry.key}）', (tester) async {
+    testWidgets('本地词典成功释义不显示 AI 提示（${entry.key}）', (tester) async {
       await tester.pumpWidget(
         _wrap(
           _localView(
@@ -102,12 +102,7 @@ void main() {
         ),
       );
       expect(find.text('房子'), findsOneWidget);
-      expect(find.text(hint), findsOneWidget);
-      expect(
-        tester.getCenter(find.text(hint)).dy,
-        greaterThan(tester.getCenter(find.text('房子')).dy),
-        reason: '提示应位于片断内容末尾',
-      );
+      expect(find.text(hint), findsNothing);
     });
 
     testWidgets('AI 单词释义成功显示本地化提示（${entry.key}）', (tester) async {

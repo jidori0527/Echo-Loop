@@ -91,6 +91,63 @@ void main() {
     expect(AppLogger.instance.entries.last.message, '安装完成：4 条示例已写入');
   });
 
+  test('内置示例字幕：词级时间戳单调、句界落在词界上', () {
+    const stems = [
+      'A1 - Im Café',
+      'A2 - Die neue Wohnung',
+      'B1 - Beim Arzt',
+      'B2 - Das Bewerbungsgespräch',
+    ];
+    final srtTime = RegExp(
+      r'(\d{2}):(\d{2}):(\d{2}),(\d{3}) --> (\d{2}):(\d{2}):(\d{2}),(\d{3})',
+    );
+    int ms(int h, int m, int s, int ms) =>
+        ((h * 60 + m) * 60 + s) * 1000 + ms;
+
+    for (final stem in stems) {
+      final srt = File('assets/demo/$stem.srt').readAsStringSync();
+      final words =
+          jsonDecode(File('assets/demo/$stem.words.json').readAsStringSync())
+              as List<dynamic>;
+      expect(words, isNotEmpty, reason: stem);
+      final startMs = <int>{};
+      final endMs = <int>{};
+      var prevStart = -1;
+      var prevEnd = -1;
+      for (final raw in words) {
+        final word = raw as Map<String, dynamic>;
+        final start = ((word['startTime'] as num) * 1000).round();
+        final end = ((word['endTime'] as num) * 1000).round();
+        expect(start, greaterThanOrEqualTo(prevStart), reason: stem);
+        expect(end, greaterThanOrEqualTo(prevEnd), reason: stem);
+        expect(end, greaterThanOrEqualTo(start), reason: stem);
+        expect(end - start, lessThan(2000), reason: '$stem $word');
+        prevStart = start;
+        prevEnd = end;
+        startMs.add(start);
+        endMs.add(end);
+      }
+      final cues = srtTime.allMatches(srt).toList();
+      expect(cues, isNotEmpty, reason: stem);
+      for (final match in cues) {
+        final g = [for (var i = 1; i <= 8; i++) int.parse(match.group(i)!)];
+        final cueStart = ms(g[0], g[1], g[2], g[3]).round();
+        final cueEnd = ms(g[4], g[5], g[6], g[7]).round();
+        expect(startMs, contains(cueStart), reason: '$stem cue start');
+        expect(endMs, contains(cueEnd), reason: '$stem cue end');
+      }
+      final firstCue = srtTime.firstMatch(srt)!;
+      final fg = [for (var i = 1; i <= 8; i++) int.parse(firstCue.group(i)!)];
+      final firstWordStart =
+          (((words.first as Map)['startTime']) as num) * 1000;
+      expect(
+        ms(fg[0], fg[1], fg[2], fg[3]),
+        firstWordStart.round(),
+        reason: '$stem 首句起点应等于首词起点',
+      );
+    }
+  });
+
   test('已安装示例后再次启动时跳过安装', () async {
     await installer().installOnFirstLaunch();
     final audioFile = File('${tempDir.path}/audios/A1 - Im Café.m4a');

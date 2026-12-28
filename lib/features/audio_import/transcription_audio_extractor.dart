@@ -25,7 +25,8 @@ class TranscriptionAudioExtractor {
   /// `[dataDir]/tmp/transcription/` 下，返回临时文件绝对路径。
   ///
   /// 临时文件名用视频文件名（视频已按 sha 命名，天然唯一且可覆盖复用，不会堆积）。
-  /// 抽取成功返回临时 m4a 路径；失败返回 `null`（调用方回退上传原视频）。
+  /// 抽取成功返回临时 m4a 路径；失败返回 `null`：调用方直接报转录失败
+  /// （audioExtractionFailed），不再回退上传整段视频。
   /// 临时文件由调用方在上传完成后删除。
   Future<String?> extractAudioTrack({
     required Directory dataDir,

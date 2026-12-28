@@ -257,21 +257,21 @@ void main() {
     ).called(1);
   });
 
-  test('缓存 key 按小写复用：NASA 与 nasa 只调一次 API', () async {
+  test('缓存 key 区分大小写：Essen 与 essen 各调一次 API', () async {
     stubCacheMissAndUpsert();
-    stubWordStream('NASA', [_entry('NASA')]);
+    stubWordStream('Essen', [_entry('Essen')]);
+    stubWordStream('essen', [_entry('essen')]);
 
     await source.lookup(
       const DictionaryLookupRequest(
-        word: 'NASA',
+        word: 'Essen',
         accessToken: 'tok',
         targetLanguage: 'zh-CN',
       ),
     );
-    // 第二次不同大小写：L1 命中（同缓存键），不再调 API
     await source.lookup(
       const DictionaryLookupRequest(
-        word: 'nasa',
+        word: 'essen',
         accessToken: 'tok',
         targetLanguage: 'zh-CN',
       ),
@@ -279,7 +279,15 @@ void main() {
 
     verify(
       () => api.lookupWordStreamFrames(
-        'NASA',
+        'Essen',
+        accessToken: any(named: 'accessToken'),
+        targetLanguage: any(named: 'targetLanguage'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).called(1);
+    verify(
+      () => api.lookupWordStreamFrames(
+        'essen',
         accessToken: any(named: 'accessToken'),
         targetLanguage: any(named: 'targetLanguage'),
         cancelToken: any(named: 'cancelToken'),

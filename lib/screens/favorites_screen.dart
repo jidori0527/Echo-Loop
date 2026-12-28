@@ -57,6 +57,7 @@ import '../widgets/bookmark_review/bookmark_review_settings_sheet.dart';
 import '../widgets/common/app_popup_menu.dart';
 import '../widgets/common/prewarm_visibility.dart';
 import '../widgets/common/search_app_bar.dart';
+import '../widgets/search_highlight_text.dart';
 import '../widgets/dictionary/source_switcher.dart';
 import '../widgets/dictionary/dictionary_panel_host.dart';
 import '../widgets/guide_flow.dart';
@@ -708,6 +709,7 @@ class _SentencesViewState extends ConsumerState<_SentencesView> {
               audioId: audioId,
               audioName: audioName,
               bookmarks: items,
+              searchQuery: widget.searchQuery,
             );
             return tile;
           },
@@ -923,10 +925,14 @@ class _AudioBookmarkGroup extends StatelessWidget {
   final String audioName;
   final List<BookmarkWithAudio> bookmarks;
 
+  /// 搜索关键词：命中的音频名与句子正文高亮。
+  final String searchQuery;
+
   const _AudioBookmarkGroup({
     required this.audioId,
     required this.audioName,
     required this.bookmarks,
+    this.searchQuery = '',
   });
 
   @override
@@ -947,8 +953,9 @@ class _AudioBookmarkGroup extends StatelessWidget {
         title: Row(
           children: [
             Expanded(
-              child: Text(
-                audioName,
+              child: SearchHighlightText(
+                text: audioName,
+                searchQuery: searchQuery,
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -979,6 +986,7 @@ class _AudioBookmarkGroup extends StatelessWidget {
               audioId: audioId,
               audioName: audioName,
               displayNumber: i + 1,
+              searchQuery: searchQuery,
             ),
           ],
         ],
@@ -994,11 +1002,15 @@ class _BookmarkSentenceTile extends ConsumerStatefulWidget {
   final String audioName;
   final int displayNumber;
 
+  /// 搜索关键词：命中的句子正文高亮。
+  final String searchQuery;
+
   const _BookmarkSentenceTile({
     required this.bookmark,
     required this.audioId,
     required this.audioName,
     required this.displayNumber,
+    this.searchQuery = '',
   });
 
   @override
@@ -1077,6 +1089,7 @@ class _BookmarkSentenceTileState extends ConsumerState<_BookmarkSentenceTile> {
         displayNumberKey: ValueKey('saved-sentence-number-${bm.id}'),
         onPlay: _playSentence,
         onOpenDetail: _openDetail,
+        searchQuery: widget.searchQuery,
       ),
     );
   }
@@ -1092,6 +1105,9 @@ class _FavoriteSourceSentenceTile extends StatelessWidget {
   final VoidCallback onPlay;
   final VoidCallback? onOpenDetail;
 
+  /// 搜索关键词：来源句命中时高亮。
+  final String searchQuery;
+
   const _FavoriteSourceSentenceTile({
     super.key,
     required this.sentenceText,
@@ -1099,6 +1115,7 @@ class _FavoriteSourceSentenceTile extends StatelessWidget {
     this.displayNumber,
     this.displayNumberKey,
     this.onOpenDetail,
+    this.searchQuery = '',
   });
 
   @override
@@ -1144,8 +1161,9 @@ class _FavoriteSourceSentenceTile extends StatelessWidget {
                         const SizedBox(width: 8),
                       ],
                       Expanded(
-                        child: Text(
-                          sentenceText,
+                        child: SearchHighlightText(
+                          text: sentenceText,
+                          searchQuery: searchQuery,
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
@@ -1387,6 +1405,7 @@ class _WordsViewState extends ConsumerState<_WordsView> {
               isActive: widget.isActive,
               isScrolling: _isScrolling,
               prewarmOwner: this,
+              searchQuery: widget.searchQuery,
             ),
             _VocabularyPhrase(phrase: final p) => _SavedPhraseTile(
               key: ValueKey('p_${p.id}'),
@@ -1395,6 +1414,7 @@ class _WordsViewState extends ConsumerState<_WordsView> {
               isActive: widget.isActive,
               isScrolling: _isScrolling,
               prewarmOwner: this,
+              searchQuery: widget.searchQuery,
             ),
           };
           return tile;
@@ -1532,6 +1552,9 @@ class _SavedPhraseTile extends ConsumerStatefulWidget {
   /// 展开控制器（可选）：用于新手引导时由外部主动展开
   final ExpansibleController? expansionController;
 
+  /// 搜索关键词：命中的词组与来源句高亮。
+  final String searchQuery;
+
   const _SavedPhraseTile({
     super.key,
     required this.savedPhrase,
@@ -1539,6 +1562,7 @@ class _SavedPhraseTile extends ConsumerStatefulWidget {
     required this.isActive,
     required this.isScrolling,
     required this.prewarmOwner,
+    this.searchQuery = '',
   });
 
   @override
@@ -1741,16 +1765,18 @@ class _SavedPhraseTileState extends ConsumerState<_SavedPhraseTile> {
             setState(() => _isExpanded = expanded);
           },
           // 收起态仅预览一行来源句子，超长内容省略以保持列表紧凑。
-          title: Text(
-            phrase.displayText,
+          title: SearchHighlightText(
+            text: phrase.displayText,
+            searchQuery: widget.searchQuery,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: -0.2,
             ),
           ),
           subtitle: !_isExpanded && phrase.sentenceText != null
-              ? Text(
-                  phrase.sentenceText!,
+              ? SearchHighlightText(
+                  text: phrase.sentenceText!,
+                  searchQuery: widget.searchQuery,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -1796,6 +1822,7 @@ class _SavedPhraseTileState extends ConsumerState<_SavedPhraseTile> {
                         onOpenDetail: _audioName != null
                             ? () => unawaited(_openSourceSentenceDetail())
                             : null,
+                        searchQuery: widget.searchQuery,
                       ),
                     ],
 
@@ -1842,6 +1869,9 @@ class _SavedWordTile extends ConsumerStatefulWidget {
   /// 展开控制器（可选）：用于新手引导时由外部主动展开
   final ExpansibleController? expansionController;
 
+  /// 搜索关键词：命中的单词与来源句高亮。
+  final String searchQuery;
+
   const _SavedWordTile({
     super.key,
     required this.savedWord,
@@ -1850,6 +1880,7 @@ class _SavedWordTile extends ConsumerStatefulWidget {
     required this.isActive,
     required this.isScrolling,
     required this.prewarmOwner,
+    this.searchQuery = '',
   });
 
   @override
@@ -2049,16 +2080,18 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
             setState(() => _isExpanded = expanded);
           },
           // 收起状态：单词 + 收藏图标 + 音标 + 简释
-          title: Text(
-            word.word,
+          title: SearchHighlightText(
+            text: word.word,
+            searchQuery: widget.searchQuery,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: -0.2,
             ),
           ),
           subtitle: !_isExpanded && previewText != null
-              ? Text(
-                  previewText,
+              ? SearchHighlightText(
+                  text: previewText,
+                  searchQuery: widget.searchQuery,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -2133,6 +2166,7 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
                         onOpenDetail: _audioName != null
                             ? () => unawaited(_openSourceSentenceDetail())
                             : null,
+                        searchQuery: widget.searchQuery,
                       ),
                     ],
 

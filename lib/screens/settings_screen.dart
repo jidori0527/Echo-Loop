@@ -76,6 +76,9 @@ import 'dictionary_settings_screen.dart';
 import 'display_settings_screen.dart';
 import 'toast_debug_screen.dart';
 import 'learning_settings_screen.dart';
+import 'wrong_words_screen.dart';
+import 'cefr_listening_screen.dart';
+import 'pronunciation_drill_screen.dart';
 import 'log_viewer_screen.dart';
 import 'playback_settings_screen.dart';
 import 'sound_settings_screen.dart';
@@ -400,6 +403,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
         ListTile(
+          leading: _settingsSvgIcon('assets/icon/book-shelf.svg'),
+          title: Text(l10n.wrongWordsTitle),
+          subtitle: Text(l10n.wrongWordsSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const WrongWordsScreen()),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/closed-captions.svg'),
+          title: Text(l10n.cefrListeningTitle),
+          subtitle: Text(l10n.cefrListeningSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const CefrListeningScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/book-open.svg'),
+          title: Text(l10n.pronunciationDrillTitle),
+          subtitle: Text(l10n.pronunciationDrillSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const PronunciationDrillScreen(),
+            ),
+          ),
+        ),
+        ListTile(
           leading: _settingsThemedSvgIcon(
             context,
             'assets/icon/play-pause.svg',
@@ -465,14 +499,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             final active = customAi != null && customAi.isComplete;
             return ListTile(
               leading: _settingsMaterialIcon(Icons.tune),
-              title: const Text('自定义 AI 模型'),
+              title: Text(l10n.customAiTitle),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 120),
                     child: Text(
-                      active ? customAi.model : '默认模型',
+                      active ? customAi.model : l10n.settingsDefaultModel,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: colorScheme.onSurfaceVariant),
                     ),

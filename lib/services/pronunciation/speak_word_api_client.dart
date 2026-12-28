@@ -22,10 +22,15 @@ class SpeakWordApiClient {
   Future<SpeakWordApiAudio> createAudio({
     required String text,
     required String locale,
+    String? voice,
   }) async {
     final response = await _dio.post<Object?>(
       '/api/v1/speak-word',
-      data: {'text': text, 'locale': locale},
+      data: {
+        'text': text,
+        'locale': locale,
+        if (voice != null) 'voice': voice,
+      },
     );
     final body = response.data;
     if (body is! Map<String, dynamic>) {

@@ -41,7 +41,7 @@ import '../helpers/test_app.dart';
 /// 可在字幕管理面板已打开后推送转录任务状态的测试 controller。
 class _ManualTranscriptionTaskManager extends TestTranscriptionTaskManager {
   final List<
-    ({String audioId, String language, String accessToken, bool autoMerge})
+    ({String audioId, String language, String accessToken, bool autoMerge, bool force})
   >
   startCalls = [];
 
@@ -55,12 +55,14 @@ class _ManualTranscriptionTaskManager extends TestTranscriptionTaskManager {
     String language, {
     required String accessToken,
     bool autoMergeShortSentences = false,
+    bool force = false,
   }) async {
     startCalls.add((
       audioId: audioItem.id,
       language: language,
       accessToken: accessToken,
       autoMerge: autoMergeShortSentences,
+      force: force,
     ));
   }
 }
@@ -242,7 +244,7 @@ void main() {
         expect(deleteButton.color, theme.colorScheme.onSurfaceVariant);
       });
 
-      testWidgets('有 AI(de) 字幕音频：AI 同语言禁用', (tester) async {
+      testWidgets('有 AI(de) 字幕音频：同语言仍可重新转录', (tester) async {
         final item = createTestAudioItem().copyWith(
           transcriptSource: TranscriptSource.ai,
           transcriptLanguage: 'de',
@@ -261,11 +263,15 @@ void main() {
         await tester.tap(find.text('German'));
         await tester.pumpAndSettle();
 
-        // AI 选中 + de 选中 → 按钮显示"已使用该选项转录"
+        // 同语言不再禁用：显示「开始转录」，点击后确认覆盖并走强制重转。
         expect(
           find.text('Already transcribed with this option'),
-          findsAtLeast(1),
+          findsNothing,
         );
+        final button = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Start Transcription'),
+        );
+        expect(button.onPressed, isNotNull);
       });
     });
 
@@ -397,6 +403,40 @@ void main() {
         expect(call.audioId, item.id);
         expect(call.language, 'de');
         expect(call.accessToken, selfHostedDefaultSession.accessToken);
+      });
+
+      testWidgets('已有字幕点击 AI 转录：确认覆盖后带 force:true', (tester) async {
+        appDataDirectoryOverride = Directory.systemTemp;
+        addTearDown(() => appDataDirectoryOverride = null);
+        final item = createTestAudioItem().copyWith(
+          transcriptSource: TranscriptSource.ai,
+          transcriptLanguage: 'de',
+        );
+        final manager = _ManualTranscriptionTaskManager();
+        await tester.pumpWidget(
+          buildSheet(
+            item,
+            session: selfHostedDefaultSession,
+            extraOverrides: [
+              transcriptionTaskManagerProvider.overrideWith(() => manager),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Start Transcription'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Overwrite existing subtitles?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Overwrite'));
+        await tester.pumpAndSettle();
+
+        expect(manager.startCalls, hasLength(1));
+        expect(manager.startCalls.single.language, 'de');
+        expect(manager.startCalls.single.force, isTrue);
       });
 
       testWidgets('后端转录额度用尽时清状态并显示额度提示', (tester) async {

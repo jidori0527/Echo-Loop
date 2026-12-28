@@ -76,3 +76,59 @@ Future<void> shareAnkiTsvBytes({
     sharePositionOrigin: sharePositionOrigin,
   );
 }
+
+/// 生成附带原声音频的 Anki ZIP 文件名：净化后的标题 + `.zip`
+String ankiZipFileNameFor(String title) =>
+    '${AudioExportService().sanitizeFileName(title)}.zip';
+
+/// 把 ZIP 字节写入临时目录，返回文件完整路径（分享用）
+Future<String> writeAnkiZipTempFile(Uint8List bytes, String title) async {
+  final systemTemp = await getTemporaryDirectory();
+  final dir = Directory(
+    p.join(
+      systemTemp.path,
+      '$pdfTempDirPrefix${DateTime.now().millisecondsSinceEpoch}',
+    ),
+  );
+  await dir.create(recursive: true);
+  final path = p.join(dir.path, ankiZipFileNameFor(title));
+  await File(path).writeAsBytes(bytes);
+  return path;
+}
+
+/// 另存为 `.zip`：移动端由系统存储面板写入 bytes，桌面端随后自行写文件
+Future<bool> saveAnkiZipBytes({
+  required Uint8List bytes,
+  required String title,
+  required String dialogTitle,
+}) async {
+  final isMobile = Platform.isIOS || Platform.isAndroid;
+  final home = Platform.environment['HOME'];
+  final savePath = await FilePicker.platform.saveFile(
+    dialogTitle: dialogTitle,
+    fileName: ankiZipFileNameFor(title),
+    bytes: bytes,
+    initialDirectory: !isMobile && home != null ? '$home/Downloads' : null,
+    type: FileType.custom,
+    allowedExtensions: const ['zip'],
+  );
+  if (savePath == null) return false;
+  if (!isMobile) {
+    await File(savePath).writeAsBytes(bytes);
+  }
+  return true;
+}
+
+/// 系统分享面板分享 `.zip` 文件（iPad / macOS 需要锚点）
+Future<void> shareAnkiZipBytes({
+  required Uint8List bytes,
+  required String title,
+  required Rect sharePositionOrigin,
+}) async {
+  final path = await writeAnkiZipTempFile(bytes, title);
+  await Share.shareXFiles(
+    [XFile(path, mimeType: 'application/zip')],
+    subject: title,
+    sharePositionOrigin: sharePositionOrigin,
+  );
+}

@@ -142,14 +142,6 @@ class LocalDictResultView extends StatelessWidget {
         const SizedBox(height: AppSpacing.m),
         if (entry.translation != null && entry.translation!.isNotEmpty)
           _buildTranslation(theme, entry.translation!),
-        const SizedBox(height: AppSpacing.s),
-        if (entry.translation != null && entry.translation!.isNotEmpty)
-          Text(
-            AppLocalizations.of(context)!.dictionaryAiHint,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-            ),
-          ),
       ],
     );
   }

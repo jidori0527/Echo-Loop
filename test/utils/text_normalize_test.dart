@@ -222,4 +222,31 @@ void main() {
       expect(translationContextHash('Hello.'), isNot(hashText('Hello.')));
     });
   });
+
+  group('aiDictionaryCacheHash', () {
+    test('保留大小写：Essen 与 essen 哈希不同', () {
+      expect(
+        aiDictionaryCacheHash('Essen', 'zh-CN'),
+        isNot(aiDictionaryCacheHash('essen', 'zh-CN')),
+      );
+    });
+
+    test('同词不同空白归一后哈希相同', () {
+      expect(
+        aiDictionaryCacheHash('  Essen  ', 'zh-CN'),
+        aiDictionaryCacheHash('Essen', 'zh-CN'),
+      );
+    });
+
+    test('小写词的新旧键不同，旧缓存走 legacy 哈希回退', () {
+      expect(
+        aiDictionaryCacheHash('essen', 'zh-CN'),
+        isNot(legacyAiDictionaryCacheHash('essen', 'zh-CN')),
+      );
+      expect(
+        legacyAiDictionaryCacheHash('essen', 'zh-CN'),
+        hashText('essen|zh-CN'),
+      );
+    });
+  });
 }

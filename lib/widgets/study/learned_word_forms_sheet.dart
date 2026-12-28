@@ -42,6 +42,7 @@ class _LearnedWordFormsSheetState extends ConsumerState<LearnedWordFormsSheet> {
   bool _isLoadingMore = false;
   bool _hasMore = true;
   int _totalCount = 0;
+  int _lemmaCount = 0;
 
   @override
   void initState() {
@@ -61,10 +62,12 @@ class _LearnedWordFormsSheetState extends ConsumerState<LearnedWordFormsSheet> {
   Future<void> _initialize() async {
     final dao = ref.read(learnedWordFormDaoProvider);
     final totalCount = await dao.countAll();
+    final lemmaCount = await dao.countLemmas();
     if (!mounted) return;
 
     setState(() {
       _totalCount = totalCount;
+      _lemmaCount = lemmaCount;
       _items.clear();
       _hasMore = totalCount > 0;
       _isLoadingInitial = true;
@@ -179,19 +182,24 @@ class _LearnedWordFormsSheetState extends ConsumerState<LearnedWordFormsSheet> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              l10n.wordCountLabel(_totalCount),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                            Flexible(
+                              child: Text(
+                                l10n.vocabCountSummary(
+                                  _lemmaCount,
+                                  _totalCount,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          l10n.localeName == 'zh'
-                              ? '累计听到的不重复单词'
-                              : 'Unique words heard so far',
+                          l10n.learnedWordFormsSubtitle,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.outline,
                           ),

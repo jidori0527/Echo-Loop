@@ -1,9 +1,81 @@
 import 'package:ffmpeg_kit_flutter_new_min/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new_min/ffprobe_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min/return_code.dart';
 import 'package:path/path.dart' as p;
 import 'package:universal_io/io.dart';
 
 import '../../services/app_logger.dart';
+import '../../services/embedded_subtitle_extractor.dart'
+    show isGermanLanguageCode;
+
+/// 容器内的一条音轨（多音轨视频按语言选轨时用）。
+class AudioTrackInfo {
+  const AudioTrackInfo({
+    required this.streamIndex,
+    required this.ordinal,
+    this.language,
+    this.title,
+  });
+
+  /// ffprobe 全局 stream index（`-map 0:<index>` 用它）。
+  final int streamIndex;
+
+  /// 在音频流中的序号（第几条音轨，仅日志用）。
+  final int ordinal;
+
+  /// 流标签语言代码（`ger`/`deu`/`de`/`eng` 等），原样保留。
+  final String? language;
+
+  final String? title;
+
+  bool get isGerman => isGermanLanguageCode(language);
+}
+
+/// 选择优先抽取的音轨：德语音轨 > 第一条音轨 > null（没有音轨）。
+AudioTrackInfo? selectPreferredAudioTrack(List<AudioTrackInfo> tracks) {
+  AudioTrackInfo? first;
+  for (final track in tracks) {
+    first ??= track;
+    if (track.isGerman) return track;
+  }
+  return first;
+}
+
+String? _normalizeAudioTagValue(dynamic value) {
+  final text = value?.toString();
+  if (text == null) return null;
+  final trimmed = text.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+/// 列出容器内的所有音轨；探测失败返回空列表（调用方回退 `0:a:0`）。
+Future<List<AudioTrackInfo>> probeAudioTracks(String mediaPath) async {
+  try {
+    final session = await FFprobeKit.getMediaInformation(mediaPath);
+    final information = session.getMediaInformation();
+    if (information == null) return const [];
+    final tracks = <AudioTrackInfo>[];
+    var ordinal = 0;
+    for (final stream in information.getStreams()) {
+      if (stream.getType() != 'audio') continue;
+      final index = stream.getIndex();
+      if (index == null || index < 0) continue;
+      final tags = stream.getTags();
+      tracks.add(
+        AudioTrackInfo(
+          streamIndex: index,
+          ordinal: ordinal,
+          language: _normalizeAudioTagValue(tags?['language']),
+          title: _normalizeAudioTagValue(tags?['title']),
+        ),
+      );
+      ordinal += 1;
+    }
+    return tracks;
+  } catch (_) {
+    return const [];
+  }
+}
 
 /// 用户音频统一转码服务。
 ///
@@ -29,6 +101,7 @@ class AudioTranscodeService {
     await output.parent.create(recursive: true);
 
     try {
+      final audioMap = await _preferredAudioMap(source.path);
       // 全局选项（-nostdin/-y/-loglevel）必须在 -i 之前；放到 output 之后部分
       // ffmpeg 版本会解析不到或当成下一个 output 的选项，行为不可靠。
       final session = await FFmpegKit.executeWithArguments([
@@ -39,7 +112,7 @@ class AudioTranscodeService {
         '-i',
         source.path,
         '-map',
-        '0:a:0',
+        audioMap,
         '-map_metadata',
         '-1',
         '-map_chapters',
@@ -90,6 +163,7 @@ class AudioTranscodeService {
     await output.parent.create(recursive: true);
 
     try {
+      final audioMap = await _preferredAudioMap(source.path);
       final session = await FFmpegKit.executeWithArguments([
         '-nostdin',
         '-y',
@@ -98,7 +172,7 @@ class AudioTranscodeService {
         '-i',
         source.path,
         '-map',
-        '0:a:0',
+        audioMap,
         '-map_metadata',
         '-1',
         '-map_chapters',
@@ -195,6 +269,21 @@ class AudioTranscodeService {
       await _deleteIfExists(output);
       return false;
     }
+  }
+
+  /// 多音轨视频优先德语：返回 `-map` 用的 `0:<streamIndex>`；探测不到回退 `0:a:0`。
+  Future<String> _preferredAudioMap(String path) async {
+    final tracks = await probeAudioTracks(path);
+    final preferred = selectPreferredAudioTrack(tracks);
+    if (preferred == null) return '0:a:0';
+    if (tracks.length > 1) {
+      AppLogger.log(
+        _logTag,
+        'multi audio tracks=${tracks.length} pick=0:${preferred.streamIndex} '
+        'lang=${preferred.language ?? '-'}',
+      );
+    }
+    return '0:${preferred.streamIndex}';
   }
 
   Future<void> _deleteIfExists(File file) async {

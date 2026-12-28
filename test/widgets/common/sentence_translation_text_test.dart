@@ -169,5 +169,40 @@ void main() {
         ),
       ]);
     });
+
+    testWidgets('allSentences 为 true 时非收藏句也显示译文', (tester) async {
+      await tester.pumpWidget(
+        createTestApp(
+          Builder(
+            builder: (context) {
+              final builder = bookmarkedSentenceTranslationBuilder(
+                theme: Theme.of(context),
+                audioItemId: 'audio-1',
+                bookmarkedSentenceIndices: const {},
+                allSentences: true,
+              );
+              return Column(
+                children: [
+                  builder(sentence(1, 'First'), const TextStyle()) ??
+                      const Text('no-translation'),
+                  builder(sentence(2, 'Second'), const TextStyle()) ??
+                      const Text('no-translation'),
+                ],
+              );
+            },
+          ),
+          overrides: [
+            sentenceTranslationProvider.overrideWith(
+              (ref, target) => Stream.value('译文:${target.text}'),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('no-translation'), findsNothing);
+      expect(find.text('译文:First'), findsOneWidget);
+      expect(find.text('译文:Second'), findsOneWidget);
+    });
   });
 }

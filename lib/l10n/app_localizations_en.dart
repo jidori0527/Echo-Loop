@@ -2289,6 +2289,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnedWordFormsShort => 'Vocab';
 
   @override
+  String get learnedWordFormsSubtitle =>
+      'Unique lemmas learned and word forms heard';
+
+  @override
+  String vocabCountSummary(int lemmas, int forms) {
+    return '$lemmas lemmas · $forms word forms';
+  }
+
+  @override
   String get learnedWordsEmptyHint =>
       'No words learned yet. Complete a listening session first.';
 
@@ -5344,6 +5353,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Compressed file still exceeds 25MB';
 
   @override
+  String get transcriptionErrorAudioExtractionFailed =>
+      'Could not extract audio from this video. Please try again.';
+
+  @override
   String get transcriptionErrorCompression =>
       'Audio compression failed. Please check the audio and try again.';
 
@@ -6427,4 +6440,307 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageGerman => 'German';
+
+  @override
+  String get subtitleHistory => 'Subtitle history';
+
+  @override
+  String get subtitleHistoryEmpty => 'No previous subtitle versions yet.';
+
+  @override
+  String get subtitleHistoryRestore => 'Restore';
+
+  @override
+  String get subtitleHistoryRestored => 'Restored to this version.';
+
+  @override
+  String get subtitleHistoryFailed => 'Could not restore this version.';
+
+  @override
+  String get subtitleHistoryHint =>
+      'Earlier subtitles are kept here before they are replaced.';
+
+  @override
+  String subtitleHistoryMeta(int sentences, int words) {
+    return '$sentences sentences · $words words';
+  }
+
+  @override
+  String customAiSavedSwitch(String label) {
+    return 'Saved and switched to \"$label\"';
+  }
+
+  @override
+  String customAiSwitched(String label) {
+    return 'Switched to \"$label\"';
+  }
+
+  @override
+  String get customAiTitle => 'Custom AI model';
+
+  @override
+  String get customAiAdd => 'Add profile';
+
+  @override
+  String get customAiIntro1 =>
+      'Save multiple OpenAI-compatible endpoints (Base URL / API Key / model).';
+
+  @override
+  String get customAiIntro2 =>
+      'Tap a profile in the list to switch — translation, analysis, sense grouping, lookup, evaluation and the AI tutor switch immediately.';
+
+  @override
+  String get customAiEmpty => 'No saved profiles yet';
+
+  @override
+  String get customAiEmptyHint =>
+      'Add one and AI features will use your model directly.';
+
+  @override
+  String get customAiCurrent => 'Current';
+
+  @override
+  String get customAiEdit => 'Edit';
+
+  @override
+  String get customAiUrlRequired => 'Enter the Base URL first';
+
+  @override
+  String get customAiEmptyModels => 'The endpoint returned an empty model list';
+
+  @override
+  String customAiModelsFetched(int count) {
+    return 'Fetched $count models — choose below';
+  }
+
+  @override
+  String get customAiUrlModelRequired => 'Enter the Base URL and model';
+
+  @override
+  String customAiSaveFailed(String error) {
+    return 'Save failed: $error';
+  }
+
+  @override
+  String get customAiDeleteTitle => 'Delete this profile?';
+
+  @override
+  String customAiDeleteBody(String label) {
+    return '\"$label\" will be removed from the list; if it is active, AI features switch to another profile or back to the default model.';
+  }
+
+  @override
+  String get customAiCancel => 'Cancel';
+
+  @override
+  String get customAiDelete => 'Delete';
+
+  @override
+  String get customAiEditTitle => 'Edit AI profile';
+
+  @override
+  String get customAiNewTitle => 'New AI profile';
+
+  @override
+  String get customAiEditorIntro =>
+      'Use your own OpenAI-compatible endpoint. Saving switches it active immediately; translation, analysis, sense grouping, lookup, evaluation and the AI tutor use this model.';
+
+  @override
+  String get customAiNameOptional => 'Name (optional)';
+
+  @override
+  String get customAiNameExample => 'e.g. DeepSeek official';
+
+  @override
+  String get customAiShow => 'Show';
+
+  @override
+  String get customAiHide => 'Hide';
+
+  @override
+  String get customAiModel => 'Model';
+
+  @override
+  String get customAiRefreshing => 'Refreshing…';
+
+  @override
+  String get customAiRefreshModels => 'Refresh model list';
+
+  @override
+  String get customAiPickFromList => 'Choose from list';
+
+  @override
+  String get customAiSelectModel => 'Select model';
+
+  @override
+  String get customAiSaving => 'Saving…';
+
+  @override
+  String get customAiSaveAndSwitch => 'Save & switch';
+
+  @override
+  String get settingsDefaultModel => 'Default model';
+
+  @override
+  String dictAiArticleCases(String nom, String akk, String dat, String gen) {
+    return 'Definite article by case: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
+
+  @override
+  String dictAiPluralCases(String nom, String akk, String dat, String gen) {
+    return 'Plural definite article by case: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
+  }
+
+  @override
+  String get favoritesExportAnkiAudioOption => 'Include source audio (ZIP)';
+
+  @override
+  String get favoritesExportAnkiAudioOptionHint =>
+      'Cuts clips from the source recording by sentence timing so cards can play the original audio';
+
+  @override
+  String get favoritesExportAnkiAudioHint =>
+      'Import notes.txt; copy audio files from media/ into Anki\'s collection.media folder first.';
+
+  @override
+  String get dictationPracticeTitle => 'Dictation practice';
+
+  @override
+  String get dictationPracticePrompt =>
+      'Listen and type the German sentence you hear.';
+
+  @override
+  String get dictationPracticePlay => 'Play sentence';
+
+  @override
+  String get dictationPracticeInputHint => 'Type the German sentence here';
+
+  @override
+  String get dictationPracticeCheck => 'Check';
+
+  @override
+  String get dictationPracticeRetry => 'Listen again';
+
+  @override
+  String dictationPracticeScore(int correct, int total, int percent) {
+    return '$correct/$total correct · $percent%';
+  }
+
+  @override
+  String dictationPracticeUmlautHint(String words) {
+    return 'Umlauts: $words — write ä/ö/ü/ß (ae/oe/ue/ss is not correct)';
+  }
+
+  @override
+  String get dictationPracticeWrongTitle => 'Words to fix';
+
+  @override
+  String get dictationPracticeAllCorrect => 'All correct!';
+
+  @override
+  String get subtitleShowTranslation =>
+      'Bilingual subtitles (German + native translation)';
+
+  @override
+  String get subtitleShowTranslationHint =>
+      'Show native-language translations in all subtitle lists; uses AI translation quota';
+
+  @override
+  String get wrongWordsTitle => 'Wrong words';
+
+  @override
+  String get wrongWordsEmpty =>
+      'No wrong words yet. Words you miss in dictation are collected here.';
+
+  @override
+  String get wrongWordsClear => 'Clear wrong words';
+
+  @override
+  String get wrongWordsClearConfirm => 'Clear all wrong words?';
+
+  @override
+  String get wrongWordsSourceDictation => 'Dictation';
+
+  @override
+  String get wrongWordsSettingsSubtitle =>
+      'Words missed in dictation are collected automatically';
+
+  @override
+  String get cefrListeningTitle => 'CEFR listening test';
+
+  @override
+  String get cefrListeningIntro =>
+      'Listen and choose the correct answer. 12 questions, about 3 minutes; result is for self-assessment only.';
+
+  @override
+  String get cefrListeningPlay => 'Play audio';
+
+  @override
+  String cefrListeningQuestion(int current, int total) {
+    return 'Question $current/$total';
+  }
+
+  @override
+  String get cefrListeningNext => 'Next';
+
+  @override
+  String get cefrListeningFinish => 'Show result';
+
+  @override
+  String cefrListeningResult(int correct, int total) {
+    return '$correct/$total correct';
+  }
+
+  @override
+  String cefrListeningLevelLabel(String level) {
+    return 'Estimated level: $level';
+  }
+
+  @override
+  String get cefrListeningBelowA1 => 'Below A1';
+
+  @override
+  String get cefrListeningRetry => 'Retake';
+
+  @override
+  String get cefrListeningSettingsSubtitle =>
+      '12 listening questions to estimate your CEFR level (self-assessment)';
+
+  @override
+  String get cefrListeningNoAnswer => 'Please choose an answer first';
+
+  @override
+  String get pronunciationDrillTitle => 'Pronunciation drills';
+
+  @override
+  String get pronunciationDrillIntro =>
+      'Listen to minimal pairs and pick the word you hear; repeat it aloud after listening.';
+
+  @override
+  String get pronunciationDrillPlay => 'Play audio';
+
+  @override
+  String get pronunciationDrillNext => 'Next';
+
+  @override
+  String get pronunciationDrillFinish => 'Show result';
+
+  @override
+  String pronunciationDrillScore(int correct, int total) {
+    return '$correct/$total correct';
+  }
+
+  @override
+  String get pronunciationDrillRetry => 'Practice again';
+
+  @override
+  String get pronunciationDrillSettingsSubtitle =>
+      'Minimal pairs for vowels, umlauts, ich-Laut and final devoicing';
+
+  @override
+  String get speechRegionTitle => 'German regional variant';
+
+  @override
+  String get speechRegionSubtitle =>
+      'Normalizes Austrian/Swiss words to standard German when scoring (e.g. Jänner/Januar, Velo/Fahrrad) for reading and dictation matching; does not change transcription.';
 }

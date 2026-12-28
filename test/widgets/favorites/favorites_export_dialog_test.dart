@@ -126,4 +126,27 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets('Anki 格式可勾选附带原声音频，返回包含该选项的请求', (tester) async {
+    FavoritesExportRequest? result;
+    await _openDialog(
+      tester,
+      sentenceCount: 1,
+      wordCount: 1,
+      onResult: (value) => result = value,
+    );
+
+    await tester.tap(find.text('Anki cards'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckboxListTile), findsNWidgets(3));
+    expect(find.text('Include source audio (ZIP)'), findsOneWidget);
+
+    await tester.tap(find.byType(CheckboxListTile).at(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+
+    expect(result?.format, FavoritesExportFormat.ankiTsv);
+    expect(result?.options.includeSourceAudio, isTrue);
+  });
 }

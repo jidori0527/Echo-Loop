@@ -27,6 +27,7 @@ import '../services/lrc_parser.dart';
 import '../services/subtitle_parser.dart';
 import 'srt_generator.dart';
 import 'synthetic_word_timestamps.dart';
+import 'vtt_word_timestamps.dart';
 import 'transcript_stats.dart';
 
 /// 字幕字节解码结果。
@@ -190,8 +191,12 @@ Future<void> _importLocalSubtitleWithRead(
     audioDuration: Duration(seconds: item.totalDuration),
   );
   final stats = await getTranscriptStatsFromSrt(srt);
+  // VTT 带行内词级时间戳时优先用真实时间；没有/其他格式回退到近似词级时间戳。
+  final vttWords = ext.toLowerCase() == 'vtt'
+      ? parseVttWordTimestamps(text)
+      : null;
   final wordTimestampsJson = encodeWordTimestamps(
-    await generateSyntheticWordTimestampsFromSrt(srt),
+    vttWords ?? await generateSyntheticWordTimestampsFromSrt(srt),
   );
   await read(audioItemDaoProvider).saveTranscriptContent(
     item.id,

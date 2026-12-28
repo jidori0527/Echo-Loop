@@ -470,7 +470,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Vocab'), findsWidgets);
-      expect(find.text('1 words'), findsOneWidget);
+      expect(find.text('1 lemmas · 1 word forms'), findsOneWidget);
       expect(find.text('beta'), findsOneWidget);
     });
   });

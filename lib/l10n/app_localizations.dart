@@ -4114,6 +4114,18 @@ abstract class AppLocalizations {
   /// **'Vocab'**
   String get learnedWordFormsShort;
 
+  /// No description provided for @learnedWordFormsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique lemmas learned and word forms heard'**
+  String get learnedWordFormsSubtitle;
+
+  /// No description provided for @vocabCountSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{lemmas} lemmas · {forms} word forms'**
+  String vocabCountSummary(int lemmas, int forms);
+
   /// No description provided for @learnedWordsEmptyHint.
   ///
   /// In en, this message translates to:
@@ -9472,6 +9484,12 @@ abstract class AppLocalizations {
   /// **'Compressed file still exceeds 25MB'**
   String get transcriptionErrorCompressedFileTooLarge;
 
+  /// No description provided for @transcriptionErrorAudioExtractionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not extract audio from this video. Please try again.'**
+  String get transcriptionErrorAudioExtractionFailed;
+
   /// No description provided for @transcriptionErrorCompression.
   ///
   /// In en, this message translates to:
@@ -11361,6 +11379,522 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'German'**
   String get languageGerman;
+
+  /// No description provided for @subtitleHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle history'**
+  String get subtitleHistory;
+
+  /// No description provided for @subtitleHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous subtitle versions yet.'**
+  String get subtitleHistoryEmpty;
+
+  /// No description provided for @subtitleHistoryRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get subtitleHistoryRestore;
+
+  /// No description provided for @subtitleHistoryRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored to this version.'**
+  String get subtitleHistoryRestored;
+
+  /// No description provided for @subtitleHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore this version.'**
+  String get subtitleHistoryFailed;
+
+  /// No description provided for @subtitleHistoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier subtitles are kept here before they are replaced.'**
+  String get subtitleHistoryHint;
+
+  /// No description provided for @subtitleHistoryMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{sentences} sentences · {words} words'**
+  String subtitleHistoryMeta(int sentences, int words);
+
+  /// No description provided for @customAiSavedSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and switched to \"{label}\"'**
+  String customAiSavedSwitch(String label);
+
+  /// No description provided for @customAiSwitched.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to \"{label}\"'**
+  String customAiSwitched(String label);
+
+  /// No description provided for @customAiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom AI model'**
+  String get customAiTitle;
+
+  /// No description provided for @customAiAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add profile'**
+  String get customAiAdd;
+
+  /// No description provided for @customAiIntro1.
+  ///
+  /// In en, this message translates to:
+  /// **'Save multiple OpenAI-compatible endpoints (Base URL / API Key / model).'**
+  String get customAiIntro1;
+
+  /// No description provided for @customAiIntro2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a profile in the list to switch — translation, analysis, sense grouping, lookup, evaluation and the AI tutor switch immediately.'**
+  String get customAiIntro2;
+
+  /// No description provided for @customAiEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved profiles yet'**
+  String get customAiEmpty;
+
+  /// No description provided for @customAiEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one and AI features will use your model directly.'**
+  String get customAiEmptyHint;
+
+  /// No description provided for @customAiCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get customAiCurrent;
+
+  /// No description provided for @customAiEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get customAiEdit;
+
+  /// No description provided for @customAiUrlRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the Base URL first'**
+  String get customAiUrlRequired;
+
+  /// No description provided for @customAiEmptyModels.
+  ///
+  /// In en, this message translates to:
+  /// **'The endpoint returned an empty model list'**
+  String get customAiEmptyModels;
+
+  /// No description provided for @customAiModelsFetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetched {count} models — choose below'**
+  String customAiModelsFetched(int count);
+
+  /// No description provided for @customAiUrlModelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the Base URL and model'**
+  String get customAiUrlModelRequired;
+
+  /// No description provided for @customAiSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Save failed: {error}'**
+  String customAiSaveFailed(String error);
+
+  /// No description provided for @customAiDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this profile?'**
+  String get customAiDeleteTitle;
+
+  /// No description provided for @customAiDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{label}\" will be removed from the list; if it is active, AI features switch to another profile or back to the default model.'**
+  String customAiDeleteBody(String label);
+
+  /// No description provided for @customAiCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get customAiCancel;
+
+  /// No description provided for @customAiDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get customAiDelete;
+
+  /// No description provided for @customAiEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit AI profile'**
+  String get customAiEditTitle;
+
+  /// No description provided for @customAiNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New AI profile'**
+  String get customAiNewTitle;
+
+  /// No description provided for @customAiEditorIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own OpenAI-compatible endpoint. Saving switches it active immediately; translation, analysis, sense grouping, lookup, evaluation and the AI tutor use this model.'**
+  String get customAiEditorIntro;
+
+  /// No description provided for @customAiNameOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get customAiNameOptional;
+
+  /// No description provided for @customAiNameExample.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. DeepSeek official'**
+  String get customAiNameExample;
+
+  /// No description provided for @customAiShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get customAiShow;
+
+  /// No description provided for @customAiHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get customAiHide;
+
+  /// No description provided for @customAiModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get customAiModel;
+
+  /// No description provided for @customAiRefreshing.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing…'**
+  String get customAiRefreshing;
+
+  /// No description provided for @customAiRefreshModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh model list'**
+  String get customAiRefreshModels;
+
+  /// No description provided for @customAiPickFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from list'**
+  String get customAiPickFromList;
+
+  /// No description provided for @customAiSelectModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select model'**
+  String get customAiSelectModel;
+
+  /// No description provided for @customAiSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get customAiSaving;
+
+  /// No description provided for @customAiSaveAndSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & switch'**
+  String get customAiSaveAndSwitch;
+
+  /// No description provided for @settingsDefaultModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get settingsDefaultModel;
+
+  /// No description provided for @dictAiArticleCases.
+  ///
+  /// In en, this message translates to:
+  /// **'Definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}'**
+  String dictAiArticleCases(String nom, String akk, String dat, String gen);
+
+  /// No description provided for @dictAiPluralCases.
+  ///
+  /// In en, this message translates to:
+  /// **'Plural definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}'**
+  String dictAiPluralCases(String nom, String akk, String dat, String gen);
+
+  /// No description provided for @favoritesExportAnkiAudioOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Include source audio (ZIP)'**
+  String get favoritesExportAnkiAudioOption;
+
+  /// No description provided for @favoritesExportAnkiAudioOptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuts clips from the source recording by sentence timing so cards can play the original audio'**
+  String get favoritesExportAnkiAudioOptionHint;
+
+  /// No description provided for @favoritesExportAnkiAudioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Import notes.txt; copy audio files from media/ into Anki\'s collection.media folder first.'**
+  String get favoritesExportAnkiAudioHint;
+
+  /// No description provided for @dictationPracticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictation practice'**
+  String get dictationPracticeTitle;
+
+  /// No description provided for @dictationPracticePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen and type the German sentence you hear.'**
+  String get dictationPracticePrompt;
+
+  /// No description provided for @dictationPracticePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play sentence'**
+  String get dictationPracticePlay;
+
+  /// No description provided for @dictationPracticeInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the German sentence here'**
+  String get dictationPracticeInputHint;
+
+  /// No description provided for @dictationPracticeCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get dictationPracticeCheck;
+
+  /// No description provided for @dictationPracticeRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen again'**
+  String get dictationPracticeRetry;
+
+  /// No description provided for @dictationPracticeScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct}/{total} correct · {percent}%'**
+  String dictationPracticeScore(int correct, int total, int percent);
+
+  /// No description provided for @dictationPracticeUmlautHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Umlauts: {words} — write ä/ö/ü/ß (ae/oe/ue/ss is not correct)'**
+  String dictationPracticeUmlautHint(String words);
+
+  /// No description provided for @dictationPracticeWrongTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Words to fix'**
+  String get dictationPracticeWrongTitle;
+
+  /// No description provided for @dictationPracticeAllCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'All correct!'**
+  String get dictationPracticeAllCorrect;
+
+  /// No description provided for @subtitleShowTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Bilingual subtitles (German + native translation)'**
+  String get subtitleShowTranslation;
+
+  /// No description provided for @subtitleShowTranslationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show native-language translations in all subtitle lists; uses AI translation quota'**
+  String get subtitleShowTranslationHint;
+
+  /// No description provided for @wrongWordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong words'**
+  String get wrongWordsTitle;
+
+  /// No description provided for @wrongWordsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No wrong words yet. Words you miss in dictation are collected here.'**
+  String get wrongWordsEmpty;
+
+  /// No description provided for @wrongWordsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear wrong words'**
+  String get wrongWordsClear;
+
+  /// No description provided for @wrongWordsClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all wrong words?'**
+  String get wrongWordsClearConfirm;
+
+  /// No description provided for @wrongWordsSourceDictation.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictation'**
+  String get wrongWordsSourceDictation;
+
+  /// No description provided for @wrongWordsSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Words missed in dictation are collected automatically'**
+  String get wrongWordsSettingsSubtitle;
+
+  /// No description provided for @cefrListeningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CEFR listening test'**
+  String get cefrListeningTitle;
+
+  /// No description provided for @cefrListeningIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen and choose the correct answer. 12 questions, about 3 minutes; result is for self-assessment only.'**
+  String get cefrListeningIntro;
+
+  /// No description provided for @cefrListeningPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio'**
+  String get cefrListeningPlay;
+
+  /// No description provided for @cefrListeningQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {current}/{total}'**
+  String cefrListeningQuestion(int current, int total);
+
+  /// No description provided for @cefrListeningNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get cefrListeningNext;
+
+  /// No description provided for @cefrListeningFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Show result'**
+  String get cefrListeningFinish;
+
+  /// No description provided for @cefrListeningResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct}/{total} correct'**
+  String cefrListeningResult(int correct, int total);
+
+  /// No description provided for @cefrListeningLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated level: {level}'**
+  String cefrListeningLevelLabel(String level);
+
+  /// No description provided for @cefrListeningBelowA1.
+  ///
+  /// In en, this message translates to:
+  /// **'Below A1'**
+  String get cefrListeningBelowA1;
+
+  /// No description provided for @cefrListeningRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get cefrListeningRetry;
+
+  /// No description provided for @cefrListeningSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'12 listening questions to estimate your CEFR level (self-assessment)'**
+  String get cefrListeningSettingsSubtitle;
+
+  /// No description provided for @cefrListeningNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose an answer first'**
+  String get cefrListeningNoAnswer;
+
+  /// No description provided for @pronunciationDrillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation drills'**
+  String get pronunciationDrillTitle;
+
+  /// No description provided for @pronunciationDrillIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to minimal pairs and pick the word you hear; repeat it aloud after listening.'**
+  String get pronunciationDrillIntro;
+
+  /// No description provided for @pronunciationDrillPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio'**
+  String get pronunciationDrillPlay;
+
+  /// No description provided for @pronunciationDrillNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get pronunciationDrillNext;
+
+  /// No description provided for @pronunciationDrillFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Show result'**
+  String get pronunciationDrillFinish;
+
+  /// No description provided for @pronunciationDrillScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct}/{total} correct'**
+  String pronunciationDrillScore(int correct, int total);
+
+  /// No description provided for @pronunciationDrillRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice again'**
+  String get pronunciationDrillRetry;
+
+  /// No description provided for @pronunciationDrillSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimal pairs for vowels, umlauts, ich-Laut and final devoicing'**
+  String get pronunciationDrillSettingsSubtitle;
+
+  /// No description provided for @speechRegionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'German regional variant'**
+  String get speechRegionTitle;
+
+  /// No description provided for @speechRegionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Normalizes Austrian/Swiss words to standard German when scoring (e.g. Jänner/Januar, Velo/Fahrrad) for reading and dictation matching; does not change transcription.'**
+  String get speechRegionSubtitle;
 }
 
 class _AppLocalizationsDelegate

@@ -58,6 +58,25 @@ void main() {
     expect(prefs.getInt('subtitle_font_weight_percent'), 120);
   });
 
+  test('双语字幕开关：先读出持久化值，修改后持久化并保留其它偏好', () async {
+    final container = await _container({
+      'subtitle_font_size_percent': 130,
+      'subtitle_show_translation_below': true,
+    });
+
+    expect(container.read(subtitleTextPrefsProvider).showTranslationBelow, isTrue);
+
+    await container
+        .read(subtitleTextPrefsProvider.notifier)
+        .setShowTranslationBelow(false);
+
+    final state = container.read(subtitleTextPrefsProvider);
+    expect(state.showTranslationBelow, isFalse);
+    expect(state.fontSizePercent, 130);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('subtitle_show_translation_below'), isFalse);
+  });
+
   test('修改字号不覆盖已设置的字重百分比', () async {
     final container = await _container({'subtitle_font_weight_percent': 110});
 

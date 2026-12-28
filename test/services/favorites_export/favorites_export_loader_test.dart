@@ -230,6 +230,56 @@ void main() {
     });
   });
 
+  group('原声音频片段（Anki）', () {
+    test('includeSourceAudio 开启时按句子/词汇时间区间生成片段信息', () async {
+      await _bookmark(db, 'audio-alpha', 0, 'Hello world.');
+      await db.savedWordDao.saveWord(
+        word: 'hello',
+        audioItemId: 'audio-alpha',
+        sentenceText: 'Hello world.',
+        sentenceStartMs: 0,
+        sentenceEndMs: 3000,
+      );
+
+      final document = await buildLoader().load(
+        const FavoritesExportOptions(includeSourceAudio: true),
+        targetLanguage: 'zh-CN',
+      );
+
+      final sentence = document.sentenceGroups.single.sentences.single;
+      expect(sentence.audio, isNotNull);
+      expect(sentence.audio!.sourcePath, 'test.mp3');
+      expect(sentence.audio!.startMs, 0);
+      expect(sentence.audio!.endMs, 3000);
+      expect(sentence.audio!.fileName, startsWith('el_sentence_'));
+
+      final word = document.vocabulary.single;
+      expect(word.audio, isNotNull);
+      expect(word.audio!.startMs, 0);
+      expect(word.audio!.endMs, 3000);
+      expect(word.audio!.fileName, startsWith('el_word_'));
+    });
+
+    test('includeSourceAudio 关闭时（默认）不带片段信息', () async {
+      await _bookmark(db, 'audio-alpha', 0, 'Hello world.');
+      await db.savedWordDao.saveWord(
+        word: 'hello',
+        audioItemId: 'audio-alpha',
+        sentenceText: 'Hello world.',
+        sentenceStartMs: 0,
+        sentenceEndMs: 3000,
+      );
+
+      final document = await buildLoader().load(
+        const FavoritesExportOptions(),
+        targetLanguage: 'zh-CN',
+      );
+
+      expect(document.sentenceGroups.single.sentences.single.audio, isNull);
+      expect(document.vocabulary.single.audio, isNull);
+    });
+  });
+
   group('收藏词汇', () {
     test('单词与意群平铺并按字母序排列，附来源句与来源材料', () async {
       await db.savedWordDao.saveWord(

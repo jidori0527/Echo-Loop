@@ -281,4 +281,30 @@ void main() {
       greaterThan(0),
     );
   });
+
+  test('按下录音就开口（第 1 帧即人声）也能检测，不被底噪预热吞掉', () async {
+    final pcm = _clip(
+      leadMs: 0,
+      speechMs: 1216,
+      tailMs: 640,
+      speechRms: 0.02,
+    );
+    final run = await _runPipeline(pcm, promptId: 'immediate-speech');
+    _expectCoversSpeech(run, pcm: pcm, speechStartMs: 0, speechEndMs: 1216);
+    expect(_eventCount(run.events, SpeechPracticeEventType.speechStarted), 1);
+  });
+
+  test('连续讲话 3.5 秒不被底噪滑窗提前截断，只确认一次语音', () async {
+    final pcm = _clip(
+      leadMs: 256,
+      speechMs: 3520,
+      tailMs: 1024,
+      backgroundRms: 0.0002,
+      speechRms: 0.02,
+      seed: 21,
+    );
+    final run = await _runPipeline(pcm, promptId: 'long-speech');
+    _expectCoversSpeech(run, pcm: pcm, speechStartMs: 256, speechEndMs: 3776);
+    expect(_eventCount(run.events, SpeechPracticeEventType.speechStarted), 1);
+  });
 }

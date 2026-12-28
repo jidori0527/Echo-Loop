@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/custom_ai_config.dart';
 import '../theme/app_theme.dart';
 import 'custom_ai_profile_editor_screen.dart';
@@ -27,7 +28,11 @@ class CustomAiSettingsScreen extends StatelessWidget {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text('已保存并切换到「${saved.label}」')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.customAiSavedSwitch(saved.label),
+            ),
+          ),
         );
     }
   }
@@ -38,7 +43,13 @@ class CustomAiSettingsScreen extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('已切换到「${profile.label}」')));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)!.customAiSwitched(profile.label),
+          ),
+        ),
+      );
   }
 
   @override
@@ -46,11 +57,11 @@ class CustomAiSettingsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('自定义 AI 模型'),
+        title: Text(AppLocalizations.of(context)!.customAiTitle),
         actions: [
           IconButton(
             key: const ValueKey('custom-ai-add-button'),
-            tooltip: '新增配置',
+            tooltip: AppLocalizations.of(context)!.customAiAdd,
             onPressed: () => _openEditor(context),
             icon: const Icon(Icons.add),
           ),
@@ -71,9 +82,8 @@ class CustomAiSettingsScreen extends StatelessWidget {
                   AppSpacing.m,
                 ),
                 child: Text(
-                  '可以保存多套 OpenAI 兼容端点（Base URL / API Key / 模型）。'
-                  '点一下列表中的配置即可切换，翻译、解析、意群、查词、评测和 '
-                  'AI 助教马上改用当前选中这套。',
+                  '${AppLocalizations.of(context)!.customAiIntro1}\n'
+                  '${AppLocalizations.of(context)!.customAiIntro2}',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -86,10 +96,13 @@ class CustomAiSettingsScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(AppSpacing.m),
                     child: Column(
                       children: [
-                        Text('还没有保存的配置', style: theme.textTheme.titleMedium),
+                        Text(
+                          AppLocalizations.of(context)!.customAiEmpty,
+                          style: theme.textTheme.titleMedium,
+                        ),
                         const SizedBox(height: AppSpacing.s),
                         Text(
-                          '新增一套后，AI 功能会直接使用你的模型。',
+                          AppLocalizations.of(context)!.customAiEmptyHint,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
@@ -100,7 +113,7 @@ class CustomAiSettingsScreen extends StatelessWidget {
                           key: const ValueKey('custom-ai-empty-add-button'),
                           onPressed: () => _openEditor(context),
                           icon: const Icon(Icons.add),
-                          label: const Text('新增配置'),
+                          label: Text(AppLocalizations.of(context)!.customAiAdd),
                         ),
                       ],
                     ),
@@ -121,7 +134,7 @@ class CustomAiSettingsScreen extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => _openEditor(context),
                   icon: const Icon(Icons.add),
-                  label: const Text('新增配置'),
+                  label: Text(AppLocalizations.of(context)!.customAiAdd),
                 ),
               ],
             ],
@@ -184,7 +197,7 @@ class _ProfileCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  '当前',
+                  AppLocalizations.of(context)!.customAiCurrent,
                   style: theme.textTheme.labelSmall?.copyWith(color: primary),
                 ),
               ),
@@ -199,7 +212,7 @@ class _ProfileCard extends StatelessWidget {
         isThreeLine: true,
         trailing: IconButton(
           key: ValueKey('custom-ai-profile-edit-${profile.id}'),
-          tooltip: '编辑',
+          tooltip: AppLocalizations.of(context)!.customAiEdit,
           icon: const Icon(Icons.edit_outlined),
           onPressed: onEdit,
         ),

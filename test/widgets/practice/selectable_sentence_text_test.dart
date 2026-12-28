@@ -28,6 +28,7 @@ import 'package:echo_loop/providers/dictionary/dictionary_registry.dart';
 import 'package:echo_loop/providers/dictionary/lookup_controller.dart';
 import 'package:echo_loop/providers/dictionary/visible_sources_provider.dart';
 import 'package:echo_loop/providers/saved_sense_group_provider.dart';
+import 'package:echo_loop/providers/sentence_noun_articles_provider.dart';
 import 'package:echo_loop/providers/saved_word_provider.dart';
 import 'package:echo_loop/providers/favorite_vocabulary_lifecycle_provider.dart';
 import 'package:echo_loop/services/dictionary/dictionary_source.dart';
@@ -1547,5 +1548,134 @@ void main() {
     final alpha = sentenceSpans(tester).firstWhere((s) => s.text == 'alpha');
     expect(alpha.style?.color, const Color(0xFF2E9B51));
     expect(alpha.style?.decoration, TextDecoration.underline);
+  });
+
+  group('德语定冠词性别色：按格判定，判不出不染色', () {
+    Color masc() => const Color(0xFF2F6FEB).withValues(alpha: 0.9);
+    Color fem() => const Color(0xFFD14343).withValues(alpha: 0.9);
+    Color neu() => const Color(0xFF2E9B51).withValues(alpha: 0.9);
+    TextSpan spanOf(List<TextSpan> spans, String text) =>
+        spans.firstWhere((s) => s.text == text);
+
+    testWidgets('Dativ 阴性：mit der Frau → der 与 Frau 都是阴性红', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Er spricht mit der Frau'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'der').style?.color, fem());
+      expect(spanOf(spans, 'Frau').style?.color, fem());
+    });
+
+    testWidgets('Akkusativ 阳性：für den Mann → den 与 Mann 都是阳性蓝', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Das ist für den Mann'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'den').style?.color, masc());
+      expect(spanOf(spans, 'Mann').style?.color, masc());
+    });
+
+    testWidgets('Dativ 阳/中同形：dem Kind 判不出性别，不染色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Er hilft dem Kind'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'dem').style?.color, isNull);
+      expect(spanOf(spans, 'Kind').style?.color, isNull);
+    });
+
+    testWidgets('Dativ 复数：mit den Kindern 判不出性别，不染色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Er spielt mit den Kindern'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'den').style?.color, isNull);
+      expect(spanOf(spans, 'Kindern').style?.color, isNull);
+    });
+
+    testWidgets('Genitiv 阳/中同形：des Mannes 不染色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Das ist das Buch des Mannes'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'des').style?.color, isNull);
+      expect(spanOf(spans, 'Mannes').style?.color, isNull);
+    });
+
+    testWidgets('词典确认原始冠词：dem Kind → dem/Kind 变为中性绿', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          text: 'Er hilft dem Kind',
+          overrides: dedupeOverrides([
+            sentenceNounArticlesProvider.overrideWith(
+              (ref, sentence) async => {'Kind': 'das'},
+            ),
+          ]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'dem').style?.color, neu());
+      expect(spanOf(spans, 'Kind').style?.color, neu());
+    });
+
+    testWidgets('词典确认原始冠词：无冠词提示的名词也能上色', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          text: 'Ich kaufe ein Buch',
+          overrides: dedupeOverrides([
+            sentenceNounArticlesProvider.overrideWith(
+              (ref, sentence) async => {'Buch': 'das'},
+            ),
+          ]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'Buch').style?.color, neu());
+    });
+
+    testWidgets('无介词提示的 Nom 三性照常上色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Der Mann kommt. Die Frau kommt. Das Kind spielt'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'Mann').style?.color, masc());
+      expect(spanOf(spans, 'Frau').style?.color, fem());
+      expect(spanOf(spans, 'Kind').style?.color, neu());
+    });
+  });
+
+  group('可分动词：动词与句末前缀同色关联', () {
+    Color sep() => const Color(0xFF8E44AD).withValues(alpha: 0.9);
+    // 分词按空白切，句末前缀会带标点（"auf."），按前缀匹配 span。
+    TextSpan spanOf(List<TextSpan> spans, String text) =>
+        spans.firstWhere((s) => s.text == text || (s.text?.startsWith(text) ?? false));
+
+    testWidgets('Ich stehe um 7 Uhr auf. → stehe 与句末 auf 同色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Ich stehe um 7 Uhr auf.'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'stehe').style?.color, sep());
+      expect(spanOf(spans, 'auf').style?.color, sep());
+    });
+
+    testWidgets('Stehst du heute auf? → 句首大写动词仍匹配', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Stehst du heute auf?'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'Stehst').style?.color, sep());
+      expect(spanOf(spans, 'auf').style?.color, sep());
+    });
+
+    testWidgets('Er steht auf dem Tisch. → auf 是介词不染色、不误配', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Er steht auf dem Tisch.'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'steht').style?.color, isNull);
+      expect(spanOf(spans, 'auf').style?.color, isNull);
+    });
+
+    testWidgets('Wir kaufen heute ein. → ein 与 kaufen 同色', (tester) async {
+      await tester.pumpWidget(wrap(text: 'Wir kaufen heute ein.'));
+      await tester.pumpAndSettle();
+      final spans = sentenceSpans(tester);
+      expect(spanOf(spans, 'kaufen').style?.color, sep());
+      expect(spanOf(spans, 'ein').style?.color, sep());
+    });
   });
 }

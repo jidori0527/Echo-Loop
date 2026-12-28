@@ -104,6 +104,17 @@ class _FavoritesExportDialogState extends State<_FavoritesExportDialog> {
                   })
                 : null,
           ),
+          if (_format == FavoritesExportFormat.ankiTsv)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(l10n.favoritesExportAnkiAudioOption),
+              subtitle: Text(l10n.favoritesExportAnkiAudioOptionHint),
+              value: _options.includeSourceAudio,
+              onChanged: (value) => setState(() {
+                _options = _options.copyWith(includeSourceAudio: value);
+              }),
+            ),
         ],
       ),
       actions: [

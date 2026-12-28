@@ -78,6 +78,10 @@ class _FavoritesExportPreviewScreenState
   bool get _isAnkiTsv =>
       widget.request.format == FavoritesExportFormat.ankiTsv;
 
+  /// Anki 导出是否附带原声音频（产物是 ZIP 而非纯 txt）
+  bool get _isAnkiAudioZip =>
+      _isAnkiTsv && widget.request.options.includeSourceAudio;
+
   @override
   void initState() {
     super.initState();
@@ -160,7 +164,13 @@ class _FavoritesExportPreviewScreenState
     final bytes = _bytes;
     if (bytes == null) return;
     try {
-      final saved = _isAnkiTsv
+      final saved = _isAnkiAudioZip
+          ? await saveAnkiZipBytes(
+              bytes: bytes,
+              title: _documentTitle(l10n),
+              dialogTitle: l10n.favoritesExportAnkiSave,
+            )
+          : _isAnkiTsv
           ? await saveAnkiTsvBytes(
               bytes: bytes,
               title: _documentTitle(l10n),
@@ -190,7 +200,13 @@ class _FavoritesExportPreviewScreenState
       final origin = box != null
           ? box.localToGlobal(Offset.zero) & box.size
           : Rect.zero;
-      if (_isAnkiTsv) {
+      if (_isAnkiAudioZip) {
+        await shareAnkiZipBytes(
+          bytes: bytes,
+          title: _documentTitle(l10n),
+          sharePositionOrigin: origin,
+        );
+      } else if (_isAnkiTsv) {
         await shareAnkiTsvBytes(
           bytes: bytes,
           title: _documentTitle(l10n),
@@ -321,6 +337,14 @@ class _FavoritesExportPreviewScreenState
                   style: hintStyle,
                   textAlign: TextAlign.center,
                 ),
+                if (_isAnkiAudioZip) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.favoritesExportAnkiAudioHint,
+                    style: hintStyle,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 const SizedBox(height: 20),
                 Wrap(
                   spacing: 12,

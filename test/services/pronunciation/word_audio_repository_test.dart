@@ -255,4 +255,48 @@ void main() {
     expect(File(first!).readAsBytesSync(), _audioBytes);
     expect(apiCalls, 1);
   });
+
+  test('德语非默认音色：跳过共享 CDN，按音色分目录缓存并向 API 传 voice', () async {
+    final payloads = <Object?>[];
+    final dio = Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            payloads.add(options.data);
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: {'audioBase64': '//uQZAAAAAAAAAAA', 'locale': 'de-DE'},
+              ),
+            );
+          },
+        ),
+      );
+    repository = WordAudioRepository(
+      downloader: downloader,
+      resolveCacheDir: () async => tempDir,
+      endpointRouter: RuntimeEndpointRouter(
+        endpoints: const RegionalServiceEndpoints(
+          globalApiBaseUrl: '',
+          chinaApiBaseUrl: '',
+          globalStaticCdnBaseUrl: _cdn,
+          chinaStaticCdnBaseUrl: '',
+        ),
+      )..updateFromUserRegion(isChinaUser: false),
+      speakWordApi: SpeakWordApiClient(dio),
+    );
+
+    final path = await repository.resolveWithSpeakWordApi(
+      'Hallo',
+      locale: 'de-DE',
+      voice: 'de2',
+    );
+
+    expect(path, isNotNull);
+    expect(downloader.requestedUris, isEmpty);
+    expect(payloads, [
+      {'text': 'hallo', 'locale': 'de-DE', 'voice': 'de2'},
+    ]);
+    expect(path, contains(p.join('de-DE', 'voice_de2')));
+  });
 }

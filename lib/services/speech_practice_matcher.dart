@@ -3,14 +3,16 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/german_region.dart';
 import '../models/speech_practice_models.dart';
+import '../providers/german_region_provider.dart';
+import '../utils/german_region_variants.dart';
 
 /// 文本匹配器 provider。
-final speechTranscriptMatcherProvider = Provider<SpeechTranscriptMatcher>((
-  ref,
-) {
+final speechTranscriptMatcherProvider = Provider<SpeechTranscriptMatcher>((ref) {
   // 本 fork 即德语版：恒用德语比对（跳过英文词形还原）。
-  return SpeechTranscriptMatcher(german: true);
+  final region = ref.watch(germanRegionProvider);
+  return SpeechTranscriptMatcher(german: true, region: region);
 });
 
 class _IndexedToken {
@@ -31,16 +33,30 @@ class _IndexedToken {
 class SpeechTranscriptMatcher {
   /// 德语版：不再引入英文词形还原（lemmatizerx 对德语变位词不可靠，也会把
   /// 德语词误映射成英文 lemma）。`german`/`lemmatizer` 形参保留只为兼容旧调用点。
-  SpeechTranscriptMatcher({bool german = true, Object? lemmatizer});
+  SpeechTranscriptMatcher({bool german = true, Object? lemmatizer, this.region = GermanRegion.germany});
+
+  final GermanRegion region;
 
   static final RegExp _wordPattern = RegExp(
     r"[\p{Script=Latin}]+(?:['’][\p{Script=Latin}]+)?"
+    r"|\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})"
+    r"|\d{1,3}(?:\.\d{3})+(?:,\d+)?"
+    r"|\d{1,2}:\d{2}"
     r"|\d+(?:[.,]\d+)?",
     unicode: true,
   );
 
   static final RegExp _digitStart = RegExp(r'^\d');
   static final RegExp _hasLetter = RegExp(r'[\p{Script=Latin}]', unicode: true);
+
+  /// 否定词（德语 + 英语）。复述时原文与复述只在一边出现，语义可能相反，
+  /// 与网关 `_basic_coverage` 同口径：折减一半，不给高评级。
+  static const Set<String> _negationTokens = {
+    'nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'keines',
+    'nein', 'nie', 'niemals', 'nichts', 'niemand', 'weder', 'ohne',
+    'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor',
+    'without',
+  };
 
   /// 计算识别文本与目标文本的覆盖率，并输出 transcript 高亮片段。
   ///
@@ -49,9 +65,13 @@ class SpeechTranscriptMatcher {
   /// - 全部小写
   /// - 英文模式做词形还原；德语模式（german=true）跳过英文还原
   /// - 使用 token 级 LCS，保留基本词序
+  /// - [retellMode]：复述口径，与网关 `_basic_coverage` 一致 —— 覆盖率按
+  ///   `2*匹配词数 / (原文字数 + 识别字数)`（多说/漏说都扣），且原文/复述的
+  ///   否定词只在一边出现时折减 0.5；跟读（false）保持「原文召回率」口径。
   SpeechMatchResult evaluate({
     required String referenceText,
     required String transcript,
+    bool retellMode = false,
   }) {
     final trimmedTranscript = transcript.trim();
     final targetTokens = _tokenize(referenceText);
@@ -70,16 +90,39 @@ class SpeechTranscriptMatcher {
       );
     }
 
+    final targetExpansion = _expandWords(targetTokens);
+    final recognizedExpansion = _expandWords(recognizedTokens);
     final alignment = _findMatchedIndexes(
-      targetTokens.map((token) => token.normalizedText).toList(),
-      recognizedTokens.map((token) => token.normalizedText).toList(),
+      targetExpansion.words,
+      recognizedExpansion.words,
     );
+    final matchedReferenceTokenIndexes = <int>{
+      for (final index in alignment.referenceIndexes)
+        targetExpansion.tokenIndexes[index],
+    };
+    final matchedTranscriptTokenIndexes = <int>{
+      for (final index in alignment.transcriptIndexes)
+        recognizedExpansion.tokenIndexes[index],
+    };
 
     final totalTargetTokenCount = targetTokens.length;
-    final matchedTokenCount = alignment.transcriptIndexes.length;
-    final score = totalTargetTokenCount == 0
+    final matchedTokenCount = matchedReferenceTokenIndexes.length;
+    final totalTargetWordCount = targetExpansion.words.length;
+    final matchedWordCount = alignment.referenceIndexes.length;
+    var score = totalTargetWordCount == 0
         ? 0.0
-        : matchedTokenCount / totalTargetTokenCount;
+        : matchedWordCount / totalTargetWordCount;
+    if (retellMode && totalTargetWordCount > 0) {
+      final denominator = totalTargetWordCount + recognizedExpansion.words.length;
+      score = (2.0 * matchedWordCount) / denominator;
+      final targetHasNegation = targetExpansion.words.any(
+        _negationTokens.contains,
+      );
+      final transcriptHasNegation = recognizedExpansion.words.any(
+        _negationTokens.contains,
+      );
+      if (targetHasNegation != transcriptHasNegation) score *= 0.5;
+    }
 
     return SpeechMatchResult(
       status: score >= 0.5
@@ -93,14 +136,31 @@ class SpeechTranscriptMatcher {
       transcriptSegments: _buildTranscriptSegments(
         originalTranscript: trimmedTranscript,
         recognizedTokens: recognizedTokens,
-        matchedTokenIndexes: alignment.transcriptIndexes,
+        matchedTokenIndexes: matchedTranscriptTokenIndexes,
       ),
       referenceSegments: _buildTranscriptSegments(
         originalTranscript: referenceText,
         recognizedTokens: targetTokens,
-        matchedTokenIndexes: alignment.referenceIndexes,
+        matchedTokenIndexes: matchedReferenceTokenIndexes,
       ),
     );
+  }
+
+  /// 把 token 的归一文本按空格拆成词（数字展开会得到多个词，如
+  /// 「9,30」→「neun Komma drei null」），同时记录每个词属于哪个 token。
+  ({List<String> words, List<int> tokenIndexes}) _expandWords(
+    List<_IndexedToken> tokens,
+  ) {
+    final words = <String>[];
+    final tokenIndexes = <int>[];
+    for (var index = 0; index < tokens.length; index++) {
+      for (final word in tokens[index].normalizedText.split(' ')) {
+        if (word.isEmpty) continue;
+        words.add(word);
+        tokenIndexes.add(index);
+      }
+    }
+    return (words: words, tokenIndexes: tokenIndexes);
   }
 
   List<_IndexedToken> _tokenize(String text) {
@@ -113,7 +173,7 @@ class SpeechTranscriptMatcher {
           // 数字就地转成德语数词（21 → einundzwanzig），索引仍与原文对齐，
           // 高亮片段不会因为替换而错位。
           final normalized = _digitStart.hasMatch(raw)
-              ? _numberToWords(raw)
+              ? _lemmatize(_numberToWords(raw))
               : _lemmatize(raw);
           return _IndexedToken(
             rawText: raw,
@@ -127,26 +187,79 @@ class SpeechTranscriptMatcher {
   }
 
   /// 「21」→ einundzwanzig，「199」→ einhundertneunundneunzig，
-  /// 「9,30」→ neun Komma drei null。
+  /// 「9,30」→ neun Komma drei null，「1.234,56」→ eintausendzweihundertvierundvierzig Komma ...
+  /// 「28.12.2026」→ achtundzwanzigsten zwölften zweitausendsechsundzwanzig，
+  /// 「14:30」→ vierzehn uhr dreißig。
   String _numberToWords(String raw) {
+    final dateMatch = RegExp(
+      r'^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$',
+    ).firstMatch(raw);
+    if (dateMatch != null) {
+      final day = int.tryParse(dateMatch.group(1)!);
+      final month = int.tryParse(dateMatch.group(2)!);
+      final year = int.tryParse(dateMatch.group(3)!);
+      if (day != null &&
+          month != null &&
+          year != null &&
+          day >= 1 &&
+          day <= 31 &&
+          month >= 1 &&
+          month <= 12) {
+        // 日期读作 dative 序数词：am achtundzwanzigsten zwölften …
+        return '${_ordinal(day)}n ${_ordinal(month)}n ${_germanNumber(year)}';
+      }
+    }
+    final timeMatch = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(raw);
+    if (timeMatch != null) {
+      final hour = int.tryParse(timeMatch.group(1)!);
+      final minute = int.tryParse(timeMatch.group(2)!);
+      if (hour != null && minute != null && hour < 24 && minute < 60) {
+        return '${_germanNumber(hour)} uhr ${_germanNumber(minute)}';
+      }
+    }
+    final thousands = RegExp(r'^(\d{1,3}(?:\.\d{3})+)(?:,(\d+))?$').firstMatch(raw);
+    if (thousands != null) {
+      final integerPart = int.tryParse(
+        thousands.group(1)!.replaceAll('.', ''),
+      );
+      if (integerPart != null) {
+        final head = _germanNumber(integerPart);
+        final decimalsRaw = thousands.group(2);
+        if (decimalsRaw == null) return head;
+        return '$head Komma ${_digitsToWords(decimalsRaw)}';
+      }
+    }
     if (raw.contains(',') || raw.contains('.')) {
       final parts = raw.split(RegExp(r'[,.]'));
       final head = int.tryParse(parts.first);
       if (head == null) return raw;
-      final decimals = parts.last
-          .split('')
-          .map((d) => _belowTwenty[int.tryParse(d) ?? 0])
-          .join(' ');
-      return '${_germanNumber(head)} Komma $decimals';
+      return '${_germanNumber(head)} Komma ${_digitsToWords(parts.last)}';
     }
     final value = int.tryParse(raw);
-    if (value == null || value > 9999) return raw;
+    if (value == null || value > 999999) return raw;
     return _germanNumber(value);
   }
 
-  /// 德语归一：小写 + `ß`→`ss`（ASR 对 Straße/Strasse 两种写法都会输出）+ 弯撇号归一。
-  String _lemmatize(String token) =>
-      token.toLowerCase().replaceAll('’', "'").replaceAll('ß', 'ss');
+  String _digitsToWords(String digits) => digits
+      .split('')
+      .map((d) => _belowTwenty[int.tryParse(d) ?? 0])
+      .join(' ');
+
+  /// 德语序数词（基础形，1. → erste，3. → dritte，28. → achtundzwanzigste）。
+  String _ordinal(int value) {
+    if (value == 1) return 'erste';
+    if (value == 3) return 'dritte';
+    if (value == 7) return 'siebte';
+    if (value == 8) return 'achte';
+    final base = _germanNumber(value);
+    return value < 20 ? '${base}te' : '${base}ste';
+  }
+
+  /// 德语归一：小写 + 地区词汇归一 + `ß`→`ss`（ASR 对 Straße/Strasse 两种写法都会输出）+ 弯撇号归一。
+  String _lemmatize(String token) => normalizeGermanRegionToken(
+    token.toLowerCase().replaceAll('’', "'"),
+    region,
+  ).replaceAll('ß', 'ss');
 
   static const List<String> _belowTwenty = [
     'null',

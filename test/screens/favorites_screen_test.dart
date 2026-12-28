@@ -46,6 +46,7 @@ import 'package:echo_loop/services/sentence_ai_api_client.dart';
 import 'package:echo_loop/services/dictionary_service.dart';
 import 'package:echo_loop/widgets/dictionary/dictionary_panel.dart';
 import 'package:echo_loop/widgets/dictionary/source_switcher.dart';
+import 'package:echo_loop/widgets/search_highlight_text.dart';
 import 'package:echo_loop/theme/app_theme.dart';
 
 import '../helpers/mock_providers.dart';
@@ -1697,6 +1698,16 @@ void main() {
       expect(find.text('Deutsch Lektion'), findsOneWidget);
       await tester.tap(find.text('Deutsch Lektion'));
       await tester.pumpAndSettle();
+      // 命中句用 SearchHighlightText 渲染（高亮关键词），不只做过滤。
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is SearchHighlightText &&
+              w.searchQuery == '德语' &&
+              w.text == '德语：Der Ärger über den Zug.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('德语：Der Ärger über den Zug.'), findsOneWidget);
       expect(find.text('Das Wetter ist schön.'), findsNothing);
 

@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'app_logger.dart';
+import '../utils/text_normalize.dart';
 
 /// 自定义 AI 请求头：网关读取后按请求覆盖默认模型配置。
 const String kCustomAiBaseUrlHeader = 'x-custom-ai-base-url';
@@ -162,6 +163,20 @@ class CustomAiProfilesSnapshot {
     }
     return null;
   }
+}
+
+/// 当前生效的自定义 AI 模型指纹，用于隔离模型相关缓存键。
+///
+/// 未配置或配置不完整（默认模型）时返回空串——缓存键保持旧值；
+/// 启用自定义模型时返回由 baseUrl + model 决定的短指纹，切换模型即换键。
+/// apiKey 不进指纹（避免凭据派生进缓存键）；同模型换 key 不换缓存。
+String customAiCacheTag([CustomAiConfig? config]) {
+  final raw = config ?? CustomAiConfigStore.current;
+  if (raw == null) return '';
+  final c = raw.normalizedConfig;
+  if (!c.isComplete) return '';
+  final digest = hashText('${c.baseUrl}|${c.model}');
+  return 'ai-${digest.substring(0, 16)}';
 }
 
 /// 自定义 AI 配置的本地存储（可多套保存、随时切换）。

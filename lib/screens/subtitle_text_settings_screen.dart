@@ -68,6 +68,17 @@ class SubtitleTextSettingsScreen extends ConsumerWidget {
                   percent: prefs.fontWeightPercent,
                   onChanged: controller.setFontWeightPercent,
                 ),
+                const Divider(
+                  height: 1,
+                  indent: AppSpacing.m,
+                  endIndent: AppSpacing.m,
+                ),
+                SwitchListTile(
+                  value: prefs.showTranslationBelow,
+                  onChanged: controller.setShowTranslationBelow,
+                  title: Text(l10n.subtitleShowTranslation),
+                  subtitle: Text(l10n.subtitleShowTranslationHint),
+                ),
               ],
             ),
           ),

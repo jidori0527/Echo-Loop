@@ -72,6 +72,51 @@ void main() {
       expect(germanFormsHint(null), isNull);
     });
 
+    test('动词带 Präsens/Präteritum/Partizip II/Präposition 时依次拼出', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'warten',
+          forms: const [
+            WordForm(label: 'Präsens', form: 'wartet'),
+            WordForm(label: 'Präteritum', form: 'wartete'),
+            WordForm(label: 'Partizip II', form: 'gewartet'),
+            WordForm(label: 'Präposition', form: 'auf + Akkusativ'),
+          ],
+        ),
+      );
+      expect(
+        hint,
+        'warten · Präsens: wartet · Präteritum: wartete · '
+        'Partizip II: gewartet · Präposition: auf + Akkusativ',
+      );
+    });
+
+    test('形容词带 Komparativ/Superlativ 时拼出', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'schön',
+          forms: const [
+            WordForm(label: 'Komparativ', form: 'schöner'),
+            WordForm(label: 'Superlativ', form: 'am schönsten'),
+          ],
+        ),
+      );
+      expect(hint, 'schön · Komparativ: schöner · Superlativ: am schönsten');
+    });
+
+    test('复合词 Bestandteile 也进提示', () {
+      final hint = germanFormsHint(
+        _entry(
+          headword: 'Bundeskanzler',
+          forms: const [
+            WordForm(label: 'Artikel', form: 'der'),
+            WordForm(label: 'Bestandteile', form: 'Bund + Kanzler'),
+          ],
+        ),
+      );
+      expect(hint, 'der Bundeskanzler · Bestandteile: Bund + Kanzler');
+    });
+
     test('复数里已带冠词时按原样保留', () {
       final hint = germanFormsHint(
         _entry(

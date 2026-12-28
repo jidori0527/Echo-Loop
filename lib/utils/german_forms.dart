@@ -73,11 +73,35 @@ String? germanFormsHint(AiDictionaryEntry? entry) {
   if (plural != null) {
     parts.add('Plural: $plural');
   }
+  for (final form in entry.forms) {
+    final label = form.label.trim().toLowerCase();
+    final value = form.form.trim();
+    if (value.isEmpty) continue;
+    final display = _germanFormsHintLabels[label];
+    if (display != null) {
+      parts.add('$display: $value');
+    }
+  }
   if (parts.length == 1 && parts.first == headword) {
-    return null; // 没有冠词也没有复数，等于没提示
+    return null; // 没有冠词也没有任何可用词形，等于没提示
   }
   return parts.join(' · ');
 }
+
+/// forms 里值得带到 Anki 背面 / 词卡提示的德语词形标签（原文标签 → 展示名）。
+const Map<String, String> _germanFormsHintLabels = {
+  'präsens': 'Präsens',
+  'praesens': 'Präsens',
+  'präteritum': 'Präteritum',
+  'praeteritum': 'Präteritum',
+  'partizip ii': 'Partizip II',
+  'partizip 2': 'Partizip II',
+  'präposition': 'Präposition',
+  'praeposition': 'Präposition',
+  'komparativ': 'Komparativ',
+  'superlativ': 'Superlativ',
+  'bestandteile': 'Bestandteile',
+};
 
 /// 德语词元启发式归一：把已学词形折叠到词元口径计数（child/children 此类
 /// 英德通用的屈折对在德语里对应 Kind/Kinder、Haus/Häuser 等）。

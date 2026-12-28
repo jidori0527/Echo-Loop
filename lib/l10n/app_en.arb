@@ -3372,5 +3372,22 @@
   },
   "autoPlayListenAndRepeatRecordingToggle": "Auto-play shadowing recording",
   "autoPlayListenAndRepeatRecordingSubtitle": "After you repeat a sentence, automatically play your recording for pronunciation review",
-  "languageGerman": "German"
+  "languageGerman": "German",
+  "subtitleHistory": "Subtitle history",
+  "subtitleHistoryEmpty": "No previous subtitle versions yet.",
+  "subtitleHistoryRestore": "Restore",
+  "subtitleHistoryRestored": "Restored to this version.",
+  "subtitleHistoryFailed": "Could not restore this version.",
+  "subtitleHistoryHint": "Earlier subtitles are kept here before they are replaced.",
+  "subtitleHistoryMeta": "{sentences} sentences · {words} words",
+  "@subtitleHistoryMeta": {
+    "placeholders": {
+      "sentences": {
+        "type": "int"
+      },
+      "words": {
+        "type": "int"
+      }
+    }
+  }
 }

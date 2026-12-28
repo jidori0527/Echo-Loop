@@ -42,6 +42,7 @@ import 'tables/memory_review_events.dart';
 import 'tables/memory_review_queue_entries.dart';
 import 'tables/video_subtitle_masks.dart';
 import 'tables/user_sync.dart';
+import 'tables/subtitle_versions.dart';
 import '../models/study_stage.dart';
 import 'daos/audio_item_dao.dart';
 import 'daos/collection_dao.dart';
@@ -94,6 +95,7 @@ part 'app_database.g.dart';
     SyncClientStates,
     SyncMutations,
     SyncAuthoritativeRecords,
+    SubtitleVersions,
   ],
   daos: [
     AudioItemDao,
@@ -125,7 +127,7 @@ class AppDatabase extends _$AppDatabase {
   /// 编号已对齐上游：上游 v79=合集手动排序、v80=清理字符推算词级时间戳、
   /// v81=收藏显示文本。德语版的 lemma 列占用了 v79，所以德语版独有的
   /// v79 保留给 lemma，上游三项顺延为 v80 / v81 / v82；合并上游时不再撞号。
-  static const currentSchemaVersion = 82;
+  static const currentSchemaVersion = 83;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -1120,6 +1122,10 @@ class AppDatabase extends _$AppDatabase {
         // v81→v82：收藏单词与词组支持编辑显示文本（= 上游 v81，列先建好待功能同步）。
         if (from < 82) {
           await _addColumnIfNotExists('saved_words', 'display_text', 'TEXT');
+        }
+        // v82→v83：字幕历史版本表（覆盖/清空字幕前保留旧版本，可恢复）。
+        if (from < 83) {
+          await m.createTable(subtitleVersions);
         }
       },
     );

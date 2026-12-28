@@ -6,13 +6,13 @@ import 'package:echo_loop/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
-/// v80 → v82：德语版编号与上游对齐后的合并迁移。
+/// v80 → v83：德语版编号与上游对齐后的合并迁移（v83 新增 subtitle_versions）。
 ///
 /// v80 是德语版本地库（lemma + item_order_mode 都已存在）；
 /// 打开后应自动跑上游 v80 的「清字符推算词级时间戳」和上游 v81 的
 /// `saved_words.display_text`，且不再与上游 v79/v80/v81 撞号。
 void main() {
-  test('v80 → v82：清 local/device 词级时间戳、补 display_text、版本到 82', () async {
+  test('v80 → v83：清 local/device 词级时间戳、补 display_text、建字幕历史表、版本到 83', () async {
     final directory = Directory.systemTemp.createTempSync('v80_v82_');
     addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/echo_loop.db');
@@ -54,8 +54,8 @@ void main() {
     );
     addTearDown(database.close);
 
-    expect(database.schemaVersion, 82);
-    expect(AppDatabase.currentSchemaVersion, 82);
+    expect(database.schemaVersion, 83);
+    expect(AppDatabase.currentSchemaVersion, 83);
 
     final local = await database.audioItemDao.getById('local-1');
     final ai = await database.audioItemDao.getById('ai-1');
@@ -74,7 +74,7 @@ void main() {
     expect(word.displayText, isNull);
   });
 
-  test('v78 旧库升到 82：lemma、item_order_mode、display_text 都补齐', () async {
+  test('v78 旧库升到 83：lemma、item_order_mode、display_text 都补齐', () async {
     final directory = Directory.systemTemp.createTempSync('v78_v82_');
     addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/echo_loop.db');

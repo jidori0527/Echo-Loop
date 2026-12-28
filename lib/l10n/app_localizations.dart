@@ -11367,6 +11367,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'German'**
   String get languageGerman;
+
+  /// No description provided for @subtitleHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle history'**
+  String get subtitleHistory;
+
+  /// No description provided for @subtitleHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous subtitle versions yet.'**
+  String get subtitleHistoryEmpty;
+
+  /// No description provided for @subtitleHistoryRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get subtitleHistoryRestore;
+
+  /// No description provided for @subtitleHistoryRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored to this version.'**
+  String get subtitleHistoryRestored;
+
+  /// No description provided for @subtitleHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore this version.'**
+  String get subtitleHistoryFailed;
+
+  /// No description provided for @subtitleHistoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier subtitles are kept here before they are replaced.'**
+  String get subtitleHistoryHint;
+
+  /// No description provided for @subtitleHistoryMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{sentences} sentences · {words} words'**
+  String subtitleHistoryMeta(int sentences, int words);
 }
 
 class _AppLocalizationsDelegate

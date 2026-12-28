@@ -2672,5 +2672,12 @@
   "favoriteReviewStudyPageMinDueCountValue": "{count} 个",
   "autoPlayListenAndRepeatRecordingToggle": "自动播放跟读录音",
   "autoPlayListenAndRepeatRecordingSubtitle": "跟读结束后自动回听自己的录音，用于对照和纠音",
-  "languageGerman": "德语"
+  "languageGerman": "德语",
+  "subtitleHistory": "字幕历史",
+  "subtitleHistoryEmpty": "还没有历史版本。",
+  "subtitleHistoryRestore": "恢复",
+  "subtitleHistoryRestored": "已恢复到该版本。",
+  "subtitleHistoryFailed": "恢复失败。",
+  "subtitleHistoryHint": "字幕被覆盖或清空前会保留在这里。",
+  "subtitleHistoryMeta": "{sentences} 句 · {words} 词"
 }

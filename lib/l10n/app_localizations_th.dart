@@ -6406,4 +6406,28 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get languageGerman => 'ภาษาเยอรมัน';
+
+  @override
+  String get subtitleHistory => 'ประวัติคำบรรยาย';
+
+  @override
+  String get subtitleHistoryEmpty => 'ยังไม่มีเวอร์ชันคำบรรยายก่อนหน้า';
+
+  @override
+  String get subtitleHistoryRestore => 'กู้คืน';
+
+  @override
+  String get subtitleHistoryRestored => 'กู้คืนเวอร์ชันนี้แล้ว';
+
+  @override
+  String get subtitleHistoryFailed => 'กู้คืนไม่สำเร็จ';
+
+  @override
+  String get subtitleHistoryHint =>
+      'คำบรรยายเดิมจะถูกเก็บไว้ที่นี่ก่อนถูกแทนที่';
+
+  @override
+  String subtitleHistoryMeta(int sentences, int words) {
+    return '$sentences ประโยค · $words คำ';
+  }
 }

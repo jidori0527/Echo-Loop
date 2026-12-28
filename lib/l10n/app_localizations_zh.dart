@@ -6091,4 +6091,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get languageGerman => '德语';
+
+  @override
+  String get subtitleHistory => '字幕历史';
+
+  @override
+  String get subtitleHistoryEmpty => '还没有历史版本。';
+
+  @override
+  String get subtitleHistoryRestore => '恢复';
+
+  @override
+  String get subtitleHistoryRestored => '已恢复到该版本。';
+
+  @override
+  String get subtitleHistoryFailed => '恢复失败。';
+
+  @override
+  String get subtitleHistoryHint => '字幕被覆盖或清空前会保留在这里。';
+
+  @override
+  String subtitleHistoryMeta(int sentences, int words) {
+    return '$sentences 句 · $words 词';
+  }
 }

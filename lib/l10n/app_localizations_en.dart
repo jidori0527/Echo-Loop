@@ -6431,4 +6431,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageGerman => 'German';
+
+  @override
+  String get subtitleHistory => 'Subtitle history';
+
+  @override
+  String get subtitleHistoryEmpty => 'No previous subtitle versions yet.';
+
+  @override
+  String get subtitleHistoryRestore => 'Restore';
+
+  @override
+  String get subtitleHistoryRestored => 'Restored to this version.';
+
+  @override
+  String get subtitleHistoryFailed => 'Could not restore this version.';
+
+  @override
+  String get subtitleHistoryHint =>
+      'Earlier subtitles are kept here before they are replaced.';
+
+  @override
+  String subtitleHistoryMeta(int sentences, int words) {
+    return '$sentences sentences · $words words';
+  }
 }

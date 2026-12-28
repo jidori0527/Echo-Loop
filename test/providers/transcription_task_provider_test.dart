@@ -388,6 +388,87 @@ void main() {
       );
     });
 
+    test('强制重转：跳过预取并带 force:true 提交', () async {
+      final audioItem = _testAudioItem(audioSha256: 'final-sha');
+      await _seedAudioRows(database, [audioItem]);
+      // 即使服务端有旧字幕，force 时也不能被取回
+      stubPrefetch(transcript: prefetched);
+      when(() => mockFileOps.getFileSize(any())).thenAnswer((_) async => 1024);
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const UploadUrlResponse(
+          audioExists: true,
+          objectName: 'user-audio/final-sha.mp3',
+          publicUrl: 'https://example.com/final-sha.mp3',
+        ),
+      );
+      when(
+        () => mockApi.submitTranscription(
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          durationSeconds: any(named: 'durationSeconds'),
+          force: true,
+        ),
+      ).thenThrow(dioError(500));
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        mockAutoAlignService: mockAutoAlignService,
+        audioItems: [audioItem],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      await notifier.startTranscription(
+        audioItem,
+        'de',
+        accessToken: 'token',
+        force: true,
+      );
+
+      verifyNever(
+        () => mockApi.getTranscript(
+          any(),
+          any(),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+        ),
+      );
+      verify(
+        () => mockApi.submitTranscription(
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          durationSeconds: any(named: 'durationSeconds'),
+          force: true,
+        ),
+      ).called(1);
+      expect(notifier.getTaskState(audioItem.id), isA<TranscriptionFailed>());
+    });
+
     test('视频命中：不抽音轨', () async {
       final audioItem = _testAudioItem(
         audioPath: 'audios/test.mp4',

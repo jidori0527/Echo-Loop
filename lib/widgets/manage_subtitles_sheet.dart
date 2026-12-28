@@ -1056,21 +1056,10 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         audioItem.podcastTranscriptFormat != null;
   }
 
-  /// AI 转录按钮是否禁用
-  ///
-  /// 当 transcriptSource==ai 且选中的语言==transcriptLanguage 时禁用
-  bool _isAiDisabled(AudioItem audioItem) {
-    return audioItem.transcriptSource == TranscriptSource.ai &&
-        audioItem.transcriptLanguage == _selectedLanguage;
-  }
-
   /// 操作按钮是否可用
   bool _getActionEnabled(AudioItem audioItem) {
-    if (_selectedAction == _SubtitleAction.podcastDownload) return true;
-    if (_selectedAction == _SubtitleAction.embeddedExtract) return true;
-    if (_selectedAction == _SubtitleAction.localUpload) return true;
-    // 同语言已完成 AI 转录时禁用。
-    return !_isAiDisabled(audioItem);
+    // 同语言已转录也保持可用：确认覆盖时会强制重转（force），不再依赖缓存。
+    return true;
   }
 
   Widget _buildActionButton(
@@ -1092,9 +1081,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
         ? l10n.extractEmbeddedSubtitleButton
         : _selectedAction == _SubtitleAction.localUpload
         ? l10n.uploadTranscript
-        : _selectedAction == _SubtitleAction.aiTranscription &&
-              _isAiDisabled(audioItem)
-        ? l10n.alreadyTranscribedWithOption
         : l10n.startTranscription;
 
     final downloading = _isDownloadingSubtitle || _isExtractingEmbeddedSubtitle;
@@ -1530,7 +1516,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       if (confirmed != true) return;
     }
 
-    // 启动后台转录任务
+    // 启动后台转录任务。已有字幕且用户确认覆盖时强制重转，跳过服务端缓存。
     ref
         .read(transcriptionTaskManagerProvider.notifier)
         .startTranscription(
@@ -1538,6 +1524,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
           _selectedLanguage,
           accessToken: accessToken,
           autoMergeShortSentences: _autoMergeShortSentences,
+          force: audioItem.hasTranscript,
         );
     ref
         .read(usageTrackerProvider)

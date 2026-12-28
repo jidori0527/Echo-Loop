@@ -6644,4 +6644,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get subtitleShowTranslationHint =>
       'Show native-language translations in all subtitle lists; uses AI translation quota';
+
+  @override
+  String get wrongWordsTitle => 'Wrong words';
+
+  @override
+  String get wrongWordsEmpty =>
+      'No wrong words yet. Words you miss in dictation are collected here.';
+
+  @override
+  String get wrongWordsClear => 'Clear wrong words';
+
+  @override
+  String get wrongWordsClearConfirm => 'Clear all wrong words?';
+
+  @override
+  String get wrongWordsSourceDictation => 'Dictation';
+
+  @override
+  String get wrongWordsSettingsSubtitle =>
+      'Words missed in dictation are collected automatically';
 }

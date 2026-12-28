@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/wrong_words_store.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/dictation_comparison.dart';
 
@@ -32,7 +33,12 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
   }
 
   void _check() {
-    setState(() => _result = compareDictation(widget.expectedText, _controller.text));
+    final result = compareDictation(widget.expectedText, _controller.text);
+    setState(() => _result = result);
+    final wrong = result.words
+        .where((w) => w.status != DictationWordStatus.correct)
+        .map((w) => w.expected);
+    WrongWordStore.instance.recordErrors(wrong, source: 'dictation');
   }
 
   void _reset() {

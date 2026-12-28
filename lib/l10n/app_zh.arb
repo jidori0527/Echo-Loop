@@ -2732,5 +2732,11 @@
   "dictationPracticeWrongTitle": "需要改的词",
   "dictationPracticeAllCorrect": "全对！",
   "subtitleShowTranslation": "双语字幕（德语 + 母语译文）",
-  "subtitleShowTranslationHint": "在所有字幕列表中自动显示母语译文；会消耗 AI 翻译额度"
+  "subtitleShowTranslationHint": "在所有字幕列表中自动显示母语译文；会消耗 AI 翻译额度",
+  "wrongWordsTitle": "错词本",
+  "wrongWordsEmpty": "还没有错词。听写中写错的词会自动收进来。",
+  "wrongWordsClear": "清空错词本",
+  "wrongWordsClearConfirm": "确定清空全部错词吗？",
+  "wrongWordsSourceDictation": "听写",
+  "wrongWordsSettingsSubtitle": "听写错词自动收集，支持逐个删除"
 }

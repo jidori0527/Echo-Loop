@@ -3539,5 +3539,11 @@
     }
   },
   "subtitleShowTranslation": "Bilingual subtitles (German + native translation)",
-  "subtitleShowTranslationHint": "Show native-language translations in all subtitle lists; uses AI translation quota"
+  "subtitleShowTranslationHint": "Show native-language translations in all subtitle lists; uses AI translation quota",
+  "wrongWordsTitle": "Wrong words",
+  "wrongWordsEmpty": "No wrong words yet. Words you miss in dictation are collected here.",
+  "wrongWordsClear": "Clear wrong words",
+  "wrongWordsClearConfirm": "Clear all wrong words?",
+  "wrongWordsSourceDictation": "Dictation",
+  "wrongWordsSettingsSubtitle": "Words missed in dictation are collected automatically"
 }

@@ -6619,4 +6619,24 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get subtitleShowTranslationHint =>
       'แสดงคำแปลภาษาแม่ในรายการคำบรรยายทั้งหมด ใช้โควตาการแปล AI';
+
+  @override
+  String get wrongWordsTitle => 'สมุดคำผิด';
+
+  @override
+  String get wrongWordsEmpty =>
+      'ยังไม่มีคำผิด คำที่เขียนผิดในการเขียนตามคำบอกจะถูกรวบรวมที่นี่';
+
+  @override
+  String get wrongWordsClear => 'ล้างสมุดคำผิด';
+
+  @override
+  String get wrongWordsClearConfirm => 'ล้างคำผิดทั้งหมดหรือไม่';
+
+  @override
+  String get wrongWordsSourceDictation => 'เขียนตามคำบอก';
+
+  @override
+  String get wrongWordsSettingsSubtitle =>
+      'คำที่ผิดในการเขียนตามคำบอกจะถูกรวบรวมอัตโนมัติ';
 }

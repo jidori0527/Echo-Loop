@@ -301,7 +301,8 @@ void main() {
         expect(findSvgAsset('assets/icon/locale.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/speak.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/bell.svg'), findsOneWidget);
-        expect(findSvgAsset('assets/icon/book-shelf.svg'), findsOneWidget);
+        // 书柜图标：学习设置 + 错词本两行。
+        expect(findSvgAsset('assets/icon/book-shelf.svg'), findsNWidgets(2));
         expect(findSvgAsset('assets/icon/play-pause.svg'), findsOneWidget);
         // 德语版「语音识别」与「词典设置」两行都使用 locale-1.svg。
         expect(findSvgAsset('assets/icon/locale-1.svg'), findsNWidgets(2));

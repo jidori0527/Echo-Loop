@@ -11727,6 +11727,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show native-language translations in all subtitle lists; uses AI translation quota'**
   String get subtitleShowTranslationHint;
+
+  /// No description provided for @wrongWordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong words'**
+  String get wrongWordsTitle;
+
+  /// No description provided for @wrongWordsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No wrong words yet. Words you miss in dictation are collected here.'**
+  String get wrongWordsEmpty;
+
+  /// No description provided for @wrongWordsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear wrong words'**
+  String get wrongWordsClear;
+
+  /// No description provided for @wrongWordsClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all wrong words?'**
+  String get wrongWordsClearConfirm;
+
+  /// No description provided for @wrongWordsSourceDictation.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictation'**
+  String get wrongWordsSourceDictation;
+
+  /// No description provided for @wrongWordsSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Words missed in dictation are collected automatically'**
+  String get wrongWordsSettingsSubtitle;
 }
 
 class _AppLocalizationsDelegate

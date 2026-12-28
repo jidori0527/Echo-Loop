@@ -6295,4 +6295,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subtitleShowTranslationHint => '在所有字幕列表中自动显示母语译文；会消耗 AI 翻译额度';
+
+  @override
+  String get wrongWordsTitle => '错词本';
+
+  @override
+  String get wrongWordsEmpty => '还没有错词。听写中写错的词会自动收进来。';
+
+  @override
+  String get wrongWordsClear => '清空错词本';
+
+  @override
+  String get wrongWordsClearConfirm => '确定清空全部错词吗？';
+
+  @override
+  String get wrongWordsSourceDictation => '听写';
+
+  @override
+  String get wrongWordsSettingsSubtitle => '听写错词自动收集，支持逐个删除';
 }

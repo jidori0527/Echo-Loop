@@ -1944,5 +1944,11 @@
   "dictationPracticeWrongTitle": "คำที่ต้องแก้",
   "dictationPracticeAllCorrect": "ถูกทั้งหมด!",
   "subtitleShowTranslation": "คำบรรยายสองภาษา (เยอรมัน + คำแปลภาษาแม่)",
-  "subtitleShowTranslationHint": "แสดงคำแปลภาษาแม่ในรายการคำบรรยายทั้งหมด ใช้โควตาการแปล AI"
+  "subtitleShowTranslationHint": "แสดงคำแปลภาษาแม่ในรายการคำบรรยายทั้งหมด ใช้โควตาการแปล AI",
+  "wrongWordsTitle": "สมุดคำผิด",
+  "wrongWordsEmpty": "ยังไม่มีคำผิด คำที่เขียนผิดในการเขียนตามคำบอกจะถูกรวบรวมที่นี่",
+  "wrongWordsClear": "ล้างสมุดคำผิด",
+  "wrongWordsClearConfirm": "ล้างคำผิดทั้งหมดหรือไม่",
+  "wrongWordsSourceDictation": "เขียนตามคำบอก",
+  "wrongWordsSettingsSubtitle": "คำที่ผิดในการเขียนตามคำบอกจะถูกรวบรวมอัตโนมัติ"
 }

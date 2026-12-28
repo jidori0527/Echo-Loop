@@ -23,6 +23,7 @@ import '../../models/favorites_export/favorites_export_options.dart';
 import '../../models/sentence.dart';
 import '../../utils/text_normalize.dart';
 import '../source_sentence_anchor.dart';
+import '../custom_ai_config.dart';
 import '../pdf_export/common/pdf_ai_cache.dart';
 import '../pdf_export/common/pdf_transcript.dart';
 import 'favorites_export_definitions.dart';
@@ -174,14 +175,18 @@ class FavoritesExportLoader {
     return translations;
   }
 
-  /// 翻译缓存键：前句 + 本句 + 后句的上下文哈希（与运行时 getTranslationStream 一致）
+  /// 翻译缓存键：前句 + 本句 + 后句的上下文哈希 + 当前 AI 模型指纹
+  /// （与运行时 getTranslationStream 一致）
   String _translationHash(List<Sentence> sentences, int position) {
-    return translationContextHash(
-      sentences[position].text,
-      previous: position > 0 ? sentences[position - 1].text : null,
-      next: position < sentences.length - 1
-          ? sentences[position + 1].text
-          : null,
+    return withAiModelTag(
+      translationContextHash(
+        sentences[position].text,
+        previous: position > 0 ? sentences[position - 1].text : null,
+        next: position < sentences.length - 1
+            ? sentences[position + 1].text
+            : null,
+      ),
+      customAiCacheTag(),
     );
   }
 

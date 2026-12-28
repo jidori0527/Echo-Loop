@@ -20,6 +20,7 @@ import '../../models/dictionary/dictionary_entry.dart';
 import '../../models/dictionary/dictionary_lookup_result.dart';
 import '../../utils/text_normalize.dart';
 import '../app_logger.dart';
+import '../custom_ai_config.dart';
 import '../sentence_ai_api_client.dart';
 import 'dictionary_source.dart';
 
@@ -94,9 +95,11 @@ class AiDictionarySource implements DictionarySource {
     );
   }
 
-  /// 缓存键区分大小写：用 [aiDictionaryCacheHash] 直接对原串取 sha256。
-  String _cacheKey(String cacheWord, String language) =>
-      aiDictionaryCacheHash(cacheWord, language);
+  /// 缓存键区分大小写（[aiDictionaryCacheHash]），并随自定义 AI 模型隔离。
+  String _cacheKey(String cacheWord, String language) => withAiModelTag(
+    aiDictionaryCacheHash(cacheWord, language),
+    customAiCacheTag(),
+  );
 
   /// L1 内存 → L2 SQLite；L2 命中时回填 L1，JSON 损坏视为未命中。
   Future<AiDictionaryEntry?> _readCachedEntry(

@@ -112,3 +112,12 @@ String aiDictionaryCacheHash(String word, String language) {
 /// 仅供只读回退命中旧缓存，不再用于新写入。
 String legacyAiDictionaryCacheHash(String word, String language) =>
     hashText('$word|$language');
+
+/// 把 AI 模型指纹并入缓存哈希。
+///
+/// [modelTag] 为空（默认模型）时返回原 [hash]，既有缓存键保持不变；
+/// 启用自定义模型时把当前模型指纹混入哈希，切换模型后自然 miss 旧答案。
+String withAiModelTag(String hash, String modelTag) {
+  if (modelTag.isEmpty) return hash;
+  return sha256.convert(utf8.encode('$hash|$modelTag')).toString();
+}

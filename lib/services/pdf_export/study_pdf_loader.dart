@@ -23,6 +23,7 @@ import '../../models/pdf_export/study_pdf_data.dart';
 import '../../models/sentence.dart';
 import '../../models/sentence_ai_result.dart';
 import '../../services/app_logger.dart';
+import '../../services/custom_ai_config.dart';
 import '../../services/source_sentence_anchor.dart';
 import '../../utils/paragraph_grouping.dart';
 import '../../utils/saved_text_index.dart';
@@ -359,7 +360,10 @@ class StudyPdfLoader {
     //    - 在线词典（仅按收藏词的表面词形精确匹配）
     final aiHashes = {
       for (final c in candidates)
-        aiDictionaryCacheHash(c.lookupKey, targetLanguage),
+        withAiModelTag(
+          aiDictionaryCacheHash(c.lookupKey, targetLanguage),
+          customAiCacheTag(),
+        ),
     };
     final aiDictRaw = await _aiCacheDao.getManyByHash(
       aiHashes,
@@ -467,17 +471,24 @@ class StudyPdfLoader {
 
     // 翻译/解析批量读一次（原逐句 getByHash 会产生 O(句数) 串行往返 +
     // 每读一条附带一次 UPDATE 写放大；这里合并为两次批量查询）。
-    // 翻译键 = 上下文相关哈希（前句+本句+后句+version，type=translation_v2），与运行时
-    // getTranslationStream 缓存契约一致；解析键 = 单句哈希（type=analysis_v2）。
+    // 翻译键 = 上下文相关哈希（前句+本句+后句+version+AI 模型指纹，type=translation_v2），
+    // 与运行时 getTranslationStream 缓存契约一致；解析键 = 单句哈希（type=analysis_v2）。
+    final modelTag = customAiCacheTag();
     final translationHashes = [
       for (var i = 0; i < sentences.length; i++)
-        translationContextHash(
-          sentences[i].text,
-          previous: i > 0 ? sentences[i - 1].text : null,
-          next: i < sentences.length - 1 ? sentences[i + 1].text : null,
+        withAiModelTag(
+          translationContextHash(
+            sentences[i].text,
+            previous: i > 0 ? sentences[i - 1].text : null,
+            next: i < sentences.length - 1 ? sentences[i + 1].text : null,
+          ),
+          modelTag,
         ),
     ];
-    final analysisHashes = [for (final s in sentences) hashText(s.text)];
+    final analysisHashes = [
+      for (final s in sentences)
+        withAiModelTag(hashText(s.text), modelTag),
+    ];
     final translationRaw = await _aiCacheDao.getManyByHash(
       translationHashes,
       'translation_v2:$targetLanguage',
@@ -565,7 +576,10 @@ class StudyPdfLoader {
     // AI 词典缓存：键 = aiDictionaryCacheHash(词, 目标语言)（保留大小写），
     // 与 ai_dictionary_source 契约一致
     final entry = _decodeAiDict(
-      aiDictRaw[aiDictionaryCacheHash(c.lookupKey, targetLanguage)],
+      aiDictRaw[withAiModelTag(
+        aiDictionaryCacheHash(c.lookupKey, targetLanguage),
+        customAiCacheTag(),
+      )],
     );
     if (entry != null) {
       // 有 AI 查词结果时只用 AI，不再混入在线词典

@@ -55,6 +55,7 @@ import '../../utils/sense_group_timing_notice_store.dart';
 import '../../utils/sense_group_timing.dart';
 import '../dictionary/dictionary_panel_host.dart';
 import '../../providers/new_user_guide_provider.dart';
+import '../../services/custom_ai_config.dart';
 import '../guide_flow.dart';
 import 'sentence_annotation_card.dart';
 import 'sense_group_action_bar.dart';
@@ -582,7 +583,7 @@ class _SentenceExplanationViewState
       'SentenceAiPrewarm',
       '进入卡片缓存状态 source=${_diagnosticSource ?? 'unknown'} '
           'sentence=${_sentenceIndex ?? -1} active=${widget.isActiveSentence} '
-          'translationKey=${aiCacheLogKey(translationContextHash(_text, previous: previousText, next: nextText))} '
+          'translationKey=${aiCacheLogKey(withAiModelTag(translationContextHash(_text, previous: previousText, next: nextText), customAiCacheTag()))} '
           'translation=${translationLoaded ? 'hit' : 'miss'} '
           'analysis=${analysisLoaded ? 'hit' : 'miss'} '
           'senseGroups=${sgLoaded ? 'hit' : 'miss'}',

@@ -305,7 +305,7 @@ void main() {
         sentenceEndMs: (await _rangeOf(db, 'audio-1', 'This is a test.')).$2,
       );
       await db.sentenceAiCacheDao.upsert(
-        hashText('test|zh-CN'),
+        aiDictionaryCacheHash('test', 'zh-CN'),
         'ai_dictionary',
         jsonEncode({
           'headword': 'test',
@@ -389,7 +389,7 @@ void main() {
         sentenceEndMs: (await _rangeOf(db, 'audio-1', 'This is a test.')).$2,
       );
       await db.sentenceAiCacheDao.upsert(
-        hashText('test|zh-CN'),
+        aiDictionaryCacheHash('test', 'zh-CN'),
         'ai_dictionary',
         jsonEncode({
           'pronunciation': {'us': 'ai-us'},
@@ -443,7 +443,7 @@ He sends messages.
         sentenceEndMs: (await _rangeOf(db, 'audio-m', 'He sends messages.')).$2,
       );
       await db.sentenceAiCacheDao.upsert(
-        hashText('messages|zh-CN'),
+        aiDictionaryCacheHash('messages', 'zh-CN'),
         'ai_dictionary',
         jsonEncode({
           'meanings': [
@@ -637,7 +637,7 @@ That's so nice of you.
         sentenceEndMs: (await _rangeOf(db, 'audio-1', 'Hello world.')).$2,
       );
       await db.sentenceAiCacheDao.upsert(
-        hashText('hello world|zh-CN'),
+        aiDictionaryCacheHash('hello world', 'zh-CN'),
         'ai_dictionary',
         jsonEncode({
           'meanings': [

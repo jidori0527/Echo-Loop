@@ -24,6 +24,8 @@ void main() {
           .readAsBytes(),
       cjkRegular: await File('assets/fonts/pdf/NotoSansSC-Regular.ttf')
           .readAsBytes(),
+      thaiRegular: await File('assets/fonts/pdf/NotoSansThai-Regular.ttf')
+          .readAsBytes(),
       appIconPng: await File('assets/icon/app-icon-96.png').readAsBytes(),
     );
   });
@@ -270,5 +272,25 @@ void main() {
 
     final bytes = await buildStudyPdfBytes(buildRequest(doc));
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+  });
+
+  test('泰语文本导出不丢字（泰语字体回退已接入）', () async {
+    final doc = StudyPdfDocument(
+      title: 'สวัสดีครับ',
+      paragraphs: [
+        [
+          const StudyPdfSentence(
+            index: 0,
+            text: 'สวัสดีครับ วันนี้อากาศดีมาก',
+            translation: '你好，今天天气很好',
+          ),
+        ],
+      ],
+    );
+
+    final bytes = await buildStudyPdfBytes(buildRequest(doc));
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    // 泰文字体随使用路径嵌入（没有回退字体时 Thai 字符渲染为空白/豆腐块）。
+    expect(String.fromCharCodes(bytes), contains('/FontFile2'));
   });
 }

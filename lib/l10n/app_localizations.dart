@@ -11763,6 +11763,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Words missed in dictation are collected automatically'**
   String get wrongWordsSettingsSubtitle;
+
+  /// No description provided for @cefrListeningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CEFR listening test'**
+  String get cefrListeningTitle;
+
+  /// No description provided for @cefrListeningIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen and choose the correct answer. 12 questions, about 3 minutes; result is for self-assessment only.'**
+  String get cefrListeningIntro;
+
+  /// No description provided for @cefrListeningPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play audio'**
+  String get cefrListeningPlay;
+
+  /// No description provided for @cefrListeningQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {current}/{total}'**
+  String cefrListeningQuestion(int current, int total);
+
+  /// No description provided for @cefrListeningNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get cefrListeningNext;
+
+  /// No description provided for @cefrListeningFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Show result'**
+  String get cefrListeningFinish;
+
+  /// No description provided for @cefrListeningResult.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct}/{total} correct'**
+  String cefrListeningResult(int correct, int total);
+
+  /// No description provided for @cefrListeningLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated level: {level}'**
+  String cefrListeningLevelLabel(String level);
+
+  /// No description provided for @cefrListeningBelowA1.
+  ///
+  /// In en, this message translates to:
+  /// **'Below A1'**
+  String get cefrListeningBelowA1;
+
+  /// No description provided for @cefrListeningRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get cefrListeningRetry;
+
+  /// No description provided for @cefrListeningSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'12 listening questions to estimate your CEFR level (self-assessment)'**
+  String get cefrListeningSettingsSubtitle;
+
+  /// No description provided for @cefrListeningNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose an answer first'**
+  String get cefrListeningNoAnswer;
 }
 
 class _AppLocalizationsDelegate

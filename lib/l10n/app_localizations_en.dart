@@ -6664,4 +6664,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wrongWordsSettingsSubtitle =>
       'Words missed in dictation are collected automatically';
+
+  @override
+  String get cefrListeningTitle => 'CEFR listening test';
+
+  @override
+  String get cefrListeningIntro =>
+      'Listen and choose the correct answer. 12 questions, about 3 minutes; result is for self-assessment only.';
+
+  @override
+  String get cefrListeningPlay => 'Play audio';
+
+  @override
+  String cefrListeningQuestion(int current, int total) {
+    return 'Question $current/$total';
+  }
+
+  @override
+  String get cefrListeningNext => 'Next';
+
+  @override
+  String get cefrListeningFinish => 'Show result';
+
+  @override
+  String cefrListeningResult(int correct, int total) {
+    return '$correct/$total correct';
+  }
+
+  @override
+  String cefrListeningLevelLabel(String level) {
+    return 'Estimated level: $level';
+  }
+
+  @override
+  String get cefrListeningBelowA1 => 'Below A1';
+
+  @override
+  String get cefrListeningRetry => 'Retake';
+
+  @override
+  String get cefrListeningSettingsSubtitle =>
+      '12 listening questions to estimate your CEFR level (self-assessment)';
+
+  @override
+  String get cefrListeningNoAnswer => 'Please choose an answer first';
 }

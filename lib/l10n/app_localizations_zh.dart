@@ -6313,4 +6313,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wrongWordsSettingsSubtitle => '听写错词自动收集，支持逐个删除';
+
+  @override
+  String get cefrListeningTitle => 'CEFR 听力测评';
+
+  @override
+  String get cefrListeningIntro => '听音频，选出正确答案。共 12 题，约 3 分钟，结果仅作自评参考。';
+
+  @override
+  String get cefrListeningPlay => '播放听力';
+
+  @override
+  String cefrListeningQuestion(int current, int total) {
+    return '第 $current/$total 题';
+  }
+
+  @override
+  String get cefrListeningNext => '下一题';
+
+  @override
+  String get cefrListeningFinish => '查看结果';
+
+  @override
+  String cefrListeningResult(int correct, int total) {
+    return '答对 $correct/$total';
+  }
+
+  @override
+  String cefrListeningLevelLabel(String level) {
+    return '估算等级：$level';
+  }
+
+  @override
+  String get cefrListeningBelowA1 => 'A1 以下';
+
+  @override
+  String get cefrListeningRetry => '重新测评';
+
+  @override
+  String get cefrListeningSettingsSubtitle => '12 题听力理解，估算 CEFR 等级（自评参考）';
+
+  @override
+  String get cefrListeningNoAnswer => '请先选择一个答案';
 }

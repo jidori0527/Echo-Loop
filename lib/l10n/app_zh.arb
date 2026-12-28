@@ -2738,5 +2738,17 @@
   "wrongWordsClear": "清空错词本",
   "wrongWordsClearConfirm": "确定清空全部错词吗？",
   "wrongWordsSourceDictation": "听写",
-  "wrongWordsSettingsSubtitle": "听写错词自动收集，支持逐个删除"
+  "wrongWordsSettingsSubtitle": "听写错词自动收集，支持逐个删除",
+  "cefrListeningTitle": "CEFR 听力测评",
+  "cefrListeningIntro": "听音频，选出正确答案。共 12 题，约 3 分钟，结果仅作自评参考。",
+  "cefrListeningPlay": "播放听力",
+  "cefrListeningQuestion": "第 {current}/{total} 题",
+  "cefrListeningNext": "下一题",
+  "cefrListeningFinish": "查看结果",
+  "cefrListeningResult": "答对 {correct}/{total}",
+  "cefrListeningLevelLabel": "估算等级：{level}",
+  "cefrListeningBelowA1": "A1 以下",
+  "cefrListeningRetry": "重新测评",
+  "cefrListeningSettingsSubtitle": "12 题听力理解，估算 CEFR 等级（自评参考）",
+  "cefrListeningNoAnswer": "请先选择一个答案"
 }

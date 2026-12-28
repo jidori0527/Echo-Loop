@@ -6639,4 +6639,48 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get wrongWordsSettingsSubtitle =>
       'คำที่ผิดในการเขียนตามคำบอกจะถูกรวบรวมอัตโนมัติ';
+
+  @override
+  String get cefrListeningTitle => 'แบบทดสอบการฟัง CEFR';
+
+  @override
+  String get cefrListeningIntro =>
+      'ฟังเสียงแล้วเลือกคำตอบที่ถูกต้อง 12 ข้อ ประมาณ 3 นาที ผลใช้เพื่อประเมินตนเองเท่านั้น';
+
+  @override
+  String get cefrListeningPlay => 'เล่นเสียง';
+
+  @override
+  String cefrListeningQuestion(int current, int total) {
+    return 'ข้อ $current/$total';
+  }
+
+  @override
+  String get cefrListeningNext => 'ถัดไป';
+
+  @override
+  String get cefrListeningFinish => 'ดูผลลัพธ์';
+
+  @override
+  String cefrListeningResult(int correct, int total) {
+    return 'ตอบถูก $correct/$total';
+  }
+
+  @override
+  String cefrListeningLevelLabel(String level) {
+    return 'ระดับโดยประมาณ: $level';
+  }
+
+  @override
+  String get cefrListeningBelowA1 => 'ต่ำกว่า A1';
+
+  @override
+  String get cefrListeningRetry => 'ทำใหม่';
+
+  @override
+  String get cefrListeningSettingsSubtitle =>
+      'แบบทดสอบการฟัง 12 ข้อเพื่อประเมินระดับ CEFR';
+
+  @override
+  String get cefrListeningNoAnswer => 'กรุณาเลือกคำตอบก่อน';
 }

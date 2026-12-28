@@ -3545,5 +3545,44 @@
   "wrongWordsClear": "Clear wrong words",
   "wrongWordsClearConfirm": "Clear all wrong words?",
   "wrongWordsSourceDictation": "Dictation",
-  "wrongWordsSettingsSubtitle": "Words missed in dictation are collected automatically"
+  "wrongWordsSettingsSubtitle": "Words missed in dictation are collected automatically",
+  "cefrListeningTitle": "CEFR listening test",
+  "cefrListeningIntro": "Listen and choose the correct answer. 12 questions, about 3 minutes; result is for self-assessment only.",
+  "cefrListeningPlay": "Play audio",
+  "cefrListeningQuestion": "Question {current}/{total}",
+  "cefrListeningNext": "Next",
+  "cefrListeningFinish": "Show result",
+  "cefrListeningResult": "{correct}/{total} correct",
+  "cefrListeningLevelLabel": "Estimated level: {level}",
+  "cefrListeningBelowA1": "Below A1",
+  "cefrListeningRetry": "Retake",
+  "cefrListeningSettingsSubtitle": "12 listening questions to estimate your CEFR level (self-assessment)",
+  "cefrListeningNoAnswer": "Please choose an answer first",
+  "@cefrListeningQuestion": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@cefrListeningResult": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@cefrListeningLevelLabel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  }
 }

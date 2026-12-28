@@ -1950,5 +1950,17 @@
   "wrongWordsClear": "ล้างสมุดคำผิด",
   "wrongWordsClearConfirm": "ล้างคำผิดทั้งหมดหรือไม่",
   "wrongWordsSourceDictation": "เขียนตามคำบอก",
-  "wrongWordsSettingsSubtitle": "คำที่ผิดในการเขียนตามคำบอกจะถูกรวบรวมอัตโนมัติ"
+  "wrongWordsSettingsSubtitle": "คำที่ผิดในการเขียนตามคำบอกจะถูกรวบรวมอัตโนมัติ",
+  "cefrListeningTitle": "แบบทดสอบการฟัง CEFR",
+  "cefrListeningIntro": "ฟังเสียงแล้วเลือกคำตอบที่ถูกต้อง 12 ข้อ ประมาณ 3 นาที ผลใช้เพื่อประเมินตนเองเท่านั้น",
+  "cefrListeningPlay": "เล่นเสียง",
+  "cefrListeningQuestion": "ข้อ {current}/{total}",
+  "cefrListeningNext": "ถัดไป",
+  "cefrListeningFinish": "ดูผลลัพธ์",
+  "cefrListeningResult": "ตอบถูก {correct}/{total}",
+  "cefrListeningLevelLabel": "ระดับโดยประมาณ: {level}",
+  "cefrListeningBelowA1": "ต่ำกว่า A1",
+  "cefrListeningRetry": "ทำใหม่",
+  "cefrListeningSettingsSubtitle": "แบบทดสอบการฟัง 12 ข้อเพื่อประเมินระดับ CEFR",
+  "cefrListeningNoAnswer": "กรุณาเลือกคำตอบก่อน"
 }

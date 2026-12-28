@@ -37,6 +37,7 @@ import '../services/subtitle_parser.dart';
 import '../services/transcription_api_client.dart';
 import 'transcript_change_sync_provider.dart';
 import '../utils/audio_fingerprint.dart';
+import '../utils/german_difficulty_analyzer.dart';
 import '../utils/media_duration.dart';
 import '../utils/srt_generator.dart';
 import '../utils/transcript_stats.dart';
@@ -784,6 +785,12 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
               audioSha256: finalSha,
               sentenceCount: stats.$1,
               wordCount: stats.$2,
+              difficulty:
+                  estimateGermanDifficultyFromSrt(
+                    srtContent,
+                    durationSeconds: audioItem.totalDuration,
+                  )?.code ??
+                  audioItem.difficulty,
             ),
           );
     } catch (e, st) {

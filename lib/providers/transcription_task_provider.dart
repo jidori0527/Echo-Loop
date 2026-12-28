@@ -568,7 +568,8 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     final api = ref.read(transcriptionApiClientProvider);
     const initialInterval = Duration(seconds: 2);
     const maxInterval = Duration(seconds: 15);
-    const maxDuration = Duration(minutes: 5);
+    // 与网关 _async_asr_worker 的 Whisper 超时（600 秒）对齐：长音频转完之前客户端不能先放弃
+    const maxDuration = Duration(minutes: 10);
     final deadline = DateTime.now().add(maxDuration);
     var interval = initialInterval;
 

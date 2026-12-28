@@ -2106,6 +2106,18 @@
   "languageThai": "ไทย",
   "later": "Later",
   "learnedWordFormsShort": "Vocab",
+  "learnedWordFormsSubtitle": "Unique lemmas learned and word forms heard",
+  "vocabCountSummary": "{lemmas} lemmas · {forms} word forms",
+  "@vocabCountSummary": {
+    "placeholders": {
+      "lemmas": {
+        "type": "int"
+      },
+      "forms": {
+        "type": "int"
+      }
+    }
+  },
   "learnedWordsEmptyHint": "No words learned yet. Complete a listening session first.",
   "learnedWordsSortTimeAsc": "Oldest Learned",
   "learnedWordsSortTimeDesc": "Recently Learned",

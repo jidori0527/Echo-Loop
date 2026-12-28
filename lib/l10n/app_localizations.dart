@@ -4114,6 +4114,18 @@ abstract class AppLocalizations {
   /// **'Vocab'**
   String get learnedWordFormsShort;
 
+  /// No description provided for @learnedWordFormsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unique lemmas learned and word forms heard'**
+  String get learnedWordFormsSubtitle;
+
+  /// No description provided for @vocabCountSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{lemmas} lemmas · {forms} word forms'**
+  String vocabCountSummary(int lemmas, int forms);
+
   /// No description provided for @learnedWordsEmptyHint.
   ///
   /// In en, this message translates to:

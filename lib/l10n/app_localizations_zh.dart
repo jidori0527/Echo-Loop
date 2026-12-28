@@ -2191,6 +2191,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get learnedWordFormsShort => '词汇量';
 
   @override
+  String get learnedWordFormsSubtitle => '累计掌握的词元与累计接触的词形';
+
+  @override
+  String vocabCountSummary(int lemmas, int forms) {
+    return '$lemmas 词元 · $forms 词形';
+  }
+
+  @override
   String get learnedWordsEmptyHint => '还没有记录到已学词汇，先完成一些学习内容吧。';
 
   @override

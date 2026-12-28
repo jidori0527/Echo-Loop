@@ -704,6 +704,8 @@
   "listenTimeWords": "ฟัง: {time} · {words}",
   "speakTimeWords": "พูด: {time} · {words}",
   "learnedWordFormsShort": "คำศัพท์",
+  "learnedWordFormsSubtitle": "คำหลักที่เรียนสะสมและรูปคำที่เคยได้ยิน",
+  "vocabCountSummary": "{lemmas} คำหลัก · {forms} รูปคำ",
   "learnedWordsEmptyHint": "ยังไม่มีคำที่เรียนรู้ กรุณาฟังให้จบหนึ่งรอบก่อน",
   "learnedWordsSortTimeAsc": "เก่าสุดที่เรียนรู้",
   "learnedWordsSortTimeDesc": "เรียนรู้ล่าสุด",

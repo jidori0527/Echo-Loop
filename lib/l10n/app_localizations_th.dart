@@ -2279,6 +2279,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get learnedWordFormsShort => 'คำศัพท์';
 
   @override
+  String get learnedWordFormsSubtitle =>
+      'คำหลักที่เรียนสะสมและรูปคำที่เคยได้ยิน';
+
+  @override
+  String vocabCountSummary(int lemmas, int forms) {
+    return '$lemmas คำหลัก · $forms รูปคำ';
+  }
+
+  @override
   String get learnedWordsEmptyHint =>
       'ยังไม่มีคำที่เรียนรู้ กรุณาฟังให้จบหนึ่งรอบก่อน';
 

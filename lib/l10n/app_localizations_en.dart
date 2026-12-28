@@ -2289,6 +2289,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnedWordFormsShort => 'Vocab';
 
   @override
+  String get learnedWordFormsSubtitle =>
+      'Unique lemmas learned and word forms heard';
+
+  @override
+  String vocabCountSummary(int lemmas, int forms) {
+    return '$lemmas lemmas · $forms word forms';
+  }
+
+  @override
   String get learnedWordsEmptyHint =>
       'No words learned yet. Complete a listening session first.';
 

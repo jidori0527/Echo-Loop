@@ -1422,6 +1422,8 @@
   "languageThai": "泰语",
   "later": "稍后",
   "learnedWordFormsShort": "词汇量",
+  "learnedWordFormsSubtitle": "累计掌握的词元与累计接触的词形",
+  "vocabCountSummary": "{lemmas} 词元 · {forms} 词形",
   "learnedWordsEmptyHint": "还没有记录到已学词汇，先完成一些学习内容吧。",
   "learnedWordsSortTimeAsc": "最早学习",
   "learnedWordsSortTimeDesc": "最近学习",

@@ -23,11 +23,15 @@ class FavoritesExportOptions {
   /// 词汇是否附带释义与例句（仅读本地 AI 查词缓存与基础词典缓存）
   final bool includeDefinition;
 
+  /// Anki TSV 是否附带素材原声音频片段（打包为 ZIP，需 ffmpeg 裁剪）
+  final bool includeSourceAudio;
+
   const FavoritesExportOptions({
     this.includeSentences = true,
     this.includeWords = true,
     this.includeTranslation = true,
     this.includeDefinition = true,
+    this.includeSourceAudio = false,
   });
 
   /// 至少选中一类内容才能导出
@@ -38,12 +42,14 @@ class FavoritesExportOptions {
     bool? includeWords,
     bool? includeTranslation,
     bool? includeDefinition,
+    bool? includeSourceAudio,
   }) {
     return FavoritesExportOptions(
       includeSentences: includeSentences ?? this.includeSentences,
       includeWords: includeWords ?? this.includeWords,
       includeTranslation: includeTranslation ?? this.includeTranslation,
       includeDefinition: includeDefinition ?? this.includeDefinition,
+      includeSourceAudio: includeSourceAudio ?? this.includeSourceAudio,
     );
   }
 }

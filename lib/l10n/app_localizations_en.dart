@@ -6590,4 +6590,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String dictAiPluralCases(String nom, String akk, String dat, String gen) {
     return 'Plural definite article by case: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
   }
+
+  @override
+  String get favoritesExportAnkiAudioOption => 'Include source audio (ZIP)';
+
+  @override
+  String get favoritesExportAnkiAudioOptionHint =>
+      'Cuts clips from the source recording by sentence timing so cards can play the original audio';
+
+  @override
+  String get favoritesExportAnkiAudioHint =>
+      'Import notes.txt; copy audio files from media/ into Anki\'s collection.media folder first.';
 }

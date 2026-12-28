@@ -6245,4 +6245,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String dictAiPluralCases(String nom, String akk, String dat, String gen) {
     return '复数定冠词变格：Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
   }
+
+  @override
+  String get favoritesExportAnkiAudioOption => '附带原声音频（ZIP）';
+
+  @override
+  String get favoritesExportAnkiAudioOptionHint => '按句子时间裁出素材原声，Anki 卡片可听原话';
+
+  @override
+  String get favoritesExportAnkiAudioHint =>
+      'ZIP 内 notes.txt 用于导入；把 media 目录里的音频复制到 Anki 的 collection.media 后再导入。';
 }

@@ -1929,5 +1929,8 @@
   "customAiSaveAndSwitch": "บันทึกและสลับ",
   "settingsDefaultModel": "โมเดลเริ่มต้น",
   "dictAiArticleCases": "คำนำหน้านามตามกรณี: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
-  "dictAiPluralCases": "คำนำหน้านามพหูพจน์ตามกรณี: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}"
+  "dictAiPluralCases": "คำนำหน้านามพหูพจน์ตามกรณี: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
+  "favoritesExportAnkiAudioOption": "แนบเสียงต้นฉบับ (ZIP)",
+  "favoritesExportAnkiAudioOptionHint": "ตัดเสียงตามเวลาของประโยคให้การ์ด Anki เล่นเสียงต้นฉบับได้",
+  "favoritesExportAnkiAudioHint": "ใช้ notes.txt ในการนำเข้า และคัดลอกไฟล์ใน media/ ไปที่ collection.media ของ Anki ก่อน"
 }

@@ -24,7 +24,18 @@ const _vocabularyTags = 'echoloop 德语 词汇';
 const _sentenceTags = 'echoloop 句子';
 
 /// 生成 Anki TSV 字节（compute 入口）
-Uint8List buildFavoritesAnkiTsvBytes(FavoritesExportDocument document) {
+///
+/// [hasAudio] 用于过滤实际裁剪成功的音频片段：服务层打包 ZIP 时只保留生成成功的
+/// `[sound:...]` 引用；默认视为全部可用（纯 TSV / 测试）。
+Uint8List buildFavoritesAnkiTsvBytes(
+  FavoritesExportDocument document, {
+  bool Function(String fileName)? hasAudio,
+}) {
+  bool audioAvailable(FavoriteAudioClip? clip) =>
+      clip != null &&
+      clip.fileName.isNotEmpty &&
+      (hasAudio == null || hasAudio(clip.fileName));
+
   final buffer = StringBuffer()
     // Anki 导入指令；`#tags column:3` 让第三列按标签而不是普通字段导入
     ..write('#separator:tab\n')
@@ -36,23 +47,32 @@ Uint8List buildFavoritesAnkiTsvBytes(FavoritesExportDocument document) {
     for (final sentence in group.sentences) {
       final front = _ankiField(sentence.text);
       if (front.isEmpty) continue;
+      final parts = <String>[];
       final translation = sentence.translation;
-      final back = translation == null ? '' : _ankiField(translation);
-      buffer.write('$front\t$back\t$_sentenceTags\n');
+      if (translation != null && translation.trim().isNotEmpty) {
+        parts.add(_ankiField(translation));
+      }
+      if (audioAvailable(sentence.audio)) {
+        parts.add('[sound:${sentence.audio!.fileName}]');
+      }
+      buffer.write('$front\t${parts.join('<br>')}\t$_sentenceTags\n');
     }
   }
 
   for (final entry in document.vocabulary) {
     final front = _ankiField(entry.term);
     if (front.isEmpty) continue;
-    buffer.write('$front\t${_vocabularyBack(entry)}\t$_vocabularyTags\n');
+    buffer.write(
+      '$front\t${_vocabularyBack(entry, audioAvailable(entry.audio))}\t'
+      '$_vocabularyTags\n',
+    );
   }
 
   return Uint8List.fromList(utf8.encode(buffer.toString()));
 }
 
-/// 词汇卡背面：音标 → 释义 → 词典例句（含译文）→ 来源句
-String _vocabularyBack(FavoriteVocabularyEntry entry) {
+/// 词汇卡背面：音标 → 释义 → 词典例句（含译文）→ 来源句 → 原声
+String _vocabularyBack(FavoriteVocabularyEntry entry, bool includeAudio) {
   final parts = <String>[];
 
   final phonetic = entry.phonetic;
@@ -80,6 +100,11 @@ String _vocabularyBack(FavoriteVocabularyEntry entry) {
   final sourceSentence = entry.sourceSentence;
   if (sourceSentence != null && sourceSentence != example?.text) {
     parts.add('来源句：${_ankiField(sourceSentence)}');
+  }
+
+  final clip = entry.audio;
+  if (includeAudio && clip != null) {
+    parts.add('[sound:${clip.fileName}]');
   }
 
   return parts.join('<br>');

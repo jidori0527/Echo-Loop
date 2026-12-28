@@ -11637,6 +11637,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Plural definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}'**
   String dictAiPluralCases(String nom, String akk, String dat, String gen);
+
+  /// No description provided for @favoritesExportAnkiAudioOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Include source audio (ZIP)'**
+  String get favoritesExportAnkiAudioOption;
+
+  /// No description provided for @favoritesExportAnkiAudioOptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cuts clips from the source recording by sentence timing so cards can play the original audio'**
+  String get favoritesExportAnkiAudioOptionHint;
+
+  /// No description provided for @favoritesExportAnkiAudioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Import notes.txt; copy audio files from media/ into Anki\'s collection.media folder first.'**
+  String get favoritesExportAnkiAudioHint;
 }
 
 class _AppLocalizationsDelegate

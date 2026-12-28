@@ -6565,4 +6565,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String dictAiPluralCases(String nom, String akk, String dat, String gen) {
     return 'คำนำหน้านามพหูพจน์ตามกรณี: Nom. $nom · Akk. $akk · Dat. $dat · Gen. $gen';
   }
+
+  @override
+  String get favoritesExportAnkiAudioOption => 'แนบเสียงต้นฉบับ (ZIP)';
+
+  @override
+  String get favoritesExportAnkiAudioOptionHint =>
+      'ตัดเสียงตามเวลาของประโยคให้การ์ด Anki เล่นเสียงต้นฉบับได้';
+
+  @override
+  String get favoritesExportAnkiAudioHint =>
+      'ใช้ notes.txt ในการนำเข้า และคัดลอกไฟล์ใน media/ ไปที่ collection.media ของ Anki ก่อน';
 }

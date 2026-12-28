@@ -3504,5 +3504,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "favoritesExportAnkiAudioOption": "Include source audio (ZIP)",
+  "favoritesExportAnkiAudioOptionHint": "Cuts clips from the source recording by sentence timing so cards can play the original audio",
+  "favoritesExportAnkiAudioHint": "Import notes.txt; copy audio files from media/ into Anki's collection.media folder first."
 }

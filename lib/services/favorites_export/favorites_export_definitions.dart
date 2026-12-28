@@ -45,12 +45,18 @@ class VocabularySeed {
   /// 来源句原文（已清除时为 null）
   final String? sentenceText;
 
+  /// 来源句片段起点/终点（毫秒；缺失为 null，Anki 音频导出用）
+  final int? startMs;
+  final int? endMs;
+
   const VocabularySeed({
     required this.term,
     required this.lookupKey,
     required this.isPhrase,
     required this.audioItemId,
     required this.sentenceText,
+    this.startMs,
+    this.endMs,
   });
 
   /// 单词与意群分开计键：同名的单词与意群互不覆盖

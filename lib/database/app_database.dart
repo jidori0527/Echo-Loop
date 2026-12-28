@@ -122,9 +122,10 @@ class AppDatabase extends _$AppDatabase {
 
   /// 当前 schema 版本（静态访问，供迁移测试断言）。
   ///
-  /// 上游与德语版曾在 v74 分叉；合并语音链路后取并集，用 v79 承载德语版
-  /// `learned_word_forms.lemma` 列的幂等补齐，兼容上游 v74–v78 库。
-  static const currentSchemaVersion = 80;
+  /// 编号已对齐上游：上游 v79=合集手动排序、v80=清理字符推算词级时间戳、
+  /// v81=收藏显示文本。德语版的 lemma 列占用了 v79，所以德语版独有的
+  /// v79 保留给 lemma，上游三项顺延为 v80 / v81 / v82；合并上游时不再撞号。
+  static const currentSchemaVersion = 82;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -711,23 +712,17 @@ class AppDatabase extends _$AppDatabase {
         // 该块依赖 v28→v29 先补出 is_audio_downloaded。老用户从 v28 或更早
         // 直接升到当前版本时，如果顺序反了，会在表重建时报 no such column。
         if (from < 30) {
-          // 上一次失败的 TableMigration 可能留下临时拷贝表；重试前清理残留。
-          await customStatement(
-            'DROP TABLE IF EXISTS tmp_for_copy_audio_items',
-          );
-          await m.alterTable(
-            // ignore: experimental_member_use
-            TableMigration(
-              audioItems,
-              columnTransformer: {
-                audioItems.audioPath: const CustomExpression<String>(
-                  'CASE WHEN is_audio_downloaded = 0 THEN NULL ELSE audio_path END',
-                ),
-                audioItems.transcriptPath: const CustomExpression<String>(
-                  'CASE WHEN is_audio_downloaded = 0 THEN NULL ELSE transcript_path END',
-                ),
-              },
-            ),
+          await _rebuildTable(
+            m,
+            audioItems,
+            columnTransformer: {
+              audioItems.audioPath: const CustomExpression<String>(
+                'CASE WHEN is_audio_downloaded = 0 THEN NULL ELSE audio_path END',
+              ),
+              audioItems.transcriptPath: const CustomExpression<String>(
+                'CASE WHEN is_audio_downloaded = 0 THEN NULL ELSE transcript_path END',
+              ),
+            },
           );
           // alterTable 重建表后索引需要重建
           await customStatement('''
@@ -923,11 +918,7 @@ class AppDatabase extends _$AppDatabase {
             savedWords,
             savedSenseGroups,
           ]) {
-            await customStatement(
-              'DROP TABLE IF EXISTS tmp_for_copy_${table.actualTableName}',
-            );
-            // ignore: experimental_member_use
-            await m.alterTable(TableMigration(table));
+            await _rebuildTable(m, table);
           }
           // 重建表后补回部分索引（IF NOT EXISTS，已由重建恢复时不重复创建）。
           await customStatement('''
@@ -1091,7 +1082,7 @@ class AppDatabase extends _$AppDatabase {
         if (from < 78) {
           await _ensureSyncTables(m);
         }
-        // v78→v79：德语版 lemma 列（上游同版本号库没有该列），幂等补齐。
+        // v78→v79：德语版 lemma 列（上游同版本号 v79 是 item_order_mode，被 lemma 占用）。
         if (from < 79) {
           await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
           if (await _tableExists('learned_word_forms')) {
@@ -1110,13 +1101,25 @@ class AppDatabase extends _$AppDatabase {
             }
           }
         }
-        // v79→v80：合集内文件支持手动排序（上游 v79，德语版 79 被 lemma 占用）。
+        // v79→v80：合集内文件支持手动排序（= 上游 v79 的内容，德语版顺延到 80）。
         if (from < 80) {
           await _addColumnIfNotExists(
             'collections',
             'item_order_mode',
             "TEXT NOT NULL DEFAULT 'automatic'",
           );
+        }
+        // v80→v81：清除按字符长度推算的词级时间戳（= 上游 v80；留存的只来自字幕文件）。
+        // 0 / 2 = local / device；AI 转录（1）与来源未知的行不动。
+        if (from < 81 && await _tableExists('audio_items')) {
+          await customStatement(
+            'UPDATE audio_items SET word_timestamps_json = NULL '
+            'WHERE transcript_source IN (0, 2)',
+          );
+        }
+        // v81→v82：收藏单词与词组支持编辑显示文本（= 上游 v81，列先建好待功能同步）。
+        if (from < 82) {
+          await _addColumnIfNotExists('saved_words', 'display_text', 'TEXT');
         }
       },
     );
@@ -1603,6 +1606,37 @@ class AppDatabase extends _$AppDatabase {
       "SELECT COUNT(*) AS cnt FROM sqlite_master WHERE type='table' AND name = '$table'",
     ).getSingle();
     return (tableExists.data['cnt'] as int) > 0;
+  }
+
+  /// 按当前表结构重建 [table] 并保留数据，用于 SQLite 无法直接 ALTER 的改动。
+  ///
+  /// 当前结构可能含有更晚版本才加入的列，旧表中没有。这些列不参与复制，由重建取
+  /// 默认值；后续版本的补列步骤发现列已存在会跳过。因此给被重建的表加列时，新列
+  /// 必须可空或有默认值，无需再修改旧的重建步骤。
+  Future<void> _rebuildTable(
+    Migrator m,
+    TableInfo<Table, dynamic> table, {
+    Map<GeneratedColumn, Expression> columnTransformer = const {},
+  }) async {
+    final name = table.actualTableName;
+    // 上一次失败的重建可能留下临时拷贝表；重试前清理残留。
+    await customStatement('DROP TABLE IF EXISTS tmp_for_copy_$name');
+    final rows = await customSelect(
+      "SELECT name FROM pragma_table_info('$name')",
+    ).get();
+    final existing = {for (final row in rows) row.read<String>('name')};
+    final newColumns = [
+      for (final column in table.$columns)
+        if (!existing.contains(column.name)) column,
+    ];
+    await m.alterTable(
+      // ignore: experimental_member_use
+      TableMigration(
+        table,
+        columnTransformer: columnTransformer,
+        newColumns: newColumns,
+      ),
+    );
   }
 
   /// 防御性补列：仅在目标表已存在且列缺失时执行 ALTER。

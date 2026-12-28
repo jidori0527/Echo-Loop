@@ -8696,6 +8696,17 @@ class $SavedWordsTable extends SavedWords
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _displayTextMeta = const VerificationMeta(
+    'displayText',
+  );
+  @override
+  late final GeneratedColumn<String> displayText = GeneratedColumn<String>(
+    'display_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _memorySubjectIdMeta = const VerificationMeta(
     'memorySubjectId',
   );
@@ -8854,6 +8865,7 @@ class $SavedWordsTable extends SavedWords
   List<GeneratedColumn> get $columns => [
     id,
     word,
+    displayText,
     memorySubjectId,
     audioItemId,
     sentenceText,
@@ -8890,6 +8902,15 @@ class $SavedWordsTable extends SavedWords
       );
     } else if (isInserting) {
       context.missing(_wordMeta);
+    }
+    if (data.containsKey('display_text')) {
+      context.handle(
+        _displayTextMeta,
+        displayText.isAcceptableOrUnknown(
+          data['display_text']!,
+          _displayTextMeta,
+        ),
+      );
     }
     if (data.containsKey('memory_subject_id')) {
       context.handle(
@@ -9014,6 +9035,10 @@ class $SavedWordsTable extends SavedWords
         DriftSqlType.string,
         data['${effectivePrefix}word'],
       )!,
+      displayText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_text'],
+      ),
       memorySubjectId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}memory_subject_id'],
@@ -9082,6 +9107,9 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   /// 单词原形（小写，lemmatized），全局唯一
   final String word;
 
+  /// 用户编辑后的展示文本（null 时展示原形）；与上游 v81 列对齐
+  final String? displayText;
+
   /// 稳定关联 FSRS 调度快照的业务主体 ID（不可变 UUID）。
   ///
   /// 与 [word] 解耦：调度身份不依赖可编辑/可合并的展示文本。
@@ -9125,6 +9153,7 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   const SavedWord({
     required this.id,
     required this.word,
+    this.displayText,
     this.memorySubjectId,
     this.audioItemId,
     this.sentenceText,
@@ -9144,6 +9173,9 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['word'] = Variable<String>(word);
+    if (!nullToAbsent || displayText != null) {
+      map['display_text'] = Variable<String>(displayText);
+    }
     if (!nullToAbsent || memorySubjectId != null) {
       map['memory_subject_id'] = Variable<String>(memorySubjectId);
     }
@@ -9178,6 +9210,9 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return SavedWordsCompanion(
       id: Value(id),
       word: Value(word),
+      displayText: displayText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayText),
       memorySubjectId: memorySubjectId == null && nullToAbsent
           ? const Value.absent()
           : Value(memorySubjectId),
@@ -9216,6 +9251,7 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return SavedWord(
       id: serializer.fromJson<int>(json['id']),
       word: serializer.fromJson<String>(json['word']),
+      displayText: serializer.fromJson<String?>(json['displayText']),
       memorySubjectId: serializer.fromJson<String?>(json['memorySubjectId']),
       audioItemId: serializer.fromJson<String?>(json['audioItemId']),
       sentenceText: serializer.fromJson<String?>(json['sentenceText']),
@@ -9237,6 +9273,7 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'word': serializer.toJson<String>(word),
+      'displayText': serializer.toJson<String?>(displayText),
       'memorySubjectId': serializer.toJson<String?>(memorySubjectId),
       'audioItemId': serializer.toJson<String?>(audioItemId),
       'sentenceText': serializer.toJson<String?>(sentenceText),
@@ -9256,6 +9293,7 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   SavedWord copyWith({
     int? id,
     String? word,
+    Value<String?> displayText = const Value.absent(),
     Value<String?> memorySubjectId = const Value.absent(),
     Value<String?> audioItemId = const Value.absent(),
     Value<String?> sentenceText = const Value.absent(),
@@ -9272,6 +9310,7 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   }) => SavedWord(
     id: id ?? this.id,
     word: word ?? this.word,
+    displayText: displayText.present ? displayText.value : this.displayText,
     memorySubjectId: memorySubjectId.present
         ? memorySubjectId.value
         : this.memorySubjectId,
@@ -9298,6 +9337,9 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return SavedWord(
       id: data.id.present ? data.id.value : this.id,
       word: data.word.present ? data.word.value : this.word,
+      displayText: data.displayText.present
+          ? data.displayText.value
+          : this.displayText,
       memorySubjectId: data.memorySubjectId.present
           ? data.memorySubjectId.value
           : this.memorySubjectId,
@@ -9339,6 +9381,7 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return (StringBuffer('SavedWord(')
           ..write('id: $id, ')
           ..write('word: $word, ')
+          ..write('displayText: $displayText, ')
           ..write('memorySubjectId: $memorySubjectId, ')
           ..write('audioItemId: $audioItemId, ')
           ..write('sentenceText: $sentenceText, ')
@@ -9360,6 +9403,7 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   int get hashCode => Object.hash(
     id,
     word,
+    displayText,
     memorySubjectId,
     audioItemId,
     sentenceText,
@@ -9380,6 +9424,7 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
       (other is SavedWord &&
           other.id == this.id &&
           other.word == this.word &&
+          other.displayText == this.displayText &&
           other.memorySubjectId == this.memorySubjectId &&
           other.audioItemId == this.audioItemId &&
           other.sentenceText == this.sentenceText &&
@@ -9398,6 +9443,7 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
 class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   final Value<int> id;
   final Value<String> word;
+  final Value<String?> displayText;
   final Value<String?> memorySubjectId;
   final Value<String?> audioItemId;
   final Value<String?> sentenceText;
@@ -9414,6 +9460,7 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   const SavedWordsCompanion({
     this.id = const Value.absent(),
     this.word = const Value.absent(),
+    this.displayText = const Value.absent(),
     this.memorySubjectId = const Value.absent(),
     this.audioItemId = const Value.absent(),
     this.sentenceText = const Value.absent(),
@@ -9431,6 +9478,7 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   SavedWordsCompanion.insert({
     this.id = const Value.absent(),
     required String word,
+    this.displayText = const Value.absent(),
     this.memorySubjectId = const Value.absent(),
     this.audioItemId = const Value.absent(),
     this.sentenceText = const Value.absent(),
@@ -9450,6 +9498,7 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   static Insertable<SavedWord> custom({
     Expression<int>? id,
     Expression<String>? word,
+    Expression<String>? displayText,
     Expression<String>? memorySubjectId,
     Expression<String>? audioItemId,
     Expression<String>? sentenceText,
@@ -9467,6 +9516,7 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (word != null) 'word': word,
+      if (displayText != null) 'display_text': displayText,
       if (memorySubjectId != null) 'memory_subject_id': memorySubjectId,
       if (audioItemId != null) 'audio_item_id': audioItemId,
       if (sentenceText != null) 'sentence_text': sentenceText,
@@ -9486,6 +9536,7 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   SavedWordsCompanion copyWith({
     Value<int>? id,
     Value<String>? word,
+    Value<String?>? displayText,
     Value<String?>? memorySubjectId,
     Value<String?>? audioItemId,
     Value<String?>? sentenceText,
@@ -9503,6 +9554,7 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
     return SavedWordsCompanion(
       id: id ?? this.id,
       word: word ?? this.word,
+      displayText: displayText ?? this.displayText,
       memorySubjectId: memorySubjectId ?? this.memorySubjectId,
       audioItemId: audioItemId ?? this.audioItemId,
       sentenceText: sentenceText ?? this.sentenceText,
@@ -9527,6 +9579,9 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
     }
     if (word.present) {
       map['word'] = Variable<String>(word.value);
+    }
+    if (displayText.present) {
+      map['display_text'] = Variable<String>(displayText.value);
     }
     if (memorySubjectId.present) {
       map['memory_subject_id'] = Variable<String>(memorySubjectId.value);
@@ -9575,6 +9630,7 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
     return (StringBuffer('SavedWordsCompanion(')
           ..write('id: $id, ')
           ..write('word: $word, ')
+          ..write('displayText: $displayText, ')
           ..write('memorySubjectId: $memorySubjectId, ')
           ..write('audioItemId: $audioItemId, ')
           ..write('sentenceText: $sentenceText, ')
@@ -24371,6 +24427,7 @@ typedef $$SentenceAiCacheTableProcessedTableManager =
 typedef $$SavedWordsTableCreateCompanionBuilder = SavedWordsCompanion Function({
   Value<int> id,
   required String word,
+  Value<String?> displayText,
   Value<String?> memorySubjectId,
   Value<String?> audioItemId,
   Value<String?> sentenceText,
@@ -24388,6 +24445,7 @@ typedef $$SavedWordsTableCreateCompanionBuilder = SavedWordsCompanion Function({
 typedef $$SavedWordsTableUpdateCompanionBuilder = SavedWordsCompanion Function({
   Value<int> id,
   Value<String> word,
+  Value<String?> displayText,
   Value<String?> memorySubjectId,
   Value<String?> audioItemId,
   Value<String?> sentenceText,
@@ -24441,6 +24499,11 @@ class $$SavedWordsTableFilterComposer
 
   ColumnFilters<String> get word => $composableBuilder(
     column: $table.word,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayText => $composableBuilder(
+    column: $table.displayText,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -24547,6 +24610,11 @@ class $$SavedWordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get displayText => $composableBuilder(
+    column: $table.displayText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get memorySubjectId => $composableBuilder(
     column: $table.memorySubjectId,
     builder: (column) => ColumnOrderings(column),
@@ -24645,6 +24713,11 @@ class $$SavedWordsTableAnnotationComposer
 
   GeneratedColumn<String> get word =>
       $composableBuilder(column: $table.word, builder: (column) => column);
+
+  GeneratedColumn<String> get displayText => $composableBuilder(
+    column: $table.displayText,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get memorySubjectId => $composableBuilder(
     column: $table.memorySubjectId,
@@ -24754,6 +24827,7 @@ class $$SavedWordsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> word = const Value.absent(),
+                Value<String?> displayText = const Value.absent(),
                 Value<String?> memorySubjectId = const Value.absent(),
                 Value<String?> audioItemId = const Value.absent(),
                 Value<String?> sentenceText = const Value.absent(),
@@ -24770,6 +24844,7 @@ class $$SavedWordsTableTableManager
               }) => SavedWordsCompanion(
                 id: id,
                 word: word,
+                displayText: displayText,
                 memorySubjectId: memorySubjectId,
                 audioItemId: audioItemId,
                 sentenceText: sentenceText,
@@ -24788,6 +24863,7 @@ class $$SavedWordsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required String word,
+                Value<String?> displayText = const Value.absent(),
                 Value<String?> memorySubjectId = const Value.absent(),
                 Value<String?> audioItemId = const Value.absent(),
                 Value<String?> sentenceText = const Value.absent(),
@@ -24804,6 +24880,7 @@ class $$SavedWordsTableTableManager
               }) => SavedWordsCompanion.insert(
                 id: id,
                 word: word,
+                displayText: displayText,
                 memorySubjectId: memorySubjectId,
                 audioItemId: audioItemId,
                 sentenceText: sentenceText,

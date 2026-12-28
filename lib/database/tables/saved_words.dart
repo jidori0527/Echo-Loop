@@ -13,6 +13,9 @@ class SavedWords extends Table {
   /// 单词原形（小写，lemmatized），全局唯一
   TextColumn get word => text().unique()();
 
+  /// 用户编辑后的展示文本（null 时展示原形）；与上游 v81 列对齐
+  TextColumn get displayText => text().nullable()();
+
   /// 稳定关联 FSRS 调度快照的业务主体 ID（不可变 UUID）。
   ///
   /// 与 [word] 解耦：调度身份不依赖可编辑/可合并的展示文本。

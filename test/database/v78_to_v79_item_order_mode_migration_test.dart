@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
-  test('v78 → v79 补充文件排序来源列，已有合集保持自动排序', () async {
+  test('v78 旧库升级：补充文件排序来源列，已有合集保持自动排序', () async {
     final directory = Directory.systemTemp.createTempSync('v78_v79_');
     addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/echo_loop.db');

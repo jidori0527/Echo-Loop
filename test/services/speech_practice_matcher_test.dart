@@ -142,6 +142,33 @@ void main() {
       expect(exact.score, closeTo(1.0, 0.001));
     });
 
+    test('德语金额：千分位 + 小数（1.234,56）按口语展开并逐词命中', () {
+      final result = matcher.evaluate(
+        referenceText: 'Das kostet 1.234,56 Euro.',
+        transcript:
+            'das kostet eintausendzweihundertvierunddreißig Komma fünf sechs euro',
+      );
+      expect(result.score, closeTo(1.0, 0.001));
+      expect(result.status, SpeechPracticeAttemptStatus.passed);
+    });
+
+    test('德语日期 28.12.2026 读作序数词并逐词命中', () {
+      final result = matcher.evaluate(
+        referenceText: 'Am 28.12.2026 ist der Termin.',
+        transcript:
+            'am achtundzwanzigsten zwölften zweitausendsechsundzwanzig ist der termin',
+      );
+      expect(result.score, closeTo(1.0, 0.001));
+    });
+
+    test('德语时间 14:30 → vierzehn uhr dreißig', () {
+      final result = matcher.evaluate(
+        referenceText: 'Der Zug kommt um 14:30 an.',
+        transcript: 'der zug kommt um vierzehn uhr dreißig an',
+      );
+      expect(result.score, closeTo(1.0, 0.001));
+    });
+
     test('跟读口径仍是原文召回率：多说的词不影响得分', () {
       final result = matcher.evaluate(
         referenceText: 'Der Mann gibt dem Kind ein Buch',

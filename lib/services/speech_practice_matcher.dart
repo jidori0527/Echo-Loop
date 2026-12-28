@@ -35,6 +35,9 @@ class SpeechTranscriptMatcher {
 
   static final RegExp _wordPattern = RegExp(
     r"[\p{Script=Latin}]+(?:['’][\p{Script=Latin}]+)?"
+    r"|\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})"
+    r"|\d{1,3}(?:\.\d{3})+(?:,\d+)?"
+    r"|\d{1,2}:\d{2}"
     r"|\d+(?:[.,]\d+)?",
     unicode: true,
   );
@@ -83,24 +86,36 @@ class SpeechTranscriptMatcher {
       );
     }
 
+    final targetExpansion = _expandWords(targetTokens);
+    final recognizedExpansion = _expandWords(recognizedTokens);
     final alignment = _findMatchedIndexes(
-      targetTokens.map((token) => token.normalizedText).toList(),
-      recognizedTokens.map((token) => token.normalizedText).toList(),
+      targetExpansion.words,
+      recognizedExpansion.words,
     );
+    final matchedReferenceTokenIndexes = <int>{
+      for (final index in alignment.referenceIndexes)
+        targetExpansion.tokenIndexes[index],
+    };
+    final matchedTranscriptTokenIndexes = <int>{
+      for (final index in alignment.transcriptIndexes)
+        recognizedExpansion.tokenIndexes[index],
+    };
 
     final totalTargetTokenCount = targetTokens.length;
-    final matchedTokenCount = alignment.transcriptIndexes.length;
-    var score = totalTargetTokenCount == 0
+    final matchedTokenCount = matchedReferenceTokenIndexes.length;
+    final totalTargetWordCount = targetExpansion.words.length;
+    final matchedWordCount = alignment.referenceIndexes.length;
+    var score = totalTargetWordCount == 0
         ? 0.0
-        : matchedTokenCount / totalTargetTokenCount;
-    if (retellMode && totalTargetTokenCount > 0) {
-      final denominator = totalTargetTokenCount + recognizedTokens.length;
-      score = (2.0 * matchedTokenCount) / denominator;
-      final targetHasNegation = targetTokens.any(
-        (token) => _negationTokens.contains(token.normalizedText),
+        : matchedWordCount / totalTargetWordCount;
+    if (retellMode && totalTargetWordCount > 0) {
+      final denominator = totalTargetWordCount + recognizedExpansion.words.length;
+      score = (2.0 * matchedWordCount) / denominator;
+      final targetHasNegation = targetExpansion.words.any(
+        _negationTokens.contains,
       );
-      final transcriptHasNegation = recognizedTokens.any(
-        (token) => _negationTokens.contains(token.normalizedText),
+      final transcriptHasNegation = recognizedExpansion.words.any(
+        _negationTokens.contains,
       );
       if (targetHasNegation != transcriptHasNegation) score *= 0.5;
     }
@@ -117,14 +132,31 @@ class SpeechTranscriptMatcher {
       transcriptSegments: _buildTranscriptSegments(
         originalTranscript: trimmedTranscript,
         recognizedTokens: recognizedTokens,
-        matchedTokenIndexes: alignment.transcriptIndexes,
+        matchedTokenIndexes: matchedTranscriptTokenIndexes,
       ),
       referenceSegments: _buildTranscriptSegments(
         originalTranscript: referenceText,
         recognizedTokens: targetTokens,
-        matchedTokenIndexes: alignment.referenceIndexes,
+        matchedTokenIndexes: matchedReferenceTokenIndexes,
       ),
     );
+  }
+
+  /// 把 token 的归一文本按空格拆成词（数字展开会得到多个词，如
+  /// 「9,30」→「neun Komma drei null」），同时记录每个词属于哪个 token。
+  ({List<String> words, List<int> tokenIndexes}) _expandWords(
+    List<_IndexedToken> tokens,
+  ) {
+    final words = <String>[];
+    final tokenIndexes = <int>[];
+    for (var index = 0; index < tokens.length; index++) {
+      for (final word in tokens[index].normalizedText.split(' ')) {
+        if (word.isEmpty) continue;
+        words.add(word);
+        tokenIndexes.add(index);
+      }
+    }
+    return (words: words, tokenIndexes: tokenIndexes);
   }
 
   List<_IndexedToken> _tokenize(String text) {
@@ -137,7 +169,7 @@ class SpeechTranscriptMatcher {
           // 数字就地转成德语数词（21 → einundzwanzig），索引仍与原文对齐，
           // 高亮片段不会因为替换而错位。
           final normalized = _digitStart.hasMatch(raw)
-              ? _numberToWords(raw)
+              ? _lemmatize(_numberToWords(raw))
               : _lemmatize(raw);
           return _IndexedToken(
             rawText: raw,
@@ -151,21 +183,72 @@ class SpeechTranscriptMatcher {
   }
 
   /// 「21」→ einundzwanzig，「199」→ einhundertneunundneunzig，
-  /// 「9,30」→ neun Komma drei null。
+  /// 「9,30」→ neun Komma drei null，「1.234,56」→ eintausendzweihundertvierundvierzig Komma ...
+  /// 「28.12.2026」→ achtundzwanzigsten zwölften zweitausendsechsundzwanzig，
+  /// 「14:30」→ vierzehn uhr dreißig。
   String _numberToWords(String raw) {
+    final dateMatch = RegExp(
+      r'^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$',
+    ).firstMatch(raw);
+    if (dateMatch != null) {
+      final day = int.tryParse(dateMatch.group(1)!);
+      final month = int.tryParse(dateMatch.group(2)!);
+      final year = int.tryParse(dateMatch.group(3)!);
+      if (day != null &&
+          month != null &&
+          year != null &&
+          day >= 1 &&
+          day <= 31 &&
+          month >= 1 &&
+          month <= 12) {
+        // 日期读作 dative 序数词：am achtundzwanzigsten zwölften …
+        return '${_ordinal(day)}n ${_ordinal(month)}n ${_germanNumber(year)}';
+      }
+    }
+    final timeMatch = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(raw);
+    if (timeMatch != null) {
+      final hour = int.tryParse(timeMatch.group(1)!);
+      final minute = int.tryParse(timeMatch.group(2)!);
+      if (hour != null && minute != null && hour < 24 && minute < 60) {
+        return '${_germanNumber(hour)} uhr ${_germanNumber(minute)}';
+      }
+    }
+    final thousands = RegExp(r'^(\d{1,3}(?:\.\d{3})+)(?:,(\d+))?$').firstMatch(raw);
+    if (thousands != null) {
+      final integerPart = int.tryParse(
+        thousands.group(1)!.replaceAll('.', ''),
+      );
+      if (integerPart != null) {
+        final head = _germanNumber(integerPart);
+        final decimalsRaw = thousands.group(2);
+        if (decimalsRaw == null) return head;
+        return '$head Komma ${_digitsToWords(decimalsRaw)}';
+      }
+    }
     if (raw.contains(',') || raw.contains('.')) {
       final parts = raw.split(RegExp(r'[,.]'));
       final head = int.tryParse(parts.first);
       if (head == null) return raw;
-      final decimals = parts.last
-          .split('')
-          .map((d) => _belowTwenty[int.tryParse(d) ?? 0])
-          .join(' ');
-      return '${_germanNumber(head)} Komma $decimals';
+      return '${_germanNumber(head)} Komma ${_digitsToWords(parts.last)}';
     }
     final value = int.tryParse(raw);
-    if (value == null || value > 9999) return raw;
+    if (value == null || value > 999999) return raw;
     return _germanNumber(value);
+  }
+
+  String _digitsToWords(String digits) => digits
+      .split('')
+      .map((d) => _belowTwenty[int.tryParse(d) ?? 0])
+      .join(' ');
+
+  /// 德语序数词（基础形，1. → erste，3. → dritte，28. → achtundzwanzigste）。
+  String _ordinal(int value) {
+    if (value == 1) return 'erste';
+    if (value == 3) return 'dritte';
+    if (value == 7) return 'siebte';
+    if (value == 8) return 'achte';
+    final base = _germanNumber(value);
+    return value < 20 ? '${base}te' : '${base}ste';
   }
 
   /// 德语归一：小写 + `ß`→`ss`（ASR 对 Straße/Strasse 两种写法都会输出）+ 弯撇号归一。

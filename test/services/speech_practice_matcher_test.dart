@@ -142,6 +142,25 @@ void main() {
       expect(exact.score, closeTo(1.0, 0.001));
     });
 
+    test('跟读漏冠词不通过（即使覆盖率仍高）', () {
+      final result = matcher.evaluate(
+        referenceText:
+            'Ich habe gestern im großen Kaufhaus einen neuen roten Mantel gekauft',
+        transcript:
+            'ich habe gestern im großen kaufhaus neuen roten mantel gekauft',
+      );
+      expect(result.score, greaterThanOrEqualTo(0.85));
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
+    test('跟读语序错误不通过', () {
+      final result = matcher.evaluate(
+        referenceText: 'Der Hund beißt den Mann',
+        transcript: 'der hund den mann beißt',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
     test('德语金额：千分位 + 小数（1.234,56）按口语展开并逐词命中', () {
       final result = matcher.evaluate(
         referenceText: 'Das kostet 1.234,56 Euro.',

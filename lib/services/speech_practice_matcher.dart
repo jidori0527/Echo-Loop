@@ -58,6 +58,20 @@ class SpeechTranscriptMatcher {
     'without',
   };
 
+  static const Set<String> _criticalTokens = {
+    // 冠词/限定词
+    'der', 'die', 'das', 'den', 'dem', 'des',
+    'ein', 'eine', 'einen', 'einem', 'einer', 'eines',
+    // 常见介词
+    'in', 'im', 'am', 'an', 'auf', 'aus', 'bei', 'mit', 'nach', 'seit',
+    'von', 'vom', 'vor', 'zu', 'zum', 'zur', 'über', 'unter', 'zwischen',
+    'durch', 'für', 'gegen', 'ohne', 'um',
+    // 助动词/情态动词
+    'bin', 'bist', 'ist', 'sind', 'war', 'waren', 'hat', 'haben', 'hatte',
+    'hatten', 'wird', 'werden', 'wurde', 'wurden', 'kann', 'können',
+    'muss', 'müssen', 'will', 'wollen', 'soll', 'sollen', 'darf', 'dürfen',
+  };
+
   /// 计算识别文本与目标文本的覆盖率，并输出 transcript 高亮片段。
   ///
   /// 规则：
@@ -124,8 +138,18 @@ class SpeechTranscriptMatcher {
       if (targetHasNegation != transcriptHasNegation) score *= 0.5;
     }
 
+    // 跟读要求更严：覆盖率 >= 0.85，且目标句里的冠词/介词/助词等虚词一个都不能漏；
+    // 复述口径保持 F1 覆盖率 >= 0.5（复述本来允许换词）。
+    final hasMissingCritical = !retellMode &&
+        targetTokens.asMap().entries.any(
+          (e) =>
+              _criticalTokens.contains(e.value.normalizedText) &&
+              !matchedReferenceTokenIndexes.contains(e.key),
+        );
+
     return SpeechMatchResult(
-      status: score >= 0.5
+      status: !hasMissingCritical &&
+              score >= (retellMode ? 0.5 : 0.85)
           ? SpeechPracticeAttemptStatus.passed
           : SpeechPracticeAttemptStatus.belowThreshold,
       finalTranscript: trimmedTranscript,

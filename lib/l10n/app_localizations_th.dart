@@ -2438,6 +2438,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get listenAndRepeatRecognitionError => 'ข้อผิดพลาดในการรู้จำ';
 
   @override
+  String get recordingRatingFailed =>
+      'ให้คะแนนไม่สำเร็จ ไฟล์บันทึกเสียงถูกบันทึกไว้แล้ว';
+
+  @override
+  String get recordingFailedRetry => 'บันทึกเสียงไม่สำเร็จ โปรดลองอีกครั้ง';
+
+  @override
   String get listenAndRepeatRecognitionNoEnglish => 'ไม่พบเสียงพูดภาษาเยอรมัน';
 
   @override
@@ -6738,126 +6745,119 @@ class AppLocalizationsTh extends AppLocalizations {
       'ให้คะแนนเสียงไม่สำเร็จ ลองอีกครั้ง';
 
   @override
-  String get cancellationSurveyTitle => 'Why did you turn off auto-renewal?';
+  String get cancellationSurveyTitle => 'ทำไมคุณจึงปิดการต่ออายุอัตโนมัติ?';
 
   @override
   String cancellationSurveyBody(String date) {
-    return 'Your membership stays active until $date.';
+    return 'สมาชิกยังใช้งานได้จนถึง $date';
   }
 
   @override
   String get cancellationSurveyAvoidAutoRenew =>
-      'I just don\'t want auto-renewal';
+      'ฉันแค่ไม่ต้องการต่ออายุอัตโนมัติ';
 
   @override
-  String get cancellationSurveyTooExpensive => 'It\'s too expensive';
+  String get cancellationSurveyTooExpensive => 'ราคาแพงเกินไป';
 
   @override
-  String get cancellationSurveyLowUsage => 'I haven\'t been using it much';
+  String get cancellationSurveyLowUsage => 'ฉันใช้งานไม่ค่อยบ่อย';
 
   @override
   String get cancellationSurveyMissingFeature =>
-      'It\'s missing features or content I need';
+      'ขาดฟีเจอร์หรือเนื้อหาที่ฉันต้องการ';
 
   @override
-  String get cancellationSurveyBadExperience =>
-      'I ran into problems or it\'s hard to use';
+  String get cancellationSurveyBadExperience => 'ฉันพบปัญหา หรือใช้งานยาก';
 
   @override
-  String get cancellationSurveyOther => 'Other';
+  String get cancellationSurveyOther => 'อื่นๆ';
 
   @override
-  String get cancellationSurveyCommentHint => 'Anything to add? (optional)';
+  String get cancellationSurveyCommentHint => 'มีอะไรจะเสริมไหม? (ไม่บังคับ)';
 
   @override
-  String get cancellationSurveySkip => 'Skip';
+  String get cancellationSurveySkip => 'ข้าม';
 
   @override
-  String get cancellationSurveySubmit => 'Submit';
+  String get cancellationSurveySubmit => 'ส่ง';
 
   @override
   String get premiumWebConfirmTimeout =>
-      'Payment not confirmed yet. If you\'ve paid, your membership will activate shortly. Please don\'t pay again.';
+      'ยังไม่ยืนยันการชำระเงิน หากคุณชำระแล้ว สมาชิกจะเปิดใช้งานในไม่ช้า กรุณาอย่าชำระซ้ำ';
 
   @override
   String deleteConfirmTitle(String name) {
-    return 'Delete \"$name\"?';
+    return 'ลบ \"$name\"?';
   }
 
   @override
   String get deleteLearningDataKeepFileHint =>
-      'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone. The media file will be kept.';
+      'บันทึกการเรียนรู้ ประโยคและคำศัพท์ที่บันทึกไว้จะถูกลบด้วย ดำเนินการนี้ย้อนกลับไม่ได้ ไฟล์สื่อจะยังคงอยู่';
 
   @override
-  String get recordingRatingFailed =>
-      'Couldn\'t score this. Your recording is saved.';
+  String get favoritesEditVocabulary => 'แก้ไข';
 
   @override
-  String get recordingFailedRetry => 'Recording failed. Please try again.';
+  String get favoritesEditVocabularyLabel => 'ข้อความที่แสดง';
 
   @override
-  String get favoritesEditVocabulary => 'Edit';
-
-  @override
-  String get favoritesEditVocabularyLabel => 'Display text';
-
-  @override
-  String get favoritesEditVocabularyEmpty => 'Text cannot be empty';
+  String get favoritesEditVocabularyEmpty => 'ข้อความต้องไม่ว่าง';
 
   @override
   String favoritesEditVocabularyTooLong(int max) {
-    return 'Up to $max characters';
+    return 'ไม่เกิน $max ตัวอักษร';
   }
 
   @override
-  String get feedbackEmailHint => 'You can also email us';
+  String get feedbackEmailHint => 'คุณสามารถส่งอีเมลถึงเราได้เช่นกัน';
 
   @override
   String get senseGroupWordTimestampsMissing =>
-      'The imported subtitles have no word-level timestamps, so chunks can\'t be played. Try cloud transcription.';
+      'ซับไตเติลที่นำเข้ามาไม่มี timestamp ระดับคำ จึงไม่สามารถเล่นเป็นท่อนได้ ลองใช้การถอดเสียงบนคลาวด์';
 
   @override
-  String get discoverCategoryAll => 'All';
+  String get discoverCategoryAll => 'ทั้งหมด';
 
   @override
-  String get removeCollection => 'Remove';
+  String get removeCollection => 'นำออก';
 
   @override
   String removeCollectionConfirmTitle(String name) {
-    return 'Remove \"$name\"?';
+    return 'นำออก \"$name\"?';
   }
 
   @override
   String get deleteLearningDataHint =>
-      'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone.';
+      'บันทึกการเรียนรู้ ประโยคและคำศัพท์ที่บันทึกไว้จะถูกลบด้วย ดำเนินการนี้ย้อนกลับไม่ได้';
 
   @override
-  String get authBrowserSignInPending => 'Finish signing in with your browser';
+  String get authBrowserSignInPending => 'ลงชื่อเข้าใช้ให้เสร็จในเบราว์เซอร์';
 
   @override
-  String get subtitleSplitAtCursor => 'Split at cursor';
+  String get subtitleSplitAtCursor => 'แยกที่เคอร์เซอร์';
 
   @override
   String get removeCloudCollectionHint =>
-      'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone. Files in your cloud drive won\'t be affected.';
+      'บันทึกการเรียนรู้ ประโยคและคำศัพท์ที่บันทึกไว้จะถูกลบด้วย ดำเนินการนี้ย้อนกลับไม่ได้ ไฟล์ในคลาวด์ไดรฟ์ของคุณจะไม่ได้รับผลกระทบ';
 
   @override
   String get mediaNotDownloadedTapToDownload =>
-      'Not downloaded yet. Tap here to download.';
+      'ยังไม่ได้ดาวน์โหลด แตะที่นี่เพื่อดาวน์โหลด';
 
   @override
-  String get mediaFailedTapToRetry => 'Download failed. Tap here to retry.';
+  String get mediaFailedTapToRetry =>
+      'ดาวน์โหลดล้มเหลว แตะที่นี่เพื่อลองอีกครั้ง';
 
   @override
   String get favoriteSentenceTextPending =>
-      'Open and download the material and its subtitles to show this sentence';
+      'เปิดและดาวน์โหลดสื่อและซับไตเติลเพื่อแสดงประโยคนี้';
 
   @override
   String get authEraseLocalDataFailed =>
-      'Couldn\'t erase data on this device. Please try again.';
+      'ไม่สามารถลบข้อมูลในอุปกรณ์นี้ได้ กรุณาลองอีกครั้ง';
 
   @override
-  String get englishLevelTitle => 'English level';
+  String get englishLevelTitle => 'ระดับภาษาอังกฤษ';
 
   @override
   String englishLevelRange(String low, String high) {
@@ -6865,237 +6865,236 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get englishLevelCurrent => 'Current level';
+  String get englishLevelCurrent => 'ระดับปัจจุบัน';
 
   @override
-  String get englishLevelNotSet => 'Not set';
+  String get englishLevelNotSet => 'ยังไม่ได้ตั้ง';
 
   @override
-  String get englishLevelNotSetTitle => 'No English level yet';
+  String get englishLevelNotSetTitle => 'ยังไม่มีระดับภาษาอังกฤษ';
 
   @override
   String get englishLevelNotSetHint =>
-      'Take a listening test (about 3–5 minutes), or set your level yourself.';
+      'ทำแบบทดสอบการฟัง (ประมาณ 3–5 นาที) หรือตั้งระดับด้วยตัวเอง';
 
   @override
-  String get englishLevelSourceAssessment => 'From your listening test';
+  String get englishLevelSourceAssessment => 'จากแบบทดสอบการฟังของคุณ';
 
   @override
-  String get englishLevelSourceManual => 'Set by you';
+  String get englishLevelSourceManual => 'คุณตั้งเอง';
 
   @override
-  String get englishLevelSourceSelfAssessment => 'Based on your own estimate';
+  String get englishLevelSourceSelfAssessment => 'อิงจากการประเมินด้วยตัวเอง';
 
   @override
   String englishLevelLastAssessed(String date) {
-    return 'Last tested: $date';
+    return 'ทดสอบล่าสุด: $date';
   }
 
   @override
-  String get englishLevelSetManually => 'Set level myself';
+  String get englishLevelSetManually => 'ตั้งระดับเอง';
 
   @override
-  String get englishLevelManualTitle => 'Choose your level';
+  String get englishLevelManualTitle => 'เลือกระดับของคุณ';
 
   @override
   String get englishLevelManualHint =>
-      'Pick the description closest to what you can understand by ear.';
+      'เลือกระดับที่อธิบายสิ่งที่คุณฟังเข้าใจได้ใกล้เคียงที่สุด';
 
   @override
   String englishLevelUpdated(String level) {
-    return 'English level set to $level';
+    return 'ตั้งระดับภาษาอังกฤษเป็น $level แล้ว';
   }
 
   @override
-  String get englishLevelTakeTest => 'Take the test';
+  String get englishLevelTakeTest => 'ทำแบบทดสอบ';
 
   @override
-  String get englishLevelPreA1Description =>
-      'Can barely understand spoken English';
+  String get englishLevelPreA1Description => 'แทบไม่เข้าใจภาษาอังกฤษที่พูด';
 
   @override
   String get englishLevelA1Description =>
-      'Can only understand simple words and short sentences';
+      'เข้าใจได้เฉพาะคำง่ายๆ และประโยคสั้นๆ';
 
   @override
   String get englishLevelA2Description =>
-      'Can understand slow, simple everyday conversations';
+      'เข้าใจบทสนทนาประจำวันที่ช้าและง่ายได้';
 
   @override
   String get englishLevelB1Description =>
-      'Can understand the main points of familiar topics';
+      'เข้าใจประเด็นหลักของหัวข้อที่คุ้นเคยได้';
 
   @override
   String get englishLevelB2Description =>
-      'Can understand fairly complex conversations and extended speech';
+      'เข้าใจบทสนทนาที่ค่อนข้างซับซ้อนและคำพูดต่อเนื่องได้';
 
   @override
   String get englishLevelC1PlusDescription =>
-      'Can understand complex and unfamiliar topics, including details and implied meanings';
+      'เข้าใจหัวข้อซับซ้อนและไม่คุ้นเคย รวมถึงรายละเอียดและความหมายแฝงได้';
 
   @override
-  String get levelAssessmentTitle => 'Listening test';
+  String get levelAssessmentTitle => 'แบบทดสอบการฟัง';
 
   @override
-  String get levelAssessmentStart => 'Start test';
+  String get levelAssessmentStart => 'เริ่มแบบทดสอบ';
 
   @override
-  String get levelAssessmentRestart => 'Retake test';
+  String get levelAssessmentRestart => 'ทำแบบทดสอบอีกครั้ง';
 
   @override
-  String get levelAssessmentSelfRatingTitle => 'First, rate your own listening';
+  String get levelAssessmentSelfRatingTitle =>
+      'ก่อนอื่น ประเมินการฟังของตัวเอง';
 
   @override
   String get levelAssessmentSelfRatingHint =>
-      'How much spoken English do you usually understand? Pick the closest option.';
+      'ปกติคุณเข้าใจภาษาอังกฤษที่พูดมากแค่ไหน? เลือกตัวเลือกที่ใกล้ที่สุด';
 
   @override
-  String get levelAssessmentSelfRatingNext => 'Continue';
+  String get levelAssessmentSelfRatingNext => 'ดำเนินการต่อ';
 
   @override
-  String get levelAssessmentIntroTitle => 'How the test works';
+  String get levelAssessmentIntroTitle => 'วิธีทำแบบทดสอบ';
 
   @override
-  String get levelAssessmentIntroListen => 'Listen without subtitles';
+  String get levelAssessmentIntroListen => 'ฟังโดยไม่มีซับไตเติล';
 
   @override
   String get levelAssessmentIntroListenDetail =>
-      'Clips are about 5–20 seconds. You can play each one twice.';
+      'คลิปยาวประมาณ 5–20 วินาที คุณเล่นแต่ละคลิปได้สองครั้ง';
 
   @override
-  String get levelAssessmentIntroAnswer => 'Answer one question';
+  String get levelAssessmentIntroAnswer => 'ตอบคำถามหนึ่งข้อ';
 
   @override
   String get levelAssessmentIntroAnswerDetail =>
-      'Didn’t understand? Choose “I didn’t catch it” instead of guessing.';
+      'ไม่เข้าใจ? เลือก “ฉันฟังไม่ทัน” แทนการเดา';
 
   @override
-  String get levelAssessmentIntroTime => 'About 3–5 minutes';
+  String get levelAssessmentIntroTime => 'ประมาณ 3–5 นาที';
 
   @override
-  String get levelAssessmentExampleLabel => 'Sample question';
+  String get levelAssessmentExampleLabel => 'ตัวอย่างคำถาม';
 
   @override
   String get levelAssessmentExampleQuestion =>
-      'How is the speaker getting to work today?';
+      'วันนี้ผู้พูดเดินทางไปทำงานอย่างไร?';
 
   @override
-  String get levelAssessmentExampleOptionWalk => 'On foot';
+  String get levelAssessmentExampleOptionWalk => 'เดิน';
 
   @override
-  String get levelAssessmentExampleOptionBus => 'By bus';
+  String get levelAssessmentExampleOptionBus => 'โดยรถประจำทาง';
 
   @override
-  String get levelAssessmentExampleOptionCar => 'By car';
+  String get levelAssessmentExampleOptionCar => 'โดยรถยนต์';
 
   @override
-  String get levelAssessmentRatingUnsure => 'I’m not sure about my level';
+  String get levelAssessmentRatingUnsure => 'ฉันไม่แน่ใจระดับของฉัน';
 
   @override
-  String get levelAssessmentUsePreA1 => 'Use this level';
+  String get levelAssessmentUsePreA1 => 'ใช้ระดับนี้';
 
   @override
-  String get levelAssessmentTestAnyway => 'Take the test anyway';
+  String get levelAssessmentTestAnyway => 'ทำแบบทดสอบต่อไป';
 
   @override
-  String get levelAssessmentPlay => 'Play audio';
+  String get levelAssessmentPlay => 'เล่นเสียง';
 
   @override
-  String get levelAssessmentPlaying => 'Playing…';
+  String get levelAssessmentPlaying => 'กำลังเล่น…';
 
   @override
   String levelAssessmentPlaysLeft(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count plays left',
-      one: '1 play left',
+      other: 'เหลือเล่น $count ครั้ง',
+      one: 'เหลือเล่น 1 ครั้ง',
     );
     return '$_temp0';
   }
 
   @override
-  String get levelAssessmentPlaysUsed => 'No plays left';
+  String get levelAssessmentPlaysUsed => 'เล่นครบแล้ว';
 
   @override
   String get levelAssessmentPlaybackFailed =>
-      'Couldn’t play the audio. Tap to try again; this play wasn’t counted.';
+      'ไม่สามารถเล่นเสียงได้ แตะเพื่อลองอีกครั้ง การเล่นครั้งนี้ไม่ถูกนับ';
 
   @override
   String get levelAssessmentListenFirst =>
-      'The question appears after you’ve listened once.';
+      'คำถามจะปรากฏหลังจากคุณฟังหนึ่งครั้ง';
 
   @override
-  String get levelAssessmentUnsure => 'I didn’t catch it';
+  String get levelAssessmentUnsure => 'ฉันฟังไม่ทัน';
 
   @override
-  String get levelAssessmentNext => 'Next';
+  String get levelAssessmentNext => 'ถัดไป';
 
   @override
-  String get levelAssessmentLoading => 'Loading question';
+  String get levelAssessmentLoading => 'กำลังโหลดคำถาม';
 
   @override
   String get levelAssessmentLoadFailed =>
-      'Couldn’t load the question. Check your connection and try again.';
+      'ไม่สามารถโหลดคำถามได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
 
   @override
-  String get levelAssessmentViewResult => 'See result';
+  String get levelAssessmentViewResult => 'ดูผลลัพธ์';
 
   @override
-  String get levelAssessmentKeepGoing => 'Keep going';
+  String get levelAssessmentKeepGoing => 'ทำต่อ';
 
   @override
-  String get levelAssessmentOfferTitle => 'Your result is ready';
+  String get levelAssessmentOfferTitle => 'ผลลัพธ์ของคุณพร้อมแล้ว';
 
   @override
   String get levelAssessmentOfferMessage =>
-      'Answer a few more questions for a more accurate result.';
+      'ตอบคำถามเพิ่มอีกสองสามข้อเพื่อผลลัพธ์ที่แม่นยำขึ้น';
 
   @override
-  String get levelAssessmentExitTitle => 'Leave the test?';
+  String get levelAssessmentExitTitle => 'ออกจากแบบทดสอบ?';
 
   @override
   String get levelAssessmentExitMessage =>
-      'The test isn’t finished, so you won’t get a result yet.';
+      'แบบทดสอบยังไม่เสร็จ คุณจึงยังไม่ได้รับผลลัพธ์';
 
   @override
   String get levelAssessmentExitWithResultMessage =>
-      'Your result so far will be saved.';
+      'ผลลัพธ์ที่ได้จนถึงตอนนี้จะถูกบันทึก';
 
   @override
-  String get levelAssessmentExitResultSaved => 'Test result saved';
+  String get levelAssessmentExitResultSaved => 'บันทึกผลการทดสอบแล้ว';
 
   @override
   String get levelAssessmentExitSelfRatingSaved =>
-      'Test not finished. Using your own estimate for now.';
+      'แบบทดสอบยังไม่เสร็จ ใช้การประเมินของคุณไปก่อน';
 
   @override
   String get levelAssessmentExitLevelKept =>
-      'Test not finished. Your level is unchanged.';
+      'แบบทดสอบยังไม่เสร็จ ระดับของคุณไม่เปลี่ยนแปลง';
 
   @override
   String get levelAssessmentExitNotFinished =>
-      'Test not finished. Your level isn’t set yet.';
+      'แบบทดสอบยังไม่เสร็จ ยังไม่ได้ตั้งระดับของคุณ';
 
   @override
-  String get levelAssessmentResultTitle => 'Your listening level';
+  String get levelAssessmentResultTitle => 'ระดับการฟังของคุณ';
 
   @override
   String get levelAssessmentMoreAccurate =>
-      'Answer a few more questions for a more accurate result.';
+      'ตอบคำถามเพิ่มอีกสองสามข้อเพื่อผลลัพธ์ที่แม่นยำขึ้น';
 
   @override
   String get levelAssessmentSavedNote =>
-      'Saved as your English level. You can change it anytime in Me.';
+      'บันทึกเป็นระดับภาษาอังกฤษของคุณ เปลี่ยนได้ทุกเมื่อในหน้าฉัน';
 
   @override
-  String get levelAssessmentContinue => 'Answer a few more';
+  String get levelAssessmentContinue => 'ตอบเพิ่มอีกสองสามข้อ';
 
   @override
-  String get levelAssessmentReminderTitle =>
-      'Find your English listening level';
+  String get levelAssessmentReminderTitle => 'ค้นหาระดับการฟังภาษาอังกฤษของคุณ';
 
   @override
   String get levelAssessmentReminderMessage =>
-      'Listen to a few short clips and answer multiple-choice questions. It takes about 3–5 minutes.';
+      'ฟังคลิปสั้นๆ สองสามคลิปแล้วตอบคำถามปรนัย ใช้เวลาประมาณ 3–5 นาที';
 }

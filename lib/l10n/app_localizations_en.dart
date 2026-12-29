@@ -2448,6 +2448,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listenAndRepeatRecognitionError => 'Recognition error';
 
   @override
+  String get recordingRatingFailed =>
+      'Couldn\'t score this. Your recording is saved.';
+
+  @override
+  String get recordingFailedRetry => 'Recording failed. Please try again.';
+
+  @override
   String get listenAndRepeatRecognitionNoEnglish => 'No spoken German detected';
 
   @override
@@ -6184,7 +6191,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get userSyncScope =>
-      'Subscriptions and learning data for shared collections and podcasts sync; local collections do not.';
+      'Subscriptions and learning data for shared collections, podcasts, and cloud drive collections sync; local collections do not. Connect the cloud drive on each device to download its files.';
 
   @override
   String get userSyncCloud => 'Use cloud subscriptions';
@@ -6329,10 +6336,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSwitchAccountMessage =>
-      'Signing in with another account erases all learning data on this device (collections, audio, favorites, and study records) and restores it to a fresh install. This cannot be undone, and data not yet synced to the cloud will be lost.';
+      'Continuing will clear all learning data on this device. Any data not synced to the cloud will be permanently lost. This action cannot be undone. You can then sign in with another account.';
 
   @override
-  String get authSwitchAccountConfirm => 'Continue';
+  String get authSwitchAccountConfirm => 'Erase and continue';
 
   @override
   String get authAccountMismatchTitle => 'Switch account';
@@ -6812,13 +6819,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteLearningDataKeepFileHint =>
       'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone. The media file will be kept.';
-
-  @override
-  String get recordingRatingFailed =>
-      'Couldn\'t score this. Your recording is saved.';
-
-  @override
-  String get recordingFailedRetry => 'Recording failed. Please try again.';
 
   @override
   String get favoritesEditVocabulary => 'Edit';

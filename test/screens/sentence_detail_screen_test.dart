@@ -306,9 +306,8 @@ void main() {
         ),
         overrides: [
           ...detailOverrides(),
-          mediaReadinessProvider(
-            'media-item',
-          ).overrideWithValue(const MediaDownloading(progress: 0.3)),
+          mediaReadinessProvider('media-item')
+              .overrideWithValue(const MediaDownloading(progress: 0.3)),
         ],
       ),
     );
@@ -326,7 +325,11 @@ void main() {
   });
 
   testWidgets('查词时点击 AI 助教，先关闭词典面板与选区操作条', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+    // 德语版默认词典源是网页源 dehelper；用例验证面板交互，显式用本地源，
+    // 避免 WebDictionaryView 在测试环境拉起 InAppWebView。
+    SharedPreferences.setMockInitialValues({
+      'dictionary_settings': '{"defaultSourceId":"local"}',
+    });
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       createTestApp(

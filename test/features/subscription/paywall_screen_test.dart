@@ -795,6 +795,7 @@ void main() {
       Uri.parse(urlLauncher.launched.single).host,
       'sandbox-pay.paddle.io',
     );
+    await _dismissToast(tester);
   });
 
   testWidgets('direct 渠道：创建 Paddle checkout 后进入权益确认等待态', (tester) async {
@@ -1658,6 +1659,7 @@ void main() {
     expect(find.text('Sign in to Echo Loop'), findsNothing);
     expect(find.text('Please sign in before subscribing.'), findsNothing);
     expect(spy.purchaseCalls, 1);
+    await _dismissToast(tester);
   });
 
   testWidgets('未登录点恢复购买：不弹登录、直接发起恢复', (tester) async {
@@ -1680,6 +1682,7 @@ void main() {
       findsNothing,
     );
     expect(spy.restoreCalls, 1);
+    await _dismissToast(tester);
   });
 
   testWidgets('恢复购买归属冲突：展示登录原账号提示', (tester) async {
@@ -1701,6 +1704,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(spy.restoreCalls, 1);
+    await _pumpToastIn(tester);
     expect(
       find.text(
         'This subscription is linked to another Echo Loop account. '
@@ -1758,6 +1762,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(spy.purchaseCalls, 1);
+    await _pumpToastIn(tester);
     expect(
       find.text(
         'Purchase successful. Your membership is syncing '

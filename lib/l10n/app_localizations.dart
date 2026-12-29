@@ -4390,6 +4390,18 @@ abstract class AppLocalizations {
   /// **'Recognition error'**
   String get listenAndRepeatRecognitionError;
 
+  /// No description provided for @recordingRatingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t score this. Your recording is saved.'**
+  String get recordingRatingFailed;
+
+  /// No description provided for @recordingFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording failed. Please try again.'**
+  String get recordingFailedRetry;
+
   /// No description provided for @listenAndRepeatRecognitionNoEnglish.
   ///
   /// In en, this message translates to:
@@ -10933,7 +10945,7 @@ abstract class AppLocalizations {
   /// No description provided for @userSyncScope.
   ///
   /// In en, this message translates to:
-  /// **'Subscriptions and learning data for shared collections and podcasts sync; local collections do not.'**
+  /// **'Subscriptions and learning data for shared collections, podcasts, and cloud drive collections sync; local collections do not. Connect the cloud drive on each device to download its files.'**
   String get userSyncScope;
 
   /// No description provided for @userSyncCloud.
@@ -11197,13 +11209,13 @@ abstract class AppLocalizations {
   /// No description provided for @authSwitchAccountMessage.
   ///
   /// In en, this message translates to:
-  /// **'Signing in with another account erases all learning data on this device (collections, audio, favorites, and study records) and restores it to a fresh install. This cannot be undone, and data not yet synced to the cloud will be lost.'**
+  /// **'Continuing will clear all learning data on this device. Any data not synced to the cloud will be permanently lost. This action cannot be undone. You can then sign in with another account.'**
   String get authSwitchAccountMessage;
 
   /// No description provided for @authSwitchAccountConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Continue'**
+  /// **'Erase and continue'**
   String get authSwitchAccountConfirm;
 
   /// No description provided for @authAccountMismatchTitle.
@@ -12009,18 +12021,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone. The media file will be kept.'**
   String get deleteLearningDataKeepFileHint;
-
-  /// No description provided for @recordingRatingFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t score this. Your recording is saved.'**
-  String get recordingRatingFailed;
-
-  /// No description provided for @recordingFailedRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Recording failed. Please try again.'**
-  String get recordingFailedRetry;
 
   /// No description provided for @favoritesEditVocabulary.
   ///

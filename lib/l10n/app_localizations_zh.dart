@@ -2341,6 +2341,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get listenAndRepeatRecognitionError => '识别错误';
 
   @override
+  String get recordingRatingFailed => '评分失败，录音已保存';
+
+  @override
+  String get recordingFailedRetry => '录音失败，请重试';
+
+  @override
   String get listenAndRepeatRecognitionNoEnglish => '未检测到德语';
 
   @override
@@ -5754,7 +5760,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String removeFromCollectionBatchConfirm(int count) {
-    return '确定要删除$count项吗？';
+    return '删除 $count 项？';
   }
 
   @override
@@ -5863,7 +5869,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get userSyncResetStateFailed => '重置同步状态失败，请查看日志';
 
   @override
-  String get userSyncScope => '共享合集、播客的订阅和学习数据可同步；本地合集不会同步。';
+  String get userSyncScope =>
+      '共享合集、播客和网盘合集的订阅和学习数据可同步；本地合集不会同步。网盘文件需在每台设备上分别连接网盘后才能下载。';
 
   @override
   String get userSyncCloud => '以云端为准';
@@ -5996,10 +6003,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authSwitchAccountMessage =>
-      '登录其他账号会清空本机的所有学习数据（合集、音频、收藏和学习记录等），恢复到刚安装时的状态，且无法撤销。尚未同步到云端的数据将会丢失。';
+      '继续后将清空本机所有学习数据。未同步至云端的数据将永久丢失，此操作无法撤销。清空后即可登录其他账号。';
 
   @override
-  String get authSwitchAccountConfirm => '继续';
+  String get authSwitchAccountConfirm => '清空并继续';
 
   @override
   String get authAccountMismatchTitle => '切换账号';
@@ -6453,12 +6460,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get deleteLearningDataKeepFileHint =>
       '学习记录和收藏的句子、词汇将一并删除，不可恢复。媒体文件会保留。';
-
-  @override
-  String get recordingRatingFailed => '评分失败，录音已保存';
-
-  @override
-  String get recordingFailedRetry => '录音失败，请重试';
 
   @override
   String get favoritesEditVocabulary => '编辑';

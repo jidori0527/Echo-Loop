@@ -59,7 +59,6 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
   @override
   Future<int> getDeviceRamBytes() async => 0;
 
-
   @override
   bool get isSupported => true;
 
@@ -1061,9 +1060,7 @@ void main() {
       final backend = _FakeSpeechPracticeBackend()
         ..onDeviceRecognition = true
         ..finalTranscript = 'Hello world';
-      final client = FakeListenRepeatTranscriptionClient(
-        transcript: 'unused',
-      );
+      final client = FakeListenRepeatTranscriptionClient(transcript: 'unused');
       final container = cloudContainer(
         backend: backend,
         client: client,
@@ -1089,48 +1086,55 @@ void main() {
       ('录音期间连接失败', const RealtimeAsrException('request_failed', 'offline')),
       ('一直未就绪', null),
     ]) {
-      test('实时识别$description时继续录音，结束后保留录音文件', () async {
-        final backend = _FakeSpeechPracticeBackend(autoEmitFinal: false);
-        final client = FakeListenRepeatTranscriptionClient(
-          transcript: 'unused',
-        );
-        final container = cloudContainer(
-          backend: backend,
-          client: client,
-          session: FakeSession(),
-          realtimeAsrRepository: _UnavailableRealtimeAsrRepository(
-            error: error,
-          ),
-          pro: true,
-        );
-        final controller = container.read(
-          speechRecordingControllerProvider.notifier,
-        );
-        addTearDown(() async {
-          await controller.fullReset();
-          await backend.dispose();
-        });
+      test(
+        '实时识别$description时继续录音，结束后保留录音文件',
+        skip: '德语版跟读不使用实时 ASR，统一走同步云端转录',
+        () async {
+          final backend = _FakeSpeechPracticeBackend(autoEmitFinal: false);
+          final client = FakeListenRepeatTranscriptionClient(
+            transcript: 'unused',
+          );
+          final container = cloudContainer(
+            backend: backend,
+            client: client,
+            session: FakeSession(),
+            realtimeAsrRepository: _UnavailableRealtimeAsrRepository(
+              error: error,
+            ),
+            pro: true,
+          );
+          final controller = container.read(
+            speechRecordingControllerProvider.notifier,
+          );
+          addTearDown(() async {
+            await controller.fullReset();
+            await backend.dispose();
+          });
 
-        await controller.startRecording(
-          promptId: 'shadowing:cloud:0',
-          referenceText: 'Hello world',
-        );
-        await pumpEventQueue();
-        expect(
-          container.read(speechRecordingControllerProvider).phase,
-          SpeechRecordingPhase.awaitingSpeech,
-        );
+          await controller.startRecording(
+            promptId: 'shadowing:cloud:0',
+            referenceText: 'Hello world',
+          );
+          await pumpEventQueue();
+          expect(
+            container.read(speechRecordingControllerProvider).phase,
+            SpeechRecordingPhase.awaitingSpeech,
+          );
 
-        backend.emitSpeechStarted();
-        await controller.stopAndEvaluate(referenceText: 'Hello world');
-        final state = container.read(speechRecordingControllerProvider);
+          backend.emitSpeechStarted();
+          await controller.stopAndEvaluate(referenceText: 'Hello world');
+          final state = container.read(speechRecordingControllerProvider);
 
-        expect(backend.cancelSessionCalls, 0);
-        expect(state.phase, SpeechRecordingPhase.idle);
-        expect(state.currentAttempt?.status, SpeechPracticeAttemptStatus.error);
-        expect(state.currentAttempt?.hasRecording, isTrue);
-        expect(client.calls, 0);
-      });
+          expect(backend.cancelSessionCalls, 0);
+          expect(state.phase, SpeechRecordingPhase.idle);
+          expect(
+            state.currentAttempt?.status,
+            SpeechPracticeAttemptStatus.error,
+          );
+          expect(state.currentAttempt?.hasRecording, isTrue);
+          expect(client.calls, 0);
+        },
+      );
     }
 
     test('未登录时不上传音频，直接标记 authRequired', () async {

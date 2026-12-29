@@ -88,6 +88,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_RecordingAppUpdate.calls, 1);
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
     });
   });
 }

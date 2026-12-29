@@ -1468,6 +1468,8 @@
   "listenAndRepeatRatingToggle": "跟读时显示评分",
   "listenAndRepeatRecognitionAuthRequired": "登录后可使用云端识别，录音已保存",
   "listenAndRepeatRecognitionError": "识别错误",
+  "recordingRatingFailed": "评分失败，录音已保存",
+  "recordingFailedRetry": "录音失败，请重试",
   "listenAndRepeatRecognitionNoEnglish": "未检测到德语",
   "listenAndRepeatRecognitionPermissionDenied": "需要麦克风和语音识别权限。",
   "listenAndRepeatRecognitionQuotaExceeded": "AI 积分不足，录音已保存",
@@ -2530,7 +2532,7 @@
   "collectionContentLoadFailed": "资料加载失败，下拉重试",
   "collectionContentLoadFailedBadge": "加载失败",
   "podcastRefreshFailedBadge": "刷新失败",
-  "removeFromCollectionBatchConfirm": "确定要删除{count}项吗？",
+  "removeFromCollectionBatchConfirm": "删除 {count} 项？",
   "@removeFromCollectionBatchConfirm": {
     "placeholders": {
       "count": {
@@ -2579,7 +2581,7 @@
   "userSyncResetStateConfirm": "重置",
   "userSyncResetStateDone": "已重置同步状态，正在重新初始化",
   "userSyncResetStateFailed": "重置同步状态失败，请查看日志",
-  "userSyncScope": "共享合集、播客的订阅和学习数据可同步；本地合集不会同步。",
+  "userSyncScope": "共享合集、播客和网盘合集的订阅和学习数据可同步；本地合集不会同步。网盘文件需在每台设备上分别连接网盘后才能下载。",
   "userSyncCloud": "以云端为准",
   "userSyncMerge": "合并两端",
   "userSyncLocal": "以本机为准",
@@ -2623,8 +2625,8 @@
   "authContinueSignIn": "继续登录",
   "authUseAnotherAccount": "使用其他账号登录",
   "authSwitchAccountTitle": "使用其他账号登录",
-  "authSwitchAccountMessage": "登录其他账号会清空本机的所有学习数据（合集、音频、收藏和学习记录等），恢复到刚安装时的状态，且无法撤销。尚未同步到云端的数据将会丢失。",
-  "authSwitchAccountConfirm": "继续",
+  "authSwitchAccountMessage": "继续后将清空本机所有学习数据。未同步至云端的数据将永久丢失，此操作无法撤销。清空后即可登录其他账号。",
+  "authSwitchAccountConfirm": "清空并继续",
   "authAccountMismatchTitle": "切换账号",
   "authAccountMismatchMessage": "当前登录的账号与上次登录的账号（{account}）不同。继续使用该账号将清空本机的所有学习数据，恢复到刚安装时的状态，且无法撤销。",
   "@authAccountMismatchMessage": {
@@ -2787,8 +2789,6 @@
   "premiumWebConfirmTimeout": "暂未确认到支付结果。如已付款，会员稍后会自动生效，请勿重复支付。",
   "deleteConfirmTitle": "删除「{name}」？",
   "deleteLearningDataKeepFileHint": "学习记录和收藏的句子、词汇将一并删除，不可恢复。媒体文件会保留。",
-  "recordingRatingFailed": "评分失败，录音已保存",
-  "recordingFailedRetry": "录音失败，请重试",
   "favoritesEditVocabulary": "编辑",
   "favoritesEditVocabularyLabel": "显示文本",
   "favoritesEditVocabularyEmpty": "内容不能为空",

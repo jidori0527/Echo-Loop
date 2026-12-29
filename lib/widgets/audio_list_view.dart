@@ -330,19 +330,38 @@ class _AudioListViewState extends ConsumerState<AudioListView> {
       ref.read(audioLibraryProvider).audioItems,
       item,
     );
-    final confirmed = await showConfirmDialog(
+    final action = await showDialog<String>(
       context: context,
-      title: l10n.deleteConfirmTitle(item.name),
-      message: fileSharedByOthers
-          ? l10n.deleteLearningDataKeepFileHint
-          : l10n.deleteLearningDataHint,
-      icon: Icons.warning_amber_rounded,
-      isDestructive: true,
-      confirmLabel: l10n.delete,
-      cancelLabel: l10n.cancel,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded),
+        title: Text(l10n.deleteConfirmTitle(item.name)),
+        content: Text(
+          fileSharedByOthers
+              ? '${l10n.deleteLearningDataKeepFileHint}\n\n${l10n.deleteKeepFavoritesHint}'
+              : '${l10n.deleteLearningDataHint}\n\n${l10n.deleteKeepFavoritesHint}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'keep'),
+            child: Text(l10n.deleteKeepFavorites),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, 'delete'),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
     );
-    if (confirmed == true) {
-      ref.read(audioLibraryProvider.notifier).removeAudioItem(item.id);
+    if (action == 'keep') {
+      await ref
+          .read(audioLibraryProvider.notifier)
+          .removeAudioItem(item.id, keepFavorites: true);
+    } else if (action == 'delete') {
+      await ref.read(audioLibraryProvider.notifier).removeAudioItem(item.id);
     }
   }
 

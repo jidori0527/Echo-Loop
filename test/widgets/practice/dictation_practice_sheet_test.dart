@@ -24,6 +24,8 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'Ich wohne in Muenchen');
+    await tester.ensureVisible(find.text('检查'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('检查'));
     await tester.pumpAndSettle();
 
@@ -46,7 +48,9 @@ void main() {
         ),
       ),
     );
-    await tester.enterText(find.byType(TextField), 'guten morgen');
+    await tester.enterText(find.byType(TextField), 'Guten Morgen.');
+    await tester.ensureVisible(find.text('检查'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('检查'));
     await tester.pumpAndSettle();
     expect(find.text('全对！'), findsOneWidget);

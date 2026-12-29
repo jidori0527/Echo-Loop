@@ -62,8 +62,6 @@ import 'app_router.dart' show AppRoutes, rootNavigatorKey, rootRouteObserver;
 import 'widgets/main_shell_destination.dart';
 import 'widgets/main_shell_navigation_rail.dart';
 import 'widgets/navigation_item_highlight.dart';
-import '../features/level_assessment/widgets/assessment_reminder.dart';
-import '../features/local_account/providers/local_account_providers.dart';
 import '../features/local_account/widgets/account_switch_gate.dart';
 import '../features/user_sync/widgets/user_sync_prompts.dart';
 
@@ -93,7 +91,6 @@ class _MainShellState extends ConsumerState<MainShell>
   late final AppLifecycleListener _lifecycleListener;
   bool _didStartPostLocalTasks = false;
   bool _rootRouteVisible = true;
-  bool _isCheckingAssessmentReminder = false;
 
   @override
   void didChangeDependencies() {
@@ -640,29 +637,9 @@ class _MainShellState extends ConsumerState<MainShell>
           '/study' &&
       !ref.read(guideControllerProvider).isActive;
 
-  /// 进入首页或回前台时依次检查测评提醒和每日分享，一次只弹出一个。
+  /// 进入首页或回前台时先等引导结束，再弹每日分享。
   Future<void> _showHomePrompts() async {
-    if (!mounted || _isCheckingAssessmentReminder) return;
-    if (isAssessmentReminderDue(ref)) {
-      _isCheckingAssessmentReminder = true;
-      try {
-        await _waitForGuideToFinish();
-        if (!mounted) return;
-        final wasShown = await maybeShowAssessmentReminder(
-          context,
-          ref,
-          canPresent: () =>
-              _canPresentOnStudyHome() &&
-              (ModalRoute.of(context)?.isCurrent ?? false) &&
-              WidgetsBinding.instance.lifecycleState ==
-                  AppLifecycleState.resumed &&
-              ref.read(localAccountProvider).switchCandidateUserId == null,
-        );
-        if (wasShown) return;
-      } finally {
-        _isCheckingAssessmentReminder = false;
-      }
-    }
+    if (!mounted) return;
     await _maybeShowDailyShare();
   }
 

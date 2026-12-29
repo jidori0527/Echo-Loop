@@ -39,6 +39,7 @@ import '../services/app_logger.dart';
 import '../services/embedded_subtitle_extractor.dart';
 import '../services/subtitle_parser.dart';
 import '../theme/app_theme.dart';
+import '../utils/german_difficulty_analyzer.dart';
 import '../utils/media_duration.dart';
 import '../utils/file_size.dart';
 import '../utils/transcript_picker.dart';
@@ -1834,6 +1835,12 @@ class _SubtitleHistorySheetState extends ConsumerState<_SubtitleHistorySheet> {
       transcriptLanguage: version.transcriptLanguage,
       sentenceCount: version.sentenceCount,
       wordCount: version.wordCount,
+      difficulty:
+          estimateGermanDifficultyFromSrt(
+            version.transcriptSrt,
+            durationSeconds: latest.totalDuration,
+          )?.code ??
+          latest.difficulty,
     );
     await library.updateAudioItem(updated);
     ref.invalidate(audioSentencesProvider(widget.audioItem.id));

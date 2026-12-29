@@ -15,9 +15,11 @@ import 'package:ffmpeg_kit_flutter_new_min/return_code.dart';
 import 'package:path/path.dart' as p;
 import 'package:universal_io/io.dart';
 
+import '../../features/audio_import/audio_transcode_service.dart';
 import '../../models/favorites_export/favorites_export_data.dart';
 import '../../utils/app_data_dir.dart';
 import 'favorites_anki_tsv_builder.dart';
+import 'favorites_pdf_builder.dart' show FavoritesExportLabels;
 
 /// 裁剪单个音频片段；由测试注入替身，默认真实走 FFmpeg。
 typedef AnkiClipRenderer =
@@ -52,7 +54,10 @@ class FavoritesAnkiAudioPackager {
        _resolveSourcePath = resolveSourcePath ?? _defaultResolveSourcePath;
 
   /// 生成 ZIP 字节；没有可裁剪片段时仍返回合法 ZIP（notes.txt 无 `[sound:]`）。
-  Future<Uint8List> buildZip(FavoritesExportDocument document) async {
+  Future<Uint8List> buildZip(
+    FavoritesExportDocument document, {
+    FavoritesExportLabels? labels,
+  }) async {
     final clips = _collectClips(document);
     final generated = <String, Uint8List>{};
     final tempDir = await Directory.systemTemp.createTemp('anki_audio_');
@@ -80,6 +85,7 @@ class FavoritesAnkiAudioPackager {
       final tsv = buildFavoritesAnkiTsvBytes(
         document,
         hasAudio: generated.containsKey,
+        labels: labels,
       );
       final archive = Archive()
         ..addFile(ArchiveFile('notes.txt', tsv.length, tsv))
@@ -129,6 +135,7 @@ class FavoritesAnkiAudioPackager {
     required String outputPath,
   }) async {
     final durationMs = endMs - startMs;
+    final audioMap = await preferredAudioMapForPath(sourcePath);
     final args = <String>[
       '-nostdin',
       '-y',
@@ -142,7 +149,7 @@ class FavoritesAnkiAudioPackager {
       (durationMs / 1000).toStringAsFixed(3),
       '-vn',
       '-map',
-      '0:a:0',
+      audioMap,
       '-c:a',
       'aac',
       '-ac',

@@ -137,11 +137,9 @@ void main() {
 
   final reminder = find.text('测测你的英语听力水平');
 
-  testWidgets('在学习首页提醒没有水平的用户，稍后不再立即弹出', (tester) async {
+  testWidgets('德语版不在学习首页提醒英语水平测评', (tester) async {
     await pumpShell(tester);
-    expect(reminder, findsOneWidget);
-    await tester.tap(find.text('稍后'));
-    await tester.pumpAndSettle();
+    expect(reminder, findsNothing);
     await returnToHome(tester);
     expect(reminder, findsNothing);
     await disposeShell(tester);
@@ -166,7 +164,7 @@ void main() {
     await disposeShell(tester);
   });
 
-  testWidgets('新手引导进行中不提醒，引导结束后再提醒', (tester) async {
+  testWidgets('新手引导结束后也不提醒英语水平测评', (tester) async {
     late GuideController guide;
     await pumpShell(
       tester,
@@ -178,9 +176,7 @@ void main() {
     expect(reminder, findsNothing);
     await guide.completeActiveFlow();
     await tester.pumpAndSettle();
-    expect(reminder, findsOneWidget);
-    await tester.tap(find.text('稍后'));
-    await tester.pumpAndSettle();
+    expect(reminder, findsNothing);
     await disposeShell(tester);
   });
 }

@@ -51,9 +51,11 @@ class GermanHintPrefetcher {
 
   /// 读取缓存并补齐未命中的词，返回 `原始词形 → 提示` 映射。
   ///
-  /// 去重按 [normalizeWord]：同一词形的大小写/空白变体只读一次缓存、最多
-  /// 补查一次，但返回时仍按调用方传入的每个原始词形写回，交给现有 deck
-  /// 直接按 `SavedWord.word` 取值。
+  /// 去重按 [normalizeDictionaryQueryForPrompt]（保留大小写）：德语
+  /// Essen（餐）与 essen（吃）是不同词条，不能共用一个小写缓存键；
+  /// 同一词形的大小写完全一致的重复仍只读一次缓存、最多补查一次，
+  /// 返回时按调用方传入的每个原始词形写回，交给现有 deck 按
+  /// `SavedWord.effectiveDisplayText` 取值。
   Future<Map<String, String>> load(List<String> words) async {
     final stopwatch = Stopwatch()..start();
     // 预算是整个 loader 的硬上限：缓存读取也计入，慢 IO 不能把复习入口拖住。
@@ -61,7 +63,7 @@ class GermanHintPrefetcher {
     var timedOut = false;
     final originalsByKey = <String, List<String>>{};
     for (final word in words) {
-      final key = normalizeWord(word);
+      final key = normalizeDictionaryQueryForPrompt(word);
       if (key.isEmpty) continue;
       (originalsByKey[key] ??= <String>[]).add(word);
     }

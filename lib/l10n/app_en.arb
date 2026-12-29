@@ -3520,6 +3520,19 @@
   "dictationPracticeUmlautHint": "Umlauts: {words} — write ä/ö/ü/ß (ae/oe/ue/ss is not correct)",
   "dictationPracticeWrongTitle": "Words to fix",
   "dictationPracticeAllCorrect": "All correct!",
+  "dictationModeLabel": "Spelling check",
+  "dictationModeLenient": "Listening only",
+  "dictationModeStandard": "Standard spelling",
+  "dictationModeExam": "Exam (+ punctuation)",
+  "dictationPracticeBlank": "Type something first",
+  "dictationPracticeExtraHint": "Extra words: {words}",
+  "@dictationPracticeExtraHint": {
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
   "@dictationPracticeScore": {
     "placeholders": {
       "correct": {
@@ -3779,5 +3792,70 @@
   "levelAssessmentSavedNote": "Saved as your English level. You can change it anytime in Me.",
   "levelAssessmentContinue": "Answer a few more",
   "levelAssessmentReminderTitle": "Find your English listening level",
-  "levelAssessmentReminderMessage": "Listen to a few short clips and answer multiple-choice questions. It takes about 3–5 minutes."
+  "levelAssessmentReminderMessage": "Listen to a few short clips and answer multiple-choice questions. It takes about 3–5 minutes.",
+  "deleteKeepFavorites": "Delete, keep saved items",
+  "deleteKeepFavoritesHint": "Learning progress and subtitles will be deleted. Saved sentences and vocabulary will be kept, but no longer linked to this audio.",
+  "@deleteKeepFavorites": {},
+  "@deleteKeepFavoritesHint": {},
+  "favoritesExportAnkiExample": "Example",
+  "favoritesExportAnkiSourceMaterial": "Source",
+  "favoritesExportAnkiSourceSentence": "Source sentence",
+  "favoritesExportAnkiSentenceTag": "echoloop sentences",
+  "favoritesExportAnkiVocabularyTag": "echoloop German vocabulary",
+  "@favoritesExportAnkiExample": {},
+  "@favoritesExportAnkiSourceMaterial": {},
+  "@favoritesExportAnkiSourceSentence": {},
+  "@favoritesExportAnkiSentenceTag": {},
+  "@favoritesExportAnkiVocabularyTag": {},
+  "germanVoiceSettingsTitle": "German voices",
+  "germanVoiceSettingsIntro": "Word and example-sentence audio is synthesized by the self-hosted Fish Audio gateway. A new voice takes effect immediately after switching.",
+  "germanVoiceDe1Name": "Male · Clear reading (Vorlesen)",
+  "germanVoiceDe1Desc": "Recommended: clear articulation, closest to textbook audio",
+  "germanVoiceDe2Name": "Female · Bright broadcast (Christa)",
+  "germanVoiceDe2Desc": "Young, bright female voice, natural and fluent",
+  "germanVoiceDe3Name": "Male · Calm and professional (German)",
+  "germanVoiceDe3Desc": "Mature baritone, documentary style",
+  "germanVoiceDe4Name": "Female · Clear news reading (Ansagestimme)",
+  "germanVoiceDe4Desc": "German radio news broadcast style",
+  "germanVoiceDe5Name": "Neutral · Catrinja",
+  "germanVoiceDe5Desc": "Modern German conversational voice",
+  "germanVoiceDe6Name": "Female · C13",
+  "germanVoiceDe6Desc": "Natural German female voice",
+  "@germanVoiceSettingsTitle": {},
+  "@germanVoiceSettingsIntro": {},
+  "@germanVoiceDe1Name": {},
+  "@germanVoiceDe1Desc": {},
+  "@germanVoiceDe2Name": {},
+  "@germanVoiceDe2Desc": {},
+  "@germanVoiceDe3Name": {},
+  "@germanVoiceDe3Desc": {},
+  "@germanVoiceDe4Name": {},
+  "@germanVoiceDe4Desc": {},
+  "@germanVoiceDe5Name": {},
+  "@germanVoiceDe5Desc": {},
+  "@germanVoiceDe6Name": {},
+  "@germanVoiceDe6Desc": {},
+  "pronunciationDrillRecordSummary": "Recorded repetition average: {average}% ({count} items)",
+  "pronunciationDrillRetryWrong": "Retry wrong items",
+  "@pronunciationDrillRecordSummary": {
+    "placeholders": {
+      "average": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pronunciationDrillRetryWrong": {},
+  "pronunciationDrillAnswerFirst": "Choose the word you hear first",
+  "@pronunciationDrillAnswerFirst": {},
+  "wrongWordsWrote": "You wrote: {text}",
+  "@wrongWordsWrote": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  }
 }

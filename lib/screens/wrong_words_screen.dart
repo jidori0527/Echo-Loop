@@ -90,7 +90,31 @@ class _WrongWordsScreenState extends State<WrongWordsScreen> {
                   entry.word,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text('$sourceLabel · ×${entry.count}'),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$sourceLabel · ×${entry.count}'),
+                    if (entry.wrongText != null)
+                      Text(
+                        l10n.wrongWordsWrote(entry.wrongText!),
+                        style: const TextStyle(
+                          color: Color(0xFFB3261E),
+                          fontSize: 12,
+                        ),
+                      ),
+                    if (entry.sourceSentence != null)
+                      Text(
+                        entry.sourceSentence!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+                isThreeLine:
+                    entry.wrongText != null || entry.sourceSentence != null,
                 trailing: IconButton(
                   tooltip: l10n.delete,
                   icon: const Icon(Icons.close),

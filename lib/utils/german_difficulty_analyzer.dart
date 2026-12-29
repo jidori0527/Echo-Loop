@@ -61,6 +61,7 @@ String plainTextFromSrt(String srt) {
 GermanDifficultyResult analyzeGermanDifficulty(
   String text, {
   int durationSeconds = 0,
+  int cueCount = 0,
 }) {
   final words = _wordPattern.allMatches(text).map((m) => m.group(0)!).toList();
   final wordCount = words.length;
@@ -74,9 +75,10 @@ GermanDifficultyResult analyzeGermanDifficulty(
     );
   }
 
-  final sentenceCount = RegExp(r'[.?!]+')
-      .allMatches(text)
-      .length
+  final punchCount = RegExp(r'[.?!]').allMatches(text).length;
+  // 完全没有句末标点的字幕（自动转写/摘录常见）按字幕条数估句界，
+  // 否则整篇会被当成一句，语速和句长同时失真。
+  final sentenceCount = (punchCount == 0 && cueCount > 0 ? cueCount : punchCount)
       .clamp(1, wordCount);
   final avgSentenceLength = wordCount / sentenceCount;
   final speechRate = durationSeconds > 0
@@ -154,12 +156,53 @@ GermanDifficultyResult analyzeGermanDifficulty(
 }
 
 /// 从 SRT 估算等级；词数太少（<8）返回 null，避免把短句误标成 A1。
+///
+/// 语速用首条字幕开始到最后一条结束的「实际发声跨度」而不是整段音频时长
+/// （长片头片尾不会把语速拉低）；无标点时用字幕条数辅助估句界。
 GermanCefrLevel? estimateGermanDifficultyFromSrt(
   String srt, {
   int durationSeconds = 0,
 }) {
   final text = plainTextFromSrt(srt);
-  final result = analyzeGermanDifficulty(text, durationSeconds: durationSeconds);
+  var cueCount = 0;
+  Duration? firstStart;
+  Duration? lastEnd;
+  final timeLine = RegExp(
+    r'(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)',
+  );
+  for (final match in timeLine.allMatches(srt)) {
+    cueCount++;
+    int ms(int h, int m, int s, String frac) =>
+        ((h * 60 + m) * 60 + s) * 1000 + int.parse(frac.padRight(3, '0').substring(0, 3));
+    final start = Duration(
+      milliseconds: ms(
+        int.parse(match.group(1)!),
+        int.parse(match.group(2)!),
+        int.parse(match.group(3)!),
+        match.group(4)!,
+      ),
+    );
+    final end = Duration(
+      milliseconds: ms(
+        int.parse(match.group(5)!),
+        int.parse(match.group(6)!),
+        int.parse(match.group(7)!),
+        match.group(8)!,
+      ),
+    );
+    if (firstStart == null || start < firstStart) firstStart = start;
+    if (lastEnd == null || end > lastEnd) lastEnd = end;
+  }
+  var effectiveSeconds = durationSeconds;
+  if (firstStart != null && lastEnd != null) {
+    final span = (lastEnd - firstStart).inSeconds;
+    if (span > 0) effectiveSeconds = span;
+  }
+  final result = analyzeGermanDifficulty(
+    text,
+    durationSeconds: effectiveSeconds,
+    cueCount: cueCount,
+  );
   if (result.wordCount < 8) return null;
   return result.level;
 }

@@ -22,10 +22,12 @@ import '../models/audio_item.dart';
 import '../models/sentence.dart';
 import '../models/word_timestamp.dart';
 import '../providers/audio_library_provider.dart';
+import '../providers/transcript_change_sync_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_logger.dart';
 import '../services/lrc_parser.dart';
 import '../services/subtitle_parser.dart';
+import '../utils/german_difficulty_analyzer.dart';
 import '../services/webvtt_parser.dart';
 import 'srt_generator.dart';
 import 'transcript_stats.dart';
@@ -209,6 +211,17 @@ Future<void> _importLocalSubtitleWithRead(
     audioDuration: Duration(seconds: item.totalDuration),
   );
   final stats = await getTranscriptStatsFromSrt(srt);
+  // 覆盖前取出旧字幕：与 AI 转录、字幕编辑保存一致，落库后把收藏与
+  // 学习断点换算到新句子，避免本地替换字幕让学习位置错乱。
+  var oldSentences = const <Sentence>[];
+  try {
+    final oldSrt = await read(audioItemDaoProvider).getTranscriptSrt(item.id);
+    if (oldSrt != null && oldSrt.trim().isNotEmpty) {
+      oldSentences = await SubtitleParser.parseSubtitleString(oldSrt);
+    }
+  } catch (e) {
+    AppLogger.log('SubtitleImport', '读取旧字幕失败(忽略) audio=${item.id} err=$e');
+  }
   await read(audioItemDaoProvider).saveTranscriptContent(
     item.id,
     srt: srt,
@@ -228,8 +241,30 @@ Future<void> _importLocalSubtitleWithRead(
       wordCount: stats.$2,
       transcriptSource: TranscriptSource.local,
       transcriptLanguage: null,
+      difficulty:
+          estimateGermanDifficultyFromSrt(
+            srt,
+            durationSeconds: latest.totalDuration,
+          )?.code ??
+          latest.difficulty,
     ),
   );
+  if (oldSentences.isNotEmpty) {
+    try {
+      final newSentences = await SubtitleParser.parseSubtitleString(srt);
+      await read(transcriptChangeSyncProvider).apply(
+        item.id,
+        oldSentences: oldSentences,
+        newSentences: newSentences,
+      );
+    } catch (e, st) {
+      // 同步失败只记日志，不回滚已保存的新字幕（与转录/编辑保存一致）。
+      AppLogger.log(
+        'SubtitleImport',
+        '⚠️ 字幕替换后学习数据同步失败 audio=${item.id} err=$e\n$st',
+      );
+    }
+  }
 }
 
 /// 解码字幕文件字节。

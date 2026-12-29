@@ -7,6 +7,7 @@ import 'package:ffmpeg_kit_flutter_new_min/ffprobe_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min/return_code.dart';
 
 import '../../utils/waveform_peaks.dart';
+import '../audio_import/audio_transcode_service.dart';
 import 'media_trim_clip.dart';
 
 /// 一次剪辑任务的取消令牌；只取消该任务登记的原生会话，不影响其它 FFmpeg 任务。
@@ -96,6 +97,7 @@ class MediaTrimProcessor {
   }) async {
     cancellation.throwIfCancelled();
     final duration = end - start;
+    final audioMap = await preferredAudioMapForPath(source);
     final videoBitrate = (sourceVideoBitrate ?? _fallbackVideoBitrate).clamp(
       _minVideoBitrate,
       _maxVideoBitrate,
@@ -115,7 +117,7 @@ class MediaTrimProcessor {
         '-map',
         '0:v:0',
         '-map',
-        '0:a:0?',
+        '$audioMap?',
         '-c:v',
         Platform.isAndroid ? 'h264_mediacodec' : 'h264_videotoolbox',
         // 硬件编码会话可能被占用或不可用，允许 VideoToolbox 退回系统软件编码。
@@ -129,7 +131,7 @@ class MediaTrimProcessor {
         'yuv420p',
       ] else ...[
         '-map',
-        '0:a:0',
+        audioMap,
         '-vn',
       ],
       '-c:a',
@@ -178,8 +180,13 @@ class MediaTrimProcessor {
     required MediaTrimCancellation cancellation,
     void Function(int milliseconds)? onTimeMs,
   }) async {
+    final audioMap = await preferredAudioMapForPath(source);
     final session = await _run(
-      waveformPcmDecodeArguments(input: source, output: output),
+      waveformPcmDecodeArguments(
+        input: source,
+        output: output,
+        audioMap: audioMap,
+      ),
       cancellation,
       onTimeMs: onTimeMs,
     );

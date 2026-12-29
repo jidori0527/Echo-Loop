@@ -33,6 +33,6 @@ void main() {
 
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(button.onPressed, isNull);
-    expect(find.text('Record and repeat'), findsOneWidget);
+    expect(find.text('Choose the word you hear first'), findsOneWidget);
   });
 }

@@ -411,11 +411,14 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       _eventSub = service.events.listen(
         (event) => _handleRecordingEvent(event, generation),
       );
+      final region = await ref
+          .read(germanRegionProvider.notifier)
+          .ensureLoaded();
       await service.startRecording(
         promptId: promptId,
         streamAudio: true,
         recognitionEnabled: backend.supportsOnDeviceRecognition,
-        locale: ref.read(germanRegionProvider).code,
+        locale: region.code,
       );
       if (generation != _roundGeneration) {
         await service.cancelRecording();

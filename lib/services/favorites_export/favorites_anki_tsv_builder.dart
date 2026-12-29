@@ -13,15 +13,17 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../models/favorites_export/favorites_export_data.dart';
+import 'favorites_pdf_builder.dart' show FavoritesExportLabels;
 
-/// 词汇卡标签
-///
-/// document 本身没有 namespace 字段，这里用固定的「词汇」作分组标签，
-/// 与句子卡（`echoloop 句子`）区分；词表本身已按字母序排列。
-const _vocabularyTags = 'echoloop 德语 词汇';
+/// compute 入口参数（含本地化标签，避免 isolate 内拿不到 l10n）。
+class FavoritesAnkiTsvRequest {
+  final FavoritesExportDocument document;
+  final FavoritesExportLabels? labels;
+  const FavoritesAnkiTsvRequest(this.document, {this.labels});
+}
 
-/// 句子卡标签
-const _sentenceTags = 'echoloop 句子';
+Uint8List buildFavoritesAnkiTsvBytesFromRequest(FavoritesAnkiTsvRequest request) =>
+    buildFavoritesAnkiTsvBytes(request.document, labels: request.labels);
 
 /// 生成 Anki TSV 字节（compute 入口）
 ///
@@ -30,7 +32,13 @@ const _sentenceTags = 'echoloop 句子';
 Uint8List buildFavoritesAnkiTsvBytes(
   FavoritesExportDocument document, {
   bool Function(String fileName)? hasAudio,
+  FavoritesExportLabels? labels,
 }) {
+  final exampleLabel = labels?.ankiExampleLabel ?? '例句';
+  final sourceMaterialLabel = labels?.ankiSourceMaterialLabel ?? '来源素材';
+  final sourceSentenceLabel = labels?.ankiSourceSentenceLabel ?? '来源句';
+  final sentenceTag = labels?.ankiSentenceTag ?? 'echoloop 句子';
+  final vocabularyTag = labels?.ankiVocabularyTag ?? 'echoloop 德语 词汇';
   bool audioAvailable(FavoriteAudioClip? clip) =>
       clip != null &&
       clip.fileName.isNotEmpty &&
@@ -55,7 +63,7 @@ Uint8List buildFavoritesAnkiTsvBytes(
       if (audioAvailable(sentence.audio)) {
         parts.add('[sound:${sentence.audio!.fileName}]');
       }
-      buffer.write('$front\t${parts.join('<br>')}\t$_sentenceTags\n');
+      buffer.write('$front\t${parts.join('<br>')}\t$sentenceTag\n');
     }
   }
 
@@ -63,8 +71,8 @@ Uint8List buildFavoritesAnkiTsvBytes(
     final front = _ankiField(entry.term);
     if (front.isEmpty) continue;
     buffer.write(
-      '$front\t${_vocabularyBack(entry, audioAvailable(entry.audio))}\t'
-      '$_vocabularyTags\n',
+      '$front\t${_vocabularyBack(entry, audioAvailable(entry.audio), exampleLabel: exampleLabel, sourceMaterialLabel: sourceMaterialLabel, sourceSentenceLabel: sourceSentenceLabel)}\t'
+      '$vocabularyTag\n',
     );
   }
 
@@ -72,7 +80,13 @@ Uint8List buildFavoritesAnkiTsvBytes(
 }
 
 /// 词汇卡背面：音标 → 释义 → 词典例句（含译文）→ 来源句 → 原声
-String _vocabularyBack(FavoriteVocabularyEntry entry, bool includeAudio) {
+String _vocabularyBack(
+  FavoriteVocabularyEntry entry,
+  bool includeAudio, {
+  required String exampleLabel,
+  required String sourceMaterialLabel,
+  required String sourceSentenceLabel,
+}) {
   final parts = <String>[];
 
   final phonetic = entry.phonetic;
@@ -92,18 +106,18 @@ String _vocabularyBack(FavoriteVocabularyEntry entry, bool includeAudio) {
 
   final example = entry.example;
   if (example != null) {
-    parts.add('例句：${_ankiField(example.text)}');
+    parts.add('$exampleLabel：${_ankiField(example.text)}');
     final translation = example.translation;
     if (translation != null) parts.add(_ankiField(translation));
   }
 
   final sourceName = entry.sourceName;
   if (sourceName != null && sourceName.trim().isNotEmpty) {
-    parts.add('来源素材：${_ankiField(sourceName)}');
+    parts.add('$sourceMaterialLabel：${_ankiField(sourceName)}');
   }
   final sourceSentence = entry.sourceSentence;
   if (sourceSentence != null && sourceSentence != example?.text) {
-    parts.add('来源句：${_ankiField(sourceSentence)}');
+    parts.add('$sourceSentenceLabel：${_ankiField(sourceSentence)}');
   }
 
   final clip = entry.audio;

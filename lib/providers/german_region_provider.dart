@@ -13,8 +13,20 @@ class GermanRegionController extends Notifier<GermanRegion> {
 
   @override
   GermanRegion build() {
-    _load();
+    _loadFuture = _load();
     return GermanRegion.germany;
+  }
+
+  Future<void>? _loadFuture;
+
+  /// 等待已保存的地区设置读取完成，再返回当前值。
+  ///
+  /// build() 不能 await SharedPreferences；冷启动首次读取会在异步加载完成前
+  /// 返回默认德国。素材转录、跟读、复述启动前先 await 这里，避免冷启动
+  /// 第一句德语用错地区。
+  Future<GermanRegion> ensureLoaded() async {
+    await (_loadFuture ??= _load());
+    return state;
   }
 
   Future<void> _load() async {

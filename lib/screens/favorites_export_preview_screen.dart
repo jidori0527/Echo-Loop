@@ -154,6 +154,11 @@ class _FavoritesExportPreviewScreenState
       unknownSource: l10n.favoritesExportUnknownSource,
       metaSentences: l10n.pdfMetaSentences(document.sentenceCount),
       metaWords: l10n.pdfMetaWords(document.vocabularyCount),
+      ankiExampleLabel: l10n.favoritesExportAnkiExample,
+      ankiSourceMaterialLabel: l10n.favoritesExportAnkiSourceMaterial,
+      ankiSourceSentenceLabel: l10n.favoritesExportAnkiSourceSentence,
+      ankiSentenceTag: l10n.favoritesExportAnkiSentenceTag,
+      ankiVocabularyTag: l10n.favoritesExportAnkiVocabularyTag,
     );
   }
 

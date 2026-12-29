@@ -275,7 +275,9 @@ class FavoritesExportLoader {
     final result = <String, WordDefinition>{};
     for (final seed in seeds) {
       final entry = await _readAiEntry(
-        seed.lookupKey,
+        // AI 词典缓存保留大小写（Essen 餐 / essen 吃）；不能用小写收藏键
+        // 去读缓存，否则会把动词释义套到名词卡片上。
+        seed.term,
         targetLanguage: targetLanguage,
       );
       final definition = entry == null ? null : definitionFromAiEntry(entry);

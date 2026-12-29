@@ -12,6 +12,7 @@ import 'package:path/path.dart' as path;
 import 'package:universal_io/io.dart';
 import 'package:uuid/uuid.dart';
 
+import '../features/audio_import/audio_transcode_service.dart';
 import '../models/audio_item.dart';
 import '../services/app_logger.dart';
 import 'app_data_dir.dart';
@@ -99,6 +100,7 @@ Future<bool> _canDecodeAudio(String relativePath) async {
   final dataDir = await getAppDataDirectory();
   final fullPath = path.join(dataDir.path, relativePath);
   try {
+    final audioMap = await preferredAudioMapForPath(fullPath);
     final session = await FFmpegKit.executeWithArguments([
       '-nostdin',
       '-v',
@@ -109,7 +111,7 @@ Future<bool> _canDecodeAudio(String relativePath) async {
       fullPath,
       '-vn',
       '-map',
-      '0:a:0',
+      audioMap,
       '-f',
       'null',
       '-',
@@ -152,8 +154,13 @@ Future<bool> _isFileSilent(String relativePath) async {
     final tmpDir = Directory(path.join(dataDir.path, 'tmp', 'content_check'));
     await tmpDir.create(recursive: true);
     pcmFile = File(path.join(tmpDir.path, '${const Uuid().v4()}.pcm'));
+    final audioMap = await preferredAudioMapForPath(fullPath);
     final session = await FFmpegKit.executeWithArguments(
-      waveformPcmDecodeArguments(input: fullPath, output: pcmFile.path),
+      waveformPcmDecodeArguments(
+        input: fullPath,
+        output: pcmFile.path,
+        audioMap: audioMap,
+      ),
     );
     final returnCode = await session.getReturnCode();
     if (!ReturnCode.isSuccess(returnCode)) {

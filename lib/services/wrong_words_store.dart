@@ -10,11 +10,19 @@ class WrongWordEntry {
   final String lastSource;
   final int lastAtMs;
 
+  /// 用户最近一次实际写错的拼写（漏写时为空/缺省）。
+  final String? wrongText;
+
+  /// 错误来源句，便于回顾上下文。
+  final String? sourceSentence;
+
   const WrongWordEntry({
     required this.word,
     required this.count,
     required this.lastSource,
     required this.lastAtMs,
+    this.wrongText,
+    this.sourceSentence,
   });
 
   Map<String, Object?> toJson() => {
@@ -22,6 +30,8 @@ class WrongWordEntry {
     'count': count,
     'lastSource': lastSource,
     'lastAtMs': lastAtMs,
+    if (wrongText != null) 'wrongText': wrongText,
+    if (sourceSentence != null) 'sourceSentence': sourceSentence,
   };
 
   factory WrongWordEntry.fromJson(Map<String, dynamic> json) => WrongWordEntry(
@@ -29,6 +39,8 @@ class WrongWordEntry {
     count: (json['count'] as num?)?.toInt() ?? 1,
     lastSource: json['lastSource'] as String? ?? 'dictation',
     lastAtMs: (json['lastAtMs'] as num?)?.toInt() ?? 0,
+    wrongText: json['wrongText'] as String?,
+    sourceSentence: json['sourceSentence'] as String?,
   );
 }
 
@@ -66,6 +78,8 @@ class WrongWordStore {
   Future<void> recordErrors(
     Iterable<String> words, {
     String source = 'dictation',
+    Map<String, String>? wrongTexts,
+    String? sourceSentence,
   }) async {
     final cleaned = words
         .map((w) => w.trim())
@@ -80,11 +94,16 @@ class WrongWordStore {
       };
       for (final word in cleaned) {
         final old = byWord[word];
+        final wrongText = wrongTexts?[word];
         byWord[word] = WrongWordEntry(
           word: word,
           count: (old?.count ?? 0) + 1,
           lastSource: source,
           lastAtMs: now,
+          wrongText: wrongText == null || wrongText.isEmpty
+              ? old?.wrongText
+              : wrongText,
+          sourceSentence: sourceSentence ?? old?.sourceSentence,
         );
       }
       final merged = byWord.values.toList()

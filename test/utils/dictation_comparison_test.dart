@@ -1,4 +1,5 @@
 import 'package:echo_loop/utils/dictation_comparison.dart';
+import 'package:echo_loop/models/german_region.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -45,11 +46,68 @@ void main() {
       expect(result.allCorrect, isFalse);
     });
 
-    test('多写的词计入分母', () {
+    test('多写的词计入分母，并作为 extra 标出而不再静默忽略', () {
       final result = compareDictation('Ich lese.', 'Ich lese heute.');
       expect(result.correctCount, 2);
       expect(result.extraCount, 1);
+      expect(result.extraWords, ['heute']);
+      expect(
+        result.words.where((w) => w.status == DictationWordStatus.extra).map((w) => w.expected),
+        ['heute'],
+      );
       expect(result.accuracyPercent, 67);
+    });
+
+    test('standard 模式区分大小写、变音字母与 ß/ss', () {
+      final mass = compareDictation(
+        'die Maße',
+        'die Masse',
+        mode: DictationCheckMode.standard,
+      );
+      expect(mass.allCorrect, isFalse);
+
+      final noun = compareDictation(
+        'Das Essen ist gut.',
+        'Das essen ist gut.',
+        mode: DictationCheckMode.standard,
+      );
+      expect(noun.allCorrect, isFalse);
+
+      final sharpS = compareDictation(
+        'Ich heiße Anna.',
+        'Ich heisse Anna.',
+        mode: DictationCheckMode.standard,
+      );
+      expect(sharpS.allCorrect, isFalse);
+      expect(sharpS.umlautWords, contains('heiße'));
+    });
+
+    test('瑞士地区 standard 模式允许 ss 替代 ß', () {
+      final result = compareDictation(
+        'Die Straße ist lang.',
+        'Die Strasse ist lang.',
+        region: GermanRegion.switzerland,
+        mode: DictationCheckMode.standard,
+      );
+      expect(result.allCorrect, isTrue);
+    });
+
+    test('exam 模式额外检查标点', () {
+      final noPeriod = compareDictation(
+        'Ich komme.',
+        'Ich komme',
+        mode: DictationCheckMode.exam,
+      );
+      expect(noPeriod.correctCount, 2);
+      expect(noPeriod.punctuationMatches, isFalse);
+      expect(noPeriod.allCorrect, isFalse);
+
+      final exact = compareDictation(
+        'Ich komme.',
+        'Ich komme.',
+        mode: DictationCheckMode.exam,
+      );
+      expect(exact.allCorrect, isTrue);
     });
 
     test('空输入全部 missing、0%', () {

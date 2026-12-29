@@ -197,11 +197,13 @@ class _CefrListeningScreenState extends State<CefrListeningScreen> {
                     ),
                   ),
                   Icon(
-                    (outcome.correctByLevel[level] ?? 0) >= 2
+                    outcome.passedLevel != null &&
+                            level.index <= outcome.passedLevel!.index
                         ? Icons.check_circle
                         : Icons.radio_button_unchecked,
                     size: 18,
-                    color: (outcome.correctByLevel[level] ?? 0) >= 2
+                    color: outcome.passedLevel != null &&
+                            level.index <= outcome.passedLevel!.index
                         ? const Color(0xFF2E9B51)
                         : theme.colorScheme.outline,
                   ),

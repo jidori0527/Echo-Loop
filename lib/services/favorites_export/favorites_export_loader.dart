@@ -214,7 +214,9 @@ class FavoritesExportLoader {
     final seeds = [
       for (final word in words)
         VocabularySeed(
-          term: word.word,
+          term: word.displayText?.trim().isNotEmpty == true
+              ? word.displayText!
+              : word.word,
           lookupKey: word.word,
           isPhrase: false,
           audioItemId: word.audioItemId,
@@ -317,10 +319,8 @@ class FavoritesExportLoader {
   }) {
     if (sourcePath == null || sourcePath.isEmpty) return null;
     if (startMs == null || endMs == null || endMs <= startMs) return null;
-    final digest = hashText('$prefix|$sourcePath|$startMs|$endMs').substring(
-      0,
-      12,
-    );
+    final digest = hashText('$prefix|$sourcePath|$startMs|$endMs')
+        .substring(0, 12);
     return FavoriteAudioClip(
       sourcePath: sourcePath,
       startMs: startMs,

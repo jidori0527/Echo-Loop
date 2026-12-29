@@ -2438,6 +2438,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get listenAndRepeatRecognitionError => 'ข้อผิดพลาดในการรู้จำ';
 
   @override
+  String get recordingRatingFailed =>
+      'ให้คะแนนไม่สำเร็จ ไฟล์บันทึกเสียงถูกบันทึกไว้แล้ว';
+
+  @override
+  String get recordingFailedRetry => 'บันทึกเสียงไม่สำเร็จ โปรดลองอีกครั้ง';
+
+  @override
   String get listenAndRepeatRecognitionNoEnglish => 'ไม่พบเสียงพูดภาษาเยอรมัน';
 
   @override

@@ -429,10 +429,15 @@ class BookmarkReview extends _$BookmarkReview {
           );
           _maybeStartAutoAdvance();
         case AudioPlaybackResult.cancelled:
+          // 用户停止会先使 generation 失效，由 toggleCurrentPlayback 开始倒计时；
+          // 走到这里说明被其它播放抢占，句子没有播完，不能自动推进。
+          AppLogger.log(
+            'FavoriteSentenceReview',
+            'play preempted card=${card.memorySubjectId}',
+          );
           state = state.copyWith(
             playbackState: BookmarkReviewPlaybackState.idle,
           );
-          _maybeStartAutoAdvance();
         case AudioPlaybackResult.failed:
           state = state.copyWith(
             playbackState: BookmarkReviewPlaybackState.failed,

@@ -18,16 +18,23 @@ class PronunciationDrillScreen extends ConsumerStatefulWidget {
 
 class _PronunciationDrillScreenState
     extends ConsumerState<PronunciationDrillScreen> {
+  late List<PronunciationDrillItem> _session;
   int _index = 0;
   int? _selected;
   int _correct = 0;
   bool _showResult = false;
 
-  PronunciationDrillItem get _item => pronunciationDrillItems[_index];
+  PronunciationDrillItem get _item => _session[_index];
 
   String get _promptId => 'pron-drill-$_index';
 
   SpeechRecordingController? _recordingController;
+
+  @override
+  void initState() {
+    super.initState();
+    _session = buildPronunciationDrillSession();
+  }
 
   void _choose(int side) {
     if (_selected != null) return;
@@ -46,7 +53,7 @@ class _PronunciationDrillScreenState
   void _next() {
     if (_selected == null) return;
     ref.read(speechRecordingControllerProvider.notifier).clearRecording();
-    if (_index == pronunciationDrillItems.length - 1) {
+    if (_index == _session.length - 1) {
       setState(() => _showResult = true);
     } else {
       setState(() {
@@ -59,6 +66,7 @@ class _PronunciationDrillScreenState
   void _restart() {
     ref.read(speechRecordingControllerProvider.notifier).clearRecording();
     setState(() {
+      _session = buildPronunciationDrillSession();
       _index = 0;
       _selected = null;
       _correct = 0;
@@ -83,9 +91,7 @@ class _PronunciationDrillScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    _recordingController = ref.read(
-      speechRecordingControllerProvider.notifier,
-    );
+    _recordingController = ref.read(speechRecordingControllerProvider.notifier);
     if (_showResult) {
       return Scaffold(
         appBar: AppBar(title: Text(l10n.pronunciationDrillTitle)),
@@ -96,10 +102,7 @@ class _PronunciationDrillScreenState
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  l10n.pronunciationDrillScore(
-                    _correct,
-                    pronunciationDrillItems.length,
-                  ),
+                  l10n.pronunciationDrillScore(_correct, _session.length),
                   style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 20),
@@ -130,9 +133,7 @@ class _PronunciationDrillScreenState
       body: SafeArea(
         child: Column(
           children: [
-            LinearProgressIndicator(
-              value: (_index + 1) / pronunciationDrillItems.length,
-            ),
+            LinearProgressIndicator(value: (_index + 1) / _session.length),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(20),
@@ -238,7 +239,7 @@ class _PronunciationDrillScreenState
                   FilledButton(
                     onPressed: selected == null ? null : _next,
                     child: Text(
-                      _index == pronunciationDrillItems.length - 1
+                      _index == _session.length - 1
                           ? l10n.pronunciationDrillFinish
                           : l10n.pronunciationDrillNext,
                     ),

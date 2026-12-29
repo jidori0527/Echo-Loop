@@ -1366,6 +1366,7 @@ class _WordsViewState extends ConsumerState<_WordsView> {
             (item) => switch (item) {
               _VocabularyWord(word: final w) => <String?>[
                 w.word,
+                w.displayText,
                 w.sentenceText,
               ],
               _VocabularyPhrase(phrase: final p) => <String?>[
@@ -1936,7 +1937,9 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
     }
     _hasSubmittedPrewarm = true;
     _lastPrewarmGateLog = null;
-    final word = widget.savedWord.word;
+    final word = widget.savedWord.displayText?.trim().isNotEmpty == true
+        ? widget.savedWord.displayText!
+        : widget.savedWord.word;
     final cacheKey = _favoritePrewarmCacheKey(word);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
@@ -2006,7 +2009,9 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
     final word = widget.savedWord;
     DictionaryPanelHost.of(context).show(
       DictionaryPanelQuery(
-        word: word.word,
+        word: word.displayText?.trim().isNotEmpty == true
+            ? word.displayText!
+            : word.word,
         preferredSourceId: AiDictionarySource.sourceId,
         audioItemId: word.audioItemId,
         sentenceText: word.sentenceText,
@@ -2081,7 +2086,9 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
           },
           // 收起状态：单词 + 收藏图标 + 音标 + 简释
           title: SearchHighlightText(
-            text: word.word,
+            text: word.displayText?.trim().isNotEmpty == true
+                ? word.displayText!
+                : word.word,
             searchQuery: widget.searchQuery,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
@@ -2118,7 +2125,9 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
                     _FavoritePronunciationRow(
                       rowKey: const Key('favorite-word-pronunciation-row'),
                       buttonKey: const Key('favorite_speak'),
-                      text: word.word,
+                      text: word.displayText?.trim().isNotEmpty == true
+                          ? word.displayText!
+                          : word.word,
                       phonetic: widget.dictEntry?.phonetic,
                       trailing: aiLookupEnabled
                           ? _FavoriteAiLookupButton(
@@ -2210,7 +2219,9 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
 
   /// 多词收藏优先预览来源句子，单词继续展示词典摘要。
   String? _collapsedPreviewText(SavedWord word, DictEntry? dictEntry) {
-    final hasMultipleWords = word.word.trim().contains(RegExp(r'\s'));
+    final hasMultipleWords = (word.displayText ?? word.word).trim().contains(
+      RegExp(r'\s'),
+    );
     if (hasMultipleWords && (word.sentenceText?.isNotEmpty ?? false)) {
       return word.sentenceText;
     }

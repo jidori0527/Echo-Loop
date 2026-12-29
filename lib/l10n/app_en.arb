@@ -2162,6 +2162,8 @@
   "listenAndRepeatRatingToggle": "Show rating after each repeat",
   "listenAndRepeatRecognitionAuthRequired": "Sign in to use cloud recognition. Recording saved.",
   "listenAndRepeatRecognitionError": "Recognition error",
+  "recordingRatingFailed": "Couldn't score this. Your recording is saved.",
+  "recordingFailedRetry": "Recording failed. Please try again.",
   "listenAndRepeatRecognitionNoEnglish": "No spoken German detected",
   "listenAndRepeatRecognitionPermissionDenied": "Microphone or speech recognition permission is required.",
   "listenAndRepeatRecognitionQuotaExceeded": "Not enough AI credits. Recording saved.",

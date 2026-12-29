@@ -34,6 +34,7 @@ class FavoriteVocabularyLifecycle {
   /// 保存单词收藏，并在同一事务中创建或恢复其记忆调度。
   Future<void> saveWord({
     required String word,
+    String? displayText,
     String? audioItemId,
     String? sentenceText,
     int? sentenceStartMs,
@@ -50,6 +51,7 @@ class FavoriteVocabularyLifecycle {
         final dao = _ref.read(savedWordDaoProvider);
         await dao.saveWord(
           word: word,
+          displayText: displayText,
           audioItemId: audioItemId,
           sentenceText: sentenceText,
           sentenceStartMs: sentenceStartMs,

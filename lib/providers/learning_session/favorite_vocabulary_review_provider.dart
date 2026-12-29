@@ -132,6 +132,9 @@ class FavoriteVocabularyReviewState {
 
 @Riverpod(keepAlive: true)
 class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
+  /// 来源句播放标识；同时用于区分本页播放与卡面上的例句朗读。
+  static const _sourcePlaybackKey = 'favorite-vocabulary-review-source';
+
   int _generation = 0;
   bool _hasSourcePlayback = false;
   late final AppLifecycleListener _lifecycleListener;
@@ -169,6 +172,17 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
       if (previous != null && previous.isAutoAdvance && !next.isAutoAdvance) {
         _autoAdvance.reset();
       }
+    });
+    // 用户朗读 AI 查词例句等非本页发起的内容时，当前卡面交给用户，避免自动评分打断朗读。
+    ref.listen(textPlaybackProvider, (previous, next) {
+      final playingKey = next.playingKey;
+      if (!_hasSession ||
+          playingKey == null ||
+          playingKey == _sourcePlaybackKey ||
+          playingKey == state.currentCard?.dbKey) {
+        return;
+      }
+      takeOverAutoAdvance('example-speech');
     });
     final playback = ref.read(textPlaybackProvider.notifier);
     _lifecycleListener = AppLifecycleListener(
@@ -374,10 +388,14 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
             );
             _maybeStartAutoAdvance();
           case AudioPlaybackResult.cancelled:
+            // 用户停止会先使 generation 失效；走到这里是被其它播放抢占，不能自动推进。
+            AppLogger.log(
+              'FavoriteVocabularyReview',
+              'play preempted target=word card=${card.memorySubjectId}',
+            );
             state = state.copyWith(
               wordPlaybackState: FavoriteVocabularyReviewPlaybackState.idle,
             );
-            _maybeStartAutoAdvance();
           case AudioPlaybackResult.failed:
             state = state.copyWith(
               wordPlaybackState: FavoriteVocabularyReviewPlaybackState.failed,
@@ -462,7 +480,7 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
     final sentenceText = card.sentenceText!;
     _autoAdvance.cancel('replay-source');
     final generation = ++_generation;
-    const playbackKey = 'favorite-vocabulary-review-source';
+    const playbackKey = _sourcePlaybackKey;
     await interruptPlayback();
     if (!_isCurrent(generation + 1, card)) return;
     final player = SourceSentencePlayer(
@@ -499,7 +517,11 @@ class FavoriteVocabularyReview extends _$FavoriteVocabularyReview {
               );
               hasPlaybackEnded = true;
             case AudioPlaybackResult.cancelled:
-              hasPlaybackEnded = true;
+              // 与单词播放一致：被其它播放抢占不算播完，不开始倒计时。
+              AppLogger.log(
+                'FavoriteVocabularyReview',
+                'play preempted target=source card=${card.memorySubjectId}',
+              );
             case AudioPlaybackResult.failed:
               state = state.copyWith(mediaError: 'audio_unavailable');
           }

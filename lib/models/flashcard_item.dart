@@ -73,7 +73,9 @@ class FlashcardWordItem extends FlashcardItem {
   });
 
   @override
-  String get displayText => savedWord.word;
+  String get displayText => savedWord.displayText?.trim().isNotEmpty == true
+      ? savedWord.displayText!
+      : savedWord.word;
 
   /// 德语提示（冠词 / 复数），来自 AI 词典缓存；无缓存时为 null。
   @override

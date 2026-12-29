@@ -126,11 +126,29 @@ void main() {
     expect(after, hasLength(2));
     expect(after.first.transcriptSrt, 'v2'); // 最新在最前
 
-    expect(await db.audioItemDao.restoreSubtitleVersion(after.first.id), isTrue);
+    expect(
+      await db.audioItemDao.restoreSubtitleVersion(after.first.id),
+      isTrue,
+    );
     expect(await db.audioItemDao.getTranscriptSrt('a1'), 'v2');
     // 相同字幕内容不重复存档
     expect(await db.audioItemDao.listSubtitleVersions('a1'), hasLength(2));
     expect(await db.audioItemDao.restoreSubtitleVersion(999999), isFalse);
+  });
+
+  test('硬删除素材时同时清理该素材的字幕历史', () async {
+    await seed(srt: 'v1');
+    await db.audioItemDao.saveTranscriptContent(
+      'a1',
+      srt: 'v2',
+      wordTimestampsJson: null,
+    );
+    expect(await db.audioItemDao.listSubtitleVersions('a1'), hasLength(1));
+
+    await db.audioItemDao.hardDeleteMany({'a1'});
+
+    expect(await db.audioItemDao.listSubtitleVersions('a1'), isEmpty);
+    expect(await db.audioItemDao.getById('a1'), isNull);
   });
 
   test('历史版本最多保留 kMaxSubtitleVersions 条，裁剪最旧', () async {
@@ -142,7 +160,10 @@ void main() {
         wordTimestampsJson: null,
       );
     }
-    final versions = await db.audioItemDao.listSubtitleVersions('a1', limit: 100);
+    final versions = await db.audioItemDao.listSubtitleVersions(
+      'a1',
+      limit: 100,
+    );
     expect(versions, hasLength(kMaxSubtitleVersions));
     expect(versions.first.transcriptSrt, 'srt-24');
     expect(versions.last.transcriptSrt, 'srt-5');
@@ -181,7 +202,10 @@ void main() {
     final tables = await database
         .customSelect("SELECT name FROM sqlite_master WHERE type='table'")
         .get();
-    expect(tables.map((row) => row.read<String>('name')), contains('subtitle_versions'));
+    expect(
+      tables.map((row) => row.read<String>('name')),
+      contains('subtitle_versions'),
+    );
     expect(await database.audioItemDao.listSubtitleVersions('legacy'), isEmpty);
   });
 }

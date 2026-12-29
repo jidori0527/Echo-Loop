@@ -4390,6 +4390,18 @@ abstract class AppLocalizations {
   /// **'Recognition error'**
   String get listenAndRepeatRecognitionError;
 
+  /// No description provided for @recordingRatingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t score this. Your recording is saved.'**
+  String get recordingRatingFailed;
+
+  /// No description provided for @recordingFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording failed. Please try again.'**
+  String get recordingFailedRetry;
+
   /// No description provided for @listenAndRepeatRecognitionNoEnglish.
   ///
   /// In en, this message translates to:

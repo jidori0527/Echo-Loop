@@ -9,7 +9,9 @@ import '../providers/german_region_provider.dart';
 import '../utils/german_region_variants.dart';
 
 /// 文本匹配器 provider。
-final speechTranscriptMatcherProvider = Provider<SpeechTranscriptMatcher>((ref) {
+final speechTranscriptMatcherProvider = Provider<SpeechTranscriptMatcher>((
+  ref,
+) {
   // 本 fork 即德语版：恒用德语比对（跳过英文词形还原）。
   final region = ref.watch(germanRegionProvider);
   return SpeechTranscriptMatcher(german: true, region: region);
@@ -33,7 +35,11 @@ class _IndexedToken {
 class SpeechTranscriptMatcher {
   /// 德语版：不再引入英文词形还原（lemmatizerx 对德语变位词不可靠，也会把
   /// 德语词误映射成英文 lemma）。`german`/`lemmatizer` 形参保留只为兼容旧调用点。
-  SpeechTranscriptMatcher({bool german = true, Object? lemmatizer, this.region = GermanRegion.germany});
+  SpeechTranscriptMatcher({
+    bool german = true,
+    Object? lemmatizer,
+    this.region = GermanRegion.germany,
+  });
 
   final GermanRegion region;
 
@@ -52,9 +58,28 @@ class SpeechTranscriptMatcher {
   /// 否定词（德语 + 英语）。复述时原文与复述只在一边出现，语义可能相反，
   /// 与网关 `_basic_coverage` 同口径：折减一半，不给高评级。
   static const Set<String> _negationTokens = {
-    'nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'keines',
-    'nein', 'nie', 'niemals', 'nichts', 'niemand', 'weder', 'ohne',
-    'not', 'no', 'never', 'nothing', 'nobody', 'none', 'neither', 'nor',
+    'nicht',
+    'kein',
+    'keine',
+    'keinen',
+    'keinem',
+    'keiner',
+    'keines',
+    'nein',
+    'nie',
+    'niemals',
+    'nichts',
+    'niemand',
+    'weder',
+    'ohne',
+    'not',
+    'no',
+    'never',
+    'nothing',
+    'nobody',
+    'none',
+    'neither',
+    'nor',
     'without',
   };
 
@@ -70,6 +95,9 @@ class SpeechTranscriptMatcher {
     'bin', 'bist', 'ist', 'sind', 'war', 'waren', 'hat', 'haben', 'hatte',
     'hatten', 'wird', 'werden', 'wurde', 'wurden', 'kann', 'können',
     'muss', 'müssen', 'will', 'wollen', 'soll', 'sollen', 'darf', 'dürfen',
+    // 否定词：漏读后句意可能完全相反（nicht/kein 等），跟读必须逐一说出。
+    'nicht', 'kein', 'keine', 'keinen', 'keinem', 'keiner', 'keines',
+    'nein', 'nie', 'niemals', 'nichts', 'niemand', 'weder',
   };
 
   /// 计算识别文本与目标文本的覆盖率，并输出 transcript 高亮片段。
@@ -127,7 +155,8 @@ class SpeechTranscriptMatcher {
         ? 0.0
         : matchedWordCount / totalTargetWordCount;
     if (retellMode && totalTargetWordCount > 0) {
-      final denominator = totalTargetWordCount + recognizedExpansion.words.length;
+      final denominator =
+          totalTargetWordCount + recognizedExpansion.words.length;
       score = (2.0 * matchedWordCount) / denominator;
       final targetHasNegation = targetExpansion.words.any(
         _negationTokens.contains,
@@ -140,7 +169,8 @@ class SpeechTranscriptMatcher {
 
     // 跟读要求更严：覆盖率 >= 0.85，且目标句里的冠词/介词/助词等虚词一个都不能漏；
     // 复述口径保持 F1 覆盖率 >= 0.5（复述本来允许换词）。
-    final hasMissingCritical = !retellMode &&
+    final hasMissingCritical =
+        !retellMode &&
         targetTokens.asMap().entries.any(
           (e) =>
               _criticalTokens.contains(e.value.normalizedText) &&
@@ -148,8 +178,7 @@ class SpeechTranscriptMatcher {
         );
 
     return SpeechMatchResult(
-      status: !hasMissingCritical &&
-              score >= (retellMode ? 0.5 : 0.85)
+      status: !hasMissingCritical && score >= (retellMode ? 0.5 : 0.85)
           ? SpeechPracticeAttemptStatus.passed
           : SpeechPracticeAttemptStatus.belowThreshold,
       finalTranscript: trimmedTranscript,
@@ -215,9 +244,8 @@ class SpeechTranscriptMatcher {
   /// 「28.12.2026」→ achtundzwanzigsten zwölften zweitausendsechsundzwanzig，
   /// 「14:30」→ vierzehn uhr dreißig。
   String _numberToWords(String raw) {
-    final dateMatch = RegExp(
-      r'^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$',
-    ).firstMatch(raw);
+    final dateMatch = RegExp(r'^(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})$')
+        .firstMatch(raw);
     if (dateMatch != null) {
       final day = int.tryParse(dateMatch.group(1)!);
       final month = int.tryParse(dateMatch.group(2)!);
@@ -241,11 +269,10 @@ class SpeechTranscriptMatcher {
         return '${_germanNumber(hour)} uhr ${_germanNumber(minute)}';
       }
     }
-    final thousands = RegExp(r'^(\d{1,3}(?:\.\d{3})+)(?:,(\d+))?$').firstMatch(raw);
+    final thousands = RegExp(r'^(\d{1,3}(?:\.\d{3})+)(?:,(\d+))?$')
+        .firstMatch(raw);
     if (thousands != null) {
-      final integerPart = int.tryParse(
-        thousands.group(1)!.replaceAll('.', ''),
-      );
+      final integerPart = int.tryParse(thousands.group(1)!.replaceAll('.', ''));
       if (integerPart != null) {
         final head = _germanNumber(integerPart);
         final decimalsRaw = thousands.group(2);
@@ -264,10 +291,8 @@ class SpeechTranscriptMatcher {
     return _germanNumber(value);
   }
 
-  String _digitsToWords(String digits) => digits
-      .split('')
-      .map((d) => _belowTwenty[int.tryParse(d) ?? 0])
-      .join(' ');
+  String _digitsToWords(String digits) =>
+      digits.split('').map((d) => _belowTwenty[int.tryParse(d) ?? 0]).join(' ');
 
   /// 德语序数词（基础形，1. → erste，3. → dritte，28. → achtundzwanzigste）。
   String _ordinal(int value) {

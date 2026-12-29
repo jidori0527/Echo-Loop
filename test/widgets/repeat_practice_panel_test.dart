@@ -78,8 +78,38 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(message), findsOneWidget);
+    expect(find.text(message), findsNothing);
+    expect(find.text('Recording failed. Please try again.'), findsOneWidget);
     expect(find.text('Go to Settings'), findsNothing);
+  });
+
+  testWidgets('有录音但评分失败时显示本地化提示，不外露底层英文异常', (tester) async {
+    await tester.pumpWidget(
+      await wrap(
+        Builder(
+          builder: (context) => RepeatPracticePanel(
+            l10n: AppLocalizations.of(context)!,
+            theme: Theme.of(context),
+            isInPause: true,
+            recordingMode: RecordingButtonMode.idle,
+            currentAttempt: const SpeechPracticeAttempt(
+              promptId: 'attempt-rating',
+              filePath: '/tmp/failed.m4a',
+              status: SpeechPracticeAttemptStatus.error,
+              errorMessage: 'DioException: connection refused',
+            ),
+            onRecordTap: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text("Couldn't score this. Your recording is saved."),
+      findsOneWidget,
+    );
+    expect(find.textContaining('DioException'), findsNothing);
   });
 
   testWidgets('仅显式启用时在录音 badge 生命周期内显示 AI 评估按钮', (tester) async {

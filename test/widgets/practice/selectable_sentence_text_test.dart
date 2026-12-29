@@ -69,6 +69,7 @@ class _TestFavoriteVocabularyLifecycle extends FavoriteVocabularyLifecycle {
   @override
   Future<void> saveWord({
     required String word,
+    String? displayText,
     String? audioItemId,
     String? sentenceText,
     int? sentenceStartMs,
@@ -77,6 +78,7 @@ class _TestFavoriteVocabularyLifecycle extends FavoriteVocabularyLifecycle {
       .read(savedWordDaoProvider)
       .saveWord(
         word: word,
+        displayText: displayText,
         audioItemId: audioItemId,
         sentenceText: sentenceText,
         sentenceStartMs: sentenceStartMs,
@@ -133,6 +135,7 @@ class _RecordingSavedWordDao implements SavedWordDao {
       StreamController<Set<String>>.broadcast();
 
   String? savedWord;
+  String? displayText;
   String? removedWord;
   String? audioItemId;
   String? sentenceText;
@@ -151,12 +154,14 @@ class _RecordingSavedWordDao implements SavedWordDao {
   @override
   Future<void> saveWord({
     required String word,
+    String? displayText,
     String? audioItemId,
     String? sentenceText,
     int? sentenceStartMs,
     int? sentenceEndMs,
   }) async {
     savedWord = word;
+    this.displayText = displayText;
     this.audioItemId = audioItemId;
     this.sentenceText = sentenceText;
     this.sentenceStartMs = sentenceStartMs;
@@ -1631,7 +1636,9 @@ void main() {
     });
 
     testWidgets('无介词提示的 Nom 三性照常上色', (tester) async {
-      await tester.pumpWidget(wrap(text: 'Der Mann kommt. Die Frau kommt. Das Kind spielt'));
+      await tester.pumpWidget(
+        wrap(text: 'Der Mann kommt. Die Frau kommt. Das Kind spielt'),
+      );
       await tester.pumpAndSettle();
       final spans = sentenceSpans(tester);
       expect(spanOf(spans, 'Mann').style?.color, masc());
@@ -1643,8 +1650,9 @@ void main() {
   group('可分动词：动词与句末前缀同色关联', () {
     Color sep() => const Color(0xFF8E44AD).withValues(alpha: 0.9);
     // 分词按空白切，句末前缀会带标点（"auf."），按前缀匹配 span。
-    TextSpan spanOf(List<TextSpan> spans, String text) =>
-        spans.firstWhere((s) => s.text == text || (s.text?.startsWith(text) ?? false));
+    TextSpan spanOf(List<TextSpan> spans, String text) => spans.firstWhere(
+      (s) => s.text == text || (s.text?.startsWith(text) ?? false),
+    );
 
     testWidgets('Ich stehe um 7 Uhr auf. → stehe 与句末 auf 同色', (tester) async {
       await tester.pumpWidget(wrap(text: 'Ich stehe um 7 Uhr auf.'));

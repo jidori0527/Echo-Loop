@@ -75,6 +75,10 @@ class RepeatFlowState {
   /// 录音评分
   final double? recordingScore;
 
+  /// 跟读是否达到通过线；null 表示本次录音没有评分结论。
+  /// 未通过时即使处于自动模式也停留在等待用户，避免错误读音直接推进。
+  final bool? recordingPassed;
+
   /// 录音回放是否正在播放。
   ///
   /// 与 [phase] 分离，避免 UI 把“处于回放阶段”和“正在播放回放”混为一谈。
@@ -102,6 +106,7 @@ class RepeatFlowState {
     this.intervalDuration = Duration.zero,
     this.recordingPath,
     this.recordingScore,
+    this.recordingPassed,
     this.isReviewPlaybackActive = false,
     this.flowToken = 0,
     this.controlMode = RepeatControlMode.automatic,
@@ -119,6 +124,7 @@ class RepeatFlowState {
     Duration? intervalDuration,
     Object? recordingPath = _noChange,
     Object? recordingScore = _noChange,
+    Object? recordingPassed = _noChange,
     bool? isReviewPlaybackActive,
     int? flowToken,
     RepeatControlMode? controlMode,
@@ -139,6 +145,9 @@ class RepeatFlowState {
       recordingScore: identical(recordingScore, _noChange)
           ? this.recordingScore
           : recordingScore as double?,
+      recordingPassed: identical(recordingPassed, _noChange)
+          ? this.recordingPassed
+          : recordingPassed as bool?,
       isReviewPlaybackActive:
           isReviewPlaybackActive ?? this.isReviewPlaybackActive,
       flowToken: flowToken ?? this.flowToken,

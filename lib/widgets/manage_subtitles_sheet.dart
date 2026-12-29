@@ -32,6 +32,7 @@ import '../providers/learning_settings_provider.dart';
 import '../providers/listening_practice/listening_practice_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/transcription_task_provider.dart';
+import '../providers/transcript_change_sync_provider.dart';
 import 'dialogs/podcast_transcript_reminder_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../router/app_router.dart';
@@ -1790,7 +1791,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
 
 /// 模型档位下载状态 badge：已就绪（primaryContainer）/ 需下载（surfaceVariant）。
 
-
 /// 字幕历史版本弹窗：列出覆盖/清空前的旧字幕，可一键恢复。
 class _SubtitleHistorySheet extends ConsumerStatefulWidget {
   const _SubtitleHistorySheet({required this.audioItem});
@@ -1825,6 +1825,9 @@ class _SubtitleHistorySheetState extends ConsumerState<_SubtitleHistorySheet> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final dao = ref.read(audioItemDaoProvider);
     final library = ref.read(audioLibraryProvider.notifier);
+    final oldSentences = await SubtitleParser.parseSubtitleString(
+      await dao.getTranscriptSrt(widget.audioItem.id) ?? '',
+    );
     final restored = await dao.restoreSubtitleVersion(version.id);
     if (!mounted) return;
     if (!restored) {
@@ -1834,6 +1837,16 @@ class _SubtitleHistorySheetState extends ConsumerState<_SubtitleHistorySheet> {
       );
       return;
     }
+    await ref
+        .read(transcriptChangeSyncProvider)
+        .apply(
+          widget.audioItem.id,
+          oldSentences: oldSentences,
+          newSentences: await SubtitleParser.parseSubtitleString(
+            version.transcriptSrt,
+          ),
+        );
+    if (!mounted) return;
     final latest = library.getItemById(widget.audioItem.id) ?? widget.audioItem;
     final updated = latest.copyWith(
       transcriptPath: null,

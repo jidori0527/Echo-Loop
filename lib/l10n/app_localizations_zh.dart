@@ -2341,6 +2341,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get listenAndRepeatRecognitionError => '识别错误';
 
   @override
+  String get recordingRatingFailed => '评分失败，录音已保存';
+
+  @override
+  String get recordingFailedRetry => '录音失败，请重试';
+
+  @override
   String get listenAndRepeatRecognitionNoEnglish => '未检测到德语';
 
   @override

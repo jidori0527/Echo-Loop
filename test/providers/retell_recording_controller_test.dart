@@ -759,6 +759,10 @@ void main() {
       expect(client.transcriptCalls, 0);
       expect(state.currentAttempt?.score, RatingThresholds.retell.fair);
       expect(
+        state.currentAttempt?.status,
+        SpeechPracticeAttemptStatus.belowThreshold,
+      );
+      expect(
         container
             .read(listenRepeatRatingTranscriberProvider)
             .cachedBasicRating(state.currentAttempt!.filePath!),
@@ -903,10 +907,8 @@ void main() {
 }
 
 class _FakeReviewBasicApiClient extends SentenceAiApiClient {
-  _FakeReviewBasicApiClient({
-    this.result,
-    this.failureStatus,
-  }) : super.withDio(Dio());
+  _FakeReviewBasicApiClient({this.result, this.failureStatus})
+    : super.withDio(Dio());
 
   final RetellReviewBasicResult? result;
   final int? failureStatus;

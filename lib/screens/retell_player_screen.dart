@@ -20,6 +20,7 @@ import '../features/subscription/models/premium_feature.dart';
 import '../features/subscription/widgets/ai_quota_exceeded_dialog.dart';
 import '../features/subscription/widgets/feature_gate.dart' show openPaywall;
 import '../l10n/app_localizations.dart';
+import '../providers/audio_library_provider.dart';
 import '../widgets/common/playback_controls.dart';
 import '../utils/playback_speed.dart';
 import '../models/retell_review_sample.dart';
@@ -33,7 +34,6 @@ import '../providers/learning_progress_provider.dart';
 import '../providers/learning_settings_provider.dart';
 import '../providers/subtitle_text_prefs_provider.dart';
 import '../providers/settings_provider.dart';
-import '../providers/listening_practice/listening_practice_provider.dart';
 import '../providers/learning_session/learning_session_provider.dart';
 import '../providers/learning_session/retell_player_provider.dart';
 import '../providers/media_engine/media_engine_provider.dart';
@@ -71,6 +71,7 @@ import '../widgets/speech_permission_dialog.dart';
 import '../widgets/common/cloud_recognition_guide.dart';
 import '../widgets/practice/practice_play_count_label.dart';
 import '../widgets/retell/retell_review_sheet.dart';
+import '../widgets/app_toast.dart';
 
 /// 复述录音回放使用的试听控制器。
 ///
@@ -178,7 +179,7 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
     _silenceSkipSub = ref
         .read(retellPlayerProvider.notifier)
         .silenceSkipEventStream
-        .listen(_showSilenceSkippedSnackBar);
+        .listen(_showSilenceSkippedToast);
     _latestPlayerState = ref.read(retellPlayerProvider);
     _prewarmParagraphTranslationsIfNeeded(_latestPlayerState!);
     final initialRecordingState = ref.read(retellRecordingControllerProvider);
@@ -261,17 +262,14 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
   }
 
   /// 弹出"已自动跳过 Xs 静音"提示
-  void _showSilenceSkippedSnackBar(Duration gap) {
+  void _showSilenceSkippedToast(Duration gap) {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.silenceSkipped(gap.inSeconds)),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    showMessageToast(
+      context,
+      l10n.silenceSkipped(gap.inSeconds),
+      duration: const Duration(seconds: 2),
+    );
   }
 
   /// 看译文模式下，进入段落即预热整段句子的译文（不限于屏幕内）。
@@ -498,7 +496,7 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
     }
     if (next.phase == RetellReviewEvaluationPhase.failed &&
         !_isShowingReviewSheet) {
-      // 未登录与额度用尽有明确出路，走对应引导；其余仍是一次性 SnackBar。
+      // 未登录与额度用尽有明确出路，走对应引导；其余仍是一次性 toast。
       switch (next.errorCode) {
         case 'auth_required':
           unawaited(_showRetellReviewSignInDialog());
@@ -519,9 +517,7 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
         next.errorCode,
         quotaReason: next.quotaReason,
       );
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      showMessageToast(context, message);
     }
   }
 
@@ -1620,12 +1616,13 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
       return;
     }
 
-    final lpState = ref.read(listeningPracticeProvider);
-    final audioName = lpState.currentAudioItem?.name ?? '';
-    final usesMedia =
-        _mediaStartupReady &&
-        ref.read(learningSessionProvider).playbackChain ==
-            LearningPlaybackChain.mediaEngine;
+    final audioName =
+        ref
+            .read(audioLibraryProvider.notifier)
+            .getItemById(widget.audioItemId)
+            ?.name ??
+        '';
+    final usesMedia = _mediaStartupReady;
 
     await AppRoutes.pushNested(
       context,
@@ -1712,8 +1709,13 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
     // watch 录音相关状态（仅监听 build 中实际使用的字段，避免转录更新触发重建）
     ref.watch(
       retellRecordingControllerProvider.select(
-        (s) =>
-            (s.phase, s.awaitingSpeechTimedOut, s.currentAttempt, s.promptId),
+        (s) => (
+          s.phase,
+          s.awaitingSpeechTimedOut,
+          s.currentAttempt,
+          s.promptId,
+          s.isVoiceActive,
+        ),
       ),
     );
     final retellRecState = ref.read(retellRecordingControllerProvider);
@@ -1812,9 +1814,7 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
           enabled:
               mediaStartup != null &&
               _mediaStartupReady &&
-              mediaStartup.showVideoLoading &&
-              ref.read(learningSessionProvider).playbackChain ==
-                  LearningPlaybackChain.mediaEngine,
+              mediaStartup.showVideoLoading,
           suppressVisualView: _isNavigatingToDetail,
           audioItemId: widget.audioItemId,
           isPlaying: state.isPlaying,
@@ -1921,6 +1921,7 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
                     l10n: l10n,
                     theme: theme,
                     recordingMode: recordingMode,
+                    isVoiceActive: retellRecState.isVoiceActive,
                     isProcessing: isProcessing,
                     currentAttempt: currentAttempt,
                     hintText: state.phase == RetellPhase.listening

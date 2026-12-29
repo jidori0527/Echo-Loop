@@ -44,6 +44,8 @@ import '../widgets/review/review_auto_advance_route_guard.dart';
 import '../widgets/review/review_completion_summary.dart';
 import '../widgets/review/review_front_layout.dart';
 import '../widgets/study/study_activity_detector.dart';
+import '../widgets/app_toast.dart';
+import '../widgets/media_readiness_toast.dart';
 
 class BookmarkReviewScreen extends ConsumerStatefulWidget {
   const BookmarkReviewScreen({super.key});
@@ -79,6 +81,13 @@ class _BookmarkReviewScreenState extends ConsumerState<BookmarkReviewScreen>
             () => ref.read(ratingPromptTaskCompletionStoreProvider),
           ),
         );
+      },
+    );
+    ref.listenManual(
+      bookmarkReviewProvider.select((state) => state.sourceDownloadNotice),
+      (_, notice) {
+        if (notice == null || !mounted || _isExiting) return;
+        showMediaReadinessToast(context, ref, notice.audioItemId);
       },
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -137,15 +146,10 @@ class _BookmarkReviewScreenState extends ConsumerState<BookmarkReviewScreen>
     if (!mounted) return;
     final error = ref.read(bookmarkReviewProvider).removeError;
     if (error != null) {
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.bookmarkReviewUnsaveFailed,
-            ),
-          ),
-        );
+      showMessageToast(
+        context,
+        AppLocalizations.of(context)!.bookmarkReviewUnsaveFailed,
+      );
     }
   }
 
@@ -205,6 +209,8 @@ class _BookmarkReviewScreenState extends ConsumerState<BookmarkReviewScreen>
                     sentenceEndMs: card?.sentence.endTime.inMilliseconds,
                   ),
                   onBeforeOpen: () {
+                    // 结束查词，避免选区操作条和词典面板留在 AI 助教弹窗后面。
+                    _dictionaryHostKey.currentState?.closeIfOpen();
                     player.takeOverAutoAdvance('ai-chat');
                     unawaited(player.interruptPlayback());
                   },

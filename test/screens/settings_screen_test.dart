@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -22,6 +23,8 @@ import 'package:echo_loop/features/user_sync/providers/user_sync_settings_provid
 import 'package:echo_loop/providers/app_update_provider.dart';
 import 'package:echo_loop/providers/developer_options_provider.dart';
 import 'package:echo_loop/providers/favorite_review_settings_provider.dart';
+import 'package:echo_loop/providers/notification_permission_provider.dart';
+import 'package:echo_loop/services/notification_permission_reporter.dart';
 import 'package:echo_loop/screens/settings_screen.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
@@ -32,8 +35,6 @@ import 'package:echo_loop/features/subscription/providers/subscription_availabil
 import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
 import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
 import 'package:echo_loop/features/user_region/user_region_providers.dart';
-import 'package:echo_loop/providers/listening_practice/listening_practice_provider.dart';
-import 'package:echo_loop/providers/audio_engine/audio_engine_provider.dart';
 import 'package:echo_loop/providers/package_info_provider.dart';
 import 'package:echo_loop/theme/app_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -42,6 +43,7 @@ import 'package:flutter_riverpod/legacy.dart';
 
 import '../helpers/mock_providers.dart';
 import '../helpers/test_app.dart';
+import '../helpers/toast_helpers.dart';
 
 class _FakeUrlLauncher extends UrlLauncherPlatform
     with MockPlatformInterfaceMixin {
@@ -74,6 +76,9 @@ class _FakeUrlLauncher extends UrlLauncherPlatform
     String? webOnlyWindowName,
   }) async => true;
 }
+
+class _MockNotificationPermissionReporter extends Mock
+    implements NotificationPermissionReporter {}
 
 void main() {
   final testPackageInfo = PackageInfo(
@@ -110,8 +115,6 @@ void main() {
       ),
       audioLibraryProvider.overrideWith(() => TestAudioLibrary()),
       collectionListProvider.overrideWith(() => TestCollectionList()),
-      listeningPracticeProvider.overrideWith(() => TestListeningPractice()),
-      audioEngineProvider.overrideWith(() => TestAudioEngine()),
       packageInfoProvider.overrideWithValue(packageInfo ?? testPackageInfo),
       appUpdateProvider.overrideWith(() => TestAppUpdate()),
       subscriptionAvailabilityProvider.overrideWithValue(subscriptionAvailable),
@@ -287,10 +290,18 @@ void main() {
       });
 
       testWidgets('普通设置项使用 SVG 图标替代 emoji', (tester) async {
+        // 提醒设置项仅在支持系统通知的平台显示；固定为支持，避免结果随 CI 宿主平台变化。
+        final reporter = _MockNotificationPermissionReporter();
+        when(() => reporter.isSupported).thenReturn(true);
         await tester.pumpWidget(
           createTestScreen(
             const SettingsScreen(),
-            overrides: buildOverrides(showDeveloperOptions: false),
+            overrides: [
+              ...buildOverrides(showDeveloperOptions: false),
+              notificationPermissionReporterProvider.overrideWithValue(
+                reporter,
+              ),
+            ],
           ),
         );
         await tester.pumpAndSettle();
@@ -816,6 +827,8 @@ void main() {
           await tester.tap(find.text('Version 1.0.0+1 (Debug)'));
         }
         await tester.pumpAndSettle();
+        // toast 自带滚动列表，关闭后再滚动页面，避免匹配到多个 Scrollable。
+        await dismissToasts(tester);
         await tester.scrollUntilVisible(find.text('Developer'), 200);
 
         expect(find.text('Developer'), findsOneWidget);

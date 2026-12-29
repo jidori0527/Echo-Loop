@@ -20,6 +20,7 @@ import 'package:echo_loop/models/dict_entry.dart';
 import 'package:echo_loop/services/dictionary_service.dart';
 import 'package:echo_loop/services/pronunciation/local_audio_clip_player.dart';
 import 'package:echo_loop/theme/app_theme.dart';
+import 'package:echo_loop/widgets/animated_bookmark_icon.dart';
 import 'package:echo_loop/widgets/dictionary/dictionary_panel_host.dart';
 import 'package:echo_loop/widgets/tts/speak_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -151,11 +152,20 @@ final _seededEntries = <String, Map<String, Object?>>{
 
 late DictionaryService _dictionaryService;
 
+class _FakeSavedWordTexts extends SavedWordTexts {
+  _FakeSavedWordTexts(this.value);
+  final Set<String> value;
+
+  @override
+  Stream<Set<String>> build() => Stream.value(value);
+}
+
 /// 构建打开面板的测试页面（经 DictionaryPanelHost 非 modal 打开）
 Widget _buildTestPage(
   String word, {
   String? sentenceText,
   GlobalKey<DictionaryPanelHostState>? hostKey,
+  Set<String> savedWords = const {},
 }) {
   return ProviderScope(
     overrides: dedupeOverrides([
@@ -165,12 +175,9 @@ Widget _buildTestPage(
       sharedPreferencesProvider.overrideWithValue(_prefs),
       textPlaybackProvider.overrideWith(_StubTextPlaybackController.new),
       savedTextIndexProvider.overrideWithValue(const SavedTextIndex.empty()),
-      // 收藏意群集合同样依赖 DB；本测试不建库，固定为空集。
-      savedSenseGroupTextsProvider.overrideWith(
-        () => _FakeSavedSenseGroupTexts(const {}),
+      savedWordTextsProvider.overrideWith(
+        () => _FakeSavedWordTexts(savedWords),
       ),
-      // 收藏词集合依赖 DB；本测试不建库，固定为空集，避免 LateInitializationError
-      savedWordTextsProvider.overrideWith(() => _FakeSavedWordTexts(const {})),
     ]),
     child: MaterialApp(
       locale: const Locale('en'),
@@ -212,12 +219,6 @@ Future<void> _openSheet(WidgetTester tester, String word) async {
 }
 
 /// 固定收藏词集合的 fake（绕过 DB，避免未初始化数据库）
-class _FakeSavedWordTexts extends SavedWordTexts {
-  final Set<String> value;
-  _FakeSavedWordTexts(this.value);
-  @override
-  Stream<Set<String>> build() => Stream.value(value);
-}
 
 /// 固定收藏意群集合的 fake（绕过 DB，避免未初始化数据库）
 class _FakeSavedSenseGroupTexts extends SavedSenseGroupTexts {
@@ -408,6 +409,33 @@ void main() {
       await tester.pump();
 
       expect(_autoSpeakCalls, ['running', 'walk']);
+    });
+
+    testWidgets('显示文本被编辑过的收藏按原唯一键显示已收藏', (tester) async {
+      final hostKey = GlobalKey<DictionaryPanelHostState>();
+      await tester.pumpWidget(
+        _buildTestPage('run', hostKey: hostKey, savedWords: {'hold on to'}),
+      );
+      bool isSaved() => tester
+          .widget<AnimatedBookmarkIcon>(
+            find.byKey(const Key('dict_panel_bookmark')),
+          )
+          .isSaved;
+
+      hostKey.currentState!.show(
+        const DictionaryPanelQuery(word: 'hold on to ... paper'),
+      );
+      await tester.pumpAndSettle();
+      expect(isSaved(), isFalse);
+
+      hostKey.currentState!.show(
+        const DictionaryPanelQuery(
+          word: 'hold on to ... paper',
+          bookmarkKey: 'hold on to',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(isSaved(), isTrue);
     });
 
     testWidgets('关闭自动发音后查词不触发播放', (tester) async {

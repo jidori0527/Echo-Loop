@@ -3,8 +3,10 @@ import 'package:uuid/uuid.dart';
 
 import '../../../database/app_database.dart';
 import '../../../services/app_logger.dart';
+import '../../cloud_drive/cloud_item_ref.dart';
 import '../domain/favorite_sync_model.dart';
 import '../domain/sync_local_state.dart';
+import 'cloud_drive_item_resolver.dart';
 import 'podcast_subscription_repository.dart';
 
 const _logTag = 'UserSyncFavorites';
@@ -65,10 +67,12 @@ class FavoriteSyncRepository {
     DateTime Function()? now,
     String Function()? createMemorySubjectId,
   }) : _db = database,
+       _cloudItems = CloudDriveItemResolver(database),
        _now = now ?? DateTime.now,
        _createMemorySubjectId = createMemorySubjectId ?? const Uuid().v4;
 
   final AppDatabase _db;
+  final CloudDriveItemResolver _cloudItems;
   final DateTime Function() _now;
   final String Function() _createMemorySubjectId;
 
@@ -85,27 +89,51 @@ class FavoriteSyncRepository {
         remoteAudioId,
       ),
       PodcastAudioIdentity() => _podcastAudioId(identity),
+      CloudDriveAudioIdentity() => _cloudItems.localIdOf(identity),
     };
   }
 
-  /// 这些音频上全部收藏句（含回收站）的记忆主体。音频删除时收藏句随之级联删除，
-  /// 删除前据此入队云端删除。
-  Future<List<String>> sentenceSubjectIdsOfAudios(
+  /// 补投影待挂载记录时使用：网盘合集已在本机而文件未列出时先写入占位条目。
+  ///
+  /// 占位条目与该文件的收藏在同一事务写入，避免只留下没有收藏的占位条目。
+  Future<String?> ensureLocalAudio(FavoriteAudioIdentity identity) =>
+      switch (identity) {
+        CloudDriveAudioIdentity() => _cloudItems.ensureItem(identity),
+        CommunityAudioIdentity() ||
+        PodcastAudioIdentity() => localAudioIdOf(identity),
+      };
+
+  /// 来源为这些音频的全部收藏（含回收站）的同步键，按实体类型分组。
+  /// 收藏随音频一起删除，删除前据此入队云端删除。
+  Future<Map<String, List<String>>> favoriteKeysOfAudios(
     Set<String> audioItemIds,
   ) async {
-    if (audioItemIds.isEmpty) return const [];
-    final rows =
+    if (audioItemIds.isEmpty) return const {};
+    final sentences =
         await (_db.select(_db.bookmarks)..where(
               (row) =>
                   row.audioItemId.isIn(audioItemIds) &
                   row.memorySubjectId.isNotNull(),
             ))
             .get();
-    return [
-      for (final row in rows)
-        if (row.memorySubjectId case final subjectId? when subjectId.isNotEmpty)
-          subjectId,
-    ];
+    final words = await (_db.select(
+      _db.savedWords,
+    )..where((row) => row.audioItemId.isIn(audioItemIds))).get();
+    final senseGroups = await (_db.select(
+      _db.savedSenseGroups,
+    )..where((row) => row.audioItemId.isIn(audioItemIds))).get();
+    return {
+      favoriteSentenceEntityType: [
+        for (final row in sentences)
+          if (row.memorySubjectId case final subjectId?
+              when subjectId.isNotEmpty)
+            subjectId,
+      ],
+      favoriteWordEntityType: [for (final row in words) row.word],
+      favoriteSenseGroupEntityType: [
+        for (final row in senseGroups) row.phraseText,
+      ],
+    };
   }
 
   Future<Bookmark?> bookmarkByMemorySubjectId(String memorySubjectId) =>
@@ -188,10 +216,10 @@ class FavoriteSyncRepository {
   ) async {
     final projections = <FavoriteProjection>[];
     for (final record in records) {
-      if (record.deleted || await _hasLocalRow(record)) {
+      if (record.deleted || await hasLocalRow(record)) {
         continue;
       }
-      if (await isPendingAudio(record)) {
+      if (await ensureLocalAudio(_audioOf(record)) == null) {
         continue;
       }
       projections.add(await projectRecord(record));
@@ -258,7 +286,8 @@ class FavoriteSyncRepository {
     return changed;
   }
 
-  Future<bool> _hasLocalRow(SyncAuthoritativeRecord record) async {
+  /// 本机是否有该收藏的行，包括回收站中的。没有行说明尚未投影到本机，不代表用户取消了收藏。
+  Future<bool> hasLocalRow(SyncAuthoritativeRecord record) async {
     return switch (record.entityType) {
       favoriteSentenceEntityType =>
         await bookmarkByMemorySubjectId(record.naturalKey) != null,
@@ -267,6 +296,20 @@ class FavoriteSyncRepository {
         await senseGroupByKey(record.naturalKey) != null,
       _ => throw const FormatException('未知收藏实体类型'),
     };
+  }
+
+  /// 本机是否把该收藏放进了回收站（软删除）。
+  Future<bool> isSoftDeleted(SyncAuthoritativeRecord record) async {
+    final key = record.naturalKey;
+    final deletedAt = switch (record.entityType) {
+      favoriteSentenceEntityType => (await bookmarkByMemorySubjectId(
+        key,
+      ))?.deletedAt,
+      favoriteWordEntityType => (await savedWordByKey(key))?.deletedAt,
+      favoriteSenseGroupEntityType => (await senseGroupByKey(key))?.deletedAt,
+      _ => throw const FormatException('未知收藏实体类型'),
+    };
+    return deletedAt != null;
   }
 
   /// 本机删除未生效（云端仍有效）时恢复本机行。
@@ -384,19 +427,20 @@ class FavoriteSyncRepository {
   }
 
   /// 权威收藏的音频是否尚未到达本机（待挂载，而不是本机删除）。
-  Future<bool> isPendingAudio(SyncAuthoritativeRecord record) async {
-    final identity = switch (record.entityType) {
-      favoriteSentenceEntityType => FavoriteSentenceData.decode(
-        record.data,
-      ).audio,
-      favoriteWordEntityType => FavoriteWordData.decode(record.data).audio,
-      favoriteSenseGroupEntityType => FavoriteSenseGroupData.decode(
-        record.data,
-      ).audio,
-      _ => throw const FormatException('未知收藏实体类型'),
-    };
-    return await localAudioIdOf(identity) == null;
-  }
+  Future<bool> isPendingAudio(SyncAuthoritativeRecord record) async =>
+      await localAudioIdOf(_audioOf(record)) == null;
+
+  static FavoriteAudioIdentity _audioOf(SyncAuthoritativeRecord record) =>
+      switch (record.entityType) {
+        favoriteSentenceEntityType => FavoriteSentenceData.decode(
+          record.data,
+        ).audio,
+        favoriteWordEntityType => FavoriteWordData.decode(record.data).audio,
+        favoriteSenseGroupEntityType => FavoriteSenseGroupData.decode(
+          record.data,
+        ).audio,
+        _ => throw const FormatException('未知收藏实体类型'),
+      };
 
   Future<FavoriteProjection> _applySentence(FavoriteSentenceData data) async {
     final audioItemId = await localAudioIdOf(data.audio);
@@ -464,13 +508,20 @@ class FavoriteSyncRepository {
           existing.audioItemId != audioItemId ||
           existing.sentenceStartMs != data.context.startMs ||
           existing.sentenceEndMs != data.context.endMs;
-      if (existing.deletedAt == null && !sourceChanged) {
+      // 云端没有显示文本表示尚未收到编辑，保留本机文本，由对账补传。
+      final displayTextChanged =
+          data.displayText != null && existing.displayText != data.displayText;
+      if (existing.deletedAt == null &&
+          !sourceChanged &&
+          !displayTextChanged &&
+          !_canFillText(existing.sentenceText, data.sentenceText)) {
         return _unchanged;
       }
       await (_db.update(
         _db.savedWords,
       )..where((r) => r.word.equals(data.word))).write(
         SavedWordsCompanion(
+          displayText: Value.absentIfNull(data.displayText),
           audioItemId: Value(audioItemId),
           sentenceStartMs: Value(data.context.startMs),
           sentenceEndMs: Value(data.context.endMs),
@@ -480,6 +531,9 @@ class FavoriteSyncRepository {
           updatedAt: Value(_now()),
         ),
       );
+      if (displayTextChanged) {
+        _logRemoteDisplayText(favoriteWordEntityType, existing.memorySubjectId);
+      }
       return _stateChanged(
         favoriteWordEntityType,
         existing.memorySubjectId,
@@ -493,6 +547,7 @@ class FavoriteSyncRepository {
         .insert(
           SavedWordsCompanion(
             word: Value(data.word),
+            displayText: Value(data.displayText),
             memorySubjectId: Value(memorySubjectId),
             audioItemId: Value(audioItemId),
             sentenceText: Value(data.sentenceText),
@@ -523,11 +578,13 @@ class FavoriteSyncRepository {
           existing.audioItemId != audioItemId ||
           existing.sentenceStartMs != data.context.startMs ||
           existing.sentenceEndMs != data.context.endMs;
+      final displayTextChanged = existing.displayText != data.displayText;
       final contentChanged =
           sourceChanged ||
-          existing.displayText != data.displayText ||
+          displayTextChanged ||
           existing.groupStartMs != data.groupStartMs ||
-          existing.groupEndMs != data.groupEndMs;
+          existing.groupEndMs != data.groupEndMs ||
+          _canFillText(existing.sentenceText, data.sentenceText);
       if (existing.deletedAt == null && !contentChanged) {
         return _unchanged;
       }
@@ -546,6 +603,12 @@ class FavoriteSyncRepository {
           updatedAt: Value(_now()),
         ),
       );
+      if (displayTextChanged) {
+        _logRemoteDisplayText(
+          favoriteSenseGroupEntityType,
+          existing.memorySubjectId,
+        );
+      }
       return _stateChanged(
         favoriteSenseGroupEntityType,
         existing.memorySubjectId,
@@ -562,6 +625,7 @@ class FavoriteSyncRepository {
             memorySubjectId: Value(memorySubjectId),
             displayText: Value(data.displayText),
             audioItemId: Value(audioItemId),
+            sentenceText: Value(data.sentenceText),
             sentenceStartMs: Value(data.context.startMs),
             sentenceEndMs: Value(data.context.endMs),
             groupStartMs: Value(data.groupStartMs),
@@ -577,13 +641,20 @@ class FavoriteSyncRepository {
     );
   }
 
-  /// 远端删除是云端的最终结果：本机硬删除（不进入回收箱），并归档记忆调度。
+  /// 远端删除是云端的最终结果：本机仍有效的收藏硬删除（不进入回收箱），并归档记忆调度。
+  ///
+  /// 两类本机收藏保留：
+  /// - 已在回收箱：本机取消收藏上传后，同一删除会随基线投影回来；回收箱由用户自行清空。
+  /// - 仅本机（来源不可同步）：重新收藏后不上传，基线里仍是之前的删除，与它无关。
   Future<FavoriteProjection> _removeSentence(String memorySubjectId) async {
     final row = await bookmarkByMemorySubjectId(memorySubjectId);
-    if (row == null) {
+    if (row == null ||
+        row.deletedAt != null ||
+        await _isUnsyncableAudio(row.audioItemId)) {
       return _unchanged;
     }
     await (_db.delete(_db.bookmarks)..where((r) => r.id.equals(row.id))).go();
+    _logRemoteRemoval(favoriteSentenceEntityType, row.memorySubjectId);
     return _stateChanged(
       favoriteSentenceEntityType,
       memorySubjectId,
@@ -593,10 +664,14 @@ class FavoriteSyncRepository {
 
   Future<FavoriteProjection> _removeWord(String word) async {
     final row = await savedWordByKey(word);
-    if (row == null) {
+    if (row == null ||
+        row.deletedAt != null ||
+        _isSavedWithoutSource(row) ||
+        await _isUnsyncableAudio(row.audioItemId)) {
       return _unchanged;
     }
     await (_db.delete(_db.savedWords)..where((r) => r.word.equals(word))).go();
+    _logRemoteRemoval(favoriteWordEntityType, row.memorySubjectId);
     return _stateChanged(
       favoriteWordEntityType,
       row.memorySubjectId,
@@ -606,16 +681,48 @@ class FavoriteSyncRepository {
 
   Future<FavoriteProjection> _removeSenseGroup(String phraseText) async {
     final row = await senseGroupByKey(phraseText);
-    if (row == null) {
+    if (row == null ||
+        row.deletedAt != null ||
+        await _isUnsyncableAudio(row.audioItemId)) {
       return _unchanged;
     }
     await (_db.delete(
       _db.savedSenseGroups,
     )..where((r) => r.phraseText.equals(phraseText))).go();
+    _logRemoteRemoval(favoriteSenseGroupEntityType, row.memorySubjectId);
     return _stateChanged(
       favoriteSenseGroupEntityType,
       row.memorySubjectId,
       deleted: true,
+    );
+  }
+
+  /// 来源音频仍在本机，但没有同步身份（如本地导入）。
+  ///
+  /// 来源音频已删除（ID 为空，旧版本删除素材时留下）的词汇不算：云端记录仍与它对应，
+  /// 继续跟随其它设备取消收藏。
+  Future<bool> _isUnsyncableAudio(String? audioItemId) async =>
+      audioItemId != null && await identityOfAudio(audioItemId) == null;
+
+  /// 单词收藏时就没有来源（词典页）。来源音频被删除的单词会保留来源句区间，据此区分；
+  /// 意群收藏时必须有来源音频，不存在这种情况。
+  bool _isSavedWithoutSource(SavedWord row) =>
+      row.audioItemId == null && row.sentenceStartMs == null;
+
+  /// 只记录主体编号，不记录用户编辑的文本。
+  void _logRemoteDisplayText(String entityType, String? memorySubjectId) {
+    AppLogger.log(
+      _logTag,
+      '已应用远端显示文本 event=favorite_display_text_applied '
+      'entityType=$entityType subjectId=$memorySubjectId',
+    );
+  }
+
+  void _logRemoteRemoval(String entityType, String? memorySubjectId) {
+    AppLogger.log(
+      _logTag,
+      '远端删除已移除本机收藏 event=favorite_removed_by_remote '
+      'entityType=$entityType subjectId=$memorySubjectId',
     );
   }
 
@@ -715,12 +822,15 @@ class FavoriteSyncRepository {
     }
     final rows = await (_db.select(audios)..where((_) => condition)).get();
     final podcastKeys = await _podcastKeysByAudioId(audioItemId: audioItemId);
+    final cloudKeys = await _cloudItems.folderKeysByAudioId(
+      audioItemId: audioItemId,
+    );
     final identities = <String, FavoriteAudioIdentity>{};
     for (final row in rows) {
       final identity = _identityOf(
-        remoteAudioId: row.remoteAudioId,
-        episodeGuid: row.podcastEpisodeGuid,
+        row,
         podcastKey: podcastKeys[row.id],
+        cloudFolderKey: cloudKeys[row.id],
       );
       if (identity != null) {
         identities[row.id] = identity;
@@ -759,11 +869,13 @@ class FavoriteSyncRepository {
   }
 
   /// 身份无效（如播客键超过长度上限）时按仅本机处理，并记录原因，而不是静默忽略。
-  FavoriteAudioIdentity? _identityOf({
-    required String? remoteAudioId,
-    required String? episodeGuid,
+  FavoriteAudioIdentity? _identityOf(
+    AudioItem row, {
     required String? podcastKey,
+    required String? cloudFolderKey,
   }) {
+    final remoteAudioId = row.remoteAudioId;
+    final episodeGuid = row.podcastEpisodeGuid;
     try {
       if (remoteAudioId != null) {
         return CommunityAudioIdentity(remoteAudioId);
@@ -772,6 +884,14 @@ class FavoriteSyncRepository {
         return PodcastAudioIdentity(
           podcastKey: podcastKey,
           episodeGuid: episodeGuid,
+        );
+      }
+      final cloudItem = CloudItemRef.tryParse(episodeGuid);
+      if (cloudItem != null && cloudFolderKey != null) {
+        return CloudDriveAudioIdentity(
+          folderKey: cloudFolderKey,
+          fileId: cloudItem.fileId,
+          fileName: row.name,
         );
       }
       return null;
@@ -811,6 +931,7 @@ class FavoriteSyncRepository {
     FavoriteAudioIdentity identity,
   ) => FavoriteWordData(
     word: row.word,
+    displayText: row.displayText,
     audio: identity,
     context: FavoriteSourceContext(
       startMs: row.sentenceStartMs,
@@ -819,11 +940,17 @@ class FavoriteSyncRepository {
     sentenceText: _sourceText(row.sentenceText, identity),
   );
 
-  /// 句子文字只随社区音频上传；播客暂不上传，文字留在本机。
+  /// 句子文字只随社区音频上传；播客与网盘暂不上传，文字留在本机。
   String? _sourceText(String? text, FavoriteAudioIdentity identity) =>
       identity is CommunityAudioIdentity && text != null && text.isNotEmpty
       ? text
       : null;
+
+  /// 本机缺少来源句文字而云端有。只补缺失，已有文字不因两端不同而改写。
+  bool _canFillText(String? localText, String? cloudText) =>
+      (localText == null || localText.isEmpty) &&
+      cloudText != null &&
+      cloudText.isNotEmpty;
 
   /// 云端带文字时采用云端文字；否则来源变化时文字失效，等待本机字幕补全。
   Value<String?> _sentenceTextUpdate(String? text, bool sourceChanged) {

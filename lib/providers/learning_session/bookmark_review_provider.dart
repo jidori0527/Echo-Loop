@@ -16,6 +16,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../analytics/analytics_providers.dart';
 import '../../analytics/models/event_names.dart';
 import '../../database/providers.dart';
+import '../../features/media_readiness/media_readiness.dart';
+import '../../features/media_readiness/media_readiness_provider.dart';
 import '../../features/memory_scheduler/domain/memory_rating.dart';
 import '../../features/memory_scheduler/domain/memory_scheduler_results.dart';
 import '../../features/memory_scheduler/providers/memory_scheduler_providers.dart';
@@ -34,8 +36,6 @@ import '../../models/favorite_review_settings.dart';
 import '../../models/study_stage.dart';
 import '../../services/app_logger.dart';
 import '../../services/study_session_timer.dart';
-import '../audio_engine/audio_engine_provider.dart';
-import '../audio_engine/foreground_audio_engine_provider.dart';
 import '../media_engine/media_engine_provider.dart';
 import '../../models/audio_item.dart';
 import '../../models/sentence_playback_result.dart';
@@ -73,6 +73,7 @@ class BookmarkReviewState {
     this.playbackState = BookmarkReviewPlaybackState.idle,
     this.isRemoving = false,
     this.mediaError,
+    this.sourceDownloadNotice,
     this.removeError,
     this.preview,
     this.isSubmittingRating = false,
@@ -107,6 +108,9 @@ class BookmarkReviewState {
   final BookmarkReviewPlaybackState playbackState;
   final bool isRemoving;
   final String? mediaError;
+
+  /// 最近一次因素材未下载而没有播放原声的通知，由页面负责提示。
+  final SourceDownloadNotice? sourceDownloadNotice;
   final String? removeError;
   final MemoryRatingPreviewSet? preview;
   final bool isSubmittingRating;
@@ -126,6 +130,7 @@ class BookmarkReviewState {
     bool? isRemoving,
     String? mediaError,
     bool clearMediaError = false,
+    SourceDownloadNotice? sourceDownloadNotice,
     String? removeError,
     bool clearRemoveError = false,
     MemoryRatingPreviewSet? preview,
@@ -147,6 +152,7 @@ class BookmarkReviewState {
     playbackState: playbackState ?? this.playbackState,
     isRemoving: isRemoving ?? this.isRemoving,
     mediaError: clearMediaError ? null : mediaError ?? this.mediaError,
+    sourceDownloadNotice: sourceDownloadNotice ?? this.sourceDownloadNotice,
     removeError: clearRemoveError ? null : removeError ?? this.removeError,
     preview: clearPreview ? null : preview ?? this.preview,
     isSubmittingRating: isSubmittingRating ?? this.isSubmittingRating,
@@ -236,8 +242,6 @@ class BookmarkReview extends _$BookmarkReview {
       );
       unawaited(_applyShowVideoChange());
     });
-    final audioEngine = ref.read(audioEngineProvider.notifier);
-    final foregroundEngine = ref.read(foregroundAudioEngineProvider.notifier);
     final shortAudioPlayer = ref.read(shortAudioPlayerProvider);
     _lifecycleListener = AppLifecycleListener(
       onStateChange: (value) {
@@ -258,10 +262,6 @@ class BookmarkReview extends _$BookmarkReview {
       _autoAdvance.dispose();
       _lifecycleListener.dispose();
       _controller?.dispose();
-      unawaited(audioEngine.stop());
-      if (foregroundEngine.isPlaying) {
-        unawaited(foregroundEngine.stop());
-      }
       unawaited(shortAudioPlayer.stop());
       unawaited(_studySessionTimer?.dispose());
       _videoGeneration++;
@@ -280,8 +280,6 @@ class BookmarkReview extends _$BookmarkReview {
     _summary = const ReviewSessionSummary();
     _generation++;
     _autoAdvance.reset();
-    unawaited(ref.read(audioEngineProvider.notifier).stop());
-    unawaited(_stopForegroundPlaybackIfActive());
     unawaited(ref.read(shortAudioPlayerProvider).stop());
 
     _controller?.dispose();
@@ -399,17 +397,32 @@ class BookmarkReview extends _$BookmarkReview {
 
   /// 立即废弃旧播放，再从当前句起点播放。
   ///
-  /// 自动模式下重播会先停止倒计时，播放结束（含用户停止）后重新计时；播放失败不计时。
+  /// 自动模式下重播会先停止倒计时，播放结束（含用户停止）后重新计时；
+  /// 播放失败或被其它播放抢占时不计时。素材尚未下载时不播放，只通知页面提示下载；
+  /// 用户没听到原声，本面不再自动推进，避免自动评成「听懂了」。
   Future<void> replayCurrent() async {
     final card = state.currentCard;
     if (card == null) return;
     _autoAdvance.cancel('replay');
     final generation = ++_generation;
     final player = ref.read(shortAudioPlayerProvider);
-    await _stopForegroundPlaybackIfActive();
     await player.stop();
     if (!_isCurrent(generation, card)) return;
     markStudyActivity();
+    if (ref.read(mediaReadinessProvider(card.audioItemId)).isAwaitingDownload) {
+      AppLogger.log(
+        'FavoriteSentenceReview',
+        'playback skipped reason=awaiting-download '
+            'card=${card.memorySubjectId} item=${card.audioItemId}',
+      );
+      takeOverAutoAdvance('awaiting-download');
+      state = state.copyWith(
+        playbackState: BookmarkReviewPlaybackState.idle,
+        clearMediaError: true,
+        sourceDownloadNotice: SourceDownloadNotice(card.audioItemId),
+      );
+      return;
+    }
     state = state.copyWith(
       playbackState: BookmarkReviewPlaybackState.loading,
       clearMediaError: true,
@@ -429,10 +442,15 @@ class BookmarkReview extends _$BookmarkReview {
           );
           _maybeStartAutoAdvance();
         case AudioPlaybackResult.cancelled:
+          // 用户停止会先使 generation 失效，由 toggleCurrentPlayback 开始倒计时；
+          // 走到这里说明被其它播放抢占，句子没有播完，不能自动推进。
+          AppLogger.log(
+            'FavoriteSentenceReview',
+            'play preempted card=${card.memorySubjectId}',
+          );
           state = state.copyWith(
             playbackState: BookmarkReviewPlaybackState.idle,
           );
-          _maybeStartAutoAdvance();
         case AudioPlaybackResult.failed:
           state = state.copyWith(
             playbackState: BookmarkReviewPlaybackState.failed,
@@ -637,17 +655,8 @@ class BookmarkReview extends _$BookmarkReview {
     if (state.playbackState != BookmarkReviewPlaybackState.idle) {
       state = state.copyWith(playbackState: BookmarkReviewPlaybackState.idle);
     }
-    await _stopForegroundPlaybackIfActive();
     await ref.read(shortAudioPlayerProvider).stop();
     await _videoSession?.cancelPlayback();
-  }
-
-  /// 仅清理确实正在播放的旧 just_audio 会话，避免 media_kit 播放时产生误导日志。
-  Future<void> _stopForegroundPlaybackIfActive() async {
-    final engine = ref.read(foregroundAudioEngineProvider.notifier);
-    if (engine.isPlaying) {
-      await engine.stop();
-    }
   }
 
   /// 幂等结束复习会话，确保退出路由和页面回调不会重复清理资源或漏刷统计。
@@ -900,7 +909,6 @@ class BookmarkReview extends _$BookmarkReview {
     }
     final session = _videoSession ??= FavoriteSentenceVideoSession(
       engine: ref.read(mediaEngineProvider.notifier),
-      audioEngine: ref.read(audioEngineProvider.notifier),
       audioItemDao: ref.read(audioItemDaoProvider),
     );
     if (session.isLoaded(item.id)) {
@@ -959,12 +967,12 @@ class BookmarkReview extends _$BookmarkReview {
     }
   }
 
-  /// 读取需要显示画面的视频材料；音频材料或记录缺失时返回 null。
+  /// 读取需要显示画面的视频材料；音频材料、尚未下载的视频或记录缺失时返回 null。
   Future<AudioItem?> _readVideoItem(String audioItemId) async {
     final row = await ref.read(audioItemDaoProvider).getById(audioItemId);
     if (row == null) return null;
     final item = audioItemFromDatabaseRow(row);
-    return item.isVideo ? item : null;
+    return item.isVideo && item.isAudioReady ? item : null;
   }
 
   /// 首次加载成功后监听画面显示 / 隐藏与视频宽高比，同步进页面状态。

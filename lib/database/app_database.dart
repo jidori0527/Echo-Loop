@@ -1614,37 +1614,6 @@ class AppDatabase extends _$AppDatabase {
     return (tableExists.data['cnt'] as int) > 0;
   }
 
-  /// 按当前表结构重建 [table] 并保留数据，用于 SQLite 无法直接 ALTER 的改动。
-  ///
-  /// 当前结构可能含有更晚版本才加入的列，旧表中没有。这些列不参与复制，由重建取
-  /// 默认值；后续版本的补列步骤发现列已存在会跳过。因此给被重建的表加列时，新列
-  /// 必须可空或有默认值，无需再修改旧的重建步骤。
-  Future<void> _rebuildTable(
-    Migrator m,
-    TableInfo<Table, dynamic> table, {
-    Map<GeneratedColumn, Expression> columnTransformer = const {},
-  }) async {
-    final name = table.actualTableName;
-    // 上一次失败的重建可能留下临时拷贝表；重试前清理残留。
-    await customStatement('DROP TABLE IF EXISTS tmp_for_copy_$name');
-    final rows = await customSelect(
-      "SELECT name FROM pragma_table_info('$name')",
-    ).get();
-    final existing = {for (final row in rows) row.read<String>('name')};
-    final newColumns = [
-      for (final column in table.$columns)
-        if (!existing.contains(column.name)) column,
-    ];
-    await m.alterTable(
-      // ignore: experimental_member_use
-      TableMigration(
-        table,
-        columnTransformer: columnTransformer,
-        newColumns: newColumns,
-      ),
-    );
-  }
-
   /// 防御性补列：仅在目标表已存在且列缺失时执行 ALTER。
   ///
   /// 某些 legacy fixture 会直接从很早版本跳到当前版本；这些路径里中间表可能尚未
@@ -1664,6 +1633,43 @@ class AppDatabase extends _$AppDatabase {
         'ALTER TABLE $table ADD COLUMN $column $definition',
       );
     }
+  }
+
+  /// 按当前表结构重建 [table] 并保留数据，用于 SQLite 无法直接 ALTER 的改动。
+  ///
+  /// 当前结构可能含有更晚版本才加入的列，旧表中没有。这些列不参与复制，由重建取
+  /// 默认值；后续版本的补列步骤发现列已存在会跳过。因此给被重建的表加列时，新列必须
+  /// 可空或有默认值，无需再修改旧的重建步骤。
+  Future<void> _rebuildTable(
+    Migrator m,
+    TableInfo<Table, dynamic> table, {
+    Map<GeneratedColumn, Expression> columnTransformer = const {},
+  }) async {
+    final name = table.actualTableName;
+    // 上一次失败的重建可能留下临时拷贝表；重试前清理残留。
+    await customStatement('DROP TABLE IF EXISTS tmp_for_copy_$name');
+    final rows = await customSelect(
+      "SELECT name FROM pragma_table_info('$name')",
+    ).get();
+    final existing = {for (final row in rows) row.read<String>('name')};
+    final newColumns = [
+      for (final column in table.$columns)
+        if (!existing.contains(column.name)) column,
+    ];
+    final newColumnNames = newColumns.map((column) => column.name).join(',');
+    AppLogger.log(
+      'DB.migrate',
+      '重建表开始 event=table_rebuild_started table=$name newColumns=$newColumnNames',
+    );
+    await m.alterTable(
+      // ignore: experimental_member_use
+      TableMigration(
+        table,
+        columnTransformer: columnTransformer,
+        newColumns: newColumns,
+      ),
+    );
+    AppLogger.log('DB.migrate', '重建表完成 event=table_rebuild_done table=$name');
   }
 
   /// v62→v63：把播客简介迁入通用 description 字段，再删除 podcast_description。

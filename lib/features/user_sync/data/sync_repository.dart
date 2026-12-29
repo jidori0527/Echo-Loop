@@ -306,10 +306,14 @@ class SyncRepository {
     );
   }
 
+  ///
+  /// [replaceSameVersion] 用于服务端返回的记录：同版本的基线可能由本机操作推算而来，
+  /// 不含服务端合并的内容（如保留的收藏显示文本），须以服务端内容为准。
   Future<bool> saveAuthoritativeRecord(
     SyncScope scope,
-    SyncAuthoritativeRecord record,
-  ) => _db.transaction(() async {
+    SyncAuthoritativeRecord record, {
+    bool replaceSameVersion = false,
+  }) => _db.transaction(() async {
     await requireClient(scope);
     final previous =
         await (_db.select(_db.syncAuthoritativeRecords)..where(
@@ -319,7 +323,10 @@ class SyncRepository {
                   row.naturalKey.equals(record.naturalKey),
             ))
             .getSingleOrNull();
-    if (previous != null && previous.serverVersion >= record.serverVersion) {
+    if (previous != null &&
+        (previous.serverVersion > record.serverVersion ||
+            (previous.serverVersion == record.serverVersion &&
+                !replaceSameVersion))) {
       _log(
         '权威记录版本检查 event=record_version_check entityType=${record.entityType} '
         'incomingVersion=${record.serverVersion} currentVersion=${previous.serverVersion} '
@@ -376,8 +383,12 @@ class SyncRepository {
   /// 业务投影与 Cursor、水位共用事务；会话守卫在提交之前再次检查。
   ///
   /// [replacedEntityTypes] 非 null 表示本页是这些实体的完整快照（Bootstrap）：只替换
-  /// 这些实体的基线，快照中没有的记录按已删除保留版本；其它实体（未声明拉取的关闭
-  /// 类别）的基线不受影响。null 表示增量 Pull。
+  /// 这些实体的基线，快照中没有的记录按已删除保留版本和原有数据（不是服务端删除记录的
+  /// 格式，投影删除时只能依赖身份字段）；其它实体（未声明拉取的关闭类别）的基线不受影响。
+  /// null 表示增量 Pull。
+  ///
+  /// [recoveredRecords] 是由已处理的本机操作推算的记录，先于 [records] 保存；同版本时
+  /// 以服务端返回的 [records] 为准。
   ///
   /// [appliedMutations] 是本页中由本机操作产生的变更（保留同一来源的全部记录），
   /// 用于恢复响应丢失操作的准确结果；[onIntentFailed] 在本机意图确定未生效时、
@@ -386,6 +397,7 @@ class SyncRepository {
     bool skipIfUnchanged = false,
     required SyncScope scope,
     required List<SyncAuthoritativeRecord> records,
+    List<SyncAuthoritativeRecord> recoveredRecords = const [],
     required int cursor,
     required int? serverLastMutationId,
     required int? acknowledgedMutationId,
@@ -482,8 +494,11 @@ class SyncRepository {
           ))
           .go();
     }
-    for (final record in records) {
+    for (final record in recoveredRecords) {
       await saveAuthoritativeRecord(scope, record);
+    }
+    for (final record in records) {
+      await saveAuthoritativeRecord(scope, record, replaceSameVersion: true);
     }
     await (_db.update(
       _db.syncClientStates,
@@ -724,6 +739,21 @@ class SyncRepository {
         updatedAt: Value(_now()),
       ),
     );
+  }
+
+  /// 要求下一次同步重新 Bootstrap 并替换全部基线，与 Cursor 过期的处理相同；
+  /// 待传操作、水位与本机资料保留。
+  Future<void> requireBootstrap(SyncScope scope) async {
+    await requireClient(scope);
+    await (_db.update(
+      _db.syncClientStates,
+    )..where((row) => row.userId.equals(scope.userId))).write(
+      SyncClientStatesCompanion(
+        bootstrapCompleted: const Value(false),
+        updatedAt: Value(_now()),
+      ),
+    );
+    _log('下次同步将重建基线 event=bootstrap_required');
   }
 
   Future<void> deferInitialChoice(SyncScope scope) async {

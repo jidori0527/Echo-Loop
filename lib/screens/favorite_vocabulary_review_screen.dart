@@ -46,6 +46,8 @@ import '../widgets/review/review_auto_advance_route_guard.dart';
 import '../widgets/review/review_completion_summary.dart';
 import '../widgets/review/review_front_layout.dart';
 import '../widgets/study/study_activity_detector.dart';
+import '../widgets/app_toast.dart';
+import '../widgets/media_readiness_toast.dart';
 
 class FavoriteVocabularyReviewScreen extends ConsumerStatefulWidget {
   const FavoriteVocabularyReviewScreen({super.key});
@@ -96,6 +98,15 @@ class _FavoriteVocabularyReviewScreenState
             () => ref.read(ratingPromptTaskCompletionStoreProvider),
           ),
         );
+      },
+    );
+    ref.listenManual(
+      favoriteVocabularyReviewProvider.select(
+        (state) => state.sourceDownloadNotice,
+      ),
+      (_, notice) {
+        if (notice == null || !mounted || _isExiting) return;
+        showMediaReadinessToast(context, ref, notice.audioItemId);
       },
     );
     ref.listenManual(
@@ -276,12 +287,9 @@ class _FavoriteVocabularyReviewScreenState
     if (!mounted) return;
     final error = ref.read(favoriteVocabularyReviewProvider).removeError;
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context)!.bookmarkReviewUnsaveFailed,
-          ),
-        ),
+      showMessageToast(
+        context,
+        AppLocalizations.of(context)!.bookmarkReviewUnsaveFailed,
       );
     }
   }
@@ -343,6 +351,8 @@ class _FavoriteVocabularyReviewScreenState
                     sentenceEndMs: card?.sentenceEndMs,
                   ),
                   onBeforeOpen: () {
+                    // 结束查词，避免选区操作条和词典面板留在 AI 助教弹窗后面。
+                    _dictionaryHostKey.currentState?.closeIfOpen();
                     player.takeOverAutoAdvance('ai-chat');
                     unawaited(player.interruptPlayback());
                   },
@@ -511,10 +521,10 @@ class _ReviewProgress extends StatelessWidget {
   }
 }
 
-/// 收藏卡是否为单词（非词组）。词组判定与背面 AI 查词一致：文本含空白即为词组。
+/// 收藏卡是否为单词（非词组）：按收藏的词形判断，不受用户编辑显示文本影响。
 bool _isSingleWordCard(FlashcardItem card) =>
     card is FlashcardWordItem &&
-    !card.displayText.trim().contains(RegExp(r'\s'));
+    !card.dbKey.trim().contains(RegExp(r'\s'));
 
 class _VocabularyFront extends StatelessWidget {
   const _VocabularyFront({
@@ -967,7 +977,7 @@ class _VocabularyBackState extends ConsumerState<_VocabularyBack> {
                 ),
                 if (_isSingleWordCard(widget.card)) ...[
                   const SizedBox(height: AppSpacing.s),
-                  _LocalDictionarySection(word: card.displayText),
+                  _LocalDictionarySection(word: card.dbKey),
                 ],
                 if (sourceSentenceText != null &&
                     sourceSentenceText.isNotEmpty) ...[

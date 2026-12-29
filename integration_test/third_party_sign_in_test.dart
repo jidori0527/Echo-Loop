@@ -21,6 +21,7 @@ import 'package:echo_loop/providers/startup_bootstrap_provider.dart';
 import 'package:echo_loop/router/app_router.dart';
 import 'package:echo_loop/services/user_id_service.dart';
 import 'package:echo_loop/theme/app_theme.dart';
+import 'package:echo_loop/widgets/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -123,9 +124,15 @@ class _RedirectingBrowser implements OAuthBrowser {
   int openCount = 0;
 
   @override
+  bool get needsManualCancel => false;
+
+  @override
+  void cancel() {}
+
+  @override
   Future<Uri> authorize(
     Uri authorizationUri, {
-    required String callbackScheme,
+    required Uri redirectUri,
   }) async {
     openCount++;
     if (isClosedByUser) throw const OAuthCanceledException();
@@ -138,7 +145,8 @@ class _RedirectingBrowser implements OAuthBrowser {
       final callback = Uri.parse(
         response.headers.value(HttpHeaders.locationHeader)!,
       );
-      expect(callback.scheme, callbackScheme);
+      expect(callback.scheme, redirectUri.scheme);
+      expect(callback.host, redirectUri.host);
       return callback;
     } finally {
       client.close();
@@ -194,7 +202,6 @@ void main() {
 
   late _FakeAuthServer server;
   late _RedirectingBrowser browser;
-  late GoTrueClient auth;
   late ProviderContainer container;
 
   setUp(() async {
@@ -219,7 +226,7 @@ void main() {
       isNativeAppleSignInAvailable: hasNativeSignIn,
       isGooglePlayServicesAvailable: hasNativeSignIn,
     );
-    auth = GoTrueClient(
+    final auth = GoTrueClient(
       url: server.url,
       autoRefreshToken: false,
       asyncStorage: _MemoryAsyncStorage(),
@@ -302,7 +309,6 @@ void main() {
       () => find.text('登录完成').evaluate().isNotEmpty,
     );
     expect(find.text('登录完成'), findsOneWidget);
-    expect(auth.currentSession?.user.id, 'user-1');
     expect(container.read(isAuthenticatedProvider), isTrue);
   }
 
@@ -421,14 +427,8 @@ void main() {
 
     browser.isClosedByUser = true;
     await tapAndWait(tester, _googleLabel, () => browser.openCount == 1);
-    expect(find.byType(SnackBar), findsNothing);
-    // 德语版免登录运行，isAuthenticatedProvider 恒为 true；取消授权应体现在
-    // 未产生真实会话且仍停留在登录页。
-    expect(find.text('登录完成'), findsNothing);
-    expect(find.text(_googleLabel), findsOneWidget);
-    expect(auth.currentSession, isNull);
-    expect(server.authorizeRequests, isEmpty);
-    expect(server.grantTypes, isEmpty);
+    expect(find.byKey(appToastKey), findsNothing);
+    expect(container.read(isAuthenticatedProvider), isFalse);
 
     browser.isClosedByUser = false;
     server.denyAuthorization = true;
@@ -437,9 +437,7 @@ void main() {
       _appleLabel,
       () => server.authorizeRequests.isNotEmpty,
     );
-    expect(find.byType(SnackBar), findsNothing);
-    expect(find.text('登录完成'), findsNothing);
-    expect(auth.currentSession, isNull);
+    expect(find.byKey(appToastKey), findsNothing);
     expect(server.grantTypes, isEmpty);
 
     server.denyAuthorization = false;

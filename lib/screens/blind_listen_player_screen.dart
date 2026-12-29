@@ -31,11 +31,11 @@ import '../providers/learning_plan_provider.dart';
 import '../providers/learning_progress_provider.dart';
 import '../providers/subtitle_text_prefs_provider.dart';
 import '../providers/learning_settings_provider.dart';
+import '../providers/audio_library_provider.dart';
 import '../providers/learning_session/blind_listen_player_provider.dart';
 import '../providers/learning_session/learning_session_provider.dart';
 import '../providers/media_engine/media_engine_provider.dart';
 import '../providers/media_engine/media_sense_group_range_playback.dart';
-import '../providers/listening_practice/listening_practice_provider.dart';
 import '../providers/new_user_guide_provider.dart';
 import 'sentence_detail_screen.dart';
 import '../services/app_logger.dart';
@@ -54,6 +54,7 @@ import '../widgets/player_hotkey_scope.dart';
 import '../widgets/practice/practice_play_count_label.dart';
 import '../widgets/common/practice_media_presentation_host.dart';
 import '../widgets/study/study_activity_detector.dart';
+import '../widgets/app_toast.dart';
 
 /// 盲听播放器页面
 class BlindListenPlayerScreen extends ConsumerStatefulWidget {
@@ -122,7 +123,7 @@ class _BlindListenPlayerScreenState
     _silenceSkipSub = ref
         .read(blindListenPlayerProvider.notifier)
         .silenceSkipEventStream
-        .listen(_showSilenceSkippedSnackBar);
+        .listen(_showSilenceSkippedToast);
     if (widget.mediaStartup == null) {
       _scheduleStartPlaying();
     }
@@ -161,17 +162,14 @@ class _BlindListenPlayerScreenState
   }
 
   /// 弹出"已自动跳过 Xs 静音"提示
-  void _showSilenceSkippedSnackBar(Duration gap) {
+  void _showSilenceSkippedToast(Duration gap) {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.silenceSkipped(gap.inSeconds)),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    showMessageToast(
+      context,
+      l10n.silenceSkipped(gap.inSeconds),
+      duration: const Duration(seconds: 2),
+    );
   }
 
   // ========== 句子点击 ==========
@@ -223,8 +221,12 @@ class _BlindListenPlayerScreenState
       return;
     }
 
-    final lpState = ref.read(listeningPracticeProvider);
-    final audioName = lpState.currentAudioItem?.name ?? '';
+    final audioName =
+        ref
+            .read(audioLibraryProvider.notifier)
+            .getItemById(widget.audioItemId)
+            ?.name ??
+        '';
     final mediaReady = widget.mediaStartup != null && _mediaStartupReady;
     final usesVideo =
         widget.mediaStartup?.showVideoLoading == true && _mediaStartupReady;
@@ -572,9 +574,7 @@ class _BlindListenPlayerScreenState
         child: PracticeMediaPresentationHost(
           enabled:
               mediaReady &&
-              widget.mediaStartup?.showVideoLoading == true &&
-              ref.read(learningSessionProvider).playbackChain ==
-                  LearningPlaybackChain.mediaEngine,
+              widget.mediaStartup?.showVideoLoading == true,
           suppressVisualView: _isNavigatingToDetail,
           audioItemId: widget.audioItemId,
           isPlaying: playerState.isPlaying,

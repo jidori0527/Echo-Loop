@@ -1,3 +1,4 @@
+import 'features/english_level/providers/english_level_provider.dart';
 import 'features/local_account/providers/local_account_providers.dart';
 import 'features/user_sync/providers/user_sync_providers.dart';
 import 'features/user_sync/providers/user_sync_settings_providers.dart';
@@ -57,7 +58,6 @@ import 'widgets/daily_goal_check_in_presenter.dart';
 import 'widgets/app_startup_gate.dart';
 import 'widgets/app_toast.dart';
 import 'features/community_collections/data/trigger_community_sync.dart';
-import 'features/community_collections/download/community_download_notifier.dart';
 import 'features/onboarding_survey/data/onboarding_survey_storage.dart';
 import 'features/onboarding_survey/providers/onboarding_survey_provider.dart';
 import 'features/onboarding_survey/providers/user_onboarding_sync_provider.dart';
@@ -69,6 +69,7 @@ import 'features/user_region/user_region_providers.dart';
 import 'features/subscription/providers/subscription_controller.dart';
 import 'features/subscription/providers/subscription_plans_provider.dart';
 import 'features/subscription/services/paddle_deep_link_handler.dart';
+import 'features/subscription/widgets/cancellation_survey_presenter.dart';
 import 'features/user_region/user_region_bootstrapper.dart';
 import 'features/user_preferences/providers/user_preferences_sync_providers.dart';
 
@@ -470,7 +471,7 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
           // 首个快照是启动时恢复的会话，刷新令牌也不代表重新登录。
           final userId = next.value?.user.id;
           if (sessionKnown && previousUserId != userId) {
-            final prompt = ref.read(syncLoginPromptProvider.notifier);
+            final prompt = ref.read(initialSyncPromptProvider.notifier);
             if (userId != null &&
                 ref.read(userSyncSettingsProvider).isEnabled) {
               prompt.request(userId);
@@ -497,13 +498,18 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
           unawaited(sync.onSessionChanged(syncUserId));
           unawaited(
             ref
+                .read(englishLevelProvider.notifier)
+                .onAccountChanged(syncUserId),
+          );
+          unawaited(
+            ref
                 .read(onboardingSyncProvider)
                 .onSessionChanged(isSignedIn: next.value != null),
           );
           unawaited(
             ref
                 .read(userPreferencesSyncServiceProvider)
-                .onSessionChanged(next.value?.user.id)
+                .onSessionChanged(syncUserId)
                 .catchError((Object error, StackTrace stackTrace) {
                   AppLogger.log(
                     'UserPreferencesSync',
@@ -586,6 +592,7 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
           );
           // Web 端可能修改了昵称或头像，回前台时静默拉取最新资料。
           unawaited(ref.read(userProfileProvider.notifier).refresh());
+          unawaited(ref.read(englishLevelProvider.notifier).synchronize());
         }
         // 回前台时条件重对账订阅权益（E8）。单一来源下每次刷新都是真实后端请求
         // （不再有 RC SDK 客户端缓存兜着），且退款/退订分歧主要靠 E6/E7 在后端
@@ -674,12 +681,14 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
           child: AppNoticePresenter(
             child: AiPacePresenter(
               router: router,
-              child: child ?? const SizedBox.shrink(),
+              child: CancellationSurveyPresenter(
+                router: router,
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),
       ),
-      scaffoldMessengerKey: communityDownloadScaffoldMessengerKey,
     );
   }
 }

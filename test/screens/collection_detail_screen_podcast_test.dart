@@ -26,6 +26,7 @@ import '../helpers/svg_icon_finder.dart';
 
 import '../helpers/mock_providers.dart';
 import '../helpers/test_app.dart';
+import '../helpers/toast_helpers.dart';
 
 class _MockPodcastRepository extends Mock implements PodcastRepository {}
 
@@ -96,14 +97,14 @@ void main() {
       await tester.tap(title);
       await tester.pumpAndSettle();
       expect(find.text('Connect Baidu Netdisk'), findsWidgets);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(appToastFinder, findsNothing);
     }
 
     await requestConnection();
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
     verify(() => cloud.refresh('drive')).called(1);
-    expect(find.byType(SnackBar), findsNothing);
+    expect(appToastFinder, findsNothing);
     await requestConnection();
     when(() => cloud.refresh('drive')).thenThrow(CloudFailure.network);
     Navigator.pop(tester.element(find.byType(BottomSheet)), true);
@@ -111,6 +112,9 @@ void main() {
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.textContaining('Check your network'), findsOneWidget);
     verify(() => cloud.refresh('drive')).called(2);
+    // 等待提示自动消失，避免遗留定时器。
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
   testWidgets('community collection detail displays the shared local header', (
     tester,
@@ -473,13 +477,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.drag(find.text('Episode One'), const Offset(0, 500));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-
-    expect(
-      find.text('Failed to refresh: Exception: rss failed'),
-      findsOneWidget,
-    );
+    await pumpUntilToast(tester, 'Failed to refresh: Exception: rss failed');
 
     await tester.tap(
       find.byKey(const ValueKey('podcast-feed-summary-inline-more')),
@@ -488,6 +486,7 @@ void main() {
 
     expect(find.text('Last refreshed: 2026-06-15 11:22'), findsNothing);
     expect(find.text('Failed · 2026-06-15 11:22'), findsOneWidget);
+    await dismissToasts(tester);
   });
 
   testWidgets('podcast 合集无单集且刷新失败时说明资料加载失败而不是暂无文件', (tester) async {

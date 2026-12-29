@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/baidu_netdisk/providers/baidu_connection.dart';
 import '../features/baidu_netdisk/providers/baidu_netdisk_import_tasks_provider.dart';
 import '../features/baidu_netdisk/providers/baidu_netdisk_providers.dart';
-import '../features/cloud_drive/cloud_failure.dart';
 import '../l10n/app_localizations.dart';
 import '../models/collection.dart' show CloudFolder;
 import '../services/app_logger.dart';
+import 'app_toast.dart';
+import 'cloud_access_gate.dart';
 import 'import_audio_sheet.dart';
 
 class CloudAccountButton extends ConsumerStatefulWidget {
@@ -106,10 +107,13 @@ class _CloudAccountButtonState extends ConsumerState<CloudAccountButton> {
     final l = AppLocalizations.of(context)!;
     try {
       final failure = status.failure;
-      if (failure == CloudFailure.authorization ||
-          failure == CloudFailure.accountChanged) {
-        final ok = await reconnectCloudDrive(context, expectedAccount: id);
-        if (mounted && ok == true) await widget.onConnected();
+      if (failure != null && failure.requiresReconnect) {
+        final connected = await reconnectCloudAccount(
+          context,
+          accountId: id,
+          reason: failure,
+        );
+        if (mounted && connected) await widget.onConnected();
         return;
       }
       final profile =
@@ -172,8 +176,7 @@ class _CloudAccountButtonState extends ConsumerState<CloudAccountButton> {
       } catch (error) {
         AppLogger.log('CloudDrive', '断开连接失败 类型=${error.runtimeType}');
         if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(l.cloudDisconnectFailed)));
+          showMessageToast(context, l.cloudDisconnectFailed);
         }
       } finally {
         if (mounted) ref.invalidate(baiduConnectionProvider);

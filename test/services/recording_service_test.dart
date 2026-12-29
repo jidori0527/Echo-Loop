@@ -16,6 +16,9 @@ class _Backend implements SpeechPracticeBackend {
   int shutdownCalls = 0;
   String? stopDiagnostics;
   final List<String> deletedRecordings = [];
+  @override
+  Future<int> getDeviceRamBytes() async => 0;
+
 
   @override
   bool get isSupported => true;
@@ -44,9 +47,6 @@ class _Backend implements SpeechPracticeBackend {
   Future<void> setRecognitionEnabled(bool enabled) async {
     recognitionSetting = enabled;
   }
-
-  @override
-  Future<int> getDeviceRamBytes() async => 0;
 
   @override
   Future<void> warmup({String locale = 'en-US'}) async {

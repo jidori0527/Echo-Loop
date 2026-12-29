@@ -12,6 +12,7 @@ import '../providers/app_update_provider.dart';
 import '../providers/developer_options_provider.dart';
 import '../providers/package_info_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_toast.dart';
 
 /// 德语版自有仓库与反馈渠道。
 ///
@@ -228,9 +229,7 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
     if (_devTapCount >= 7) {
       _devTapCount = 0;
       ref.read(showDeveloperOptionsProvider.notifier).setEnabled(true);
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(l10n.developerOptionsEnabled)));
+      showMessageToast(context, l10n.developerOptionsEnabled);
     }
   }
 }

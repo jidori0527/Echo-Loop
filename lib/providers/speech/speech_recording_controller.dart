@@ -24,7 +24,10 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/providers/auth_providers.dart';
 import '../../features/subscription/models/ai_quota_rejection.dart';
+import '../../features/subscription/providers/subscription_controller.dart';
+import '../../features/subscription/state/entitlement_state.dart';
 
 import '../../models/speech_practice_models.dart';
 import '../../services/app_logger.dart';
@@ -70,6 +73,9 @@ class SpeechRecordingState {
   /// 是否检测到语音
   final bool hasDetectedSpeech;
 
+  /// 此刻是否正在说话，仅由 VAD 事件更新，供录音按钮切换动画
+  final bool isVoiceActive;
+
   /// 当前静音时长
   final Duration silenceDuration;
 
@@ -83,6 +89,7 @@ class SpeechRecordingState {
     this.currentAttempt,
     this.liveTranscript,
     this.hasDetectedSpeech = false,
+    this.isVoiceActive = false,
     this.silenceDuration = Duration.zero,
     this.permissions = const SpeechPracticePermissionState(),
   });
@@ -106,6 +113,7 @@ class SpeechRecordingState {
     String? liveTranscript,
     bool clearLiveTranscript = false,
     bool? hasDetectedSpeech,
+    bool? isVoiceActive,
     Duration? silenceDuration,
     SpeechPracticePermissionState? permissions,
   }) {
@@ -122,6 +130,7 @@ class SpeechRecordingState {
           ? null
           : (liveTranscript ?? this.liveTranscript),
       hasDetectedSpeech: hasDetectedSpeech ?? this.hasDetectedSpeech,
+      isVoiceActive: isVoiceActive ?? this.isVoiceActive,
       silenceDuration: silenceDuration ?? this.silenceDuration,
       permissions: permissions ?? this.permissions,
     );
@@ -267,6 +276,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
 
   /// 本回合转录是否交给云端；开始录音时取设置快照，录音中途切换不影响当前回合。
   RealtimeAsrCaptureSession? _realtimeCapture;
+  AiQuotaRejection? _realtimeQuotaRejection;
   StreamSubscription<String>? _realtimeTranscriptSub;
   SpeechVadPipeline? _vadPipeline;
   StreamSubscription<SpeechPracticeEvent>? _vadEventSub;
@@ -487,6 +497,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       phase: SpeechRecordingPhase.idle,
       clearLiveTranscript: true,
       hasDetectedSpeech: false,
+      isVoiceActive: false,
       silenceDuration: Duration.zero,
     );
     await _enqueueCleanup(() async {
@@ -624,6 +635,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
         ),
         clearLiveTranscript: true,
         hasDetectedSpeech: false,
+        isVoiceActive: false,
         silenceDuration: Duration.zero,
       );
       return;
@@ -749,6 +761,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       currentAttempt: attempt,
       clearLiveTranscript: true,
       hasDetectedSpeech: false,
+      isVoiceActive: false,
       silenceDuration: Duration.zero,
     );
   }
@@ -803,6 +816,22 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     }
   }
 
+  /// 实时识别不可用时保留录音。连接失败已由全局通知提示，这里不再重复文案。
+  void _finishWithRealtimeFailure({
+    required String promptId,
+    required String filePath,
+  }) {
+    final quotaRejection = _realtimeQuotaRejection;
+    _finishWithCloudFailure(
+      promptId: promptId,
+      filePath: filePath,
+      status: quotaRejection == null
+          ? SpeechPracticeAttemptStatus.error
+          : SpeechPracticeAttemptStatus.quotaExceeded,
+      quotaRejection: quotaRejection,
+    );
+  }
+
   /// 云端转录失败时保留录音，回到 idle 并写入失败状态。
   void _finishWithCloudFailure({
     required String promptId,
@@ -821,6 +850,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       ),
       clearLiveTranscript: true,
       hasDetectedSpeech: false,
+      isVoiceActive: false,
       silenceDuration: Duration.zero,
     );
   }
@@ -897,6 +927,80 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     }
   }
 
+  Future<void> _openRealtimeAsrIfEntitled(
+    int generation,
+    String promptId,
+  ) async {
+    final accessToken = ref.read(supabaseSessionProvider).value?.accessToken;
+    if (accessToken == null || accessToken.isEmpty) return;
+    try {
+      if (ref.read(subscriptionControllerProvider).status !=
+          EntitlementStatus.premium) {
+        AppLogger.log(
+          'SpeechRec',
+          'ASR 路径=synchronous entitlement=free_or_unknown',
+        );
+        return;
+      }
+      final connectionFuture = ref
+          .read(realtimeAsrRepositoryProvider)
+          .openSession(
+            feature: RealtimeAsrFeature.listenRepeat,
+            accessToken: accessToken,
+          );
+      final capture = RealtimeAsrCaptureSession(
+        connectionFuture: connectionFuture,
+        onFailure: (error) {
+          AppLogger.log('SpeechRec', '实时识别失败 code=${error.code}');
+          if (!_isCurrentRound(generation, promptId)) return;
+          final quotaRejection = error.quotaRejection;
+          if (quotaRejection != null) {
+            _realtimeQuotaRejection = quotaRejection;
+            if (!quotaRejection.isPaidPlan) {
+              ref.read(entitlementQuotaDivergenceHandlerProvider)(
+                'listenRepeat',
+              );
+            }
+          }
+          // 识别只影响评分：录音继续，停止后仍保留可回放的录音。
+        },
+      );
+      _realtimeCapture = capture;
+      unawaited(
+        capture.ready
+            .then((_) {
+              if (!_isCurrentRound(generation, promptId)) {
+                unawaited(capture.cancel());
+                return;
+              }
+              _realtimeTranscriptSub = capture.transcripts.listen(
+                (transcript) {
+                  if (!_isCurrentRound(generation, promptId) || _isStopping) {
+                    return;
+                  }
+                  _handlePartialTranscript(
+                    SpeechPracticeEvent(
+                      type: SpeechPracticeEventType.partialTranscriptUpdated,
+                      promptId: promptId,
+                      transcript: transcript,
+                    ),
+                    generation,
+                  );
+                },
+                onError: (Object error) => AppLogger.log(
+                  'SpeechRec',
+                  '实时转录事件失败: ${error.runtimeType}',
+                ),
+              );
+            })
+            .catchError((Object _) {}),
+      );
+      AppLogger.log('SpeechRec', 'ASR 路径=realtime entitlement=premium');
+    } on Object catch (error) {
+      AppLogger.log('SpeechRec', '实时会话启动异常: ${error.runtimeType}');
+    }
+  }
+
   Future<void> _closeRealtimeAsr() async {
     await _vadEventSub?.cancel();
     _vadEventSub = null;
@@ -931,6 +1035,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     _lastVoicedTimestamp ??= DateTime.now();
     state = state.copyWith(
       hasDetectedSpeech: true,
+      isVoiceActive: true,
       silenceDuration: Duration.zero,
     );
 
@@ -942,7 +1047,11 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
   void _handleSilenceProgress(SpeechPracticeEvent event, int generation) {
     if (!_isCurrentRound(generation, event.promptId)) return;
     final silence = event.silenceDuration ?? Duration.zero;
-    state = state.copyWith(silenceDuration: silence);
+    state = state.copyWith(
+      silenceDuration: silence,
+      isVoiceActive:
+          state.hasDetectedSpeech && silence < voiceActiveSilenceTolerance,
+    );
 
     // 累加有声时长
     _updateVoicedDuration(silence);

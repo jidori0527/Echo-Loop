@@ -12,7 +12,7 @@ import '../../models/audio_item.dart';
 import '../../models/media_engine_state.dart';
 import '../../models/sentence_playback_result.dart';
 import '../../models/word_highlight_binding.dart';
-import '../../services/background_audio_handler.dart';
+import '../../services/background_media_session.dart';
 import '../../services/echo_loop_media_handler.dart';
 import '../../services/app_logger.dart';
 import '../../services/media_kit_player_backend.dart';
@@ -32,7 +32,8 @@ MediaPlayerBackend Function() mediaBackendFactory(Ref ref) {
 
 /// 测试缝：默认读全局 router，测试 override 成纯 Dart router。
 @Riverpod(keepAlive: true)
-MediaSessionRouter mediaSessionRouter(Ref ref) => echoLoopMediaSessionRouter;
+MediaSessionRouter mediaSessionRouter(Ref ref) =>
+    backgroundMediaSessionCoordinator.router;
 
 /// 测试缝：音频缓冲的断音历史读取。
 ///
@@ -415,7 +416,7 @@ class MediaEngine extends _$MediaEngine {
     // media_kit 前台播放不依赖 AudioService；测试 fake backend 也不应触发
     // 真实平台媒体会话初始化，否则 flutter_tester 会访问不存在的平台插件。
     if (publishToSystemMediaSession && _backend is MediaKitPlayerBackend) {
-      retryEchoLoopAudioServiceOnPlayback();
+      retryBackgroundMediaSessionOnPlayback();
     }
     state = state.copyWith(
       isLoading: true,
@@ -634,6 +635,16 @@ class MediaEngine extends _$MediaEngine {
     'detach-screen',
     () => _detachFromScreen(reason: 'screen-release'),
   );
+
+  /// 卸载当前媒体并关闭其文件，保留 native Player 供后续复用。
+  ///
+  /// 页面退出只暂停播放，文件仍被占用；批量删除素材文件前调用，否则 Windows 上无法删除。
+  Future<void> unloadMedia() async {
+    await releaseFromScreen();
+    await _enqueueLifecycle('unload-media', () async {
+      await _backend?.stop();
+    });
+  }
 
   /// 释放页面所有权，但不销毁全局共享的 native Player。
   Future<void> _detachFromScreen({required String reason}) async {

@@ -22,7 +22,6 @@ import 'package:echo_loop/models/intensive_listen_settings.dart';
 import 'package:echo_loop/models/media_learning_startup.dart';
 import 'package:echo_loop/models/media_load_result.dart';
 import 'package:echo_loop/models/media_engine_state.dart';
-import 'package:echo_loop/providers/audio_engine/audio_engine_provider.dart';
 import 'package:echo_loop/providers/media_engine/media_engine_provider.dart';
 import 'package:echo_loop/providers/learning_progress_provider.dart';
 import 'package:echo_loop/providers/learning_session/learning_session_provider.dart';
@@ -321,7 +320,6 @@ Widget _createTestWidget({
       speechPermissionServiceProvider.overrideWithValue(
         _FakeSpeechPermissionService(),
       ),
-      audioEngineProvider.overrideWith(() => TestAudioEngine()),
       mediaEngineProvider.overrideWith(_VideoViewMediaEngine.new),
       learningProgressProvider.overrideWith(
         () => TestLearningProgressNotifier(),
@@ -329,7 +327,6 @@ Widget _createTestWidget({
       learningSessionProvider.overrideWith(
         () => TestLearningSession(
           const LearningSessionState(
-            learningMode: LearningMode.listenAndRepeat,
             audioItemId: 'a1',
           ),
         ),
@@ -817,6 +814,35 @@ void main() {
         find.byKey(playbackCenterIconKey(PlaybackToggleIcon.pause)),
         findsOneWidget,
       );
+    });
+
+    testWidgets('录音中检测到人声时录音按钮切换为声波条', (tester) async {
+      final controller = _TestListenAndRepeatController(
+        createState(phase: const WaitingForUser(WaitingReason.userInteraction)),
+        createTestSentences(count: 3),
+        startPlayingNoop: true,
+      );
+      await tester.pumpWidget(
+        _createTestWidget(
+          controller: controller,
+          recordingState: const SpeechRecordingState(
+            phase: SpeechRecordingPhase.speaking,
+            promptId: 'lar:test-audio:0',
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final voiceBars = find.byKey(const ValueKey('recording-voice-bars'));
+      expect(voiceBars, findsNothing);
+
+      final notifier = ProviderScope.containerOf(
+        tester.element(find.byType(RecordingButton)),
+      ).read(speechRecordingControllerProvider.notifier);
+      notifier.state = notifier.state.copyWith(isVoiceActive: true);
+      await tester.pump();
+      expect(voiceBars, findsOneWidget);
     });
 
     testWidgets('停止录音后 idle 态不应继续显示红色录音按钮', (tester) async {

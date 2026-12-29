@@ -3,7 +3,7 @@
 </div>
 
 <div align="center">
-  <img src="assets/icon/app-icon-1024-rounded.png" alt="Echo Loop" width="128" />
+  <img src="assets/screenshots/en/header.png" alt="Catch every word" width="100%" />
 
   <h1>Echo Loop — The Most Professional English Intensive Listening App</h1>
 
@@ -51,18 +51,16 @@ After the first pass, spaced review reinforces the material, and hard sentences 
 
 <table>
   <tr>
-    <td align="center"><img src="assets/screenshots/01-import.png" alt="Import audio" width="180" /><br/><sub>Import audio, start practicing</sub></td>
-    <td align="center"><img src="assets/screenshots/02-loop.png" alt="Scientific practice" width="180" /><br/><sub>Scientific practice, listen-speak loop</sub></td>
-    <td align="center"><img src="assets/screenshots/03-reminder.png" alt="Auto reminders" width="180" /><br/><sub>Auto reminders, visible progress</sub></td>
-    <td align="center"><img src="assets/screenshots/04-intensive.png" alt="Sentence-by-sentence" width="180" /><br/><sub>Sentence-by-sentence intensive listening</sub></td>
-    <td align="center"><img src="assets/screenshots/05-analysis.png" alt="Sense group split" width="180" /><br/><sub>Sense-group split, hard sentence analysis</sub></td>
+    <td align="center"><img src="assets/screenshots/en/01-hero.png" alt="Hear it. Get it. Say it." width="200" /></td>
+    <td align="center"><img src="assets/screenshots/en/02-plan.png" alt="Always know what’s next" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/en/03-intensive-listening.png" alt="Break down hard sentences" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/en/04-listen-and-repeat.png" alt="Say it until it sticks" width="200" /></td>
   </tr>
   <tr>
-    <td align="center"><img src="assets/screenshots/06-retell.png" alt="Paragraph retelling" width="180" /><br/><sub>Retelling: turn comprehension into output</sub></td>
-    <td align="center"><img src="assets/screenshots/07-favorites.png" alt="Saved sentences" width="180" /><br/><sub>Saved hard sentences, practice to mastery</sub></td>
-    <td align="center"><img src="assets/screenshots/08-flashcard.png" alt="Flashcard review" width="180" /><br/><sub>Flashcard review with original context</sub></td>
-    <td align="center"><img src="assets/screenshots/09-freestyle.png" alt="Freestyle practice" width="180" /><br/><sub>Practice freely at your own pace</sub></td>
-    <td align="center"><img src="assets/icon/app-icon-1024-rounded.png" alt="Echo Loop" width="120" /></td>
+    <td align="center"><img src="assets/screenshots/en/05-retell.png" alt="Hide the text. Tell it your way." width="200" /></td>
+    <td align="center"><img src="assets/screenshots/en/06-flashcard.png" alt="Learn words in real sentences" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/en/07-library.png" alt="Practice with audio you love" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/en/08-progress.png" alt="A little a day adds up" width="200" /></td>
   </tr>
 </table>
 
@@ -356,7 +354,7 @@ Thanks to [Yang Yan](https://sfs.muc.edu.cn/info/1063/3729.htm) (School of Forei
 
 **Core dependencies**
 
-- Audio & video: [just_audio](https://pub.dev/packages/just_audio) · [audio_session](https://pub.dev/packages/audio_session) · [media_kit](https://pub.dev/packages/media_kit) · [ffmpeg_kit_flutter_new_min](https://pub.dev/packages/ffmpeg_kit_flutter_new_min)
+- Audio & video: [media_kit](https://pub.dev/packages/media_kit) · [audio_service](https://pub.dev/packages/audio_service) · [audio_session](https://pub.dev/packages/audio_session) · [ffmpeg_kit_flutter_new_min](https://pub.dev/packages/ffmpeg_kit_flutter_new_min)
 - Data & state: [drift](https://pub.dev/packages/drift) · [flutter_riverpod](https://pub.dev/packages/flutter_riverpod)
 - Text processing: [subtitle](https://pub.dev/packages/subtitle) · [lemmatizerx](https://pub.dev/packages/lemmatizerx)
 - System capabilities: [file_picker](https://pub.dev/packages/file_picker) · [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications)

@@ -10,7 +10,7 @@
 > 构建产物为**未签名 IPA**，通过本仓库的 `ios.yml` 工作流产出。
 
 <div align="center">
-  <img src="assets/icon/app-icon-1024-rounded.png" alt="Echo Loop" width="128" />
+  <img src="assets/screenshots/zh/header.png" alt="听懂每一句" width="100%" />
 
   <h1>Echo Loop — 最专业的英语精听 App</h1>
 
@@ -60,18 +60,16 @@
 
 <table>
   <tr>
-    <td align="center"><img src="assets/screenshots/01-import.png" alt="导入音频" width="180" /><br/><sub>导入音频，开始练习</sub></td>
-    <td align="center"><img src="assets/screenshots/02-loop.png" alt="科学练习" width="180" /><br/><sub>科学练习，听说闭环</sub></td>
-    <td align="center"><img src="assets/screenshots/03-reminder.png" alt="自动提醒" width="180" /><br/><sub>自动提醒，进步可见</sub></td>
-    <td align="center"><img src="assets/screenshots/04-intensive.png" alt="逐句精听" width="180" /><br/><sub>逐句精听，难句标注</sub></td>
-    <td align="center"><img src="assets/screenshots/05-analysis.png" alt="意群划分" width="180" /><br/><sub>意群划分，难句解析</sub></td>
+    <td align="center"><img src="assets/screenshots/zh/01-hero.png" alt="听得懂，才说得出" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/zh/02-plan.png" alt="下一步练什么，早就排好了" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/zh/03-intensive-listening.png" alt="听不懂的长句，拆开来听" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/zh/04-listen-and-repeat.png" alt="难句跟着读，读到顺口" width="200" /></td>
   </tr>
   <tr>
-    <td align="center"><img src="assets/screenshots/06-retell.png" alt="段落复述" width="180" /><br/><sub>段落复述，听懂变成会说</sub></td>
-    <td align="center"><img src="assets/screenshots/07-favorites.png" alt="难句收藏" width="180" /><br/><sub>难句收藏，熟中生巧</sub></td>
-    <td align="center"><img src="assets/screenshots/08-flashcard.png" alt="闪卡复习" width="180" /><br/><sub>闪卡复习，原句再现</sub></td>
-    <td align="center"><img src="assets/screenshots/09-freestyle.png" alt="自由练习" width="180" /><br/><sub>按你的节奏，自由练习</sub></td>
-    <td align="center"><img src="assets/icon/app-icon-1024-rounded.png" alt="Echo Loop" width="120" /></td>
+    <td align="center"><img src="assets/screenshots/zh/05-retell.png" alt="遮住原文，用自己的话讲" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/zh/06-flashcard.png" alt="生词记不牢？放回原句里记" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/zh/07-library.png" alt="播客、网盘、视频，都能拿来练" width="200" /></td>
+    <td align="center"><img src="assets/screenshots/zh/08-progress.png" alt="每天练一点，进步看得见" width="200" /></td>
   </tr>
 </table>
 
@@ -370,7 +368,7 @@ AI 功能会产生持续的运营成本，会员收入有助于项目长期维�
 
 **核心依赖**
 
-- 音频与视频：[just_audio](https://pub.dev/packages/just_audio) · [audio_session](https://pub.dev/packages/audio_session) · [media_kit](https://pub.dev/packages/media_kit) · [ffmpeg_kit_flutter_new_min](https://pub.dev/packages/ffmpeg_kit_flutter_new_min)
+- 音频与视频：[media_kit](https://pub.dev/packages/media_kit) · [audio_service](https://pub.dev/packages/audio_service) · [audio_session](https://pub.dev/packages/audio_session) · [ffmpeg_kit_flutter_new_min](https://pub.dev/packages/ffmpeg_kit_flutter_new_min)
 - 数据与状态：[drift](https://pub.dev/packages/drift) · [flutter_riverpod](https://pub.dev/packages/flutter_riverpod)
 - 文本处理：[subtitle](https://pub.dev/packages/subtitle) · [lemmatizerx](https://pub.dev/packages/lemmatizerx)
 - 系统能力：[file_picker](https://pub.dev/packages/file_picker) · [flutter_local_notifications](https://pub.dev/packages/flutter_local_notifications)

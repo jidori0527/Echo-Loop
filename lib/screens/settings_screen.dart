@@ -9,6 +9,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/daily_goal_check_in/providers/daily_check_in_share_provider.dart';
+import '../features/english_level/widgets/english_level_tile.dart';
 
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -29,6 +30,7 @@ import '../providers/audio_library_provider.dart';
 import '../providers/collection_provider.dart';
 import '../providers/learning_progress_provider.dart';
 import '../providers/new_user_guide_provider.dart';
+import '../providers/notification_permission_provider.dart';
 import '../providers/tag_provider.dart';
 import '../analytics/analytics_providers.dart';
 import '../analytics/models/event_names.dart';
@@ -40,6 +42,7 @@ import '../features/auth/screens/account_screen.dart';
 import '../features/user_sync/providers/user_sync_providers.dart';
 import '../features/user_sync/providers/user_sync_settings_providers.dart';
 import '../features/user_sync/widgets/user_sync_entry.dart';
+import '../features/level_assessment/widgets/assessment_reset_tile.dart';
 import '../features/profile/providers/user_profile_provider.dart';
 import '../features/profile/widgets/user_avatar.dart';
 import '../features/rating_prompt/presentation/rating_prompt_status_dialog.dart';
@@ -89,6 +92,7 @@ import 'reminder_settings_screen.dart';
 import 'about_echo_loop_screen.dart';
 import '../services/runtime_endpoint_router.dart';
 import '../widgets/common/svg_action_icon.dart';
+import '../widgets/app_toast.dart';
 
 const double _settingsLeadingIconExtent = 32;
 const double _settingsSvgIconExtent = 26;
@@ -391,6 +395,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context,
       title: l10n.learningSection,
       children: [
+        const EnglishLevelTile(),
         _buildNativeLanguageTile(context, l10n, settings, settingsController),
         ListTile(
           leading: _settingsSvgIcon('assets/icon/book-shelf.svg'),
@@ -546,27 +551,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
         ),
-        ListTile(
-          leading: _settingsSvgIcon('assets/icon/bell.svg'),
-          title: Text(l10n.reminderSettings),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (reminderSettings.savedReviewReminderEnabled)
-                Text(
-                  reminderSettings.formattedTime,
-                  style: TextStyle(color: colorScheme.onSurfaceVariant),
-                ),
-              const SizedBox(width: AppSpacing.xs),
-              const Icon(Icons.chevron_right),
-            ],
-          ),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const ReminderSettingsScreen(),
+        // 平台没有系统通知能力（如 Windows）时，提醒不会送达，不提供设置入口。
+        if (ref.watch(notificationPermissionReporterProvider).isSupported)
+          ListTile(
+            leading: _settingsSvgIcon('assets/icon/bell.svg'),
+            title: Text(l10n.reminderSettings),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (reminderSettings.savedReviewReminderEnabled)
+                  Text(
+                    reminderSettings.formattedTime,
+                    style: TextStyle(color: colorScheme.onSurfaceVariant),
+                  ),
+                const SizedBox(width: AppSpacing.xs),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ReminderSettingsScreen(),
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -602,11 +609,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const Icon(Icons.chevron_right),
               ],
             ),
-            onTap: () {
-              // 进入配置页后由用户主动选择，返回时不再补弹登录提示。
-              ref.read(syncLoginPromptProvider.notifier).clear();
-              context.push(AppRoutes.userSyncSettings);
-            },
+            onTap: () => context.push(AppRoutes.userSyncSettings),
           ),
         ListTile(
           leading: _settingsThemedSvgIcon(context, 'assets/icon/trash-bin.svg'),
@@ -699,8 +702,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } else {
       message = l10n.clearCacheSuccess;
     }
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showMessageToast(context, message);
   }
 
   /// 清网络图片磁盘缓存，返回释放字节数（best-effort）。
@@ -845,9 +847,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (_devTapCount >= 7) {
       _devTapCount = 0;
       ref.read(showDeveloperOptionsProvider.notifier).setEnabled(true);
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(l10n.developerOptionsEnabled)));
+      showMessageToast(context, l10n.developerOptionsEnabled);
     }
   }
 
@@ -953,6 +953,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: Text(l10n.resetOnboarding),
           onTap: () => _resetOnboarding(context, ref, l10n),
         ),
+        AssessmentResetTile(leading: _emojiIcon('🎧')),
         if (_kEnableDemoMode)
         ListTile(
           leading: _emojiIcon('🎭'),
@@ -1071,8 +1072,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await ref.read(guideControllerProvider.notifier).resetAll();
 
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.resetNewUserGuideDone)));
+    showMessageToast(context, l10n.resetNewUserGuideDone);
   }
 
   /// 重置 Onboarding 问卷状态：清空问卷答案 SP key，便于开发调试。
@@ -1093,8 +1093,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await storage.clear();
 
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.resetOnboardingDone)));
+    showMessageToast(context, l10n.resetOnboardingDone);
   }
 
   /// 清除当前账号的本机同步进度，便于重新验证首次同步流程。
@@ -1103,7 +1102,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     WidgetRef ref,
     AppLocalizations l10n,
   ) async {
-    final messenger = ScaffoldMessenger.of(context);
+    final overlayState = Overlay.of(context, rootOverlay: true);
     final service = ref.read(userSyncServiceProvider);
     final expectedUserId = service.activeUserId;
     if (expectedUserId == null) return;
@@ -1137,8 +1136,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       await service.resetSyncState(expectedUserId: expectedUserId);
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.userSyncResetStateDone)),
+      showAppToast(
+        overlayState: overlayState,
+        message: l10n.userSyncResetStateDone,
       );
     } catch (error) {
       AppLogger.log(
@@ -1146,8 +1146,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         '开发者手动重置同步状态失败 errorType=${error.runtimeType}',
       );
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.userSyncResetStateFailed)),
+      showAppToast(
+        overlayState: overlayState,
+        message: l10n.userSyncResetStateFailed,
       );
     } finally {
       if (mounted) setState(() => _resettingUserSync = false);
@@ -1217,8 +1218,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
       controller.setDemoModeLoading(false);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Demo mode error: $e')));
+      showMessageToast(context, 'Demo mode error: $e');
     }
   }
 

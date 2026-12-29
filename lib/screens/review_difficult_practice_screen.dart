@@ -513,7 +513,7 @@ class _ReviewDifficultPracticeScreenState
     // watch 录音相关状态（仅监听 build 中实际使用的字段，避免转录更新触发重建）
     ref.watch(
       speechRecordingControllerProvider.select(
-        (s) => (s.phase, s.currentAttempt, s.promptId),
+        (s) => (s.phase, s.currentAttempt, s.promptId, s.isVoiceActive),
       ),
     );
     final turnState = ref.read(speechRecordingControllerProvider);
@@ -594,6 +594,8 @@ class _ReviewDifficultPracticeScreenState
                                     sentenceIndex: currentSentence?.index,
                                   ),
                                   onBeforeOpen: () {
+                                    // 结束查词，避免选区操作条和词典面板留在 AI 助教弹窗后面。
+                                    _dictPanelHostKey.currentState?.closeIfOpen();
                                     if (playerState.isAnnotationMode) {
                                       player.repeatEngine?.onUserInteraction();
                                     } else {
@@ -882,6 +884,7 @@ class _ReviewDifficultPracticeScreenState
       l10n: l10n,
       theme: theme,
       recordingMode: recordingMode,
+      isVoiceActive: turnState.isVoiceActive,
       isProcessing: isProcessing,
       currentAttempt: currentAttempt,
       hintText: isPlaying ? l10n.listenAndRepeatListenHint : null,

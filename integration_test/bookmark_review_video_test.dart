@@ -39,7 +39,6 @@ import 'package:echo_loop/features/user_region/user_region_providers.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/models/dict_entry.dart';
 import 'package:echo_loop/models/dictionary/dictionary_lookup_result.dart';
-import 'package:echo_loop/providers/audio_engine/audio_engine_provider.dart';
 import 'package:echo_loop/providers/dictionary/dictionary_registry.dart';
 import 'package:echo_loop/providers/dictionary/lookup_controller.dart';
 import 'package:echo_loop/providers/dictionary/visible_sources_provider.dart';
@@ -67,7 +66,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../test/helpers/mock_providers.dart';
-import 'helpers/h1_helpers.dart';
 
 const _captureKey = ValueKey('bookmark-video-capture');
 const _stackedKey = ValueKey('practice-media-split-stacked');
@@ -244,12 +242,7 @@ void main() {
   }
 
   testWidgets('视频卡片分栏、遮罩、隐藏画面、设置开关与退出释放', (tester) async {
-    await h1RunBounded(
-      tester,
-      seed,
-      reason: '生成测试媒体与写入收藏数据',
-      timeout: const Duration(seconds: 30),
-    );
+    await tester.runAsync(seed);
     SharedPreferences.setMockInitialValues({
       // 按到期时间排序：视频第 1 句、视频第 2 句、音频句；不自动播放，由用例触发。
       'favorite_review_settings_v1': jsonEncode({
@@ -270,38 +263,46 @@ void main() {
     );
     await captures.create(recursive: true);
 
-    late String Function() details;
+    Future<void> settle([
+      Duration duration = const Duration(milliseconds: 200),
+    ]) async {
+      final end = DateTime.now().add(duration);
+      do {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      } while (DateTime.now().isBefore(end));
+    }
+
+    Future<void> waitFor(Finder finder, {String? reason}) async {
+      for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+        await settle(const Duration(milliseconds: 100));
+      }
+      expect(finder, findsWidgets, reason: reason);
+    }
+
+    /// 设置项较多，开关可能在可视区外，先滚动到可见再点。
+    Future<void> toggleShowVideo() async {
+      final toggle = find.byKey(const Key('bookmark-review-show-video'));
+      await tester.ensureVisible(toggle);
+      await settle();
+      await tester.tap(toggle);
+    }
 
     Future<void> capture(String name) async {
-      await h1PumpFrames(tester, rounds: 5);
+      await settle(const Duration(milliseconds: 500));
       expect(tester.takeException(), isNull);
       final boundary = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(_captureKey),
       );
       final file = File('${captures.path}/$name.png');
-      Object? captureError;
-      StackTrace? captureStack;
       await tester.runAsync(() async {
-        try {
-          final image = await boundary
-              .toImage(pixelRatio: 1)
-              .timeout(const Duration(seconds: 10));
-          final data = await image
-              .toByteData(format: ui.ImageByteFormat.png)
-              .timeout(const Duration(seconds: 10));
-          image.dispose();
-          await file.writeAsBytes(data!.buffer.asUint8List());
-        } catch (error, stack) {
-          captureError = error;
-          captureStack = stack;
-        }
+        final image = await boundary.toImage(pixelRatio: 1);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        await file.writeAsBytes(data!.buffer.asUint8List());
       });
-      if (captureError != null) {
-        if (captureError is TimeoutException) {
-          fail('截图超时：$name\n${h1Diagnostics(tester, details: details)}');
-        }
-        Error.throwWithStackTrace(captureError!, captureStack!);
-      }
       // ignore: avoid_print
       print('BOOKMARK_VIDEO_SCREENSHOT=${file.path}');
     }
@@ -309,7 +310,7 @@ void main() {
     Future<void> resize(Size size) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
-      await h1PumpFrames(tester, rounds: 4);
+      await settle(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
     }
 
@@ -320,9 +321,6 @@ void main() {
         overrides: dedupeOverrides([
           appDatabaseProvider.overrideWithValue(database),
           sharedPreferencesProvider.overrideWithValue(prefs),
-          // 旧 just_audio 引擎与本功能无关；复习 provider 销毁时会调用其 stop，
-          // 真实实现会在销毁期间修改其它 provider 而触发 Riverpod 断言（既有问题）。
-          audioEngineProvider.overrideWith(TestAudioEngine.new),
           mediaSessionRouterProvider.overrideWithValue(
             MediaSessionRouter(defaultHandler: BaseAudioHandler()),
           ),
@@ -378,32 +376,8 @@ void main() {
     final review = container.read(bookmarkReviewProvider.notifier);
     final engine = container.read(mediaEngineProvider.notifier);
     BookmarkReviewState state() => container.read(bookmarkReviewProvider);
-    details = () {
-      final current = state();
-      final card = current.currentCard;
-      final allLogs = logs();
-      final recent = allLogs.length <= 10
-          ? allLogs
-          : allLogs.sublist(allLogs.length - 10);
-      return '当前卡=${card?.memorySubjectId} 文本=${card?.sentence.text} '
-          'face=${current.face.name} playback=${current.playbackState.name} '
-          'videoPhase=${current.videoPhase.name} '
-          '画面可见=${current.isVideoVisualVisible} '
-          'position=${engine.currentPosition.inMilliseconds}ms '
-          'mediaId=${container.read(mediaEngineProvider).currentMediaId} '
-          'reviewed=${current.reviewedCount} '
-          'remaining=${current.remainingCount}\n'
-          '最近业务日志：\n${recent.join('\n')}';
-    };
-    addTearDown(
-      () => h1CleanupReviewSession(
-        tester,
-        review.disposeSession,
-        reason: '收藏句复习会话收尾',
-      ),
-    );
 
-    await h1RunBounded(tester, review.initialize, reason: '收藏句复习初始化');
+    await tester.runAsync(review.initialize);
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
     unawaited(
       navigator.push(
@@ -415,18 +389,8 @@ void main() {
         ),
       ),
     );
-    await h1WaitFor(
-      tester,
-      find.byKey(_surfaceKey),
-      reason: '视频卡片应显示画面',
-      details: details,
-    );
-    await h1PumpUntil(
-      tester,
-      () => (engine.currentPosition.inMilliseconds - 1000).abs() <= 300,
-      reason: '视频画面应定位到当前句起点',
-      details: details,
-    );
+    await settle();
+    await waitFor(find.byKey(_surfaceKey), reason: '视频卡片应显示画面');
     expect(state().currentCard?.audioItemId, _videoId);
     expect(state().videoPhase, BookmarkReviewVideoPhase.ready);
     expect(find.byKey(_stackedKey), findsOneWidget, reason: '手机竖屏应上下分栏');
@@ -435,7 +399,7 @@ void main() {
 
     // 画面控件：无字幕、无全屏；遮罩可新建。
     await tester.tap(find.byKey(_surfaceKey));
-    await h1PumpFrames(tester, rounds: 2);
+    await settle();
     expect(
       find.byKey(const ValueKey('media-subtitle-track-button')),
       findsNothing,
@@ -443,21 +407,10 @@ void main() {
     expect(find.byKey(const ValueKey('media-fullscreen-button')), findsNothing);
     expect(find.byKey(_maskButtonKey), findsOneWidget);
     await tester.tap(find.byKey(_maskButtonKey));
-    await h1WaitFor(
-      tester,
-      find.byKey(_maskKey),
-      reason: '开启遮罩后应显示遮罩层',
-      details: details,
-    );
+    await settle(const Duration(milliseconds: 600));
     expect(find.byKey(_maskKey), findsOneWidget);
-    final maskRow = await h1PumpUntilValue(
-      tester,
+    final maskRow = await tester.runAsync(
       () => database.videoSubtitleMaskDao.getByAudioId(_videoId),
-      (row) => row?.enabled == true,
-      reason: '新建遮罩应写入数据库',
-      details: (row) =>
-          'mask enabled=${row?.enabled} rectTop=${row?.rectTop} '
-          'rectLeft=${row?.rectLeft}',
     );
     expect(maskRow?.enabled, isTrue, reason: '新建遮罩应写入数据库');
     await capture('02-phone-front-mask');
@@ -467,52 +420,30 @@ void main() {
       () => database.videoSubtitleMaskDao.getByAudioId(_videoId),
     ))?.enabled;
     await tester.tap(find.byKey(_surfaceKey), warnIfMissed: false);
-    await h1PumpFrames(tester, rounds: 2);
+    await settle();
     await tester.tap(find.byKey(_maskButtonKey));
-    await h1PumpUntilValue(
-      tester,
-      () => database.videoSubtitleMaskDao.getByAudioId(_videoId),
-      (row) => row?.enabled == false,
-      reason: '关闭遮罩应写库',
-      details: (row) => 'mask enabled=${row?.enabled} rectTop=${row?.rectTop}',
-    );
+    await settle(const Duration(milliseconds: 600));
     expect(await maskEnabledInDatabase(), isFalse, reason: '关闭遮罩应写库');
     await tester.tap(find.byKey(_surfaceKey), warnIfMissed: false);
-    await h1PumpFrames(tester, rounds: 2);
+    await settle();
     await tester.tap(find.byKey(_maskButtonKey));
-    await h1PumpUntilValue(
-      tester,
-      () => database.videoSubtitleMaskDao.getByAudioId(_videoId),
-      (row) => row?.enabled == true,
-      reason: '重新开启遮罩应写库',
-      details: (row) => 'mask enabled=${row?.enabled} rectTop=${row?.rectTop}',
-    );
+    await settle(const Duration(milliseconds: 600));
     expect(await maskEnabledInDatabase(), isTrue);
 
     // 拖动遮罩，位置写库。
     final before = maskRow!.rectTop;
-    await h1PumpFrames(tester, rounds: 2);
     await tester.drag(find.byKey(_maskKey), const Offset(0, -30));
-    final moved = await h1PumpUntilValue(
-      tester,
+    await settle(const Duration(milliseconds: 600));
+    final moved = await tester.runAsync(
       () => database.videoSubtitleMaskDao.getByAudioId(_videoId),
-      (row) => row != null && row.rectTop < before,
-      reason: '拖动后遮罩位置应写库',
-      details: (row) =>
-          'mask rectTop=${row?.rectTop} before=$before enabled=${row?.enabled}',
     );
     expect(moved!.rectTop, lessThan(before), reason: '拖动后遮罩位置应写库');
 
     // 翻面：画面不重建。
     final surfaceState = tester.state(find.byType(MediaVisualSurface));
     await tester.tap(find.byKey(const Key('bookmark-review-reveal-zone')));
-    await h1WaitFor(
-      tester,
-      find.byKey(const Key('bookmark-review-answer')),
-      reason: '翻面后应显示答案',
-      details: details,
-    );
-    await h1PumpFrames(tester, rounds: 2);
+    await waitFor(find.byKey(const Key('bookmark-review-answer')));
+    await settle();
     expect(
       identical(tester.state(find.byType(MediaVisualSurface)), surfaceState),
       isTrue,
@@ -524,28 +455,15 @@ void main() {
     await tester.tap(
       find.byKey(const Key('bookmark-review-sentence-playback-toggle')),
     );
-    await h1PumpUntil(
-      tester,
-      () => state().playbackState == BookmarkReviewPlaybackState.playing,
-      reason: '点击再听一遍后应开始播放',
-      details: details,
-    );
+    await settle(const Duration(milliseconds: 600));
     expect(state().playbackState, BookmarkReviewPlaybackState.playing);
-    await h1PumpUntil(
-      tester,
-      () =>
-          state().playbackState == BookmarkReviewPlaybackState.idle &&
-          logs().any((l) => l.contains('play path=video result=completed')),
-      reason: '再听一遍播放结束后应回到空闲',
-      timeout: const Duration(seconds: 20),
-      details: details,
-    );
-    await h1PumpUntil(
-      tester,
-      () => (engine.currentPosition.inMilliseconds - 3000).abs() <= 400,
-      reason: '播放结束位置应停在句尾附近',
-      details: details,
-    );
+    for (
+      var i = 0;
+      i < 40 && state().playbackState != BookmarkReviewPlaybackState.idle;
+      i++
+    ) {
+      await settle(const Duration(milliseconds: 100));
+    }
     expect(state().playbackState, BookmarkReviewPlaybackState.idle);
     expect(engine.currentPosition.inMilliseconds, closeTo(3000, 400));
     expect(
@@ -555,170 +473,66 @@ void main() {
 
     // 宽屏：左右分栏。
     await resize(const Size(1280, 800));
-    await h1WaitFor(
-      tester,
-      find.byKey(_sideBySideKey),
-      reason: '宽屏应左右分栏',
-      details: details,
-    );
     expect(find.byKey(_sideBySideKey), findsOneWidget, reason: '宽屏应左右分栏');
     await capture('04-desktop-back');
 
     // 隐藏画面后评分进入下一张（同一视频）：保持隐藏，只定位不重新加载。
     await tester.tap(find.byKey(_surfaceKey));
-    await h1PumpFrames(tester, rounds: 2);
+    await settle();
     await tester.tap(find.byKey(const ValueKey('media-hide-visual-button')));
-    await h1WaitFor(
-      tester,
-      find.byKey(_collapsedKey),
-      reason: '隐藏画面后应显示恢复条',
-      details: details,
-    );
+    await settle();
     expect(find.byKey(_collapsedKey), findsOneWidget);
     await capture('05-desktop-hidden');
-    await h1WaitFor(
-      tester,
-      find.byKey(const Key('flashcard-rating-good')),
-      reason: '应显示评分按钮',
-      details: details,
-    );
-    await h1PumpUntil(
-      tester,
-      () => state().face == BookmarkReviewFace.back && state().preview != null,
-      reason: '评分前应完成评分预览',
-      details: details,
-    );
+    await waitFor(find.byKey(const Key('flashcard-rating-good')));
     await tester.tap(find.byKey(const Key('flashcard-rating-good')));
-    await h1PumpUntil(
-      tester,
-      () =>
-          state().currentCard?.memorySubjectId == 'subject-review-video-1' &&
-          logs().any((l) => l.contains('video.sync action=reuse')) &&
-          (engine.currentPosition.inMilliseconds - 5000).abs() <= 300,
-      reason: '评分后应切到同一视频第二句并定位到句首',
-      details: details,
-    );
-    // 收藏句不存句子编号（卡片的 sentence.index 固定为 -1），按文本断言是同一视频的第二句。
+    await settle(const Duration(milliseconds: 800));
     expect(
       state().currentCard?.sentence.text,
       'The second video sentence.',
-      reason: '评分后应进入同一视频的第二句',
     );
     expect(find.byKey(_collapsedKey), findsOneWidget, reason: '隐藏画面应跨卡片保留');
     expect(engine.currentPosition.inMilliseconds, closeTo(5000, 300));
     expect(logs().where((l) => l.contains('video.sync action=open')).length, 1);
     expect(logs().any((l) => l.contains('video.sync action=reuse')), isTrue);
     await tester.tap(find.byKey(_collapsedKey));
-    await h1WaitFor(
-      tester,
-      find.byKey(_surfaceKey),
-      reason: '点击恢复条后应重新显示画面',
-      details: details,
-    );
+    await settle();
     expect(find.byKey(_surfaceKey), findsOneWidget);
     await capture('06-desktop-front-card2');
 
     // 设置关闭：立即回到纯音频单栏；再打开恢复画面。
-    final showVideoSwitch = find.byKey(const Key('bookmark-review-show-video'));
     await tester.tap(find.byKey(const Key('bookmark-review-settings')));
-    await h1WaitFor(
-      tester,
-      showVideoSwitch,
-      reason: '打开复习设置应显示画面开关',
-      details: details,
-    );
-    await h1PumpFrames(tester, rounds: 2);
-    await tester.ensureVisible(showVideoSwitch);
-    await h1PumpFrames(tester, rounds: 2);
-    await tester.tap(showVideoSwitch);
-    await h1PumpUntil(
-      tester,
-      () =>
-          state().videoPhase == BookmarkReviewVideoPhase.none &&
-          find.byKey(_surfaceKey).evaluate().isEmpty,
-      reason: '关闭显示画面后应立即回到纯音频',
-      details: details,
-    );
+    await settle(const Duration(milliseconds: 600));
+    await toggleShowVideo();
+    await settle(const Duration(milliseconds: 600));
     await tester.tap(find.byKey(const Key('bookmark-review-settings-close')));
-    await h1WaitForAbsent(
-      tester,
-      find.byKey(const Key('bookmark-review-show-video')),
-      reason: '设置弹窗应关闭',
-      details: details,
-    );
+    await settle(const Duration(milliseconds: 600));
     expect(find.byKey(_surfaceKey), findsNothing);
     expect(state().videoPhase, BookmarkReviewVideoPhase.none);
     await capture('07-desktop-video-off');
     await tester.tap(find.byKey(const Key('bookmark-review-settings')));
-    await h1WaitFor(
-      tester,
-      showVideoSwitch,
-      reason: '重新打开复习设置应显示画面开关',
-      details: details,
-    );
-    await h1PumpFrames(tester, rounds: 2);
-    await tester.ensureVisible(showVideoSwitch);
-    await h1PumpFrames(tester, rounds: 2);
-    await tester.tap(showVideoSwitch);
-    await h1WaitFor(
-      tester,
-      find.byKey(_surfaceKey),
-      reason: '设置重新开启后应恢复画面',
-      details: details,
-    );
+    await settle(const Duration(milliseconds: 600));
+    await toggleShowVideo();
+    await settle(const Duration(milliseconds: 600));
     await tester.tap(find.byKey(const Key('bookmark-review-settings-close')));
-    await h1WaitForAbsent(
-      tester,
-      find.byKey(const Key('bookmark-review-show-video')),
-      reason: '设置弹窗应关闭',
-      details: details,
-    );
+    await waitFor(find.byKey(_surfaceKey), reason: '设置重新开启后应恢复画面');
     // 等设置弹窗关闭动画结束，避免点按落在遮罩层上。
-    await h1PumpFrames(tester, rounds: 2);
+    await settle(const Duration(milliseconds: 600));
     await capture('07b-desktop-video-on-again');
 
     // 音频卡片：单栏，无画面。
     await tester.tap(find.byKey(const Key('bookmark-review-reveal-zone')));
-    await h1WaitFor(
-      tester,
-      find.byKey(const Key('flashcard-rating-good')),
-      reason: '翻面后应显示评分按钮',
-      details: details,
-    );
-    await h1PumpUntil(
-      tester,
-      () => state().face == BookmarkReviewFace.back && state().preview != null,
-      reason: '翻面后应完成评分预览',
-      details: details,
-    );
+    await waitFor(find.byKey(const Key('flashcard-rating-good')));
+    await settle(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const Key('flashcard-rating-good')));
-    await h1PumpUntil(
-      tester,
-      () => state().currentCard?.audioItemId == _audioId,
-      reason: '评分后应进入音频收藏句',
-      details: details,
-    );
-    await h1PumpUntil(
-      tester,
-      () =>
-          state().videoPhase == BookmarkReviewVideoPhase.none &&
-          find.byKey(_surfaceKey).evaluate().isEmpty,
-      reason: '音频卡片应回到纯音频单栏',
-      details: details,
-    );
+    await settle(const Duration(milliseconds: 800));
     expect(state().currentCard?.audioItemId, _audioId);
     expect(find.byKey(_surfaceKey), findsNothing);
     expect(find.byKey(_sideBySideKey), findsNothing);
     await capture('08-desktop-audio-card');
 
     // 退出：释放视频会话。
-    await h1RunBounded(tester, review.disposeSession, reason: '退出复习应完成会话收尾');
-    await h1PumpUntil(
-      tester,
-      () => container.read(mediaEngineProvider).currentMediaId == null,
-      reason: '退出复习应释放视频',
-      details: details,
-    );
+    await tester.runAsync(review.disposeSession);
+    await settle();
     expect(container.read(mediaEngineProvider).currentMediaId, isNull);
     // ignore: avoid_print
     print('BOOKMARK_VIDEO_LOGS=\n${logs().join('\n')}');

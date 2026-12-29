@@ -6761,4 +6761,366 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pronunciationDrillRecordFailed =>
       'Recording evaluation failed, please retry';
+
+  @override
+  String get cancellationSurveyTitle => 'Why did you turn off auto-renewal?';
+
+  @override
+  String cancellationSurveyBody(String date) {
+    return 'Your membership stays active until $date.';
+  }
+
+  @override
+  String get cancellationSurveyAvoidAutoRenew =>
+      'I just don\'t want auto-renewal';
+
+  @override
+  String get cancellationSurveyTooExpensive => 'It\'s too expensive';
+
+  @override
+  String get cancellationSurveyLowUsage => 'I haven\'t been using it much';
+
+  @override
+  String get cancellationSurveyMissingFeature =>
+      'It\'s missing features or content I need';
+
+  @override
+  String get cancellationSurveyBadExperience =>
+      'I ran into problems or it\'s hard to use';
+
+  @override
+  String get cancellationSurveyOther => 'Other';
+
+  @override
+  String get cancellationSurveyCommentHint => 'Anything to add? (optional)';
+
+  @override
+  String get cancellationSurveySkip => 'Skip';
+
+  @override
+  String get cancellationSurveySubmit => 'Submit';
+
+  @override
+  String get premiumWebConfirmTimeout =>
+      'Payment not confirmed yet. If you\'ve paid, your membership will activate shortly. Please don\'t pay again.';
+
+  @override
+  String deleteConfirmTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get deleteLearningDataKeepFileHint =>
+      'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone. The media file will be kept.';
+
+  @override
+  String get recordingRatingFailed =>
+      'Couldn\'t score this. Your recording is saved.';
+
+  @override
+  String get recordingFailedRetry => 'Recording failed. Please try again.';
+
+  @override
+  String get favoritesEditVocabulary => 'Edit';
+
+  @override
+  String get favoritesEditVocabularyLabel => 'Display text';
+
+  @override
+  String get favoritesEditVocabularyEmpty => 'Text cannot be empty';
+
+  @override
+  String favoritesEditVocabularyTooLong(int max) {
+    return 'Up to $max characters';
+  }
+
+  @override
+  String get feedbackEmailHint => 'You can also email us';
+
+  @override
+  String get senseGroupWordTimestampsMissing =>
+      'The imported subtitles have no word-level timestamps, so chunks can\'t be played. Try cloud transcription.';
+
+  @override
+  String get discoverCategoryAll => 'All';
+
+  @override
+  String get removeCollection => 'Remove';
+
+  @override
+  String removeCollectionConfirmTitle(String name) {
+    return 'Remove \"$name\"?';
+  }
+
+  @override
+  String get deleteLearningDataHint =>
+      'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone.';
+
+  @override
+  String get authBrowserSignInPending => 'Finish signing in with your browser';
+
+  @override
+  String get subtitleSplitAtCursor => 'Split at cursor';
+
+  @override
+  String get removeCloudCollectionHint =>
+      'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone. Files in your cloud drive won\'t be affected.';
+
+  @override
+  String get mediaNotDownloadedTapToDownload =>
+      'Not downloaded yet. Tap here to download.';
+
+  @override
+  String get mediaFailedTapToRetry => 'Download failed. Tap here to retry.';
+
+  @override
+  String get favoriteSentenceTextPending =>
+      'Open and download the material and its subtitles to show this sentence';
+
+  @override
+  String get authEraseLocalDataFailed =>
+      'Couldn\'t erase data on this device. Please try again.';
+
+  @override
+  String get englishLevelTitle => 'English level';
+
+  @override
+  String englishLevelRange(String low, String high) {
+    return '$low–$high';
+  }
+
+  @override
+  String get englishLevelCurrent => 'Current level';
+
+  @override
+  String get englishLevelNotSet => 'Not set';
+
+  @override
+  String get englishLevelNotSetTitle => 'No English level yet';
+
+  @override
+  String get englishLevelNotSetHint =>
+      'Take a listening test (about 3–5 minutes), or set your level yourself.';
+
+  @override
+  String get englishLevelSourceAssessment => 'From your listening test';
+
+  @override
+  String get englishLevelSourceManual => 'Set by you';
+
+  @override
+  String get englishLevelSourceSelfAssessment => 'Based on your own estimate';
+
+  @override
+  String englishLevelLastAssessed(String date) {
+    return 'Last tested: $date';
+  }
+
+  @override
+  String get englishLevelSetManually => 'Set level myself';
+
+  @override
+  String get englishLevelManualTitle => 'Choose your level';
+
+  @override
+  String get englishLevelManualHint =>
+      'Pick the description closest to what you can understand by ear.';
+
+  @override
+  String englishLevelUpdated(String level) {
+    return 'English level set to $level';
+  }
+
+  @override
+  String get englishLevelTakeTest => 'Take the test';
+
+  @override
+  String get englishLevelPreA1Description =>
+      'Can barely understand spoken English';
+
+  @override
+  String get englishLevelA1Description =>
+      'Can only understand simple words and short sentences';
+
+  @override
+  String get englishLevelA2Description =>
+      'Can understand slow, simple everyday conversations';
+
+  @override
+  String get englishLevelB1Description =>
+      'Can understand the main points of familiar topics';
+
+  @override
+  String get englishLevelB2Description =>
+      'Can understand fairly complex conversations and extended speech';
+
+  @override
+  String get englishLevelC1PlusDescription =>
+      'Can understand complex and unfamiliar topics, including details and implied meanings';
+
+  @override
+  String get levelAssessmentTitle => 'Listening test';
+
+  @override
+  String get levelAssessmentStart => 'Start test';
+
+  @override
+  String get levelAssessmentRestart => 'Retake test';
+
+  @override
+  String get levelAssessmentSelfRatingTitle => 'First, rate your own listening';
+
+  @override
+  String get levelAssessmentSelfRatingHint =>
+      'How much spoken English do you usually understand? Pick the closest option.';
+
+  @override
+  String get levelAssessmentSelfRatingNext => 'Continue';
+
+  @override
+  String get levelAssessmentIntroTitle => 'How the test works';
+
+  @override
+  String get levelAssessmentIntroListen => 'Listen without subtitles';
+
+  @override
+  String get levelAssessmentIntroListenDetail =>
+      'Clips are about 5–20 seconds. You can play each one twice.';
+
+  @override
+  String get levelAssessmentIntroAnswer => 'Answer one question';
+
+  @override
+  String get levelAssessmentIntroAnswerDetail =>
+      'Didn’t understand? Choose “I didn’t catch it” instead of guessing.';
+
+  @override
+  String get levelAssessmentIntroTime => 'About 3–5 minutes';
+
+  @override
+  String get levelAssessmentExampleLabel => 'Sample question';
+
+  @override
+  String get levelAssessmentExampleQuestion =>
+      'How is the speaker getting to work today?';
+
+  @override
+  String get levelAssessmentExampleOptionWalk => 'On foot';
+
+  @override
+  String get levelAssessmentExampleOptionBus => 'By bus';
+
+  @override
+  String get levelAssessmentExampleOptionCar => 'By car';
+
+  @override
+  String get levelAssessmentRatingUnsure => 'I’m not sure about my level';
+
+  @override
+  String get levelAssessmentUsePreA1 => 'Use this level';
+
+  @override
+  String get levelAssessmentTestAnyway => 'Take the test anyway';
+
+  @override
+  String get levelAssessmentPlay => 'Play audio';
+
+  @override
+  String get levelAssessmentPlaying => 'Playing…';
+
+  @override
+  String levelAssessmentPlaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count plays left',
+      one: '1 play left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get levelAssessmentPlaysUsed => 'No plays left';
+
+  @override
+  String get levelAssessmentPlaybackFailed =>
+      'Couldn’t play the audio. Tap to try again; this play wasn’t counted.';
+
+  @override
+  String get levelAssessmentListenFirst =>
+      'The question appears after you’ve listened once.';
+
+  @override
+  String get levelAssessmentUnsure => 'I didn’t catch it';
+
+  @override
+  String get levelAssessmentNext => 'Next';
+
+  @override
+  String get levelAssessmentLoading => 'Loading question';
+
+  @override
+  String get levelAssessmentLoadFailed =>
+      'Couldn’t load the question. Check your connection and try again.';
+
+  @override
+  String get levelAssessmentViewResult => 'See result';
+
+  @override
+  String get levelAssessmentKeepGoing => 'Keep going';
+
+  @override
+  String get levelAssessmentOfferTitle => 'Your result is ready';
+
+  @override
+  String get levelAssessmentOfferMessage =>
+      'Answer a few more questions for a more accurate result.';
+
+  @override
+  String get levelAssessmentExitTitle => 'Leave the test?';
+
+  @override
+  String get levelAssessmentExitMessage =>
+      'The test isn’t finished, so you won’t get a result yet.';
+
+  @override
+  String get levelAssessmentExitWithResultMessage =>
+      'Your result so far will be saved.';
+
+  @override
+  String get levelAssessmentExitResultSaved => 'Test result saved';
+
+  @override
+  String get levelAssessmentExitSelfRatingSaved =>
+      'Test not finished. Using your own estimate for now.';
+
+  @override
+  String get levelAssessmentExitLevelKept =>
+      'Test not finished. Your level is unchanged.';
+
+  @override
+  String get levelAssessmentExitNotFinished =>
+      'Test not finished. Your level isn’t set yet.';
+
+  @override
+  String get levelAssessmentResultTitle => 'Your listening level';
+
+  @override
+  String get levelAssessmentMoreAccurate =>
+      'Answer a few more questions for a more accurate result.';
+
+  @override
+  String get levelAssessmentSavedNote =>
+      'Saved as your English level. You can change it anytime in Me.';
+
+  @override
+  String get levelAssessmentContinue => 'Answer a few more';
+
+  @override
+  String get levelAssessmentReminderTitle =>
+      'Find your English listening level';
+
+  @override
+  String get levelAssessmentReminderMessage =>
+      'Listen to a few short clips and answer multiple-choice questions. It takes about 3–5 minutes.';
 }

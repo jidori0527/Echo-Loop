@@ -5,7 +5,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -14,6 +16,10 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:echo_loop/features/cloud_drive/cloud_failure.dart';
+import 'package:echo_loop/features/cloud_drive/cloud_source.dart';
+import 'package:echo_loop/features/media_readiness/media_readiness.dart';
+import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/models/favorite_review_settings.dart';
 import 'package:echo_loop/providers/favorite_review_settings_provider.dart';
@@ -28,10 +34,10 @@ import 'package:echo_loop/database/app_database.dart';
 import 'package:echo_loop/database/providers.dart';
 import 'package:echo_loop/models/audio_item.dart' as model;
 import 'package:echo_loop/models/dict_entry.dart';
-import 'package:echo_loop/providers/audio_engine/audio_engine_provider.dart';
 import 'package:echo_loop/providers/learning_session/bookmark_review_provider.dart';
 import 'package:echo_loop/providers/media_engine/media_engine_provider.dart';
 import 'package:echo_loop/providers/learning_session/favorite_review_due_count_provider.dart';
+import 'package:echo_loop/providers/favorite_vocabulary_lifecycle_provider.dart';
 import 'package:echo_loop/providers/new_user_guide_provider.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart'
     show sharedPreferencesProvider;
@@ -44,6 +50,7 @@ import 'package:echo_loop/services/dictionary/ai_dictionary_source.dart';
 import 'package:echo_loop/services/dictionary/dictionary_source.dart';
 import 'package:echo_loop/services/sentence_ai_api_client.dart';
 import 'package:echo_loop/services/dictionary_service.dart';
+import 'package:echo_loop/widgets/common/sentence_context_menu.dart';
 import 'package:echo_loop/widgets/dictionary/dictionary_panel.dart';
 import 'package:echo_loop/widgets/dictionary/source_switcher.dart';
 import 'package:echo_loop/widgets/search_highlight_text.dart';
@@ -128,6 +135,35 @@ class _TestSavedSenseGroupDao implements SavedSenseGroupDao {
   dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
 }
 
+/// 记录取消收藏调用，验证各入口走同一生命周期操作。
+class _RecordingVocabularyLifecycle extends Mock
+    implements FavoriteVocabularyLifecycle {
+  final removedWords = <String>[];
+  final removedPhrases = <String>[];
+  bool failsEditing = false;
+  final editedWords = <(String, String)>[];
+  final editedPhrases = <(String, String)>[];
+
+  @override
+  Future<void> updateWordDisplayText(String word, String displayText) async {
+    if (failsEditing) throw StateError('写入失败');
+    editedWords.add((word, displayText));
+  }
+
+  @override
+  Future<void> updateSenseGroupDisplayText(
+    String phraseText,
+    String displayText,
+  ) async => editedPhrases.add((phraseText, displayText));
+
+  @override
+  Future<void> removeWord(String word) async => removedWords.add(word);
+
+  @override
+  Future<void> removeSenseGroup(String phraseText) async =>
+      removedPhrases.add(phraseText);
+}
+
 class _DeferredBookmarkReview extends BookmarkReview {
   final initialized = Completer<void>();
 
@@ -171,6 +207,7 @@ Bookmark _createBookmark({
 SavedWord _createSavedWord({
   required int id,
   required String word,
+  String? displayText,
   String? audioItemId,
   String? sentenceText,
   int? sentenceStartMs,
@@ -180,6 +217,7 @@ SavedWord _createSavedWord({
   return SavedWord(
     id: id,
     word: word,
+    displayText: displayText,
     audioItemId: audioItemId,
     sentenceText: sentenceText,
     sentenceStartMs: sentenceStartMs,
@@ -221,6 +259,12 @@ SavedSenseGroup _createSavedPhrase({
     deletedAt: null,
     syncStatus: 0,
   );
+}
+
+class _UnauthorizedSource extends Fake implements CloudSource {
+  @override
+  Future<void> authorize(String accountId) async =>
+      throw CloudFailure.authorization;
 }
 
 /// 视频来源句的媒体引擎替身：立即完成加载并记录定位位置。
@@ -290,6 +334,9 @@ void main() {
     DictionaryService? dictionaryService,
     List<DictionarySource> visibleDictionarySources = const [],
     Override? mediaEngineOverride,
+    Override? cloudSourceOverride,
+    MediaReadiness? sourceReadiness,
+    FavoriteVocabularyLifecycle? vocabularyLifecycle,
   }) {
     final router = GoRouter(
       initialLocation: '/favorites',
@@ -346,8 +393,14 @@ void main() {
             transcriptSrt: sourceTranscriptSrt,
           ),
         ),
-        audioEngineProvider.overrideWith(() => TestAudioEngine()),
         if (mediaEngineOverride != null) mediaEngineOverride,
+        if (cloudSourceOverride != null) cloudSourceOverride,
+        if (sourceReadiness != null)
+          mediaReadinessProvider('audio-1').overrideWithValue(sourceReadiness),
+        if (vocabularyLifecycle != null)
+          favoriteVocabularyLifecycleProvider.overrideWithValue(
+            vocabularyLifecycle,
+          ),
         if (bookmarkReview != null)
           bookmarkReviewProvider.overrideWith(() => bookmarkReview),
         if (sentenceDueCount != null)
@@ -1438,6 +1491,79 @@ void main() {
       expect(openedSentenceDetailArgs?.startTimeMs, 1200);
     });
 
+    testWidgets('网盘素材未授权时先引导连接，取消后不进入讲解页；没有文字的收藏句显示说明', (tester) async {
+      final sourceAudio = AudioItem(
+        id: 'audio-1',
+        name: 'A source lesson',
+        addedDate: DateTime(2026, 1, 1),
+        totalDuration: 60,
+        sentenceCount: 1,
+        wordCount: 5,
+        isPinned: false,
+        updatedAt: DateTime(2026, 1, 1),
+        syncStatus: 0,
+        podcastEpisodeGuid: 'cloud://baidu/1/2.mp3',
+        podcastEnclosureUrl: 'cloud://baidu/1/2.mp3',
+      );
+      await tester.pumpWidget(
+        createTestWidget(
+          sourceAudio: sourceAudio,
+          cloudSourceOverride: cloudSourcesProvider.overrideWithValue({
+            'baidu': _UnauthorizedSource(),
+          }),
+        ),
+      );
+      bookmarkController.add([
+        BookmarkWithAudio(
+          bookmark: _createBookmark(
+            id: 1,
+            audioItemId: 'audio-1',
+            sentenceText: '',
+            endTime: 3,
+          ),
+          audioName: 'A source lesson',
+        ),
+      ]);
+      wordController.add([]);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('A source lesson'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Open and download the material'));
+      await tester.pumpAndSettle();
+      expect(find.text('Connect Baidu Netdisk'), findsWidgets);
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Sentence detail destination'), findsNothing);
+      expect(openedSentenceDetailArgs, isNull);
+    });
+
+    testWidgets('素材正在下载时点击收藏句提示下载进度', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(sourceReadiness: const MediaDownloading(progress: 0.3)),
+      );
+      bookmarkController.add([
+        BookmarkWithAudio(
+          bookmark: _createBookmark(
+            id: 1,
+            audioItemId: 'audio-1',
+            sentenceText: 'Test.',
+          ),
+          audioName: 'Audio One',
+        ),
+      ]);
+      wordController.add([]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Audio One'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Test.'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('30%'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('单词来源句缺少时间时不按文字去字幕里找句子，不进入讲解页', (tester) async {
       final sourceAudio = AudioItem(
         id: 'audio-1',
@@ -1509,6 +1635,159 @@ void main() {
         findsNothing,
       );
       expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+    });
+  });
+
+  group('FavoritesScreen — 词汇长按菜单', () {
+    late _RecordingVocabularyLifecycle lifecycle;
+
+    Future<void> pumpVocabulary(WidgetTester tester) async {
+      lifecycle = _RecordingVocabularyLifecycle();
+      await tester.pumpWidget(createTestWidget(vocabularyLifecycle: lifecycle));
+      await tester.pump();
+      await tester.tap(find.text('Vocabulary'));
+      await tester.pump();
+      bookmarkController.add([]);
+      wordController.add([_createSavedWord(id: 1, word: 'apple')]);
+      phraseController.add([_createSavedPhrase(id: 1, phraseText: 'take off')]);
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('长按单词显示复制、编辑和取消收藏，取消后菜单关闭', (tester) async {
+      await pumpVocabulary(tester);
+      await tester.longPress(find.text('apple'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byType(PopupMenuItem<SentenceContextAction>),
+        findsNWidgets(3),
+      );
+      expect(find.text('Copy'), findsOneWidget);
+      expect(find.text('Edit'), findsOneWidget);
+      // 长按不应同时展开卡片。
+      expect(
+        find.byKey(const Key('favorite-word-expanded-content')),
+        findsNothing,
+      );
+
+      await tester.tap(find.text('Unsave'));
+      await tester.pumpAndSettle();
+      expect(lifecycle.removedWords, ['apple']);
+      expect(find.text('Unsave'), findsNothing);
+    });
+
+    testWidgets('右键意群可取消收藏', (tester) async {
+      await pumpVocabulary(tester);
+      await tester.tap(find.text('take off'), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unsave'));
+      await tester.pumpAndSettle();
+      expect(lifecycle.removedPhrases, ['take off']);
+      expect(lifecycle.removedWords, isEmpty);
+    });
+
+    testWidgets('编辑单词与意群时按原唯一键保存新文本', (tester) async {
+      await pumpVocabulary(tester);
+      for (final (text, edited) in [
+        ('apple', 'apple ...'),
+        ('take off', 'take ... off'),
+      ]) {
+        await tester.longPress(find.text(text));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Edit'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextField, text), findsOneWidget);
+        await tester.enterText(find.byType(TextField), edited);
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+      }
+      expect(lifecycle.editedWords, [('apple', 'apple ...')]);
+      expect(lifecycle.editedPhrases, [('take off', 'take ... off')]);
+    });
+
+    testWidgets('编辑保存失败时提示用户', (tester) async {
+      await pumpVocabulary(tester);
+      lifecycle.failsEditing = true;
+      await tester.longPress(find.text('apple'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'apple ...');
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      // 依次等待对话框关闭、提示插入与入场动画。
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(FavoritesScreen)),
+      )!;
+      expect(find.text(l10n.sentenceMenuActionFailed), findsOneWidget);
+      // 等提示自动消失，避免遗留定时器。
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('超出同步长度的文本不能保存', (tester) async {
+      await pumpVocabulary(tester);
+      await tester.longPress(find.text('apple'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'a' * 257);
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Up to 256 characters'), findsOneWidget);
+      expect(lifecycle.editedWords, isEmpty);
+    });
+
+    testWidgets('左滑单词调用相同的取消收藏操作', (tester) async {
+      await pumpVocabulary(tester);
+      await tester.fling(find.text('apple'), const Offset(-600, 0), 2000);
+      // 真实列表会随数据库流移除该行，这里手动推送。
+      await tester.pump();
+      // 滑出动画与收起动画依次结束后才触发取消收藏。
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      wordController.add([]);
+      await tester.pumpAndSettle();
+      expect(lifecycle.removedWords, ['apple']);
+    });
+
+    testWidgets('复制写入剪贴板并提示，不取消收藏', (tester) async {
+      String? copiedText;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copiedText = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pumpVocabulary(tester);
+      await tester.longPress(find.text('apple'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy'));
+      // 依次等待菜单关闭、toast 插入与入场动画。
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+
+      expect(copiedText, 'apple');
+      expect(find.text('Copied to clipboard'), findsOneWidget);
+      expect(lifecycle.removedWords, isEmpty);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
     });
   });
 
@@ -1595,10 +1874,16 @@ void main() {
       await tester.tap(find.text('Vocabulary'));
       await tester.pump();
       bookmarkController.add([]);
-      wordController.add([_createSavedWord(id: 1, word: 'encountered')]);
+      wordController.add([
+        _createSavedWord(
+          id: 1,
+          word: 'encountered',
+          displayText: 'encountered ... with',
+        ),
+      ]);
       await tester.pump(const Duration(milliseconds: 500));
 
-      await tester.tap(find.text('encountered'));
+      await tester.tap(find.text('encountered ... with'));
       await tester.pumpAndSettle();
       expect(find.byType(DictionaryPanel), findsNothing);
 
@@ -1618,6 +1903,12 @@ void main() {
             .selectedId,
         AiDictionarySource.sourceId,
       );
+      // 查询编辑后的文本，收藏状态仍按原唯一键读写。
+      final query = tester
+          .widget<DictionaryPanel>(find.byType(DictionaryPanel))
+          .query;
+      expect(query.word, 'encountered ... with');
+      expect(query.bookmarkKey, 'encountered');
     });
   });
 

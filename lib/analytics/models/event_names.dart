@@ -189,6 +189,18 @@ abstract class Events {
   /// params: check_in_days（上次提醒之后的打卡天数）、is_repeat（之前是否已发起过请求，0 / 1）
   static const ratingPromptRequested = 'rating_prompt_requested';
 
+  // ── 英语水平测评 ──
+  /// 开始答题
+  /// params: source（user 用户主动 / reminder 由首页提醒进入）、self_rating
+  static const levelAssessmentStarted = 'level_assessment_started';
+
+  /// 离开测评，每次开始最多对应一次；强制关闭应用时不会上报
+  /// params: source、self_rating、result（completed 已得出水平 / abandoned 未得出）、
+  /// level_low、level_high（仅 completed）、answered_count、
+  /// answers（逐题：question_id、question_level、selected_option（0～2 / unsure）、
+  /// is_correct、play_count、elapsed_seconds）
+  static const levelAssessmentFinished = 'level_assessment_finished';
+
   // ── 收藏复习按钮 ──
   /// 点击句子复习按钮
   static const bookmarkReviewButtonTapped = 'bookmark_review_button_tapped';
@@ -268,6 +280,13 @@ abstract class Events {
 
   static const subscriptionCheckoutStarted = 'subscription_checkout_started';
   static const subscriptionPurchaseResult = 'subscription_purchase_result';
+
+  /// 取消续费原因问卷：展示 / 提交 / 跳过
+  /// params: source, plan_period, days_until_expiry；提交时另有 reason、comment
+  static const cancellationSurveyShown = 'cancellation_survey_shown';
+  static const cancellationSurveySubmitted = 'cancellation_survey_submitted';
+  static const cancellationSurveyDismissed = 'cancellation_survey_dismissed';
+
   static const chatTurnResult = 'chat_turn_result';
   static const cloudImportResult = 'cloud_import_result';
 }
@@ -456,4 +475,19 @@ abstract class EventParams {
   static const failedCount = 'failed_count';
   static const planPeriod = 'plan_period';
   static const purchaseType = 'purchase_type';
+  static const daysUntilExpiry = 'days_until_expiry';
+
+  // ── 英语水平测评 ──
+  static const selfRating = 'self_rating';
+  static const answeredCount = 'answered_count';
+  static const answers = 'answers';
+  static const questionLevel = 'question_level';
+  static const selectedOption = 'selected_option';
+  static const isCorrect = 'is_correct';
+  static const playCount = 'play_count';
+  static const levelLow = 'level_low';
+  static const levelHigh = 'level_high';
+
+  /// 用户在问卷中主动填写的补充说明。
+  static const comment = 'comment';
 }

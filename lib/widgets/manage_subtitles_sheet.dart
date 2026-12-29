@@ -29,7 +29,6 @@ import '../providers/favorite_sentence_lifecycle_provider.dart';
 import '../providers/audio_sentences_provider.dart';
 import '../providers/learning_progress_provider.dart';
 import '../providers/learning_settings_provider.dart';
-import '../providers/listening_practice/listening_practice_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/transcription_task_provider.dart';
 import 'dialogs/podcast_transcript_reminder_dialog.dart';
@@ -119,7 +118,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   bool _initialClear = true;
 
   /// 本地上传失败时的内联错误（null 表示无错误）。
-  /// 用 sheet 内联卡片而非 SnackBar，是为了规避 modal bottom sheet 内 SnackBar 被遮挡的问题。
+  /// 用 sheet 内联卡片而非 toast，让提示停留在操作所在的位置。
   _InlineError? _error;
   Timer? _errorClearTimer;
 
@@ -1766,25 +1765,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     await ref
         .read(learningProgressProvider.notifier)
         .resetProgress(audioItem.id);
-
-    // 7. 清除 listeningPracticeProvider 中缓存的句子数据
-    // 字幕内容入库后 transcriptPath 恒为 null，loadAudio 去重守卫（比较 id +
-    // transcriptPath）无法察觉变化，必须强制重载才能让 keepAlive 的 LP 丢弃旧句子。
-    final practiceState = ref.read(listeningPracticeProvider);
-    if (practiceState.currentAudioItem?.id == audioItem.id) {
-      ref
-          .read(listeningPracticeProvider.notifier)
-          .loadAudio(
-            audioItem.copyWith(
-              transcriptPath: null,
-              transcriptSource: null,
-              transcriptLanguage: null,
-              sentenceCount: 0,
-              wordCount: 0,
-            ),
-            forceTranscriptReload: true,
-          );
-    }
   }
 }
 
@@ -1844,12 +1824,6 @@ class _SubtitleHistorySheetState extends ConsumerState<_SubtitleHistorySheet> {
     );
     await library.updateAudioItem(updated);
     ref.invalidate(audioSentencesProvider(widget.audioItem.id));
-    final practiceState = ref.read(listeningPracticeProvider);
-    if (practiceState.currentAudioItem?.id == widget.audioItem.id) {
-      ref
-          .read(listeningPracticeProvider.notifier)
-          .loadAudio(updated, forceTranscriptReload: true);
-    }
     if (!mounted) return;
     Navigator.of(context).pop();
     messenger?.showSnackBar(

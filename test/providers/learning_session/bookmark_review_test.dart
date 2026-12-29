@@ -5,6 +5,8 @@ import 'package:echo_loop/database/app_database.dart' as db;
 import 'package:echo_loop/database/daos/audio_item_dao.dart';
 import 'package:echo_loop/database/daos/bookmark_dao.dart';
 import 'package:echo_loop/database/providers.dart';
+import 'package:echo_loop/features/media_readiness/media_readiness.dart';
+import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_rating.dart';
 import 'package:echo_loop/features/memory_scheduler/config/memory_profiles.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_namespaces.dart';
@@ -13,8 +15,6 @@ import 'package:echo_loop/features/memory_scheduler/domain/memory_subject_ref.da
 import 'package:echo_loop/features/memory_scheduler/providers/memory_scheduler_providers.dart';
 import 'package:echo_loop/features/scheduled_flashcard/application/flashcard_auto_advance.dart';
 import 'package:echo_loop/models/favorite_review_settings.dart';
-import 'package:echo_loop/providers/audio_engine/audio_engine_provider.dart';
-import 'package:echo_loop/providers/audio_engine/foreground_audio_engine_provider.dart';
 import 'package:echo_loop/models/bookmark_review_settings.dart';
 import 'package:echo_loop/providers/bookmark_review_settings_provider.dart';
 import 'package:echo_loop/providers/favorite_review_settings_provider.dart';
@@ -133,16 +133,6 @@ class _FakeShortAudioPlayer extends LocalAudioClipPlayer {
   }
 }
 
-class _RecordingForegroundAudioEngine extends TestForegroundAudioEngine {
-  int stopCalls = 0;
-
-  @override
-  Future<void> stop() async {
-    stopCalls++;
-    await super.stop();
-  }
-}
-
 /// 固定「显示视频画面」开关；原有用例只验证音频路径，默认关闭。
 class _TestBookmarkReviewSettings extends BookmarkReviewSettingsNotifier {
   _TestBookmarkReviewSettings({required this.showVideo});
@@ -213,10 +203,6 @@ ProviderContainer _container(
   overrides: dedupeOverrides([
     appDatabaseProvider.overrideWithValue(database),
     bookmarkDaoProvider.overrideWithValue(dao),
-    audioEngineProvider.overrideWith(TestAudioEngine.new),
-    foregroundAudioEngineProvider.overrideWith(
-      _RecordingForegroundAudioEngine.new,
-    ),
     shortAudioPlayerProvider.overrideWithValue(shortAudioPlayer),
     favoriteReviewSettingsProvider.overrideWith(
       () => _TestFavoriteReviewSettings(
@@ -572,47 +558,6 @@ void main() {
     expect(scope.player.stops, greaterThan(0));
   });
 
-  test(
-    'does not stop foreground engine when no legacy playback is active',
-    () async {
-      final scope = _testScope(_TestBookmarkDao());
-      final container = scope.container;
-      addTearDown(() async {
-        await _disposeBookmarkContainer(container);
-        await scope.database.close();
-      });
-      final foreground = container.read(
-        foregroundAudioEngineProvider.notifier,
-      ) as _RecordingForegroundAudioEngine;
-      final notifier = container.read(bookmarkReviewProvider.notifier);
-
-      await _initializeBookmarkReview(container, [_bookmark(1)]);
-      await notifier.revealBack();
-      await notifier.interruptPlayback();
-
-      expect(foreground.stopCalls, 0);
-    },
-  );
-
-  test('stops foreground engine when legacy playback is active', () async {
-    final scope = _testScope(_TestBookmarkDao());
-    final container = scope.container;
-    addTearDown(() async {
-      await _disposeBookmarkContainer(container);
-      await scope.database.close();
-    });
-    final foreground = container.read(
-      foregroundAudioEngineProvider.notifier,
-    ) as _RecordingForegroundAudioEngine;
-    final notifier = container.read(bookmarkReviewProvider.notifier);
-
-    foreground.isPlaying = true;
-    await notifier.interruptPlayback();
-
-    expect(foreground.stopCalls, 1);
-    expect(foreground.isPlaying, isFalse);
-  });
-
   test('shared auto-play settings control sentence front and back', () async {
     final disabled = _testScope(
       _TestBookmarkDao(),
@@ -811,6 +756,52 @@ void main() {
     final state = scope.container.read(bookmarkReviewProvider);
     expect(state.playbackState, BookmarkReviewPlaybackState.failed);
     expect(state.mediaError, 'audio_unavailable');
+  });
+
+  test('素材未下载时不播放也不报错，每次都通知页面，自动模式不会自动评分', () async {
+    final database = db.AppDatabase(
+      NativeDatabase.memory(setup: configureAppDatabaseConnection),
+    );
+    final player = _FakeShortAudioPlayer();
+    final container = _container(
+      _TestBookmarkDao(),
+      database,
+      shortAudioPlayer: player,
+      autoPlayFront: true,
+      autoPlayBack: true,
+      advanceMode: FavoriteReviewAdvanceMode.auto,
+      extraOverrides: [
+        mediaReadinessProvider(
+          'audio-1',
+        ).overrideWithValue(const MediaNotDownloaded()),
+      ],
+    );
+    addTearDown(() async {
+      await _disposeBookmarkContainer(container);
+      await database.close();
+    });
+    BookmarkReviewState review() => container.read(bookmarkReviewProvider);
+    final notifier = container.read(bookmarkReviewProvider.notifier);
+    await _initializeBookmarkReview(container, [_bookmark(1)]);
+
+    await notifier.startCurrentCard();
+    final autoPlayNotice = review().sourceDownloadNotice;
+    expect(autoPlayNotice?.audioItemId, 'audio-1');
+    expect(review().autoAdvance.countdown, isNull);
+
+    await notifier.replayCurrent();
+    final replayNotice = review().sourceDownloadNotice;
+    expect(replayNotice, isNot(same(autoPlayNotice)));
+
+    // 翻面会清除接管状态，背面自动播放同样不能开始「听懂了」倒计时。
+    await notifier.revealBack();
+    await pumpEventQueue();
+    expect(review().face, BookmarkReviewFace.back);
+    expect(review().sourceDownloadNotice, isNot(same(replayNotice)));
+    expect(review().autoAdvance.countdown, isNull);
+    expect(review().playbackState, BookmarkReviewPlaybackState.idle);
+    expect(review().mediaError, isNull);
+    expect(player.rangePlays, 0);
   });
 
   test('successful unsave removes current card and advances', () async {
@@ -1327,6 +1318,29 @@ void main() {
 
       final state = scope.container.read(bookmarkReviewProvider);
       expect(state.playbackState, BookmarkReviewPlaybackState.failed);
+      expect(state.autoAdvance.countdown, isNull);
+    });
+
+    test('播放被外部抢占时回到空闲但不倒计时', () async {
+      final scope = _testScope(
+        _TestBookmarkDao(),
+        autoPlayFront: true,
+        advanceMode: FavoriteReviewAdvanceMode.auto,
+      );
+      addTearDown(() async {
+        await _disposeBookmarkContainer(scope.container);
+        await scope.database.close();
+      });
+      final notifier = scope.container.read(bookmarkReviewProvider.notifier);
+      await _initializeBookmarkReview(scope.container, [_bookmark(1)]);
+      final playback = notifier.startCurrentCard();
+      await scope.player.waitForRangePlaybackStart();
+      // 不经过 notifier，直接停止共享播放器，模拟其它调用方抢占。
+      await scope.player.stop();
+      await playback;
+
+      final state = scope.container.read(bookmarkReviewProvider);
+      expect(state.playbackState, BookmarkReviewPlaybackState.idle);
       expect(state.autoAdvance.countdown, isNull);
     });
 

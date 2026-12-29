@@ -30,6 +30,7 @@ class DictationPracticeSheet extends StatefulWidget {
 class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
   final TextEditingController _controller = TextEditingController();
   DictationResult? _result;
+  DictationCheckMode _mode = DictationCheckMode.standard;
 
   @override
   void dispose() {
@@ -38,16 +39,31 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
   }
 
   void _check() {
+    final l10n = AppLocalizations.of(context)!;
+    if (_controller.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.dictationPracticeBlank)),
+      );
+      return;
+    }
     final result = compareDictation(
       widget.expectedText,
       _controller.text,
       region: widget.region,
+      mode: _mode,
     );
     setState(() => _result = result);
     final wrong = result.words
         .where((w) => w.status != DictationWordStatus.correct)
         .map((w) => w.expected);
-    WrongWordStore.instance.recordErrors(wrong, source: 'dictation');
+    WrongWordStore.instance.recordErrors(
+      wrong,
+      source: 'dictation',
+      wrongTexts: {
+        for (final pair in result.wrongPairs) pair.expected: pair.typed,
+      },
+      sourceSentence: widget.expectedText,
+    );
   }
 
   void _reset() {
@@ -99,6 +115,34 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
                 ),
               ),
               const SizedBox(height: 12),
+              Text(
+                l10n.dictationModeLabel,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final mode in DictationCheckMode.values)
+                    ChoiceChip(
+                      label: Text(switch (mode) {
+                        DictationCheckMode.lenient =>
+                          l10n.dictationModeLenient,
+                        DictationCheckMode.standard =>
+                          l10n.dictationModeStandard,
+                        DictationCheckMode.exam => l10n.dictationModeExam,
+                      }),
+                      selected: _mode == mode,
+                      onSelected: (selected) {
+                        if (selected) setState(() => _mode = mode);
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _play,
                 icon: const Icon(Icons.volume_up_outlined),
@@ -114,14 +158,17 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
                   hintText: l10n.dictationPracticeInputHint,
                   border: const OutlineInputBorder(),
                 ),
-                onSubmitted: (_) => _check(),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (value) {
+                  if (value.trim().isNotEmpty) _check();
+                },
               ),
               const SizedBox(height: 12),
               if (result == null)
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: _check,
+                    onPressed: _controller.text.trim().isEmpty ? null : _check,
                     child: Text(l10n.dictationPracticeCheck),
                   ),
                 )
@@ -164,6 +211,17 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
                         ),
                       ),
                     ),
+                ],
+                if (result.extraWords.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.dictationPracticeExtraHint(
+                      result.extraWords.join(' / '),
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.tertiary,
+                    ),
+                  ),
                 ],
                 if (result.umlautWords.isNotEmpty) ...[
                   const SizedBox(height: 8),
@@ -220,6 +278,7 @@ class _MarkedSentence extends StatelessWidget {
         DictationWordStatus.correct => const Color(0xFF2E9B51),
         DictationWordStatus.wrong => theme.colorScheme.error,
         DictationWordStatus.missing => theme.colorScheme.error,
+        DictationWordStatus.extra => theme.colorScheme.tertiary,
       };
       children.add(
         TextSpan(

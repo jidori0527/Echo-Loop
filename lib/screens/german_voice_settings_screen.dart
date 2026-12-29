@@ -4,9 +4,30 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_localizations.dart';
 import '../providers/pronunciation/pronunciation_providers.dart';
 import '../providers/tts/german_voice_provider.dart';
 import '../theme/app_theme.dart';
+
+String _voiceName(AppLocalizations l10n, String id) => switch (id) {
+  'de1' => l10n.germanVoiceDe1Name,
+  'de2' => l10n.germanVoiceDe2Name,
+  'de3' => l10n.germanVoiceDe3Name,
+  'de4' => l10n.germanVoiceDe4Name,
+  'de5' => l10n.germanVoiceDe5Name,
+  'de6' => l10n.germanVoiceDe6Name,
+  _ => id,
+};
+
+String _voiceDescription(AppLocalizations l10n, String id) => switch (id) {
+  'de1' => l10n.germanVoiceDe1Desc,
+  'de2' => l10n.germanVoiceDe2Desc,
+  'de3' => l10n.germanVoiceDe3Desc,
+  'de4' => l10n.germanVoiceDe4Desc,
+  'de5' => l10n.germanVoiceDe5Desc,
+  'de6' => l10n.germanVoiceDe6Desc,
+  _ => '',
+};
 
 class GermanVoiceSettingsScreen extends ConsumerWidget {
   const GermanVoiceSettingsScreen({super.key});
@@ -14,10 +35,11 @@ class GermanVoiceSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final selected = ref.watch(germanTtsVoiceProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('德语发音人')),
+      appBar: AppBar(title: Text(l10n.germanVoiceSettingsTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
@@ -29,7 +51,7 @@ class GermanVoiceSettingsScreen extends ConsumerWidget {
               AppSpacing.m,
             ),
             child: Text(
-              '单词与例句发音由自建 Fish Audio 网关合成，切换后新发音立即生效。',
+              l10n.germanVoiceSettingsIntro,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -43,9 +65,9 @@ class GermanVoiceSettingsScreen extends ConsumerWidget {
                   if (i > 0)
                     const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
-                    title: Text(kGermanVoices[i].name),
+                    title: Text(_voiceName(l10n, kGermanVoices[i].id)),
                     subtitle: Text(
-                      kGermanVoices[i].description,
+                      _voiceDescription(l10n, kGermanVoices[i].id),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant.withValues(
                           alpha: 0.7,

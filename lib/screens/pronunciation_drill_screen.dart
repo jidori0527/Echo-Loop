@@ -23,6 +23,8 @@ class _PronunciationDrillScreenState
   int? _selected;
   int _correct = 0;
   bool _showResult = false;
+  final Map<int, double> _recordingScores = {};
+  final List<PronunciationDrillItem> _wrongItems = [];
 
   PronunciationDrillItem get _item => _session[_index];
 
@@ -40,7 +42,11 @@ class _PronunciationDrillScreenState
     if (_selected != null) return;
     setState(() {
       _selected = side;
-      if (side == _item.correctSide) _correct++;
+      if (side == _item.correctSide) {
+        _correct++;
+      } else {
+        _wrongItems.add(_item);
+      }
     });
   }
 
@@ -71,14 +77,40 @@ class _PronunciationDrillScreenState
       _selected = null;
       _correct = 0;
       _showResult = false;
+      _recordingScores.clear();
+      _wrongItems.clear();
+    });
+  }
+
+  void _retryWrong() {
+    if (_wrongItems.isEmpty) return;
+    ref.read(speechRecordingControllerProvider.notifier).clearRecording();
+    setState(() {
+      _session = List<PronunciationDrillItem>.from(_wrongItems);
+      _index = 0;
+      _selected = null;
+      _correct = 0;
+      _showResult = false;
+      _recordingScores.clear();
+      _wrongItems.clear();
     });
   }
 
   Future<void> _toggleRecording() async {
+    // 答完题前不允许录音：匹配分会直接暴露正确答案。
+    if (_selected == null) return;
     final controller = ref.read(speechRecordingControllerProvider.notifier);
     final state = ref.read(speechRecordingControllerProvider);
     if (state.isRecordingPrompt(_promptId)) {
       await controller.stopAndEvaluate(referenceText: _item.correctWord);
+      final latest = ref.read(speechRecordingControllerProvider);
+      final attempt = latest.currentAttempt;
+      if (attempt != null &&
+          attempt.promptId == _promptId &&
+          attempt.errorMessage == null &&
+          attempt.score != null) {
+        setState(() => _recordingScores[_index] = attempt.score!);
+      }
     } else {
       await controller.startRecording(
         promptId: _promptId,
@@ -105,7 +137,27 @@ class _PronunciationDrillScreenState
                   l10n.pronunciationDrillScore(_correct, _session.length),
                   style: theme.textTheme.titleLarge,
                 ),
+                if (_recordingScores.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.pronunciationDrillRecordSummary(
+                      (_recordingScores.values.reduce((a, b) => a + b) /
+                              _recordingScores.length *
+                              100)
+                          .round(),
+                      _recordingScores.length,
+                    ),
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                ],
                 const SizedBox(height: 20),
+                if (_wrongItems.isNotEmpty) ...[
+                  FilledButton(
+                    onPressed: _retryWrong,
+                    child: Text(l10n.pronunciationDrillRetryWrong),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 OutlinedButton(
                   onPressed: _restart,
                   child: Text(l10n.pronunciationDrillRetry),
@@ -198,17 +250,21 @@ class _PronunciationDrillScreenState
                   Row(
                     children: [
                       RecordingButton(
-                        mode: isProcessing
+                        mode: _selected == null || isProcessing
                             ? RecordingButtonMode.disabled
                             : isRecording
                             ? RecordingButtonMode.recording
                             : RecordingButtonMode.idle,
-                        onTap: isProcessing ? () {} : _toggleRecording,
+                        onTap: _selected == null || isProcessing
+                            ? () {}
+                            : _toggleRecording,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          isProcessing
+                          _selected == null
+                              ? l10n.pronunciationDrillAnswerFirst
+                              : isProcessing
                               ? l10n.pronunciationDrillProcessing
                               : isRecording
                               ? l10n.pronunciationDrillRecordStop

@@ -194,6 +194,55 @@ void main() {
       expect(result.score, closeTo(1.0, 0.001));
     });
 
+    test('跟读容许多说出否定词直接改变句意时判不通过', () {
+      final result = matcher.evaluate(
+        referenceText: 'Ich komme heute.',
+        transcript: 'Ich komme heute nicht.',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+      expect(result.score, lessThan(0.85));
+    });
+
+    test('跟读时间说错分钟不通过', () {
+      final result = matcher.evaluate(
+        referenceText: 'Der Zug kommt um 14:30 an.',
+        transcript: 'Der Zug kommt um vierzehn Uhr vierzig an.',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
+    test('跟读整点时间不额外要求 null，14:30 Uhr 也不重复 uhr', () {
+      final eight = matcher.evaluate(
+        referenceText: 'Ich komme um 8:00 Uhr.',
+        transcript: 'Ich komme um acht Uhr.',
+      );
+      expect(eight.status, SpeechPracticeAttemptStatus.passed);
+      expect(eight.score, closeTo(1.0, 0.001));
+
+      final half = matcher.evaluate(
+        referenceText: 'Der Zug kommt um 14:30 Uhr an.',
+        transcript: 'Der Zug kommt um vierzehn Uhr dreißig an.',
+      );
+      expect(half.status, SpeechPracticeAttemptStatus.passed);
+      expect(half.score, closeTo(1.0, 0.001));
+    });
+
+    test('跟读数词读错不通过（neun → zehn）', () {
+      final result = matcher.evaluate(
+        referenceText: 'Ich habe morgen um neun einen Termin.',
+        transcript: 'Ich habe morgen um zehn einen Termin.',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
+    test('跟读阿拉伯数字与德语数词仍等价', () {
+      final result = matcher.evaluate(
+        referenceText: 'Ich kaufe 2 Bücher.',
+        transcript: 'Ich kaufe zwei Bücher.',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.passed);
+    });
+
     test('跟读口径仍是原文召回率：多说的词不影响得分', () {
       final result = matcher.evaluate(
         referenceText: 'Der Mann gibt dem Kind ein Buch',

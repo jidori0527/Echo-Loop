@@ -394,6 +394,34 @@ void main() {
       expect(localReads, isNot(contains('look up')));
     });
 
+    test('名词 Essen 用大写 displayText 读 AI 缓存，不套用小写动词释义', () async {
+      await db.savedWordDao.saveWord(word: 'essen', displayText: 'Essen');
+      DictionaryEntry entry(String headword, String translation) =>
+          DictionaryEntry.fromJson({
+            'headword': headword,
+            'pronunciation': {'uk': '', 'us': ''},
+            'meanings': [
+              {
+                'partOfSpeech': 'n.',
+                'translation': [translation],
+                'definition': '',
+              },
+            ],
+          });
+      aiEntries['Essen'] = entry('Essen', '饭菜');
+      aiEntries['essen'] = entry('essen', '吃');
+
+      final document = await buildLoader().load(
+        const FavoritesExportOptions(includeSentences: false),
+        targetLanguage: 'zh-CN',
+      );
+
+      expect(document.vocabulary.single.term, 'Essen');
+      expect(document.vocabulary.single.definition, contains('饭菜'));
+      expect(document.vocabulary.single.definition, isNot(contains('吃')));
+      expect(aiReads, ['Essen']);
+    });
+
     test('includeDefinition 关闭时不读取任何释义缓存', () async {
       await db.savedWordDao.saveWord(word: 'apple');
 

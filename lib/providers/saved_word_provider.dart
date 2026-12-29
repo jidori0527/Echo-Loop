@@ -96,7 +96,7 @@ class SavedWordList extends StreamNotifier<List<db.SavedWord>> {
         // 以 token 为门槛会让预热永远短路（复习卡片冠词提示拿不到数据）。
         // 传空串走网关流式请求，失败只记日志不回传收藏流程。
         final accessToken = '';
-        final query = normalizeWord(word);
+        final query = normalizeDictionaryQueryForPrompt(word);
         if (query.isEmpty) {
           return;
         }

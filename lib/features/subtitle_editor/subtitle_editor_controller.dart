@@ -18,6 +18,7 @@ import '../../providers/transcript_change_sync_provider.dart';
 import '../../services/app_logger.dart';
 import '../../services/subtitle_parser.dart';
 import '../../services/transcript_sentences_loader.dart';
+import '../../utils/german_difficulty_analyzer.dart';
 import '../../utils/subtitle_dialogue_dash.dart';
 import '../../utils/srt_generator.dart';
 import '../../utils/waveform_peaks.dart';
@@ -1436,6 +1437,12 @@ class SubtitleEditorController extends StateNotifier<SubtitleEditorState> {
         transcriptPath: null,
         sentenceCount: sentencesSnapshot.length,
         wordCount: wordCount,
+        difficulty:
+            estimateGermanDifficultyFromSrt(
+              srt,
+              durationSeconds: item.totalDuration,
+            )?.code ??
+            item.difficulty,
       );
       await library.updateAudioItem(updatedItem);
 

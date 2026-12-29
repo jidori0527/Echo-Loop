@@ -55,6 +55,13 @@ class SpeechTranscriptMatcher {
   static final RegExp _digitStart = RegExp(r'^\d');
   static final RegExp _hasLetter = RegExp(r'[\p{Script=Latin}]', unicode: true);
 
+  /// 德语数词（含 0–100 的合成数词）：跟读时数字必须逐一命中，
+  /// 否则 neun/zehn、vierzig/dreißig 这类只差一两个音的词会被宽松 LCS 放过。
+  static final Set<String> _numberWordTokens = {
+    for (var value = 0; value <= 100; value++) _germanNumber(value),
+    _germanNumber(1000),
+  };
+
   /// 否定词（德语 + 英语）。复述时原文与复述只在一边出现，语义可能相反，
   /// 与网关 `_basic_coverage` 同口径：折减一半，不给高评级。
   static const Set<String> _negationTokens = {
@@ -154,6 +161,37 @@ class SpeechTranscriptMatcher {
     var score = totalTargetWordCount == 0
         ? 0.0
         : matchedWordCount / totalTargetWordCount;
+
+    // 数字词/时间/日期必须完整命中：原文里的「14:30」「neun」不能被
+    // 「vierzehn Uhr vierzig」「zehn」这种近似说法混过去。
+    final targetWordIndexesByToken = <int, Set<int>>{};
+    for (var wordIndex = 0;
+        wordIndex < targetExpansion.words.length;
+        wordIndex++) {
+      targetWordIndexesByToken
+          .putIfAbsent(targetExpansion.tokenIndexes[wordIndex], () => <int>{})
+          .add(wordIndex);
+    }
+    final hasNumberMismatch = !retellMode &&
+        targetExpansion.tokenIndexes.any((tokenIndex) {
+          final token = targetTokens[tokenIndex];
+          final isNumber = _digitStart.hasMatch(token.rawText) ||
+              _numberWordTokens.contains(token.normalizedText);
+          if (!isNumber) return false;
+          final wordIndexes = targetWordIndexesByToken[tokenIndex]!;
+          return wordIndexes.any(
+            (wordIndex) => !alignment.referenceIndexes.contains(wordIndex),
+          );
+        });
+
+    // 跟读时多说否定词同样改变句意（「Ich komme heute.」→「… nicht.」），
+    // 与漏读否定词同等处理：未对齐到原文的否定词出现在识别文本里即判失败。
+    final hasAddedNegation = !retellMode &&
+        recognizedExpansion.words.asMap().entries.any(
+          (entry) =>
+              _negationTokens.contains(entry.value) &&
+              !alignment.transcriptIndexes.contains(entry.key),
+        );
     if (retellMode && totalTargetWordCount > 0) {
       final denominator =
           totalTargetWordCount + recognizedExpansion.words.length;
@@ -177,8 +215,17 @@ class SpeechTranscriptMatcher {
               !matchedReferenceTokenIndexes.contains(e.key),
         );
 
+    // 语义已被判为不一致时，把分数压到通过线以下（仍保留原召回率用于展示
+    // 红字高亮），避免用户看到「100% 但未通过」以为评分坏了。
+    if (!retellMode && (hasAddedNegation || hasNumberMismatch) && score > 0.84) {
+      score = 0.84;
+    }
+
     return SpeechMatchResult(
-      status: !hasMissingCritical && score >= (retellMode ? 0.5 : 0.85)
+      status: !hasMissingCritical &&
+              !hasAddedNegation &&
+              !hasNumberMismatch &&
+              score >= (retellMode ? 0.5 : 0.85)
           ? SpeechPracticeAttemptStatus.passed
           : SpeechPracticeAttemptStatus.belowThreshold,
       finalTranscript: trimmedTranscript,
@@ -206,9 +253,20 @@ class SpeechTranscriptMatcher {
   ) {
     final words = <String>[];
     final tokenIndexes = <int>[];
+    final timePattern = RegExp(r'^\d{1,2}:\d{2}$');
     for (var index = 0; index < tokens.length; index++) {
+      // 时间后的独立「Uhr」（14:30 Uhr）已由时间展开带了 uhr，不再重复；
+      // 直接跟在时间后的 uhr 与分钟数不相邻，不能只靠上面的相邻去重。
+      if (tokens[index].rawText.toLowerCase() == 'uhr' &&
+          index > 0 &&
+          timePattern.hasMatch(tokens[index - 1].rawText)) {
+        continue;
+      }
       for (final word in tokens[index].normalizedText.split(' ')) {
         if (word.isEmpty) continue;
+        if (word == 'uhr' && words.isNotEmpty && words.last == 'uhr') {
+          continue;
+        }
         words.add(word);
         tokenIndexes.add(index);
       }
@@ -266,7 +324,10 @@ class SpeechTranscriptMatcher {
       final hour = int.tryParse(timeMatch.group(1)!);
       final minute = int.tryParse(timeMatch.group(2)!);
       if (hour != null && minute != null && hour < 24 && minute < 60) {
-        return '${_germanNumber(hour)} uhr ${_germanNumber(minute)}';
+        // 整点读作「acht Uhr」，不额外说 null；「14:30」仍是「vierzehn Uhr dreißig」。
+        return minute == 0
+            ? '${_germanNumber(hour)} uhr'
+            : '${_germanNumber(hour)} uhr ${_germanNumber(minute)}';
       }
     }
     final thousands = RegExp(r'^(\d{1,3}(?:\.\d{3})+)(?:,(\d+))?$')
@@ -346,7 +407,7 @@ class SpeechTranscriptMatcher {
     'neunzig',
   ];
 
-  String _germanNumber(int value) {
+  static String _germanNumber(int value) {
     if (value < 20) return _belowTwenty[value];
     if (value < 100) {
       final tens = value ~/ 10;

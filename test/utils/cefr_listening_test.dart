@@ -67,7 +67,7 @@ void main() {
       expect(outcome.passedLevel, isNull);
     });
 
-    test('A1 未全对时，更高等级全对也不计为通过', () {
+    test('A1 错一道、其余全对 → C2（不再因一道基础题跌到 A1 以下）', () {
       final answers = <int, int>{};
       for (var i = 0; i < cefrListeningQuestions.length; i++) {
         final q = cefrListeningQuestions[i];
@@ -76,7 +76,34 @@ void main() {
       }
       final outcome = scoreCefrListening(answers);
       expect(outcome.correctCount, 11);
-      expect(outcome.passedLevel, isNull);
+      expect(outcome.passedLevel, GermanCefrLevel.c2);
+    });
+
+    test('C2 错一道、其余全对 → C1', () {
+      final answers = <int, int>{};
+      for (var i = 0; i < cefrListeningQuestions.length; i++) {
+        final q = cefrListeningQuestions[i];
+        final isFirstC2 = q.level == GermanCefrLevel.c2 && i == 10;
+        answers[i] = isFirstC2 ? (q.correctIndex + 1) % 3 : q.correctIndex;
+      }
+      final outcome = scoreCefrListening(answers);
+      expect(outcome.correctCount, 11);
+      expect(outcome.passedLevel, GermanCefrLevel.c1);
+    });
+
+    test('正确答案不会是同题唯一最长的选项（避免只挑最长答案）', () {
+      for (final q in cefrListeningQuestions) {
+        final correctLength = q.options[q.correctIndex].length;
+        final longestOther = q.options
+            .where((o) => o != q.options[q.correctIndex])
+            .map((o) => o.length)
+            .reduce((a, b) => a > b ? a : b);
+        expect(
+          correctLength <= longestOther,
+          isTrue,
+          reason: '${q.question} 的正确答案是唯一最长的选项',
+        );
+      }
     });
 
     test('随机题序与选项顺序保持题目和选项映射正确', () {

@@ -102,32 +102,42 @@ class AudioItemDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// 彻底删除音频及其全部收藏（句子、单词、意群，含回收站），并归档收藏的复习快照。
-  Future<void> hardDeleteManyWithLearningCleanup(Set<String> ids) async {
+  ///
+  /// [keepFavorites] 为 true 时保留收藏词汇/句子，只删除音频及其进度；
+  /// 收藏的来源音频外键为 ON DELETE SET NULL，会保留来源句文本与时间。
+  Future<void> hardDeleteManyWithLearningCleanup(
+    Set<String> ids, {
+    bool keepFavorites = false,
+  }) async {
     if (ids.isEmpty) return;
     final stopwatch = Stopwatch()..start();
     await transaction(() async {
-      // 归档依赖收藏行定位复习快照，必须先于删除收藏。
-      final archivedAt = DateTime.now().toUtc();
-      final reviewDao = attachedDatabase.favoriteReviewDao;
-      final schedules =
-          await reviewDao.archiveSentenceSchedulesForAudios(
-            ids,
-            archivedAt: archivedAt,
-          ) +
-          await reviewDao.archiveVocabularySchedulesForAudios(
-            ids,
-            archivedAt: archivedAt,
-          );
-      final words = await attachedDatabase.savedWordDao.deleteForAudios(ids);
-      final groups = await attachedDatabase.savedSenseGroupDao.deleteForAudios(
-        ids,
-      );
+      var words = 0;
+      var groups = 0;
+      var schedules = 0;
+      if (!keepFavorites) {
+        // 归档依赖收藏行定位复习快照，必须先于删除收藏。
+        final archivedAt = DateTime.now().toUtc();
+        final reviewDao = attachedDatabase.favoriteReviewDao;
+        schedules =
+            await reviewDao.archiveSentenceSchedulesForAudios(
+              ids,
+              archivedAt: archivedAt,
+            ) +
+            await reviewDao.archiveVocabularySchedulesForAudios(
+              ids,
+              archivedAt: archivedAt,
+            );
+        words = await attachedDatabase.savedWordDao.deleteForAudios(ids);
+        groups = await attachedDatabase.savedSenseGroupDao.deleteForAudios(ids);
+      }
       await hardDeleteMany(ids);
       AppLogger.log(
         'AudioItemDao',
         '事务内已执行音频学习数据清理 event=audio_learning_cleanup_applied '
             'targetAudios=${ids.length} words=$words senseGroups=$groups '
-            'archivedSchedules=$schedules elapsedMs=${stopwatch.elapsedMilliseconds}',
+            'archivedSchedules=$schedules keepFavorites=$keepFavorites '
+            'elapsedMs=${stopwatch.elapsedMilliseconds}',
       );
     });
   }
@@ -223,7 +233,11 @@ class AudioItemDao extends DatabaseAccessor<AppDatabase>
         audioItems,
       )..where((t) => t.id.equals(audioItemId))).getSingleOrNull();
       if (row != null) {
-        await _snapshotSubtitleVersion(row, srt);
+        await _snapshotSubtitleVersion(
+          row,
+          srt,
+          newWordTimestampsJson: row.wordTimestampsJson,
+        );
       }
       await (update(audioItems)..where((t) => t.id.equals(audioItemId))).write(
         AudioItemsCompanion(transcriptSrt: Value(srt)),
@@ -253,18 +267,27 @@ class AudioItemDao extends DatabaseAccessor<AppDatabase>
     )..where((t) => t.id.equals(versionId))).getSingleOrNull();
   }
 
-  /// 覆盖前把旧字幕记入历史表：旧内容为空、或与新内容相同则不记；
-  /// 超过 [kMaxSubtitleVersions] 删最旧。
-  Future<void> _snapshotSubtitleVersion(AudioItem row, String? newSrt) async {
+  /// 覆盖前把旧字幕记入历史表：旧内容为空、或与新内容（SRT 与词级
+  /// 时间戳都相同）相同则不记；超过 [kMaxSubtitleVersions] 删最旧。
+  Future<void> _snapshotSubtitleVersion(
+    AudioItem row,
+    String? newSrt, {
+    required String? newWordTimestampsJson,
+  }) async {
     final oldSrt = row.transcriptSrt;
     if (oldSrt == null || oldSrt.trim().isEmpty) return;
-    if (oldSrt == newSrt) return;
+    final oldWords = row.wordTimestampsJson;
+    final nextWords = newWordTimestampsJson;
+    if (oldSrt == newSrt && oldWords == nextWords) return;
     final duplicate =
         await (select(subtitleVersions)
               ..where(
                 (t) =>
                     t.audioItemId.equals(row.id) &
-                    t.transcriptSrt.equals(oldSrt),
+                    t.transcriptSrt.equals(oldSrt) &
+                    (oldWords == null
+                        ? t.wordTimestampsJson.isNull()
+                        : t.wordTimestampsJson.equals(oldWords)),
               )
               ..limit(1))
             .get();
@@ -305,7 +328,11 @@ class AudioItemDao extends DatabaseAccessor<AppDatabase>
         audioItems,
       )..where((t) => t.id.equals(version.audioItemId))).getSingleOrNull();
       if (row == null) return false;
-      await _snapshotSubtitleVersion(row, version.transcriptSrt);
+      await _snapshotSubtitleVersion(
+        row,
+        version.transcriptSrt,
+        newWordTimestampsJson: version.wordTimestampsJson,
+      );
       await (update(audioItems)..where((t) => t.id.equals(row.id))).write(
         AudioItemsCompanion(
           transcriptSrt: Value(version.transcriptSrt),
@@ -371,7 +398,11 @@ class AudioItemDao extends DatabaseAccessor<AppDatabase>
         audioItems,
       )..where((t) => t.id.equals(audioItemId))).getSingleOrNull();
       if (row != null) {
-        await _snapshotSubtitleVersion(row, srt);
+        await _snapshotSubtitleVersion(
+          row,
+          srt,
+          newWordTimestampsJson: wordTimestampsJson,
+        );
       }
       await (update(audioItems)..where((t) => t.id.equals(audioItemId))).write(
         AudioItemsCompanion(

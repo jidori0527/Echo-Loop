@@ -339,11 +339,14 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       );
       _eventSub?.cancel();
       _eventSub = _recordingService.events.listen(_handleRecordingEvent);
+      final region = await ref
+          .read(germanRegionProvider.notifier)
+          .ensureLoaded();
       await _recordingService.startRecording(
         promptId: promptId,
         streamAudio: true,
         recognitionEnabled: backend.supportsOnDeviceRecognition,
-        locale: ref.read(germanRegionProvider).code,
+        locale: region.code,
       );
       // 页面可能在 warmup 或原生启动期间切段；旧回合不得接管事件流。
       if (generation != _roundGeneration) {

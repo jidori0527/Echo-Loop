@@ -6298,6 +6298,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dictationPracticeAllCorrect => '全对！';
 
   @override
+  String get dictationModeLabel => '判定标准';
+
+  @override
+  String get dictationModeLenient => '宽松（只听懂）';
+
+  @override
+  String get dictationModeStandard => '德语正字法';
+
+  @override
+  String get dictationModeExam => '考试（含标点）';
+
+  @override
+  String get dictationPracticeBlank => '请先输入内容';
+
+  @override
+  String dictationPracticeExtraHint(String words) {
+    return '多写的词：$words';
+  }
+
+  @override
   String get subtitleShowTranslation => '双语字幕（德语 + 母语译文）';
 
   @override
@@ -6727,4 +6747,84 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get levelAssessmentReminderMessage => '听几段短音频，回答选择题，大约 3～5 分钟。';
+
+  @override
+  String get deleteKeepFavorites => '删除并保留收藏';
+
+  @override
+  String get deleteKeepFavoritesHint => '学习进度和字幕将删除；收藏的句子和词汇会保留，但不再关联这段音频。';
+
+  @override
+  String get favoritesExportAnkiExample => '例句';
+
+  @override
+  String get favoritesExportAnkiSourceMaterial => '来源素材';
+
+  @override
+  String get favoritesExportAnkiSourceSentence => '来源句';
+
+  @override
+  String get favoritesExportAnkiSentenceTag => 'echoloop 句子';
+
+  @override
+  String get favoritesExportAnkiVocabularyTag => 'echoloop 德语 词汇';
+
+  @override
+  String get germanVoiceSettingsTitle => '德语发音人';
+
+  @override
+  String get germanVoiceSettingsIntro =>
+      '单词与例句发音由自建 Fish Audio 网关合成，切换后新发音立即生效。';
+
+  @override
+  String get germanVoiceDe1Name => '男声 · 清晰朗读 (Vorlesen)';
+
+  @override
+  String get germanVoiceDe1Desc => '推荐：字正腔圆，最接近教材标准录音';
+
+  @override
+  String get germanVoiceDe2Name => '女声 · 清亮播读 (Christa)';
+
+  @override
+  String get germanVoiceDe2Desc => '年轻清亮女声，自然流畅';
+
+  @override
+  String get germanVoiceDe3Name => '男声 · 专业平稳 (German)';
+
+  @override
+  String get germanVoiceDe3Desc => '成熟稳重男中音，纪录片风格';
+
+  @override
+  String get germanVoiceDe4Name => '女声 · 播报清晰 (Ansagestimme)';
+
+  @override
+  String get germanVoiceDe4Desc => '德国电台新闻播报腔';
+
+  @override
+  String get germanVoiceDe5Name => '中性 · Catrinja';
+
+  @override
+  String get germanVoiceDe5Desc => '现代德语口语声线';
+
+  @override
+  String get germanVoiceDe6Name => '女声 · C13';
+
+  @override
+  String get germanVoiceDe6Desc => '自然德语女声';
+
+  @override
+  String pronunciationDrillRecordSummary(int average, int count) {
+    return '录音跟读平均 $average 分（$count 题）';
+  }
+
+  @override
+  String get pronunciationDrillRetryWrong => '重练错题';
+
+  @override
+  String get pronunciationDrillAnswerFirst => '先选出听到的词';
+
+  @override
+  String wrongWordsWrote(String text) {
+    return '写成了：$text';
+  }
 }

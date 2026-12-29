@@ -36,7 +36,7 @@ const List<CefrListeningQuestion> cefrListeningQuestions = [
     options: [
       'Sie besucht ihre Mutter.',
       'Sie arbeitet im Büro.',
-      'Sie fährt ins Kino.',
+      'Sie kauft im Supermarkt ein.',
     ],
     correctIndex: 0,
   ),
@@ -69,7 +69,7 @@ const List<CefrListeningQuestion> cefrListeningQuestions = [
     passage: 'In vielen Städten gibt es zu wenig bezahlbaren Wohnraum. Junge Familien ziehen deshalb oft in kleinere Orte, obwohl sie dort länger zur Arbeit fahren müssen. Die Stadt will nun mehr günstige Wohnungen bauen.',
     question: 'Warum ziehen viele junge Familien in kleinere Orte?',
     options: [
-      'Weil sie in der Stadt keine bezahlbare Wohnung finden.',
+      'Weil sie keine bezahlbare Wohnung finden.',
       'Weil sie die Arbeit in der Stadt nicht mögen.',
       'Weil die Schulen in der Stadt geschlossen sind.',
     ],
@@ -80,8 +80,8 @@ const List<CefrListeningQuestion> cefrListeningQuestions = [
     passage: 'Ich habe lange überlegt, ob ich meinen Job wechseln soll. Schließlich habe ich mich entschieden, weil ich mehr Zeit für meine Familie haben möchte. Mein neuer Arbeitsplatz ist zwar etwas weiter entfernt, aber meine Arbeitszeiten sind flexibler.',
     question: 'Warum hat die Person den Job gewechselt?',
     options: [
-      'Sie möchte mehr Zeit mit ihrer Familie verbringen.',
-      'Sie verdient beim neuen Arbeitgeber deutlich mehr Geld.',
+      'Sie will mehr Zeit für ihre Familie haben.',
+      'Sie verdient beim neuen Chef deutlich mehr Geld.',
       'Sie hatte Probleme mit ihren Kollegen.',
     ],
     correctIndex: 0,
@@ -92,8 +92,8 @@ const List<CefrListeningQuestion> cefrListeningQuestions = [
     passage: 'Der Ausbau der erneuerbaren Energien gerät nicht nur wegen der Genehmigungsverfahren ins Stocken. Auch die Netzinfrastruktur kann die zusätzlich erzeugte Elektrizität vielerorts nicht aufnehmen, sodass Windparks zeitweise abgeschaltet werden müssen. Die Bundesregierung plant daher, den Netzausbau zu beschleunigen und die Kommunen stärker zu beteiligen.',
     question: 'Was wird als zweites Hindernis für den Ausbau genannt?',
     options: [
-      'Die Netze können den zusätzlichen Strom nicht aufnehmen.',
-      'Die Sonnenenergie ist zu teuer.',
+      'Die Netze können den Strom nicht aufnehmen.',
+      'Die Sonnenenergie ist viel zu teuer.',
       'Die Bürger lehnen Windparks grundsätzlich ab.',
     ],
     correctIndex: 0,
@@ -105,7 +105,7 @@ const List<CefrListeningQuestion> cefrListeningQuestions = [
     options: [
       'Schrittweise und an der Inflation orientiert.',
       'Einmalig und unabhängig von der Inflation.',
-      'Nur für kleinere Betriebe.',
+      'Nur für kleinere Betriebe und deren Beschäftigte.',
     ],
     correctIndex: 0,
   ),
@@ -115,9 +115,9 @@ const List<CefrListeningQuestion> cefrListeningQuestions = [
     passage: 'Die Debatte über die Verteilungsgerechtigkeit wird häufig zu eng auf die Einkommensunterschiede geführt. Wer die Vermögensverteilung und die Chancen auf dem Wohnungsmarkt ausblendet, übersieht, dass sich Ungleichheiten über Generationen verfestigen können. Entscheidend ist daher, nicht nur den Zugang zu Bildung zu verbessern, sondern auch die Erbschafts- und Bodenpolitik neu zu justieren.',
     question: 'Was fordert der Text über die Verteilungsdebatte?',
     options: [
-      'Sie solle auch Vermögen, Wohnungsmarkt und Generationen berücksichtigen.',
-      'Sie solle sich auf die Einkommen konzentrieren.',
-      'Sie sei für die Politik ohne Bedeutung.',
+      'Sie solle auch Vermögen und Wohnungsmarkt beachten.',
+      'Sie solle sich vor allem auf Einkommen konzentrieren.',
+      'Sie sei für die Politik ohne jede Bedeutung.',
     ],
     correctIndex: 0,
   ),
@@ -126,9 +126,9 @@ const List<CefrListeningQuestion> cefrListeningQuestions = [
     passage: 'Der Autor vertritt die These, dass der digitale Wandel die Arbeitswelt nicht einfach durch Automatisierung ersetzt, sondern die Anforderungen an die Beschäftigten verschiebt. Wer heute ausschließlich Routineaufgaben erledigt, gerät unter Druck; zugleich entstehen Tätigkeiten, die ein hohes Maß an Urteilsvermögen verlangen. Die Bildungspolitik müsse deshalb stärker auf lebenslanges Lernen setzen, statt einmal erworbene Qualifikationen zu zementieren.',
     question: 'Welche These vertritt der Autor?',
     options: [
-      'Automatisierung verändert die Anforderungen, ersetzt Arbeit aber nicht einfach.',
-      'Automation wird alle Arbeitsplätze abschaffen.',
-      'Bildung ist für den Wandel unbedeutend.',
+      'Automatisierung verändert Anforderungen, ersetzt Arbeit kaum.',
+      'Automation wird auf Dauer sämtliche Arbeitsplätze abschaffen.',
+      'Bildung ist für den digitalen Wandel ohne Bedeutung.',
     ],
     correctIndex: 0,
   ),
@@ -138,9 +138,9 @@ const List<CefrListeningQuestion> cefrListeningQuestions = [
     passage: 'Die Forderung nach mehr Transparenz klingt zunächst uneingeschränkt plausibel, doch wird häufig übersehen, dass Transparenz keine neutrale Tugend ist, sondern bestimmte Formen der Aufmerksamkeitsökonomie privilegiert. Wer Daten veröffentlicht, ohne deren Entstehungskontext und Interpretationsspielraum mitzuliefern, produziert nicht selten eine trügerische Evidenz, die komplexe Sachverhalte auf leicht konsumierbare Kennzahlen reduziert. Ein aufgeklärter Umgang mit Transparenz verlangt daher, auch die Grenzen ihrer Aussagekraft sichtbar zu machen.',
     question: 'Welche Aussage entspricht der Argumentation?',
     options: [
-      'Transparenz kann irreführende Evidenz erzeugen, wenn Kontext fehlt.',
+      'Transparenz kann irreführende Evidenz erzeugen.',
       'Transparenz ist immer eine neutrale Tugend.',
-      'Komplexe Sachverhalte sollten auf Kennzahlen reduziert werden.',
+      'Komplexe Sachverhalte werden auf Kennzahlen reduziert.',
     ],
     correctIndex: 0,
   ),
@@ -150,9 +150,9 @@ const List<CefrListeningQuestion> cefrListeningQuestions = [
     question:
         'Was kritisiert der Text an technikdeterministischen Erklärungen?',
     options: [
-      'Sie verkürzen die politische Gestaltung auf die bloße Anwendung der Technik.',
-      'Sie überschätzen den Einfluss rechtlicher Rahmenbedingungen.',
-      'Sie halten technischen Fortschritt für unmöglich.',
+      'Sie verkürzen die politische Gestaltung auf die Anwendung der Technik.',
+      'Sie überschätzen den Einfluss rechtlicher und institutioneller Rahmenbedingungen.',
+      'Sie halten technologischen Fortschritt grundsätzlich für unmöglich.',
     ],
     correctIndex: 0,
   ),
@@ -199,8 +199,9 @@ List<CefrListeningQuestionView> buildCefrListeningSession({Random? random}) {
 }
 
 class CefrListeningOutcome {
-  /// 通过的等级：必须从 A1 开始逐级连续全对；某一级未全对后，
-  /// 更高等级的作答不计入结果，不能跳过基础等级只凭最后几题拿到高等级。
+  /// 通过的最高等级（估算等级）：按等级加权得分，同时要求到该级为止
+  /// 的累计正确率至少 50%；不再要求每一级全部答对（错一道 A1 就跌到
+  /// A1 以下过于极端），也不允许只答对高等级题跳过基础等级。
   final GermanCefrLevel? passedLevel;
   final int correctCount;
   final int total;
@@ -214,25 +215,60 @@ class CefrListeningOutcome {
   });
 }
 
+/// 等级权重：高等级题答对得分更多，低等级题答错扣分更少。
+const Map<GermanCefrLevel, int> _cefrLevelWeight = {
+  GermanCefrLevel.a1: 1,
+  GermanCefrLevel.a2: 2,
+  GermanCefrLevel.b1: 3,
+  GermanCefrLevel.b2: 4,
+  GermanCefrLevel.c1: 5,
+  GermanCefrLevel.c2: 6,
+};
+
+/// 达到某等级所需的加权得分（满分 2×(1+2+3+4+5+6)=42）。
+const Map<GermanCefrLevel, int> _cefrLevelThreshold = {
+  GermanCefrLevel.a1: 2,
+  GermanCefrLevel.a2: 6,
+  GermanCefrLevel.b1: 12,
+  GermanCefrLevel.b2: 20,
+  GermanCefrLevel.c1: 30,
+  GermanCefrLevel.c2: 40,
+};
+
 /// 按答案计分：answers 键为原始题目下标，值为原始选项下标。
 CefrListeningOutcome scoreCefrListening(Map<int, int> answers) {
   final correctByLevel = <GermanCefrLevel, int>{
     for (final level in GermanCefrLevel.values) level: 0,
   };
+  final totalByLevel = <GermanCefrLevel, int>{
+    for (final level in GermanCefrLevel.values) level: 0,
+  };
   var correctCount = 0;
+  var weightedPoints = 0;
   for (var i = 0; i < cefrListeningQuestions.length; i++) {
     final q = cefrListeningQuestions[i];
+    totalByLevel[q.level] = (totalByLevel[q.level] ?? 0) + 1;
     final selected = answers[i];
     if (selected == q.correctIndex) {
       correctCount++;
       correctByLevel[q.level] = (correctByLevel[q.level] ?? 0) + 1;
+      weightedPoints += _cefrLevelWeight[q.level] ?? 1;
     }
   }
+
   GermanCefrLevel? passed;
+  var cumulativeCorrect = 0;
+  var cumulativeTotal = 0;
   for (final level in GermanCefrLevel.values) {
-    final correctAtLevel = correctByLevel[level] ?? 0;
-    if (correctAtLevel < 2) break;
-    passed = level;
+    cumulativeCorrect += correctByLevel[level] ?? 0;
+    cumulativeTotal += totalByLevel[level] ?? 0;
+    final reachedPoints =
+        weightedPoints >= (_cefrLevelThreshold[level] ?? 1 << 30);
+    final enoughEvidence =
+        cumulativeTotal > 0 && cumulativeCorrect / cumulativeTotal >= 0.5;
+    if (reachedPoints && enoughEvidence) {
+      passed = level;
+    }
   }
   return CefrListeningOutcome(
     passedLevel: passed,

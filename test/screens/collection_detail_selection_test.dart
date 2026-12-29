@@ -40,9 +40,12 @@ class _SpyAudioLibrary extends TestAudioLibrary {
   final List<Set<String>> removeItemsCalls = [];
 
   @override
-  Future<void> removeAudioItems(Set<String> ids) async {
+  Future<void> removeAudioItems(
+    Set<String> ids, {
+    bool keepFavorites = false,
+  }) async {
     removeItemsCalls.add(ids);
-    await super.removeAudioItems(ids);
+    await super.removeAudioItems(ids, keepFavorites: keepFavorites);
   }
 }
 

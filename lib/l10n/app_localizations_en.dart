@@ -6645,6 +6645,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictationPracticeAllCorrect => 'All correct!';
 
   @override
+  String get dictationModeLabel => 'Spelling check';
+
+  @override
+  String get dictationModeLenient => 'Listening only';
+
+  @override
+  String get dictationModeStandard => 'Standard spelling';
+
+  @override
+  String get dictationModeExam => 'Exam (+ punctuation)';
+
+  @override
+  String get dictationPracticeBlank => 'Type something first';
+
+  @override
+  String dictationPracticeExtraHint(String words) {
+    return 'Extra words: $words';
+  }
+
+  @override
   String get subtitleShowTranslation =>
       'Bilingual subtitles (German + native translation)';
 
@@ -7123,4 +7143,87 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get levelAssessmentReminderMessage =>
       'Listen to a few short clips and answer multiple-choice questions. It takes about 3–5 minutes.';
+
+  @override
+  String get deleteKeepFavorites => 'Delete, keep saved items';
+
+  @override
+  String get deleteKeepFavoritesHint =>
+      'Learning progress and subtitles will be deleted. Saved sentences and vocabulary will be kept, but no longer linked to this audio.';
+
+  @override
+  String get favoritesExportAnkiExample => 'Example';
+
+  @override
+  String get favoritesExportAnkiSourceMaterial => 'Source';
+
+  @override
+  String get favoritesExportAnkiSourceSentence => 'Source sentence';
+
+  @override
+  String get favoritesExportAnkiSentenceTag => 'echoloop sentences';
+
+  @override
+  String get favoritesExportAnkiVocabularyTag => 'echoloop German vocabulary';
+
+  @override
+  String get germanVoiceSettingsTitle => 'German voices';
+
+  @override
+  String get germanVoiceSettingsIntro =>
+      'Word and example-sentence audio is synthesized by the self-hosted Fish Audio gateway. A new voice takes effect immediately after switching.';
+
+  @override
+  String get germanVoiceDe1Name => 'Male · Clear reading (Vorlesen)';
+
+  @override
+  String get germanVoiceDe1Desc =>
+      'Recommended: clear articulation, closest to textbook audio';
+
+  @override
+  String get germanVoiceDe2Name => 'Female · Bright broadcast (Christa)';
+
+  @override
+  String get germanVoiceDe2Desc =>
+      'Young, bright female voice, natural and fluent';
+
+  @override
+  String get germanVoiceDe3Name => 'Male · Calm and professional (German)';
+
+  @override
+  String get germanVoiceDe3Desc => 'Mature baritone, documentary style';
+
+  @override
+  String get germanVoiceDe4Name => 'Female · Clear news reading (Ansagestimme)';
+
+  @override
+  String get germanVoiceDe4Desc => 'German radio news broadcast style';
+
+  @override
+  String get germanVoiceDe5Name => 'Neutral · Catrinja';
+
+  @override
+  String get germanVoiceDe5Desc => 'Modern German conversational voice';
+
+  @override
+  String get germanVoiceDe6Name => 'Female · C13';
+
+  @override
+  String get germanVoiceDe6Desc => 'Natural German female voice';
+
+  @override
+  String pronunciationDrillRecordSummary(int average, int count) {
+    return 'Recorded repetition average: $average% ($count items)';
+  }
+
+  @override
+  String get pronunciationDrillRetryWrong => 'Retry wrong items';
+
+  @override
+  String get pronunciationDrillAnswerFirst => 'Choose the word you hear first';
+
+  @override
+  String wrongWordsWrote(String text) {
+    return 'You wrote: $text';
+  }
 }

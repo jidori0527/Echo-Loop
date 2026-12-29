@@ -101,7 +101,7 @@ class AudioTranscodeService {
     await output.parent.create(recursive: true);
 
     try {
-      final audioMap = await _preferredAudioMap(source.path);
+      final audioMap = await preferredAudioMapForPath(source.path);
       // 全局选项（-nostdin/-y/-loglevel）必须在 -i 之前；放到 output 之后部分
       // ffmpeg 版本会解析不到或当成下一个 output 的选项，行为不可靠。
       final session = await FFmpegKit.executeWithArguments([
@@ -163,7 +163,7 @@ class AudioTranscodeService {
     await output.parent.create(recursive: true);
 
     try {
-      final audioMap = await _preferredAudioMap(source.path);
+      final audioMap = await preferredAudioMapForPath(source.path);
       final session = await FFmpegKit.executeWithArguments([
         '-nostdin',
         '-y',
@@ -225,6 +225,7 @@ class AudioTranscodeService {
     await output.parent.create(recursive: true);
 
     try {
+      final audioMap = await preferredAudioMapForPath(source.path);
       final session = await FFmpegKit.executeWithArguments([
         '-nostdin',
         '-y',
@@ -233,7 +234,7 @@ class AudioTranscodeService {
         '-i',
         source.path,
         '-map',
-        '0:a:0',
+        audioMap,
         '-map_metadata',
         '-1',
         '-map_chapters',
@@ -271,25 +272,28 @@ class AudioTranscodeService {
     }
   }
 
-  /// 多音轨视频优先德语：返回 `-map` 用的 `0:<streamIndex>`；探测不到回退 `0:a:0`。
-  Future<String> _preferredAudioMap(String path) async {
-    final tracks = await probeAudioTracks(path);
-    final preferred = selectPreferredAudioTrack(tracks);
-    if (preferred == null) return '0:a:0';
-    if (tracks.length > 1) {
-      AppLogger.log(
-        _logTag,
-        'multi audio tracks=${tracks.length} pick=0:${preferred.streamIndex} '
-        'lang=${preferred.language ?? '-'}',
-      );
-    }
-    return '0:${preferred.streamIndex}';
-  }
-
   Future<void> _deleteIfExists(File file) async {
     if (!await file.exists()) return;
     try {
       await file.delete();
     } catch (_) {}
   }
+}
+
+/// 多音轨视频优先德语：返回 `-map` 用的 `0:<streamIndex>`；探测不到回退 `0:a:0`。
+///
+/// 供转录、剪辑、波形、Anki 原声裁剪等所有 FFmpeg 音频读取入口共用，保证
+/// 多语言视频（如 eng + deu 双音轨）各功能都取同一条德语轨。
+Future<String> preferredAudioMapForPath(String path) async {
+  final tracks = await probeAudioTracks(path);
+  final preferred = selectPreferredAudioTrack(tracks);
+  if (preferred == null) return '0:a:0';
+  if (tracks.length > 1) {
+    AppLogger.log(
+      'AudioTranscode',
+      'multi audio tracks=${tracks.length} pick=0:${preferred.streamIndex} '
+      'lang=${preferred.language ?? '-'}',
+    );
+  }
+  return '0:${preferred.streamIndex}';
 }

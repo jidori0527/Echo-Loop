@@ -38,6 +38,13 @@ class FavoritesExportLabels {
   /// 元信息：词汇数，如「12 词」
   final String metaWords;
 
+  /// Anki 词汇卡背面各段标签（跟随界面语言）。
+  final String ankiExampleLabel;
+  final String ankiSourceMaterialLabel;
+  final String ankiSourceSentenceLabel;
+  final String ankiSentenceTag;
+  final String ankiVocabularyTag;
+
   const FavoritesExportLabels({
     required this.title,
     required this.sentencesSection,
@@ -45,6 +52,11 @@ class FavoritesExportLabels {
     required this.unknownSource,
     required this.metaSentences,
     required this.metaWords,
+    this.ankiExampleLabel = '例句',
+    this.ankiSourceMaterialLabel = '来源素材',
+    this.ankiSourceSentenceLabel = '来源句',
+    this.ankiSentenceTag = 'echoloop 句子',
+    this.ankiVocabularyTag = 'echoloop 德语 词汇',
   });
 }
 

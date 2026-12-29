@@ -34,6 +34,18 @@ void main() {
     expect(prefs.getString(WrongWordStore.storageKey), isNull);
   });
 
+  test('错词保存错误拼写与来源句', () async {
+    await WrongWordStore.instance.recordErrors(
+      const ['Essen'],
+      source: 'dictation',
+      wrongTexts: const {'Essen': 'essen'},
+      sourceSentence: 'Das Essen ist gut.',
+    );
+    final entry = WrongWordStore.instance.entries.value.single;
+    expect(entry.wrongText, 'essen');
+    expect(entry.sourceSentence, 'Das Essen ist gut.');
+  });
+
   test('重启后从本地恢复错词本', () async {
     await WrongWordStore.instance.recordErrors(const ['Tasche']);
     WrongWordStore.instance.resetForTest();

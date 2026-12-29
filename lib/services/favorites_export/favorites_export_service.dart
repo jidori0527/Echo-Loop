@@ -45,13 +45,13 @@ class FavoritesExportService {
     final labels = buildLabels(document);
     if (format == FavoritesExportFormat.ankiTsv &&
         options.includeSourceAudio) {
-      return _audioPackager.buildZip(document);
+      return _audioPackager.buildZip(document, labels: labels);
     }
     return switch (format) {
       FavoritesExportFormat.pdf => _renderPdf(document, labels),
       FavoritesExportFormat.ankiTsv => compute(
-         buildFavoritesAnkiTsvBytes,
-        document,
+        buildFavoritesAnkiTsvBytesFromRequest,
+        FavoritesAnkiTsvRequest(document, labels: labels),
       ),
     };
   }

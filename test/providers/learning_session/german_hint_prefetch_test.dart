@@ -47,6 +47,26 @@ void main() {
     budget: budget,
   );
 
+  test('缓存键保留大小写：Essen 餐与 essen 吃分开补查', () async {
+    when(() => source.read(any())).thenAnswer((invocation) async {
+      final word = invocation.positionalArguments.first as String;
+      if (word == 'Essen') {
+        return _entry('Essen', artikel: 'das', plural: 'die Essen');
+      }
+      if (word == 'essen') {
+        return _entry('essen');
+      }
+      return null;
+    });
+
+    final hints = await prefetcher().load(['Essen', 'essen']);
+
+    expect(hints['Essen'], 'das Essen · Plural: die Essen');
+    expect(hints['essen'], isNull);
+    verify(() => source.read('Essen')).called(1);
+    verify(() => source.read('essen')).called(1);
+  });
+
   test('全部命中缓存时不发补查请求', () async {
     final entries = {
       'apfel': _entry('Apfel', artikel: 'der', plural: 'die Äpfel'),

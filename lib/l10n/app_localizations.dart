@@ -11728,6 +11728,42 @@ abstract class AppLocalizations {
   /// **'All correct!'**
   String get dictationPracticeAllCorrect;
 
+  /// No description provided for @dictationModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Spelling check'**
+  String get dictationModeLabel;
+
+  /// No description provided for @dictationModeLenient.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening only'**
+  String get dictationModeLenient;
+
+  /// No description provided for @dictationModeStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard spelling'**
+  String get dictationModeStandard;
+
+  /// No description provided for @dictationModeExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam (+ punctuation)'**
+  String get dictationModeExam;
+
+  /// No description provided for @dictationPracticeBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Type something first'**
+  String get dictationPracticeBlank;
+
+  /// No description provided for @dictationPracticeExtraHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra words: {words}'**
+  String dictationPracticeExtraHint(String words);
+
   /// No description provided for @subtitleShowTranslation.
   ///
   /// In en, this message translates to:
@@ -12531,6 +12567,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Listen to a few short clips and answer multiple-choice questions. It takes about 3–5 minutes.'**
   String get levelAssessmentReminderMessage;
+
+  /// No description provided for @deleteKeepFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete, keep saved items'**
+  String get deleteKeepFavorites;
+
+  /// No description provided for @deleteKeepFavoritesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning progress and subtitles will be deleted. Saved sentences and vocabulary will be kept, but no longer linked to this audio.'**
+  String get deleteKeepFavoritesHint;
+
+  /// No description provided for @favoritesExportAnkiExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Example'**
+  String get favoritesExportAnkiExample;
+
+  /// No description provided for @favoritesExportAnkiSourceMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get favoritesExportAnkiSourceMaterial;
+
+  /// No description provided for @favoritesExportAnkiSourceSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Source sentence'**
+  String get favoritesExportAnkiSourceSentence;
+
+  /// No description provided for @favoritesExportAnkiSentenceTag.
+  ///
+  /// In en, this message translates to:
+  /// **'echoloop sentences'**
+  String get favoritesExportAnkiSentenceTag;
+
+  /// No description provided for @favoritesExportAnkiVocabularyTag.
+  ///
+  /// In en, this message translates to:
+  /// **'echoloop German vocabulary'**
+  String get favoritesExportAnkiVocabularyTag;
+
+  /// No description provided for @germanVoiceSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'German voices'**
+  String get germanVoiceSettingsTitle;
+
+  /// No description provided for @germanVoiceSettingsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Word and example-sentence audio is synthesized by the self-hosted Fish Audio gateway. A new voice takes effect immediately after switching.'**
+  String get germanVoiceSettingsIntro;
+
+  /// No description provided for @germanVoiceDe1Name.
+  ///
+  /// In en, this message translates to:
+  /// **'Male · Clear reading (Vorlesen)'**
+  String get germanVoiceDe1Name;
+
+  /// No description provided for @germanVoiceDe1Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended: clear articulation, closest to textbook audio'**
+  String get germanVoiceDe1Desc;
+
+  /// No description provided for @germanVoiceDe2Name.
+  ///
+  /// In en, this message translates to:
+  /// **'Female · Bright broadcast (Christa)'**
+  String get germanVoiceDe2Name;
+
+  /// No description provided for @germanVoiceDe2Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Young, bright female voice, natural and fluent'**
+  String get germanVoiceDe2Desc;
+
+  /// No description provided for @germanVoiceDe3Name.
+  ///
+  /// In en, this message translates to:
+  /// **'Male · Calm and professional (German)'**
+  String get germanVoiceDe3Name;
+
+  /// No description provided for @germanVoiceDe3Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Mature baritone, documentary style'**
+  String get germanVoiceDe3Desc;
+
+  /// No description provided for @germanVoiceDe4Name.
+  ///
+  /// In en, this message translates to:
+  /// **'Female · Clear news reading (Ansagestimme)'**
+  String get germanVoiceDe4Name;
+
+  /// No description provided for @germanVoiceDe4Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'German radio news broadcast style'**
+  String get germanVoiceDe4Desc;
+
+  /// No description provided for @germanVoiceDe5Name.
+  ///
+  /// In en, this message translates to:
+  /// **'Neutral · Catrinja'**
+  String get germanVoiceDe5Name;
+
+  /// No description provided for @germanVoiceDe5Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Modern German conversational voice'**
+  String get germanVoiceDe5Desc;
+
+  /// No description provided for @germanVoiceDe6Name.
+  ///
+  /// In en, this message translates to:
+  /// **'Female · C13'**
+  String get germanVoiceDe6Name;
+
+  /// No description provided for @germanVoiceDe6Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Natural German female voice'**
+  String get germanVoiceDe6Desc;
+
+  /// No description provided for @pronunciationDrillRecordSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded repetition average: {average}% ({count} items)'**
+  String pronunciationDrillRecordSummary(int average, int count);
+
+  /// No description provided for @pronunciationDrillRetryWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry wrong items'**
+  String get pronunciationDrillRetryWrong;
+
+  /// No description provided for @pronunciationDrillAnswerFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the word you hear first'**
+  String get pronunciationDrillAnswerFirst;
+
+  /// No description provided for @wrongWordsWrote.
+  ///
+  /// In en, this message translates to:
+  /// **'You wrote: {text}'**
+  String wrongWordsWrote(String text);
 }
 
 class _AppLocalizationsDelegate

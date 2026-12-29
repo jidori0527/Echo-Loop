@@ -6620,6 +6620,26 @@ class AppLocalizationsTh extends AppLocalizations {
   String get dictationPracticeAllCorrect => 'ถูกทั้งหมด!';
 
   @override
+  String get dictationModeLabel => 'เกณฑ์ตรวจ';
+
+  @override
+  String get dictationModeLenient => 'ผ่อนปรน (ฟังเข้าใจ)';
+
+  @override
+  String get dictationModeStandard => 'อักษรเยอรมัน';
+
+  @override
+  String get dictationModeExam => 'สอบ (รวมเครื่องหมาย)';
+
+  @override
+  String get dictationPracticeBlank => 'กรุณาพิมพ์ก่อน';
+
+  @override
+  String dictationPracticeExtraHint(String words) {
+    return 'คำที่พิมพ์เกิน: $words';
+  }
+
+  @override
   String get subtitleShowTranslation =>
       'คำบรรยายสองภาษา (เยอรมัน + คำแปลภาษาแม่)';
 
@@ -7097,4 +7117,86 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get levelAssessmentReminderMessage =>
       'ฟังคลิปสั้นๆ สองสามคลิปแล้วตอบคำถามปรนัย ใช้เวลาประมาณ 3–5 นาที';
+
+  @override
+  String get deleteKeepFavorites => 'ลบแต่เก็บรายการที่บันทึกไว้';
+
+  @override
+  String get deleteKeepFavoritesHint =>
+      'ความคืบหน้าการเรียนและซับไตเติลจะถูกลบ ประโยคและคำศัพท์ที่บันทึกไว้จะเก็บไว้ แต่จะไม่เชื่อมโยงกับเสียงนี้แล้ว';
+
+  @override
+  String get favoritesExportAnkiExample => 'ตัวอย่าง';
+
+  @override
+  String get favoritesExportAnkiSourceMaterial => 'แหล่งที่มา';
+
+  @override
+  String get favoritesExportAnkiSourceSentence => 'ประโยคต้นทาง';
+
+  @override
+  String get favoritesExportAnkiSentenceTag => 'echoloop ประโยค';
+
+  @override
+  String get favoritesExportAnkiVocabularyTag => 'echoloop คำศัพท์เยอรมัน';
+
+  @override
+  String get germanVoiceSettingsTitle => 'เสียงภาษาเยอรมัน';
+
+  @override
+  String get germanVoiceSettingsIntro =>
+      'เสียงคำและประโยคตัวอย่างสังเคราะห์ผ่านเกตเวย์ Fish Audio ที่เราตั้งเอง เปลี่ยนเสียงแล้วมีผลทันที';
+
+  @override
+  String get germanVoiceDe1Name => 'เสียงชาย · อ่านชัดเจน (Vorlesen)';
+
+  @override
+  String get germanVoiceDe1Desc =>
+      'แนะนำ: ออกเสียงชัดเจน ใกล้เคียงเสียงมาตรฐานในหนังสือเรียนมากที่สุด';
+
+  @override
+  String get germanVoiceDe2Name => 'เสียงหญิง · อ่านสดใส (Christa)';
+
+  @override
+  String get germanVoiceDe2Desc => 'เสียงหญิงสาวสดใส เป็นธรรมชาติและลื่นไหล';
+
+  @override
+  String get germanVoiceDe3Name => 'เสียงชาย · มั่นคงและมืออาชีพ (German)';
+
+  @override
+  String get germanVoiceDe3Desc => 'เสียงบาริโทนผู้ใหญ่ สไตล์สารคดี';
+
+  @override
+  String get germanVoiceDe4Name => 'เสียงหญิง · อ่านข่าวชัดเจน (Ansagestimme)';
+
+  @override
+  String get germanVoiceDe4Desc => 'สไตล์ผู้ประกาศข่าววิทยุเยอรมัน';
+
+  @override
+  String get germanVoiceDe5Name => 'เสียงกลาง · Catrinja';
+
+  @override
+  String get germanVoiceDe5Desc => 'เสียงสนทนาภาษาเยอรมันสมัยใหม่';
+
+  @override
+  String get germanVoiceDe6Name => 'เสียงหญิง · C13';
+
+  @override
+  String get germanVoiceDe6Desc => 'เสียงหญิงภาษาเยอรมันที่เป็นธรรมชาติ';
+
+  @override
+  String pronunciationDrillRecordSummary(int average, int count) {
+    return 'คะแนนเฉลี่ยการพูดตาม $average คะแนน ($count ข้อ)';
+  }
+
+  @override
+  String get pronunciationDrillRetryWrong => 'ฝึกข้อที่ผิดอีกครั้ง';
+
+  @override
+  String get pronunciationDrillAnswerFirst => 'เลือกคำที่คุณได้ยินก่อน';
+
+  @override
+  String wrongWordsWrote(String text) {
+    return 'คุณเขียนว่า: $text';
+  }
 }

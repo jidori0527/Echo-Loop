@@ -30,6 +30,7 @@ import '../features/subscription/providers/subscription_controller.dart';
 import '../features/subscription/models/ai_quota_rejection.dart';
 import '../features/subscription/state/entitlement_state.dart';
 import '../models/speech_practice_models.dart';
+import 'german_region_provider.dart';
 import '../models/retell_review_evaluation.dart';
 import '../models/rating_thresholds.dart';
 import '../services/app_logger.dart';
@@ -342,6 +343,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
         promptId: promptId,
         streamAudio: true,
         recognitionEnabled: backend.supportsOnDeviceRecognition,
+        locale: ref.read(germanRegionProvider).code,
       );
       // 页面可能在 warmup 或原生启动期间切段；旧回合不得接管事件流。
       if (generation != _roundGeneration) {
@@ -633,9 +635,16 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
 
     final effectiveScore = scoreOverride ?? matchResult.score;
     if (generation != _roundGeneration) return;
-    final effectiveStatus = effectiveScore >= 0.2
+    // 复述通过线与匹配器一致：F1 >= 0.5（RatingThresholds.retell.good）。
+    // 云端基础评级走 scoreOverride 时同样按 0.5 判定，不再把 0.2 以上都当作通过。
+    final effectiveStatus =
+        matchResult.status == SpeechPracticeAttemptStatus.noEnglishDetected
+        ? matchResult.status
+        : scoreOverride == null
+        ? matchResult.status
+        : effectiveScore >= RatingThresholds.retell.good
         ? SpeechPracticeAttemptStatus.passed
-        : matchResult.status;
+        : SpeechPracticeAttemptStatus.belowThreshold;
 
     final attempt = SpeechPracticeAttempt(promptId: promptId).copyWith(
       filePath: filePath,

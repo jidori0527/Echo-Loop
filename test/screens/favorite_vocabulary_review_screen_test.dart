@@ -5,7 +5,6 @@ import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 
 import 'package:echo_loop/features/rating_prompt/data/rating_prompt_task_completion_store.dart';
 import 'package:echo_loop/features/rating_prompt/rating_prompt_providers.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_rating.dart';
@@ -568,12 +567,13 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(showVocabularyOnFront: true, germanHint: 'die Tasche · Plural: die Taschen'),
+      _app(
+        showVocabularyOnFront: true,
+        germanHint: 'die Tasche · Plural: die Taschen',
+      ),
     );
     await tester.pump();
-    final hint = find.byKey(
-      const Key('favorite-vocabulary-review-front-hint'),
-    );
+    final hint = find.byKey(const Key('favorite-vocabulary-review-front-hint'));
     expect(hint, findsOneWidget);
     expect(find.text('die Tasche · Plural: die Taschen'), findsOneWidget);
     expect(

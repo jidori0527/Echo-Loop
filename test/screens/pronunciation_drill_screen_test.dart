@@ -1,5 +1,6 @@
 import 'package:echo_loop/screens/pronunciation_drill_screen.dart';
 import 'package:echo_loop/utils/german_pronunciation_drills.dart';
+import 'package:echo_loop/widgets/tts/speak_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,8 +12,8 @@ void main() {
     await tester.pumpAndSettle();
 
     for (var i = 0; i < pronunciationDrillItems.length; i++) {
-      final item = pronunciationDrillItems[i];
-      await tester.tap(find.text(item.correctWord).last);
+      final speak = tester.widget<SpeakButton>(find.byType(SpeakButton));
+      await tester.tap(find.text(speak.text).last);
       await tester.pump();
       await tester.tap(
         find.text(

@@ -30,6 +30,7 @@ import '../../features/subscription/providers/subscription_controller.dart';
 import '../../features/subscription/state/entitlement_state.dart';
 
 import '../../models/speech_practice_models.dart';
+import '../german_region_provider.dart';
 import '../../services/app_logger.dart';
 import '../../services/recording_service.dart';
 import '../../services/speech_completion_detector.dart';
@@ -414,6 +415,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
         promptId: promptId,
         streamAudio: true,
         recognitionEnabled: backend.supportsOnDeviceRecognition,
+        locale: ref.read(germanRegionProvider).code,
       );
       if (generation != _roundGeneration) {
         await service.cancelRecording();

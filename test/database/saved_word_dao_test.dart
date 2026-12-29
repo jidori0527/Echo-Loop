@@ -32,6 +32,18 @@ void main() {
       expect(words.first.word, 'hello');
     });
 
+    test('saveWord 保留原始大小写作为展示文本，重复收藏不覆盖已有展示', () async {
+      await db.savedWordDao.saveWord(word: 'essen', displayText: 'Essen');
+      var words = await db.savedWordDao.getAll();
+      expect(words.first.word, 'essen');
+      expect(words.first.displayText, 'Essen');
+
+      // 未传 displayText 的重复收藏不把展示文本清空。
+      await db.savedWordDao.saveWord(word: 'essen');
+      words = await db.savedWordDao.getAll();
+      expect(words.first.displayText, 'Essen');
+    });
+
     test('saveWord 含来源信息', () async {
       // 先插入音频项（外键约束）
       final now = DateTime.now();

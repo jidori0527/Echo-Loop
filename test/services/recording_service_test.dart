@@ -15,6 +15,8 @@ class _Backend implements SpeechPracticeBackend {
   int cancelCalls = 0;
   int shutdownCalls = 0;
   String? stopDiagnostics;
+  String? warmupLocale;
+  String? startLocale;
   final List<String> deletedRecordings = [];
   @override
   Future<int> getDeviceRamBytes() async => 0;
@@ -50,6 +52,7 @@ class _Backend implements SpeechPracticeBackend {
 
   @override
   Future<void> warmup({String locale = 'en-US'}) async {
+    warmupLocale = locale;
     await warmupGate?.future;
   }
 
@@ -60,6 +63,7 @@ class _Backend implements SpeechPracticeBackend {
     bool streamAudio = false,
   }) async {
     startCalls += 1;
+    startLocale = locale;
     activePromptId = promptId;
     return '/tmp/$promptId.caf';
   }
@@ -169,6 +173,16 @@ void main() {
       isTrue,
     );
 
+    await service.dispose();
+    await backend.dispose();
+  });
+
+  test('录音启动把所选德语地区传给 warmup 与 startSession', () async {
+    final backend = _Backend();
+    final service = RecordingService(backend);
+    await service.startRecording(promptId: 'region:ch', locale: 'de-CH');
+    expect(backend.warmupLocale, 'de-CH');
+    expect(backend.startLocale, 'de-CH');
     await service.dispose();
     await backend.dispose();
   });

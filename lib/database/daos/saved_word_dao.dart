@@ -67,6 +67,7 @@ class SavedWordDao extends DatabaseAccessor<AppDatabase>
   /// [audioItemId]、[sentenceText] 与来源句起止时间为可选来源信息。
   Future<void> saveWord({
     required String word,
+    String? displayText,
     String? audioItemId,
     String? sentenceText,
     int? sentenceStartMs,
@@ -76,6 +77,7 @@ class SavedWordDao extends DatabaseAccessor<AppDatabase>
     return into(savedWords).insert(
       SavedWordsCompanion(
         word: Value(word),
+        displayText: Value(displayText),
         memorySubjectId: Value(const Uuid().v4()),
         audioItemId: Value(audioItemId),
         sentenceText: Value(sentenceText),
@@ -86,6 +88,9 @@ class SavedWordDao extends DatabaseAccessor<AppDatabase>
       ),
       onConflict: DoUpdate(
         (old) => SavedWordsCompanion(
+          displayText: displayText == null
+              ? const Value.absent()
+              : Value(displayText),
           audioItemId: Value(audioItemId),
           sentenceText: Value(sentenceText),
           sentenceStartMs: Value(sentenceStartMs),

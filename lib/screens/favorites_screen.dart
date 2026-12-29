@@ -1392,6 +1392,7 @@ class _WordsViewState extends ConsumerState<_WordsView> {
             (item) => switch (item) {
               _VocabularyWord(word: final w) => <String?>[
                 w.word,
+                w.displayText,
                 w.sentenceText,
               ],
               _VocabularyPhrase(phrase: final p) => <String?>[
@@ -2382,7 +2383,9 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
 
   /// 多词收藏优先预览来源句子，单词继续展示词典摘要。
   String? _collapsedPreviewText(SavedWord word, DictEntry? dictEntry) {
-    final hasMultipleWords = word.word.trim().contains(RegExp(r'\s'));
+    final hasMultipleWords = (word.displayText ?? word.word).trim().contains(
+      RegExp(r'\s'),
+    );
     if (hasMultipleWords && (word.sentenceText?.isNotEmpty ?? false)) {
       return word.sentenceText;
     }

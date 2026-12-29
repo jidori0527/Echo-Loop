@@ -516,6 +516,7 @@ class RepeatFlowEngine {
         repeatIndex: _state.repeatIndex + 1,
         recordingPath: null,
         recordingScore: null,
+        recordingPassed: null,
         isReviewPlaybackActive: false,
         flowToken: flowToken,
       ),
@@ -566,6 +567,7 @@ class RepeatFlowEngine {
         postRecordingAction: _defaultPostRecordingAction(),
         recordingPath: null,
         recordingScore: null,
+        recordingPassed: null,
         isReviewPlaybackActive: false,
         flowToken: flowToken,
       ),
@@ -615,6 +617,7 @@ class RepeatFlowEngine {
     String? filePath,
     double? score, {
     String? promptId,
+    bool? passed,
   }) {
     final phase = _state.phase;
     if (phase is! Recording) {
@@ -648,6 +651,7 @@ class RepeatFlowEngine {
       _state.copyWith(
         recordingPath: filePath,
         recordingScore: score,
+        recordingPassed: passed,
         isReviewPlaybackActive: false,
       ),
     );
@@ -659,6 +663,7 @@ class RepeatFlowEngine {
           phase: const WaitingForUser(WaitingReason.recordingFailed),
           recordingPath: null,
           recordingScore: null,
+          recordingPassed: null,
           isReviewPlaybackActive: false,
         ),
       );
@@ -696,6 +701,17 @@ class RepeatFlowEngine {
 
   /// 按控制模式与当前句策略，决定录音后等待用户还是启动遍间倒计时。
   void _proceedAfterRecording() {
+    if (_state.recordingPassed == false) {
+      AppLogger.log(logTag, '→ 跟读未通过，停留在当前句等待用户重试');
+      _updateState(
+        _state.copyWith(
+          phase: const WaitingForUser(WaitingReason.userInteraction),
+          recordingPassed: false,
+        ),
+      );
+      return;
+    }
+
     if (_config.isManualMode()) {
       AppLogger.log(logTag, '→ 手动模式，等待用户操作');
       _updateState(
@@ -847,6 +863,7 @@ class RepeatFlowEngine {
           intervalDuration: _config.getIntervalDuration(sentence),
           recordingPath: null,
           recordingScore: null,
+          recordingPassed: null,
           isReviewPlaybackActive: false,
           phase: const WaitingForUser(WaitingReason.userInteraction),
         ),
@@ -873,6 +890,7 @@ class RepeatFlowEngine {
 
     final promptId =
         '${_config.promptIdPrefix}:${_config.audioItemId}:${sentence.index}';
+    _state = _state.copyWith(recordingPassed: null);
     _updateState(_state.copyWith(phase: Recording(promptId: promptId)));
     AppLogger.log(
       logTag,
@@ -1025,6 +1043,7 @@ class RepeatFlowEngine {
           repeatIndex: nextRepeat,
           recordingPath: null,
           recordingScore: null,
+          recordingPassed: null,
           isReviewPlaybackActive: false,
           flowToken: nextFlowToken,
         ),

@@ -330,6 +330,9 @@ class _SpeechRatingBadgeState extends State<SpeechRatingBadge> {
   }
 
   String _ratingLabel() {
+    if (widget.attempt.status == SpeechPracticeAttemptStatus.belowThreshold) {
+      return widget.l10n.listenAndRepeatRatingKeepGoing;
+    }
     final score = widget.attempt.score ?? 0;
     if (score >= widget.thresholds.perfect) {
       return widget.l10n.listenAndRepeatRatingPerfect;
@@ -388,8 +391,11 @@ class _SpeechRatingBadgeState extends State<SpeechRatingBadge> {
   _RatingBadgeStyle _ratingStyle(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
     final score = widget.attempt.score ?? 0;
+    // 不通过时不使用绿色/金色评级样式，避免漏读虚词却显示「非常棒」。
+    final failed =
+        widget.attempt.status == SpeechPracticeAttemptStatus.belowThreshold;
 
-    if (score >= widget.thresholds.perfect) {
+    if (!failed && score >= widget.thresholds.perfect) {
       return isDark
           ? const _RatingBadgeStyle(
               textColor: Color(0xFFFFE082),
@@ -404,7 +410,7 @@ class _SpeechRatingBadgeState extends State<SpeechRatingBadge> {
               borderColor: Color(0xFFE0C068),
             );
     }
-    if (score >= widget.thresholds.excellent) {
+    if (!failed && score >= widget.thresholds.excellent) {
       return isDark
           ? const _RatingBadgeStyle(
               textColor: Color(0xFFB9F5C8),
@@ -419,7 +425,7 @@ class _SpeechRatingBadgeState extends State<SpeechRatingBadge> {
               borderColor: Color(0xFFA8D6B6),
             );
     }
-    if (score >= widget.thresholds.good) {
+    if (!failed && score >= widget.thresholds.good) {
       return isDark
           ? const _RatingBadgeStyle(
               textColor: Color(0xFFE4F3B2),
@@ -434,7 +440,7 @@ class _SpeechRatingBadgeState extends State<SpeechRatingBadge> {
               borderColor: Color(0xFFD6DD9A),
             );
     }
-    if (score >= widget.thresholds.fair) {
+    if (!failed && score >= widget.thresholds.fair) {
       return isDark
           ? const _RatingBadgeStyle(
               textColor: Color(0xFFF7D79B),

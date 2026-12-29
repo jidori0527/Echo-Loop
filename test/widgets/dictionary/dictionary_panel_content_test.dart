@@ -14,7 +14,6 @@ import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/providers/pronunciation/pronunciation_providers.dart';
 import 'package:echo_loop/providers/saved_word_provider.dart';
-import 'package:echo_loop/providers/saved_sense_group_provider.dart';
 import 'package:echo_loop/utils/saved_text_index.dart';
 import 'package:echo_loop/models/dict_entry.dart';
 import 'package:echo_loop/services/dictionary_service.dart';
@@ -219,14 +218,6 @@ Future<void> _openSheet(WidgetTester tester, String word) async {
 }
 
 /// 固定收藏词集合的 fake（绕过 DB，避免未初始化数据库）
-
-/// 固定收藏意群集合的 fake（绕过 DB，避免未初始化数据库）
-class _FakeSavedSenseGroupTexts extends SavedSenseGroupTexts {
-  final Set<String> value;
-  _FakeSavedSenseGroupTexts(this.value);
-  @override
-  Stream<Set<String>> build() => Stream.value(value);
-}
 
 void main() {
   setUp(() async {

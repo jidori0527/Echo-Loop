@@ -317,6 +317,7 @@ class _DictionaryPanelState extends ConsumerState<DictionaryPanel> {
     final notifier = ref.read(savedWordListProvider.notifier);
     await notifier.saveWord(
       word: surfaceWord,
+      displayText: _lookupQuery,
       audioItemId: widget.query.audioItemId,
       sentenceText: widget.query.sentenceText,
       sentenceStartMs: widget.query.sentenceStartMs,

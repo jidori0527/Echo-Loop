@@ -12,8 +12,6 @@ import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/collection_provider.dart';
 import 'package:echo_loop/providers/tag_provider.dart';
-import 'package:echo_loop/providers/listening_practice/listening_practice_provider.dart';
-import 'package:echo_loop/providers/audio_engine/audio_engine_provider.dart';
 import 'package:echo_loop/providers/learning_progress_provider.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart';
 import 'package:echo_loop/providers/learning_session/learning_session_provider.dart';
@@ -37,6 +35,7 @@ import '../helpers/svg_icon_finder.dart';
 
 import '../helpers/mock_providers.dart';
 import '../helpers/test_app.dart';
+import '../helpers/toast_helpers.dart';
 
 /// 可在字幕管理面板已打开后推送转录任务状态的测试 controller。
 class _ManualTranscriptionTaskManager extends TestTranscriptionTaskManager {
@@ -163,8 +162,6 @@ void main() {
           ),
           collectionListProvider.overrideWith(() => TestCollectionList()),
           tagListProvider.overrideWith(() => TestTagList()),
-          listeningPracticeProvider.overrideWith(() => TestListeningPractice()),
-          audioEngineProvider.overrideWith(() => TestAudioEngine()),
           learningProgressProvider.overrideWith(
             () => TestLearningProgressNotifier(
               progressState ?? const LearningProgressState(),
@@ -604,7 +601,7 @@ void main() {
           find.textContaining('Audio too long (max 1 minutes)'),
           findsOneWidget,
         );
-        expect(find.byType(SnackBar), findsNothing);
+        expect(appToastFinder, findsNothing);
 
         await tester.pump(const Duration(seconds: 12));
         await tester.pumpAndSettle();

@@ -49,6 +49,7 @@ class _SpyController extends SubscriptionController {
   int checkoutCalls = 0;
   int portalCalls = 0;
   int refreshIfStaleCalls = 0;
+  int managementRefreshCalls = 0;
   String? checkoutPlanId;
   bool? checkoutAllowStoreFallback;
   Object? restoreError;
@@ -93,6 +94,10 @@ class _SpyController extends SubscriptionController {
       '?transaction_id=txn_1&user_email=user%40example.com',
     );
   }
+
+  @override
+  Future<void> refreshAfterManagingSubscription() async =>
+      managementRefreshCalls++;
 
   @override
   Future<Uri> createPaddlePortal() async {
@@ -198,6 +203,29 @@ class _SpyRemoteConfigService implements RemoteConfigService {
 
   @override
   RemoteConfig loadInitialFromCache() => RemoteConfig.defaults;
+}
+
+/// 走完约 2 分钟的到账轮询，并等待超时提示出现。
+Future<void> _waitForPollingTimeout(WidgetTester tester) async {
+  // 按轮询间隔逐步推进：一次跳过全程会让 toast 的自动关闭定时器先于插入触发。
+  for (var i = 0; i < 24; i++) {
+    await tester.pump(const Duration(seconds: 5));
+  }
+  await _pumpToastIn(tester);
+}
+
+/// toast 经定时器延迟插入，需要推进几帧才可见。
+Future<void> _pumpToastIn(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// 等 toast 自动关闭，避免定时器残留到用例结束。
+Future<void> _dismissToast(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 7));
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(seconds: 1));
 }
 
 /// 记录 Web checkout 打开参数的假 url_launcher 平台实现。
@@ -558,7 +586,8 @@ void main() {
     ]);
     expect(Uri.parse(urlLauncher.launched.single).fragment, isEmpty);
 
-    await tester.pump(const Duration(seconds: 121));
+    await _waitForPollingTimeout(tester);
+    await _dismissToast(tester);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -595,7 +624,8 @@ void main() {
     expect(spy.checkoutPlanId, 'plus_yearly_one_time');
     expect(spy.checkoutAllowStoreFallback, isTrue);
 
-    await tester.pump(const Duration(seconds: 121));
+    await _waitForPollingTimeout(tester);
+    await _dismissToast(tester);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -655,7 +685,8 @@ void main() {
           '?transaction_id=txn_1&user_email=user%40example.com',
     ]);
 
-    await tester.pump(const Duration(seconds: 121));
+    await _waitForPollingTimeout(tester);
+    await _dismissToast(tester);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -764,6 +795,7 @@ void main() {
       Uri.parse(urlLauncher.launched.single).host,
       'sandbox-pay.paddle.io',
     );
+    await _dismissToast(tester);
   });
 
   testWidgets('direct 渠道：创建 Paddle checkout 后进入权益确认等待态', (tester) async {
@@ -828,8 +860,66 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(spy.refreshCalls, 2);
 
-    await tester.pump(const Duration(seconds: 121));
+    await _waitForPollingTimeout(tester);
+    await _dismissToast(tester);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  group('direct 渠道：到账轮询超时', () {
+    const timeoutHint =
+        "Payment not confirmed yet. If you've paid, your membership will "
+        "activate shortly. Please don't pay again.";
+
+    Future<_SpyController> startCheckout(WidgetTester tester) async {
+      final spy = _SpyController(const EntitlementState.free());
+      await tester.pumpWidget(
+        _harness(
+          state: const EntitlementState.free(),
+          plans: _paddlePlans,
+          webCheckout: true,
+          authenticated: true,
+          identity: const SubscriptionIdentity(
+            userId: 'user-1',
+            accessToken: 'token',
+          ),
+          controller: () => spy,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+      await tester.pump();
+      return spy;
+    }
+
+    testWidgets('App 在前台时直接提示并恢复订阅按钮', (tester) async {
+      await startCheckout(tester);
+      expect(find.text(timeoutHint), findsNothing);
+
+      await _waitForPollingTimeout(tester);
+
+      expect(find.text(timeoutHint), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Subscribe'), findsOneWidget);
+      await _dismissToast(tester);
+    });
+
+    testWidgets('App 不在前台时，切回并补查后才提示一次', (tester) async {
+      final spy = await startCheckout(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await _waitForPollingTimeout(tester);
+      expect(find.text(timeoutHint), findsNothing);
+      final checksBeforeResume = spy.refreshIfStaleCalls;
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _pumpToastIn(tester);
+      expect(spy.refreshIfStaleCalls, checksBeforeResume + 1);
+      expect(find.text(timeoutHint), findsOneWidget);
+      await _dismissToast(tester);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _pumpToastIn(tester);
+      expect(find.text(timeoutHint), findsNothing);
+    });
   });
 
   testWidgets('direct 渠道：Paddle 页面打不开时提示失败且不进入等待态', (tester) async {
@@ -863,6 +953,7 @@ void main() {
     );
     expect(find.text('Waiting for payment to be confirmed…'), findsNothing);
     expect(spy.refreshCalls, 0);
+    await _dismissToast(tester);
   });
 
   testWidgets('权益 unknown 时自动尝试刷新并禁止 checkout', (tester) async {
@@ -952,6 +1043,7 @@ void main() {
       find.text('Couldn\'t open the checkout page. Please try again.'),
       findsNothing,
     );
+    await _dismissToast(tester);
   });
 
   testWidgets('direct Premium 用户：管理订阅打开 Paddle Customer Portal', (
@@ -990,6 +1082,50 @@ void main() {
       urlLauncher.options.single.mode,
       PreferredLaunchMode.externalApplication,
     );
+  });
+
+  testWidgets('从外部订阅管理页返回后确认一次续费状态，普通切前台不触发', (tester) async {
+    final spy = _SpyController(
+      const EntitlementState(
+        status: EntitlementStatus.premium,
+        entitlement: Entitlement(
+          isPremium: true,
+          source: EntitlementSource.paddle,
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      _harness(
+        state: spy._state,
+        authenticated: true,
+        identity: const SubscriptionIdentity(
+          userId: 'user-1',
+          accessToken: 'token',
+        ),
+        controller: () => spy,
+      ),
+    );
+    await tester.pumpAndSettle();
+    void leaveAndReturn() {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    leaveAndReturn();
+    expect(spy.managementRefreshCalls, 0);
+
+    await tester.scrollUntilVisible(find.text('Manage Subscription'), 300);
+    await tester.tap(find.text('Manage Subscription'));
+    await tester.pumpAndSettle();
+    expect(spy.managementRefreshCalls, 0);
+
+    leaveAndReturn();
+    leaveAndReturn();
+    expect(spy.managementRefreshCalls, 1);
   });
 
   testWidgets('商店包 Paddle Premium 用户：管理订阅打开 Paddle Customer Portal', (
@@ -1523,6 +1659,7 @@ void main() {
     expect(find.text('Sign in to Echo Loop'), findsNothing);
     expect(find.text('Please sign in before subscribing.'), findsNothing);
     expect(spy.purchaseCalls, 1);
+    await _dismissToast(tester);
   });
 
   testWidgets('未登录点恢复购买：不弹登录、直接发起恢复', (tester) async {
@@ -1545,6 +1682,7 @@ void main() {
       findsNothing,
     );
     expect(spy.restoreCalls, 1);
+    await _dismissToast(tester);
   });
 
   testWidgets('恢复购买归属冲突：展示登录原账号提示', (tester) async {
@@ -1566,6 +1704,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(spy.restoreCalls, 1);
+    await _pumpToastIn(tester);
     expect(
       find.text(
         'This subscription is linked to another Echo Loop account. '
@@ -1574,6 +1713,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Purchase failed. Please try again.'), findsNothing);
+    await _dismissToast(tester);
   });
 
   testWidgets('Paddle 会员：按钮文案为刷新会员状态，点击走统一 restore', (tester) async {
@@ -1601,6 +1741,7 @@ void main() {
     // 统一走 controller.restore()（无 webMode 分流）。
     expect(spy.restoreCalls, 1);
     expect(spy.refreshCalls, 0);
+    await _dismissToast(tester);
   });
 
   testWidgets('购买成功但权益未收敛：提示同步中，不提示购买失败', (tester) async {
@@ -1621,6 +1762,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(spy.purchaseCalls, 1);
+    await _pumpToastIn(tester);
     expect(
       find.text(
         'Purchase successful. Your membership is syncing '
@@ -1629,6 +1771,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Purchase failed. Please try again.'), findsNothing);
+    await _dismissToast(tester);
   });
 
   testWidgets('已登录点订阅：不弹登录、直接发起购买', (tester) async {
@@ -1649,5 +1792,6 @@ void main() {
 
     expect(find.text('Sign in to Echo Loop'), findsNothing);
     expect(spy.purchaseCalls, 1);
+    await _dismissToast(tester);
   });
 }

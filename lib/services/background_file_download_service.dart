@@ -1130,6 +1130,7 @@ String _safeDownloadUrl(Uri uri) {
         normalizedKey.contains('token') ||
         normalizedKey.contains('signature') ||
         normalizedKey == 'sig' ||
+        normalizedKey == 'sign' ||
         normalizedKey.contains('secret') ||
         normalizedKey.contains('password') ||
         normalizedKey.contains('passwd') ||

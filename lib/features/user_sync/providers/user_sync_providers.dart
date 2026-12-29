@@ -34,8 +34,11 @@ import '../../memory_scheduler/providers/memory_scheduler_providers.dart';
 import '../../podcast/podcast_repository.dart';
 import '../../cloud_drive/cloud_subscriptions.dart';
 
-/// 仅记录本次登录尚未展示的提示，不从持久化的待选择状态推断登录事件。
-class SyncLoginPrompt extends Notifier<String?> {
+/// 登录或主动开启同步后尚未展示的首次同步选择提示，值为所属账号。
+///
+/// 云端检查耗时较长，期间用户可能离开设置页，因此请求不绑定页面，由当前可见页面的
+/// 监听组件展示一次。不从持久化的待选择状态推断，避免每次返回页面都补弹。
+class InitialSyncPrompt extends Notifier<String?> {
   @override
   String? build() => null;
 
@@ -43,8 +46,8 @@ class SyncLoginPrompt extends Notifier<String?> {
   void clear() => state = null;
 }
 
-final syncLoginPromptProvider = NotifierProvider<SyncLoginPrompt, String?>(
-  SyncLoginPrompt.new,
+final initialSyncPromptProvider = NotifierProvider<InitialSyncPrompt, String?>(
+  InitialSyncPrompt.new,
 );
 
 final userSyncServiceProvider = Provider<UserSyncService>((ref) {
@@ -169,6 +172,8 @@ final userSyncServiceProvider = Provider<UserSyncService>((ref) {
       .watch(favoriteSyncOutboxProvider)
       .enqueued
       .listen((_) {
+        // 退出登录或账号待切换时只留记录，不能借此启动会话。
+        if (service.activeUserId == null) return;
         unawaited(service.requestSync(reason: 'favorite_change'));
       });
   // 学习任务结束时批量上传本次学习时长、学习进度与收藏复习；学习过程中的轮询不为它们单独推送。

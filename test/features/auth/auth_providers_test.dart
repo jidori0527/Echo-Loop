@@ -70,15 +70,21 @@ class _FakeOAuthBrowser implements OAuthBrowser {
 
   final Uri Function() _onAuthorize;
   Uri? openedUri;
-  String? receivedCallbackScheme;
+  Uri? receivedRedirectUri;
+
+  @override
+  bool get needsManualCancel => false;
+
+  @override
+  void cancel() {}
 
   @override
   Future<Uri> authorize(
     Uri authorizationUri, {
-    required String callbackScheme,
+    required Uri redirectUri,
   }) async {
     openedUri = authorizationUri;
-    receivedCallbackScheme = callbackScheme;
+    receivedRedirectUri = redirectUri;
     return _onAuthorize();
   }
 }
@@ -969,11 +975,11 @@ void main() {
       expect((await repository.signInWithApple()).user?.id, 'oauth-user');
       expect((await repository.signInWithGoogle()).user?.id, 'oauth-user');
 
+      expect(browser.openedUri, Uri.parse('https://auth.example.com/authorize'));
       expect(
-        browser.openedUri,
-        Uri.parse('https://auth.example.com/authorize'),
+        browser.receivedRedirectUri,
+        Uri.parse('echo-loop://auth-callback'),
       );
-      expect(browser.receivedCallbackScheme, 'echo-loop');
       verify(
         () => auth.getOAuthSignInUrl(
           provider: OAuthProvider.apple,

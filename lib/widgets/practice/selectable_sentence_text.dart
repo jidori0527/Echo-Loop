@@ -237,8 +237,13 @@ class _SelectableSentenceTextState
           label: isSaved
               ? l10n.favoritesUnsaveVocabulary
               : l10n.favoritesSaveVocabulary,
-          onPressed: () =>
-              unawaited(_handleToggleSave(normalized, currentlySaved: isSaved)),
+          onPressed: () => unawaited(
+            _handleToggleSave(
+              normalized,
+              displayText: normalizeDictionaryQueryForPrompt(selectedText),
+              currentlySaved: isSaved,
+            ),
+          ),
         ),
       if (aiEnabled)
         SelectionToolbarAction(
@@ -263,6 +268,7 @@ class _SelectableSentenceTextState
   /// 收藏流重建正文 span 不会影响它——不需要任何选区恢复逻辑。
   Future<void> _handleToggleSave(
     String word, {
+    required String displayText,
     required bool currentlySaved,
   }) async {
     final notifier = ref.read(savedWordListProvider.notifier);
@@ -275,6 +281,7 @@ class _SelectableSentenceTextState
         }
         await notifier.saveWord(
           word: word,
+          displayText: displayText,
           audioItemId: widget.origin.audioItemId,
           sentenceText: widget.origin.sentenceText,
           sentenceStartMs: widget.origin.sentenceStartMs,

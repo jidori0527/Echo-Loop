@@ -7,12 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/models/collection.dart';
 import 'package:echo_loop/screens/library_screen.dart';
+import 'package:echo_loop/widgets/common/pinned_badge.dart';
 import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/collection_provider.dart';
-import 'package:echo_loop/providers/listening_practice/listening_practice_provider.dart';
-import 'package:echo_loop/providers/audio_engine/audio_engine_provider.dart';
 import 'package:echo_loop/features/user_region/user_region_providers.dart';
 import 'package:echo_loop/features/community_collections/providers/community_content_failure_provider.dart';
 import 'package:echo_loop/services/app_logger.dart';
@@ -126,10 +125,6 @@ void main() {
                   ),
                 ),
               ),
-              listeningPracticeProvider.overrideWith(
-                () => TestListeningPractice(),
-              ),
-              audioEngineProvider.overrideWith(() => TestAudioEngine()),
             ]),
           ),
         );
@@ -201,10 +196,6 @@ void main() {
               appSettingsProvider.overrideWith(() => TestAppSettings()),
               audioLibraryProvider.overrideWith(() => audioLibrary),
               collectionListProvider.overrideWith(() => collectionList),
-              listeningPracticeProvider.overrideWith(
-                () => TestListeningPractice(),
-              ),
-              audioEngineProvider.overrideWith(() => TestAudioEngine()),
             ]),
           ),
         );
@@ -439,7 +430,7 @@ void main() {
         expect(find.text('Shared'), findsNothing);
       });
 
-      testWidgets('置顶合集使用淡背景色标记', (tester) async {
+      testWidgets('置顶合集右上角显示图钉角标，背景与未置顶一致', (tester) async {
         final c = createTestCollection(
           id: '1',
           name: 'Starred',
@@ -455,17 +446,14 @@ void main() {
               collectionListProvider.overrideWith(
                 () => TestCollectionList(CollectionState(rawCollections: [c])),
               ),
-              listeningPracticeProvider.overrideWith(
-                () => TestListeningPractice(),
-              ),
-              audioEngineProvider.overrideWith(() => TestAudioEngine()),
             ]),
           ),
         );
         await tester.pumpAndSettle();
 
+        expect(find.byType(PinnedBadge), findsOneWidget);
         final card = tester.widget<Card>(find.byType(Card).first);
-        expect(card.color, isNotNull);
+        expect(card.color, isNull);
       });
 
       testWidgets('加载中显示进度指示器', (tester) async {
@@ -479,10 +467,6 @@ void main() {
                 () =>
                     TestCollectionList(const CollectionState(isLoading: true)),
               ),
-              listeningPracticeProvider.overrideWith(
-                () => TestListeningPractice(),
-              ),
-              audioEngineProvider.overrideWith(() => TestAudioEngine()),
             ]),
           ),
         );
@@ -625,10 +609,6 @@ void main() {
               collectionListProvider.overrideWith(
                 () => TestCollectionList(CollectionState(rawCollections: [c])),
               ),
-              listeningPracticeProvider.overrideWith(
-                () => TestListeningPractice(),
-              ),
-              audioEngineProvider.overrideWith(() => TestAudioEngine()),
             ]),
           ),
         );
@@ -645,8 +625,9 @@ void main() {
         await tester.tap(find.text('Pin to Top'));
         await tester.pumpAndSettle();
 
+        expect(find.byType(PinnedBadge), findsOneWidget);
         final card = tester.widget<Card>(find.byType(Card).first);
-        expect(card.color, isNotNull);
+        expect(card.color, isNull);
       });
 
       testWidgets('删除合集时删除独占音频并保留其他合集引用的音频', (tester) async {
@@ -674,10 +655,6 @@ void main() {
               appSettingsProvider.overrideWith(() => TestAppSettings()),
               audioLibraryProvider.overrideWith(() => audioLib),
               collectionListProvider.overrideWith(() => collectionList),
-              listeningPracticeProvider.overrideWith(
-                () => TestListeningPractice(),
-              ),
-              audioEngineProvider.overrideWith(() => TestAudioEngine()),
             ]),
           ),
         );
@@ -690,9 +667,10 @@ void main() {
         await tester.tap(find.text('Delete'));
         await tester.pumpAndSettle();
 
+        expect(find.text('Delete "test"?'), findsOneWidget);
         expect(
           find.text(
-            "Materials in this collection and their learning records will also be deleted. Materials that are also in other collections won't be affected.",
+            "Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone.",
           ),
           findsOneWidget,
         );
@@ -716,6 +694,46 @@ void main() {
         expect(audioLib.state.audioItems, [sharedAudio]);
         keepAudioLibraryAlive.close();
       });
+
+      for (final source in [
+        CollectionSource.community,
+        CollectionSource.cloudDrive,
+        CollectionSource.podcast,
+      ]) {
+        testWidgets('${source.name} 合集菜单与确认弹窗统一使用「移除」', (tester) async {
+          final collection = createTestCollection(
+            id: 'c1',
+            name: 'Test Collection',
+          ).copyWith(source: source);
+          await tester.pumpWidget(
+            createTestScreen(
+              const LibraryScreen(),
+              overrides: dedupeOverrides([
+                collectionListProvider.overrideWith(
+                  () => TestCollectionList(
+                    CollectionState(rawCollections: [collection]),
+                  ),
+                ),
+              ]),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.byKey(const Key('collection_list_menu_hit_area')),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('Remove'), findsOneWidget);
+          expect(find.text('Delete'), findsNothing);
+
+          // 社区合集移除前需先登录，确认弹窗不在此覆盖。
+          if (source == CollectionSource.community) return;
+          await tester.tap(find.text('Remove'));
+          await tester.pumpAndSettle();
+          expect(find.text('Remove "Test Collection"?'), findsOneWidget);
+          expect(find.widgetWithText(FilledButton, 'Remove'), findsOneWidget);
+        });
+      }
 
       testWidgets('网盘与播客标题对齐、角标颜色不同，网盘可编辑封面', (tester) async {
         final drive =
@@ -794,10 +812,6 @@ void main() {
               collectionListProvider.overrideWith(
                 () => TestCollectionList(CollectionState(rawCollections: [c])),
               ),
-              listeningPracticeProvider.overrideWith(
-                () => TestListeningPractice(),
-              ),
-              audioEngineProvider.overrideWith(() => TestAudioEngine()),
             ]),
           ),
         );
@@ -841,10 +855,6 @@ void main() {
               collectionListProvider.overrideWith(
                 () => TestCollectionList(CollectionState(rawCollections: [c])),
               ),
-              listeningPracticeProvider.overrideWith(
-                () => TestListeningPractice(),
-              ),
-              audioEngineProvider.overrideWith(() => TestAudioEngine()),
             ]),
           ),
         );
@@ -897,10 +907,6 @@ void main() {
               communityContentFailuresProvider.overrideWith(
                 () => _FixedCommunityContentFailures({'community-failed'}),
               ),
-              listeningPracticeProvider.overrideWith(
-                () => TestListeningPractice(),
-              ),
-              audioEngineProvider.overrideWith(() => TestAudioEngine()),
             ]),
           ),
         );

@@ -28,7 +28,9 @@ import 'package:universal_io/io.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/subscription/providers/subscription_controller.dart';
 import '../features/subscription/models/ai_quota_rejection.dart';
+import '../features/subscription/state/entitlement_state.dart';
 import '../models/speech_practice_models.dart';
+import 'german_region_provider.dart';
 import '../models/retell_review_evaluation.dart';
 import '../models/rating_thresholds.dart';
 import '../services/app_logger.dart';
@@ -89,6 +91,9 @@ class RetellRecordingState {
   /// 是否已检测到用户开口
   final bool hasDetectedSpeech;
 
+  /// 此刻是否正在说话，仅由 VAD 事件更新，供录音按钮切换动画
+  final bool isVoiceActive;
+
   /// 用户开口后的连续静音时长
   final Duration silenceDuration;
 
@@ -102,6 +107,7 @@ class RetellRecordingState {
     this.currentAttempt,
     this.liveTranscript,
     this.hasDetectedSpeech = false,
+    this.isVoiceActive = false,
     this.silenceDuration = Duration.zero,
     this.permissions = const SpeechPracticePermissionState(),
   });
@@ -123,6 +129,7 @@ class RetellRecordingState {
     String? liveTranscript,
     bool clearLiveTranscript = false,
     bool? hasDetectedSpeech,
+    bool? isVoiceActive,
     Duration? silenceDuration,
     SpeechPracticePermissionState? permissions,
   }) {
@@ -138,6 +145,7 @@ class RetellRecordingState {
           ? null
           : (liveTranscript ?? this.liveTranscript),
       hasDetectedSpeech: hasDetectedSpeech ?? this.hasDetectedSpeech,
+      isVoiceActive: isVoiceActive ?? this.isVoiceActive,
       silenceDuration: silenceDuration ?? this.silenceDuration,
       permissions: permissions ?? this.permissions,
     );
@@ -203,6 +211,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
   Duration _silenceTimeout = const Duration(seconds: 20);
 
   RealtimeAsrCaptureSession? _realtimeCapture;
+  AiQuotaRejection? _realtimeQuotaRejection;
   StreamSubscription<String>? _realtimeTranscriptSub;
   SpeechVadPipeline? _vadPipeline;
   StreamSubscription<SpeechPracticeEvent>? _vadEventSub;
@@ -334,6 +343,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
         promptId: promptId,
         streamAudio: true,
         recognitionEnabled: backend.supportsOnDeviceRecognition,
+        locale: ref.read(germanRegionProvider).code,
       );
       // 页面可能在 warmup 或原生启动期间切段；旧回合不得接管事件流。
       if (generation != _roundGeneration) {
@@ -426,6 +436,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       clearCurrentAttempt: true,
       clearLiveTranscript: true,
       hasDetectedSpeech: false,
+      isVoiceActive: false,
       silenceDuration: Duration.zero,
     );
   }
@@ -521,6 +532,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
         ),
         clearLiveTranscript: true,
         hasDetectedSpeech: false,
+        isVoiceActive: false,
         silenceDuration: Duration.zero,
       );
       return;
@@ -623,9 +635,16 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
 
     final effectiveScore = scoreOverride ?? matchResult.score;
     if (generation != _roundGeneration) return;
-    final effectiveStatus = effectiveScore >= 0.2
+    // 复述通过线与匹配器一致：F1 >= 0.5（RatingThresholds.retell.good）。
+    // 云端基础评级走 scoreOverride 时同样按 0.5 判定，不再把 0.2 以上都当作通过。
+    final effectiveStatus =
+        matchResult.status == SpeechPracticeAttemptStatus.noEnglishDetected
+        ? matchResult.status
+        : scoreOverride == null
+        ? matchResult.status
+        : effectiveScore >= RatingThresholds.retell.good
         ? SpeechPracticeAttemptStatus.passed
-        : matchResult.status;
+        : SpeechPracticeAttemptStatus.belowThreshold;
 
     final attempt = SpeechPracticeAttempt(promptId: promptId).copyWith(
       filePath: filePath,
@@ -658,6 +677,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       currentAttempt: attempt,
       clearLiveTranscript: true,
       hasDetectedSpeech: false,
+      isVoiceActive: false,
       silenceDuration: Duration.zero,
     );
   }
@@ -805,6 +825,22 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     RetellReviewBasicRating.perfect => RatingThresholds.retell.perfect,
   };
 
+  /// 实时识别不可用时保留录音。连接失败已由全局通知提示，这里不再重复文案。
+  void _finishWithRealtimeFailure({
+    required String promptId,
+    required String filePath,
+  }) {
+    final quotaRejection = _realtimeQuotaRejection;
+    _finishWithCloudFailure(
+      promptId: promptId,
+      filePath: filePath,
+      status: quotaRejection == null
+          ? SpeechPracticeAttemptStatus.error
+          : SpeechPracticeAttemptStatus.quotaExceeded,
+      quotaRejection: quotaRejection,
+    );
+  }
+
   /// 云端转录失败时保留录音，回到 idle 并写入失败状态。
   void _finishWithCloudFailure({
     required String promptId,
@@ -825,6 +861,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       ),
       clearLiveTranscript: true,
       hasDetectedSpeech: false,
+      isVoiceActive: false,
       silenceDuration: Duration.zero,
     );
   }
@@ -883,6 +920,75 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     }
   }
 
+  Future<void> _openRealtimeAsrIfEntitled({
+    required RealtimeAsrFeature feature,
+    required int generation,
+  }) async {
+    final accessToken = ref.read(supabaseSessionProvider).value?.accessToken;
+    if (accessToken == null || accessToken.isEmpty) return;
+    try {
+      if (ref.read(subscriptionControllerProvider).status !=
+          EntitlementStatus.premium) {
+        AppLogger.log(
+          'RetellRec',
+          'ASR 路径=synchronous entitlement=free_or_unknown',
+        );
+        return;
+      }
+      final connectionFuture = ref
+          .read(realtimeAsrRepositoryProvider)
+          .openSession(feature: feature, accessToken: accessToken);
+      final capture = RealtimeAsrCaptureSession(
+        connectionFuture: connectionFuture,
+        onFailure: (error) {
+          AppLogger.log('RetellRec', '实时识别失败 code=${error.code}');
+          if (generation != _roundGeneration) {
+            return;
+          }
+          final quotaRejection = error.quotaRejection;
+          if (quotaRejection != null) {
+            _realtimeQuotaRejection = quotaRejection;
+            if (!quotaRejection.isPaidPlan) {
+              ref.read(entitlementQuotaDivergenceHandlerProvider)(
+                'retellReview',
+              );
+            }
+          }
+          // 识别只影响评分：录音继续，停止后仍保留可回放的录音。
+        },
+      );
+      _realtimeCapture = capture;
+      unawaited(
+        capture.ready
+            .then((_) {
+              if (generation != _roundGeneration) {
+                unawaited(capture.cancel());
+                return;
+              }
+              _realtimeTranscriptSub = capture.transcripts.listen(
+                (transcript) {
+                  if (generation != _roundGeneration ||
+                      state.promptId == null) {
+                    return;
+                  }
+                  _lastKnownTranscript = transcript;
+                  state = state.copyWith(liveTranscript: transcript);
+                  _checkSpeechAndAutoStop(transcript);
+                },
+                onError: (Object error) => AppLogger.log(
+                  'RetellRec',
+                  '实时转录事件失败: ${error.runtimeType}',
+                ),
+              );
+            })
+            .catchError((Object _) {}),
+      );
+      AppLogger.log('RetellRec', 'ASR 路径=realtime entitlement=premium');
+    } on Object catch (error) {
+      AppLogger.log('RetellRec', '实时会话启动异常: ${error.runtimeType}');
+    }
+  }
+
   Future<void> _closeRealtimeAsr() async {
     await _vadEventSub?.cancel();
     _vadEventSub = null;
@@ -915,6 +1021,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     _lastVoicedTimestamp ??= DateTime.now();
     state = state.copyWith(
       hasDetectedSpeech: true,
+      isVoiceActive: true,
       silenceDuration: Duration.zero,
     );
 
@@ -925,7 +1032,11 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
 
   void _handleSilenceProgress(SpeechPracticeEvent event) {
     final silence = event.silenceDuration ?? Duration.zero;
-    state = state.copyWith(silenceDuration: silence);
+    state = state.copyWith(
+      silenceDuration: silence,
+      isVoiceActive:
+          state.hasDetectedSpeech && silence < voiceActiveSilenceTolerance,
+    );
 
     // 累加有声时长
     _updateVoicedDuration(silence);

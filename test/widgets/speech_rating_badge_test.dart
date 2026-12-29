@@ -131,6 +131,30 @@ void main() {
     expect(find.byIcon(Icons.volume_up_outlined), findsOneWidget);
   });
 
+  testWidgets('评分不通过时显示继续加油，不显示高评级', (tester) async {
+    final service = _FakeAudioPlaybackService();
+
+    await tester.pumpWidget(
+      createTestWidget(
+        service: service,
+        attempt: const SpeechPracticeAttempt(
+          promptId: 'test:failed',
+          filePath: '/tmp/test.m4a',
+          finalTranscript: 'Ich kann heute leider mit dir kommen.',
+          score: 0.875,
+          status: SpeechPracticeAttemptStatus.belowThreshold,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(SpeechRatingBadge)),
+    )!;
+    expect(find.text(l10n.listenAndRepeatRatingKeepGoing), findsOneWidget);
+    expect(find.text(l10n.listenAndRepeatRatingExcellent), findsNothing);
+  });
+
   testWidgets('识别失败时回退到录音 badge', (tester) async {
     final service = _FakeAudioPlaybackService();
 

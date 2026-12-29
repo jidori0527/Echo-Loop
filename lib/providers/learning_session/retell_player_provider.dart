@@ -246,11 +246,11 @@ class RetellPlayer extends _$RetellPlayer {
   /// 上次跳过的静音段去重 key
   int? _lastSkippedSilenceKey;
 
-  /// 静音跳过事件流（gap 时长），UI 侧订阅以弹 snackbar
+  /// 静音跳过事件流（gap 时长），UI 侧订阅以弹 toast
   final StreamController<Duration> _silenceSkipEvents =
       StreamController<Duration>.broadcast();
 
-  /// 静音跳过事件流（gap 时长），UI 侧订阅以弹 snackbar
+  /// 静音跳过事件流（gap 时长），UI 侧订阅以弹 toast
   Stream<Duration> get silenceSkipEventStream => _silenceSkipEvents.stream;
 
   @override
@@ -1520,8 +1520,8 @@ class RetellPlayer extends _$RetellPlayer {
 
   /// 取消所有异步操作并停止音频
   ///
-  /// 这里必须等待底层 stop 完成，避免在切段时与下一次 setClip
-  /// 并发触发 just_audio 的 "Loading interrupted"。
+  /// 这里必须等待底层 stop 完成，避免在切段时与下一段的播放
+  /// 请求并发，使迟到的暂停误停新段落。
   Future<void> _cancelAll() async {
     final playback = _playback;
     _sessionId = playback.newSession();

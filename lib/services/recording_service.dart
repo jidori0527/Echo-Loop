@@ -137,6 +137,7 @@ class RecordingService {
     required String promptId,
     bool streamAudio = false,
     bool recognitionEnabled = false,
+    String locale = 'de-DE',
   }) async {
     if (_disposed) {
       throw const SpeechPracticePlatformException(
@@ -169,6 +170,7 @@ class RecordingService {
       promptId: promptId,
       streamAudio: streamAudio,
       recognitionEnabled: recognitionEnabled,
+      locale: locale,
     );
     _startOperation = operation;
     try {
@@ -182,6 +184,7 @@ class RecordingService {
     required String promptId,
     required bool streamAudio,
     required bool recognitionEnabled,
+    required String locale,
   }) async {
     try {
       // 权限检查（必须在 warmup 之前，否则 iOS/macOS 原生 warmup
@@ -200,7 +203,7 @@ class RecordingService {
       await _backend.setRecognitionEnabled(recognitionEnabled);
 
       // warmup 引擎
-      await _backend.warmup();
+      await _backend.warmup(locale: locale);
       _throwIfCancelled();
 
       // 订阅事件流
@@ -209,6 +212,7 @@ class RecordingService {
       // 开始录音
       final filePath = await _backend.startSession(
         promptId: promptId,
+        locale: locale,
         streamAudio: streamAudio,
       );
       if (_cancelRequested || _disposed) {

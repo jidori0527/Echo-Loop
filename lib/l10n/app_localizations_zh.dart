@@ -2341,6 +2341,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get listenAndRepeatRecognitionError => '识别错误';
 
   @override
+  String get recordingRatingFailed => '评分失败，录音已保存';
+
+  @override
+  String get recordingFailedRetry => '录音失败，请重试';
+
+  @override
   String get listenAndRepeatRecognitionNoEnglish => '未检测到德语';
 
   @override
@@ -5754,7 +5760,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String removeFromCollectionBatchConfirm(int count) {
-    return '确定要删除$count项吗？';
+    return '删除 $count 项？';
   }
 
   @override
@@ -5863,7 +5869,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get userSyncResetStateFailed => '重置同步状态失败，请查看日志';
 
   @override
-  String get userSyncScope => '共享合集、播客的订阅和学习数据可同步；本地合集不会同步。';
+  String get userSyncScope =>
+      '共享合集、播客和网盘合集的订阅和学习数据可同步；本地合集不会同步。网盘文件需在每台设备上分别连接网盘后才能下载。';
 
   @override
   String get userSyncCloud => '以云端为准';
@@ -5996,10 +6003,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authSwitchAccountMessage =>
-      '登录其他账号会清空本机的所有学习数据（合集、音频、收藏和学习记录等），恢复到刚安装时的状态，且无法撤销。尚未同步到云端的数据将会丢失。';
+      '继续后将清空本机所有学习数据。未同步至云端的数据将永久丢失，此操作无法撤销。清空后即可登录其他账号。';
 
   @override
-  String get authSwitchAccountConfirm => '继续';
+  String get authSwitchAccountConfirm => '清空并继续';
 
   @override
   String get authAccountMismatchTitle => '切换账号';
@@ -6406,4 +6413,318 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pronunciationDrillRecordFailed => '录音评分失败，请重试';
+
+  @override
+  String get cancellationSurveyTitle => '方便告诉我们为什么取消续费吗？';
+
+  @override
+  String cancellationSurveyBody(String date) {
+    return '会员在 $date 前仍可正常使用。';
+  }
+
+  @override
+  String get cancellationSurveyAvoidAutoRenew => '只是不想自动续费';
+
+  @override
+  String get cancellationSurveyTooExpensive => '价格太贵';
+
+  @override
+  String get cancellationSurveyLowUsage => '最近用得少';
+
+  @override
+  String get cancellationSurveyMissingFeature => '缺少需要的功能或内容';
+
+  @override
+  String get cancellationSurveyBadExperience => '遇到问题或不好用';
+
+  @override
+  String get cancellationSurveyOther => '其他';
+
+  @override
+  String get cancellationSurveyCommentHint => '补充说明（选填）';
+
+  @override
+  String get cancellationSurveySkip => '跳过';
+
+  @override
+  String get cancellationSurveySubmit => '提交';
+
+  @override
+  String get premiumWebConfirmTimeout => '暂未确认到支付结果。如已付款，会员稍后会自动生效，请勿重复支付。';
+
+  @override
+  String deleteConfirmTitle(String name) {
+    return '删除「$name」？';
+  }
+
+  @override
+  String get deleteLearningDataKeepFileHint =>
+      '学习记录和收藏的句子、词汇将一并删除，不可恢复。媒体文件会保留。';
+
+  @override
+  String get favoritesEditVocabulary => '编辑';
+
+  @override
+  String get favoritesEditVocabularyLabel => '显示文本';
+
+  @override
+  String get favoritesEditVocabularyEmpty => '内容不能为空';
+
+  @override
+  String favoritesEditVocabularyTooLong(int max) {
+    return '最多 $max 个字符';
+  }
+
+  @override
+  String get feedbackEmailHint => '也可以发邮件联系我们';
+
+  @override
+  String get senseGroupWordTimestampsMissing => '导入的字幕没有词级时间戳，无法播放意群，可尝试云端转录';
+
+  @override
+  String get discoverCategoryAll => '全部';
+
+  @override
+  String get removeCollection => '移除';
+
+  @override
+  String removeCollectionConfirmTitle(String name) {
+    return '移除「$name」？';
+  }
+
+  @override
+  String get deleteLearningDataHint => '学习记录和收藏的句子、词汇将一并删除，不可恢复。';
+
+  @override
+  String get authBrowserSignInPending => '请在浏览器中完成登录';
+
+  @override
+  String get subtitleSplitAtCursor => '在光标处分句';
+
+  @override
+  String get removeCloudCollectionHint => '学习记录和收藏的句子、词汇将一并删除，不可恢复。网盘原文件不受影响。';
+
+  @override
+  String get mediaNotDownloadedTapToDownload => '素材未下载，点击此处下载';
+
+  @override
+  String get mediaFailedTapToRetry => '素材下载失败，点击此处重试';
+
+  @override
+  String get favoriteSentenceTextPending => '打开并下载素材和字幕后显示句子';
+
+  @override
+  String get authEraseLocalDataFailed => '清空本机数据失败，请重试';
+
+  @override
+  String get englishLevelTitle => '英语水平';
+
+  @override
+  String englishLevelRange(String low, String high) {
+    return '$low～$high';
+  }
+
+  @override
+  String get englishLevelCurrent => '当前水平';
+
+  @override
+  String get englishLevelNotSet => '未设置';
+
+  @override
+  String get englishLevelNotSetTitle => '还没有设置英语水平';
+
+  @override
+  String get englishLevelNotSetHint => '做一次约 3～5 分钟的听力测评，或自行设置。';
+
+  @override
+  String get englishLevelSourceAssessment => '来自听力测评';
+
+  @override
+  String get englishLevelSourceManual => '由你自行设置';
+
+  @override
+  String get englishLevelSourceSelfAssessment => '根据你的自评';
+
+  @override
+  String englishLevelLastAssessed(String date) {
+    return '上次测评：$date';
+  }
+
+  @override
+  String get englishLevelSetManually => '自行设置';
+
+  @override
+  String get englishLevelManualTitle => '选择你的英语水平';
+
+  @override
+  String get englishLevelManualHint => '选择最接近你听力情况的一项。';
+
+  @override
+  String englishLevelUpdated(String level) {
+    return '英语水平已设为 $level';
+  }
+
+  @override
+  String get englishLevelTakeTest => '去测评';
+
+  @override
+  String get englishLevelPreA1Description => '几乎听不懂英语';
+
+  @override
+  String get englishLevelA1Description => '只能听懂简单的单词和短句';
+
+  @override
+  String get englishLevelA2Description => '能听懂慢速、简单的日常对话';
+
+  @override
+  String get englishLevelB1Description => '能听懂熟悉话题的主要内容';
+
+  @override
+  String get englishLevelB2Description => '能听懂较复杂的对话和长篇表达';
+
+  @override
+  String get englishLevelC1PlusDescription => '能听懂复杂、陌生的话题，并理解细节和隐含意义';
+
+  @override
+  String get levelAssessmentTitle => '听力水平测评';
+
+  @override
+  String get levelAssessmentStart => '开始测评';
+
+  @override
+  String get levelAssessmentRestart => '重新测评';
+
+  @override
+  String get levelAssessmentSelfRatingTitle => '开始前，先自评一下';
+
+  @override
+  String get levelAssessmentSelfRatingHint => '你平时能听懂多少英语？选最接近的一项。';
+
+  @override
+  String get levelAssessmentSelfRatingNext => '下一步';
+
+  @override
+  String get levelAssessmentIntroTitle => '测评怎么做';
+
+  @override
+  String get levelAssessmentIntroListen => '盲听一小段英语';
+
+  @override
+  String get levelAssessmentIntroListenDetail => '每段约 5～20 秒，最多听 2 遍';
+
+  @override
+  String get levelAssessmentIntroAnswer => '回答一道选择题';
+
+  @override
+  String get levelAssessmentIntroAnswerDetail => '听不懂就选“没听懂”，不要蒙';
+
+  @override
+  String get levelAssessmentIntroTime => '大约 3～5 分钟';
+
+  @override
+  String get levelAssessmentExampleLabel => '题目示例';
+
+  @override
+  String get levelAssessmentExampleQuestion => '说话人今天怎么去上班？';
+
+  @override
+  String get levelAssessmentExampleOptionWalk => '走路';
+
+  @override
+  String get levelAssessmentExampleOptionBus => '坐公交';
+
+  @override
+  String get levelAssessmentExampleOptionCar => '开车';
+
+  @override
+  String get levelAssessmentRatingUnsure => '我不确定自己的水平';
+
+  @override
+  String get levelAssessmentUsePreA1 => '就用这个水平';
+
+  @override
+  String get levelAssessmentTestAnyway => '还是想测一下';
+
+  @override
+  String get levelAssessmentPlay => '播放音频';
+
+  @override
+  String get levelAssessmentPlaying => '正在播放…';
+
+  @override
+  String levelAssessmentPlaysLeft(int count) {
+    return '还可以听 $count 遍';
+  }
+
+  @override
+  String get levelAssessmentPlaysUsed => '已听完，不能再播放';
+
+  @override
+  String get levelAssessmentPlaybackFailed => '播放失败，请点击重试，本次不计入次数。';
+
+  @override
+  String get levelAssessmentListenFirst => '听完一遍后显示题目';
+
+  @override
+  String get levelAssessmentUnsure => '没听懂';
+
+  @override
+  String get levelAssessmentNext => '下一题';
+
+  @override
+  String get levelAssessmentLoading => '正在加载题目';
+
+  @override
+  String get levelAssessmentLoadFailed => '题目加载失败，请检查网络后重试。';
+
+  @override
+  String get levelAssessmentViewResult => '查看结果';
+
+  @override
+  String get levelAssessmentKeepGoing => '继续测试';
+
+  @override
+  String get levelAssessmentOfferTitle => '已经可以看结果了';
+
+  @override
+  String get levelAssessmentOfferMessage => '再答几题会更准。';
+
+  @override
+  String get levelAssessmentExitTitle => '退出测评？';
+
+  @override
+  String get levelAssessmentExitMessage => '测评还没有完成，现在退出不会得出测评结果。';
+
+  @override
+  String get levelAssessmentExitWithResultMessage => '会保存根据目前作答得出的结果。';
+
+  @override
+  String get levelAssessmentExitResultSaved => '测评结果已保存';
+
+  @override
+  String get levelAssessmentExitSelfRatingSaved => '测评未完成，暂用你的自评水平';
+
+  @override
+  String get levelAssessmentExitLevelKept => '测评未完成，英语水平保持不变';
+
+  @override
+  String get levelAssessmentExitNotFinished => '测评未完成，尚未得出英语水平';
+
+  @override
+  String get levelAssessmentResultTitle => '你的听力水平';
+
+  @override
+  String get levelAssessmentMoreAccurate => '再测几题会更准。';
+
+  @override
+  String get levelAssessmentSavedNote => '已保存为你的英语水平，可随时在“我的”中修改。';
+
+  @override
+  String get levelAssessmentContinue => '再测几题';
+
+  @override
+  String get levelAssessmentReminderTitle => '测测你的英语听力水平';
+
+  @override
+  String get levelAssessmentReminderMessage => '听几段短音频，回答选择题，大约 3～5 分钟。';
 }

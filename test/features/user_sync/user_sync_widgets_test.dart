@@ -54,7 +54,7 @@ void main() {
       await tester.tap(find.widgetWithText(ListTile, '同步数据'));
       await tester.pumpAndSettle();
       expect(find.text('开启同步'), findsOneWidget);
-      expect(find.text('共享合集、播客的订阅和学习数据可同步；本地合集不会同步。'), findsOneWidget);
+      expect(find.textContaining('共享合集、播客和网盘合集的订阅和学习数据可同步'), findsOneWidget);
       expect(find.textContaining('本机订阅'), findsNothing);
       verifyNever(
         () => service.chooseInitialStrategy(
@@ -220,7 +220,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(UserSyncPromptListener)),
     );
-    final prompt = container.read(syncLoginPromptProvider.notifier);
+    final prompt = container.read(initialSyncPromptProvider.notifier);
     prompt.request('user-b');
     visible.value = true;
     await tester.pumpAndSettle();
@@ -232,7 +232,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     visible.value = true;
     await tester.pumpAndSettle();
-    expect(container.read(syncLoginPromptProvider), isNull);
+    expect(container.read(initialSyncPromptProvider), isNull);
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text('稍后可在设置中继续。'), findsOneWidget);
     await tester.tap(find.text('稍后'));
@@ -266,7 +266,7 @@ void main() {
     );
     ProviderScope.containerOf(
       tester.element(find.byType(UserSyncPromptListener)),
-    ).read(syncLoginPromptProvider.notifier).request('user-a');
+    ).read(initialSyncPromptProvider.notifier).request('user-a');
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());

@@ -45,17 +45,23 @@ class ReviewSyncDevice {
     required this.server,
     this.userId = 'user-a',
     this.enabled = true,
-  });
+  }) : ownerUserId = userId;
 
   final String name;
   final MemoryServer server;
   String? userId;
 
-  /// 总开关；修改后需同时调用 [UserSyncService.setEnabled]，出站入口按它决定是否入队。
+  /// 本机数据的归属账号；退出登录后不变。为空时收藏改动不留操作记录，用于模拟旧版本。
+  String? ownerUserId;
+
+  /// 总开关；修改后需同时调用 [UserSyncService.setEnabled]。收藏改动不受它影响，照常入队。
   bool enabled;
 
   /// 用户开启的同步内容；修改后需 [restartService] 生效（模拟升级或设置变化后重启）。
   Set<UserSyncCategory> categories = UserSyncCategory.values.toSet();
+
+  /// 模拟合集内容补全；为空时不补全。
+  Future<void> Function(String localCollectionId)? onRefreshContent;
 
   /// 设备时钟：评分事件与调度的创建时间取自这里，测试可推进。
   DateTime now = DateTime.utc(2026, 12, 1, 8);
@@ -84,8 +90,7 @@ class ReviewSyncDevice {
     favoriteOutbox = FavoriteSyncOutbox(
       repository: repository,
       favorites: favorites,
-      activeUserId: () => userId,
-      isSyncEnabled: () => enabled,
+      ownerUserId: () => ownerUserId,
     );
     reviews = FavoriteReviewSyncRepository(
       database: database,
@@ -125,7 +130,7 @@ class ReviewSyncDevice {
     createRemote: (_) => server,
     currentUserId: () => userId,
     refreshLocal: () async {},
-    refreshContent: (_) async {},
+    refreshContent: (localId) async => onRefreshContent?.call(localId),
     enabled: enabled,
     categories: categories,
     favorites: favorites,
@@ -187,6 +192,39 @@ class ReviewSyncDevice {
       ),
     );
     await database.collectionDao.addAudio(localId, audioId);
+  }
+
+  /// 写入一个已在本机的网盘合集（不参与订阅同步，只用于收藏身份）。
+  Future<void> addCloudCollection({String id = 'drive'}) =>
+      database.collectionDao.upsert(
+        CollectionsCompanion.insert(
+          id: id,
+          name: 'BBC',
+          source: const Value('cloudDrive'),
+          cloudProvider: const Value('baidu'),
+          cloudAccountId: const Value('123456'),
+          cloudFolderPath: const Value('/英语/BBC'),
+          createdDate: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+
+  /// 写入网盘合集中的一个文件。
+  Future<void> addCloudItem(String audioId, String fileId) async {
+    final url = Value('cloud://baidu/123456/$fileId');
+    await database
+        .into(database.audioItems)
+        .insert(
+          AudioItemsCompanion.insert(
+            id: audioId,
+            name: fileId,
+            addedDate: DateTime.utc(2026),
+            updatedAt: DateTime.utc(2026),
+            podcastEpisodeGuid: url,
+            podcastEnclosureUrl: url,
+          ),
+        );
+    await database.collectionDao.addAudio('drive', audioId);
   }
 
   /// 收藏一个句子（与生命周期入口相同：本机写入与出站同事务，再确保调度）。
@@ -257,6 +295,70 @@ class ReviewSyncDevice {
     return subject;
   }
 
+  /// 写入一条本地导入的音频，其上的收藏没有同步身份。
+  Future<void> addImportedAudio(String audioId) => database
+      .into(database.audioItems)
+      .insert(
+        AudioItemsCompanion.insert(
+          id: audioId,
+          name: '本地导入',
+          addedDate: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      );
+
+  /// 用真实 DAO 收藏单词与意群（含重新收藏），写入与出站同事务。[audioId] 为空表示从词典页收藏。
+  Future<void> saveVocabulary({
+    required String word,
+    required String phrase,
+    String? audioId,
+  }) => database.transaction(() async {
+    final sentenceStartMs = audioId == null ? null : 1000;
+    final sentenceEndMs = audioId == null ? null : 3000;
+    final sentenceText = audioId == null ? null : 'Hello there.';
+    await database.savedWordDao.saveWord(
+      word: word,
+      audioItemId: audioId,
+      sentenceText: sentenceText,
+      sentenceStartMs: sentenceStartMs,
+      sentenceEndMs: sentenceEndMs,
+    );
+    await favoriteOutbox.wordChanged(word);
+    // 与应用入口一致：意群必须有来源音频，词典页只能收藏单词。
+    if (audioId == null) return;
+    await database.savedSenseGroupDao.saveSenseGroup(
+      phraseText: phrase,
+      displayText: phrase,
+      audioItemId: audioId,
+      sentenceText: sentenceText,
+      sentenceStartMs: sentenceStartMs,
+      sentenceEndMs: sentenceEndMs,
+    );
+    await favoriteOutbox.senseGroupChanged(phrase);
+  });
+
+  /// 用真实 DAO 取消收藏单词与意群，写入与出站同事务。
+  Future<void> removeVocabulary({
+    required String word,
+    required String phrase,
+  }) => database.transaction(() async {
+    await database.savedWordDao.removeWord(word);
+    await favoriteOutbox.wordChanged(word);
+    await database.savedSenseGroupDao.removeSenseGroup(phrase);
+    await favoriteOutbox.senseGroupChanged(phrase);
+  });
+
+  /// 从回收站恢复单词与意群，写入与出站同事务。
+  Future<void> restoreVocabulary({
+    required String word,
+    required String phrase,
+  }) => database.transaction(() async {
+    await database.savedWordDao.restoreWord(word);
+    await favoriteOutbox.wordChanged(word);
+    await database.savedSenseGroupDao.restoreSenseGroup(phrase);
+    await favoriteOutbox.senseGroupChanged(phrase);
+  });
+
   /// 取消收藏句：进入回收站并入队删除，归档调度（与生命周期入口一致）。
   Future<void> removeSentence(String subjectId) async {
     await database.transaction(() async {
@@ -273,6 +375,38 @@ class ReviewSyncDevice {
         expectedRevision: schedule.revision,
       ),
     );
+  }
+
+  /// 清空回收站：只清理本机行，不经过出站入口（与应用一致）。
+  Future<void> emptyRecycleBin() async {
+    await database.bookmarkDao.permanentlyDeleteAllDeleted();
+    await database.savedWordDao.permanentlyDeleteAllDeleted();
+    await database.savedSenseGroupDao.permanentlyDeleteAllDeleted();
+  }
+
+  /// 编辑单词的显示文本，写入与出站同事务。
+  Future<void> editWord(String word, String displayText) =>
+      database.transaction(() async {
+        await database.savedWordDao.updateDisplayText(word, displayText);
+        await favoriteOutbox.wordChanged(word);
+      });
+
+  /// 从回收站恢复收藏句：恢复调度并入队上传（与生命周期入口一致）。
+  Future<void> restoreSentence(String subjectId) async {
+    final schedule = await scheduler.getSchedule(sentenceSubject(subjectId));
+    await scheduler.restore(
+      RestoreMemoryScheduleCommand(
+        subject: schedule!.subject,
+        restoredAt: now,
+        expectedRevision: schedule.revision,
+      ),
+    );
+    await database.transaction(() async {
+      await (database.update(database.bookmarks)
+            ..where((row) => row.memorySubjectId.equals(subjectId)))
+          .write(const BookmarksCompanion(deletedAt: Value(null)));
+      await favoriteOutbox.sentenceChanged(subjectId);
+    });
   }
 
   MemorySubjectRef sentenceSubject(String subjectId) => MemorySubjectRef(

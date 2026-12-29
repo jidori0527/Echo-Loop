@@ -5,6 +5,8 @@ import 'package:echo_loop/providers/collection_provider.dart';
 import 'package:echo_loop/screens/collection_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart';
 
 import '../helpers/svg_icon_finder.dart';
 
@@ -74,11 +76,14 @@ void main() {
     _SpyAudioLibrary? audioLibrary,
     Locale locale = const Locale('en'),
   }) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       createTestScreen(
         const CollectionDetailScreen(collectionId: 'c1'),
         locale: locale,
         overrides: dedupeOverrides([
+          sharedPreferencesProvider.overrideWithValue(prefs),
           audioLibraryProvider.overrideWith(
             () =>
                 audioLibrary ??
@@ -181,11 +186,8 @@ void main() {
     await tester.tap(svgIcon('assets/icon/trash-bin.svg'));
     await tester.pumpAndSettle();
 
-    expect(find.text('确定要删除2项吗？'), findsOneWidget);
-    expect(
-      tester.widget<Text>(find.text('确定要删除2项吗？')).style,
-      Theme.of(tester.element(find.byType(AlertDialog))).textTheme.titleMedium,
-    );
+    expect(find.text('删除 2 项？'), findsOneWidget);
+    expect(find.text('学习记录和收藏的句子、词汇将一并删除，不可恢复。'), findsOneWidget);
     expect(
       find.text(
         'Shared audio will be kept; audio and study records used only by this collection will be deleted.',
@@ -323,11 +325,7 @@ void main() {
     await tester.tap(find.text('删除'));
     await tester.pumpAndSettle();
 
-    expect(find.text('确定要删除「a1」吗？'), findsOneWidget);
-    expect(
-      tester.widget<Text>(find.text('确定要删除「a1」吗？')).style,
-      Theme.of(tester.element(find.byType(AlertDialog))).textTheme.titleMedium,
-    );
+    expect(find.text('删除「a1」？'), findsOneWidget);
     expect(find.text('这是最后一个合集，移除后会删除音频和学习记录。'), findsNothing);
     expect(find.byType(Checkbox), findsNothing);
     await tester.tap(find.widgetWithText(FilledButton, '删除'));
@@ -370,7 +368,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('删除'), findsOneWidget);
-    expect(find.text('确定要删除「a1」吗？'), findsOneWidget);
+    expect(find.text('删除「a1」？'), findsOneWidget);
     expect(find.text('此音频还在以下合集：Other Collection'), findsNothing);
     expect(find.byType(Checkbox), findsNothing);
     await tester.tap(find.widgetWithText(FilledButton, '删除'));

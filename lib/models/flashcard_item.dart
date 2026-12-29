@@ -5,6 +5,7 @@
 library;
 
 import '../database/app_database.dart';
+import '../database/daos/saved_word_dao.dart';
 import '../features/memory_scheduler/domain/memory_namespaces.dart';
 import 'dict_entry.dart';
 
@@ -73,7 +74,7 @@ class FlashcardWordItem extends FlashcardItem {
   });
 
   @override
-  String get displayText => savedWord.word;
+  String get displayText => savedWord.effectiveDisplayText;
 
   /// 德语提示（冠词 / 复数），来自 AI 词典缓存；无缓存时为 null。
   @override

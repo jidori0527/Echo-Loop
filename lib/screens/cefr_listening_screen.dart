@@ -15,15 +15,21 @@ class CefrListeningScreen extends StatefulWidget {
 
 class _CefrListeningScreenState extends State<CefrListeningScreen> {
   final Map<int, int> _answers = {};
+  late List<CefrListeningQuestionView> _session;
   int _index = 0;
   bool _showResult = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _session = buildCefrListeningSession();
+  }
+
   void _next() {
     final l10n = AppLocalizations.of(context)!;
-    if (!_answers.containsKey(_index)) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.cefrListeningNoAnswer)));
+    if (!_answers.containsKey(_session[_index].questionIndex)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.cefrListeningNoAnswer)));
       return;
     }
     if (_index == cefrListeningQuestions.length - 1) {
@@ -36,6 +42,7 @@ class _CefrListeningScreenState extends State<CefrListeningScreen> {
   void _restart() {
     setState(() {
       _answers.clear();
+      _session = buildCefrListeningSession();
       _index = 0;
       _showResult = false;
     });
@@ -48,8 +55,9 @@ class _CefrListeningScreenState extends State<CefrListeningScreen> {
     if (_showResult) {
       return _buildResult(context, l10n, theme);
     }
-    final q = cefrListeningQuestions[_index];
-    final selected = _answers[_index];
+    final view = _session[_index];
+    final q = view.question;
+    final selected = _answers[view.questionIndex];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.cefrListeningTitle)),
       body: SafeArea(
@@ -83,7 +91,8 @@ class _CefrListeningScreenState extends State<CefrListeningScreen> {
                       ),
                       SpeakButton(
                         text: q.passage,
-                        speakKey: 'cefr-${q.level.code}-$_index',
+                        speakKey:
+                            'cefr-${q.level.code}-${view.questionIndex}-$_index',
                         tooltip: l10n.cefrListeningPlay,
                       ),
                       const SizedBox(width: 4),
@@ -101,16 +110,19 @@ class _CefrListeningScreenState extends State<CefrListeningScreen> {
                       clipBehavior: Clip.antiAlias,
                       child: ListTile(
                         leading: Icon(
-                          selected == i
+                          selected == view.originalOptionIndex(i)
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked,
-                          color: selected == i
+                          color: selected == view.originalOptionIndex(i)
                               ? theme.colorScheme.primary
                               : null,
                         ),
-                        selected: selected == i,
-                        title: Text(q.options[i]),
-                        onTap: () => setState(() => _answers[_index] = i),
+                        selected: selected == view.originalOptionIndex(i),
+                        title: Text(q.options[view.originalOptionIndex(i)]),
+                        onTap: () => setState(
+                          () => _answers[view.questionIndex] = view
+                              .originalOptionIndex(i),
+                        ),
                       ),
                     ),
                   const SizedBox(height: 12),
@@ -137,8 +149,7 @@ class _CefrListeningScreenState extends State<CefrListeningScreen> {
     ThemeData theme,
   ) {
     final outcome = scoreCefrListening(_answers);
-    final levelText =
-        outcome.passedLevel?.code ?? l10n.cefrListeningBelowA1;
+    final levelText = outcome.passedLevel?.code ?? l10n.cefrListeningBelowA1;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.cefrListeningTitle)),
       body: ListView(
@@ -177,10 +188,7 @@ class _CefrListeningScreenState extends State<CefrListeningScreen> {
                 children: [
                   SizedBox(
                     width: 48,
-                    child: Text(
-                      level.code,
-                      style: theme.textTheme.labelLarge,
-                    ),
+                    child: Text(level.code, style: theme.textTheme.labelLarge),
                   ),
                   Expanded(
                     child: Text(

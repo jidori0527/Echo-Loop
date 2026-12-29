@@ -26,7 +26,9 @@ import '../widgets/app_toast.dart';
 import '../widgets/audio_list_view.dart';
 import '../widgets/guide_flow.dart';
 import '../widgets/import_audio_sheet.dart';
+import '../widgets/cloud_access_gate.dart';
 import '../widgets/cloud_account_button.dart';
+import '../widgets/dialogs/confirm_dialog.dart';
 import '../features/baidu_netdisk/providers/baidu_connection.dart';
 import '../features/cloud_drive/cloud_subscriptions.dart';
 import '../features/cloud_drive/cloud_failure.dart';
@@ -552,9 +554,7 @@ class _CollectionDetailScreenState
   void _showCommunityCollectionRefreshFailed() {
     final l10n = AppLocalizations.of(context);
     if (l10n == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.communityCollectionRefreshFailed)),
-    );
+    showMessageToast(context, l10n.communityCollectionRefreshFailed);
   }
 
   /// 判断单合集同步结果是否包含合集级或文件级失败。
@@ -651,9 +651,15 @@ class _CollectionDetailScreenState
       _exitSelection();
       return;
     }
-    final confirmed = await showDialog<bool>(
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showConfirmDialog(
       context: context,
-      builder: (_) => _BatchDeleteDialog(count: ids.length),
+      title: l10n.removeFromCollectionBatchConfirm(ids.length),
+      message: l10n.deleteLearningDataHint,
+      icon: Icons.warning_amber_rounded,
+      isDestructive: true,
+      confirmLabel: l10n.delete,
+      cancelLabel: l10n.cancel,
     );
     if (confirmed != true) return;
     await ref
@@ -698,22 +704,16 @@ class _CollectionDetailScreenState
       if (!mounted) return;
       ref.invalidate(baiduConnectionProvider);
       final failure = CloudFailure.from(error);
-      if (failure == CloudFailure.authorization && allowReconnect) {
+      if (failure.requiresReconnect && allowReconnect) {
         // 先结束下拉刷新动画，避免等待用户授权期间一直转圈。
-        unawaited(_reconnectAndRefresh());
+        unawaited(_reconnectAndRefresh(failure));
         return;
       }
-      final message = cloudFailureMessage(
-        AppLocalizations.of(context)!,
-        failure,
-      );
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      showCloudFailure(context, failure);
     }
   }
 
-  Future<void> _reconnectAndRefresh() async {
+  Future<void> _reconnectAndRefresh(CloudFailure reason) async {
     final accountId = ref
         .read(collectionListProvider)
         .rawCollections
@@ -721,11 +721,12 @@ class _CollectionDetailScreenState
         .firstOrNull
         ?.cloudFolder
         ?.accountId;
-    final connected = await reconnectCloudDrive(
+    final connected = await reconnectCloudAccount(
       context,
-      expectedAccount: accountId,
+      accountId: accountId,
+      reason: reason,
     );
-    if (mounted && connected == true) {
+    if (mounted && connected) {
       await _refreshCloud(allowReconnect: false);
     }
   }
@@ -756,9 +757,7 @@ class _CollectionDetailScreenState
         _podcastRefreshState = null;
       });
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_formatPodcastRefreshError(l10n, e))),
-      );
+      showMessageToast(context, _formatPodcastRefreshError(l10n, e));
     }
   }
 
@@ -917,41 +916,6 @@ class _PodcastFeedHeaderState extends State<_PodcastFeedHeader> {
     } catch (_) {
       return null;
     }
-  }
-}
-
-/// 批量从当前合集移除，并按剩余引用自动清理孤立音频。
-class _BatchDeleteDialog extends StatelessWidget {
-  const _BatchDeleteDialog({required this.count});
-
-  /// 待删除音频数量。
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return AlertDialog(
-      title: Text(
-        l10n.removeFromCollectionBatchConfirm(count),
-        style: theme.textTheme.titleMedium,
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          style: FilledButton.styleFrom(
-            backgroundColor: colorScheme.error,
-            foregroundColor: colorScheme.onError,
-          ),
-          child: Text(l10n.delete),
-        ),
-      ],
-    );
   }
 }
 

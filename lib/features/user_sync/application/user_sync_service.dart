@@ -133,6 +133,9 @@ class UserSyncService {
   /// 本轮收藏投影产生的调度提示，循环结束后应用；应用前以本机数据为准重新判断。
   final List<FavoriteScheduleChange> _favoriteScheduleHints = [];
   bool _favoritesReconciled = false;
+
+  /// 首次选择所依据的基线是否由更早的会话（可能是旧版本）建立。
+  bool _baselineFromEarlierSession = false;
   bool _favoriteOutboxReconciled = false;
   final PodcastSubscriptionRepository? _podcasts;
   final Future<void> Function()? _refreshPodcasts;
@@ -207,6 +210,9 @@ class UserSyncService {
   /// 已整理过的同步循环；状态通知和 requestSync 会对同一循环各触发一次整理。
   int? _settledCycle;
 
+  /// 合集内容补全后可能有新素材到达，需要再整理一次，补上等待这些素材的收藏与进度。
+  bool _materialsRefreshed = false;
+
   /// 上次整理后本地业务数据发生变化的来源；非空时才刷新界面与内容，来源写入诊断日志。
   final Set<String> _localChanges = {};
 
@@ -254,6 +260,7 @@ class UserSyncService {
     _scope = null;
     _subscription = null;
     _settledCycle = null;
+    _materialsRefreshed = false;
     old?.stop();
     _publish(const UserSyncState());
     await subscription?.cancel();
@@ -278,11 +285,17 @@ class UserSyncService {
       }
       if (!_isCurrent(generation, userId)) return;
       await _refreshLocal();
-      final client = await _excludeDisabledEntities(
-        await _repository.getOrCreateClient(userId),
+      final client = await _rebuildOutdatedBaseline(
+        await _excludeDisabledEntities(
+          await _repository.getOrCreateClient(userId),
+          generation,
+          userId,
+        ),
         generation,
         userId,
       );
+      if (!_isCurrent(generation, userId)) return;
+      await _recordLegacyFavoriteDeletes(client, generation, userId);
       if (!_isCurrent(generation, userId)) return;
       _scope = client.scope;
       _localChanges.add('session');
@@ -463,6 +476,8 @@ class UserSyncService {
       if (_shouldRun) {
         await _queueAudioProgress();
         if (!_isCurrent(generation, userId) || !_shouldRun) return;
+        await _uploadFavoritesBeforeBootstrap(client);
+        if (!_isCurrent(generation, userId) || !_shouldRun) return;
         _startPolling();
         await manager.start(
           client.scope,
@@ -516,8 +531,8 @@ class UserSyncService {
 
   /// 远程配置开关；关闭时不请求同步、不提示首次选择，本地操作仍正常入队。
   ///
-  /// 同步开关由远程配置、用户总开关和会员权益共同决定。关闭期间收藏与学习时长不入队，
-  /// 重新开启时要求再做一次会话对账，补传关闭期间的本机变化。
+  /// 同步开关由远程配置、用户总开关和会员权益共同决定。关闭期间收藏照常入队，
+  /// 学习时长与复习进度不入队，重新开启时要求再做一次会话对账补传。
   Future<void> setEnabled(bool enabled) async {
     if (_enabled == enabled || _disposed) return;
     _enabled = enabled;
@@ -589,6 +604,40 @@ class UserSyncService {
     return _repository.requireClient(client.scope);
   }
 
+  /// 旧版本建立的基线缺少本版本新支持的音频来源（见 [InitialSyncPlan.audioSources]）：
+  /// 要求重新 Bootstrap，并在同一事务把计划标记为已覆盖。
+  ///
+  /// 尚未完成首次选择时没有计划可标记，记入 [_baselineFromEarlierSession]，选择时再重建。
+  Future<SyncClientState> _rebuildOutdatedBaseline(
+    SyncClientState client,
+    int generation,
+    String userId,
+  ) async {
+    final planJson = client.initialSyncPlanJson;
+    final plan = switch (planJson) {
+      final json? => InitialSyncPlan.decode(json),
+      null when client.firstSyncCompleted => InitialSyncPlan.legacy,
+      null => null,
+    };
+    _baselineFromEarlierSession = plan == null && client.bootstrapCompleted;
+    if (plan == null || plan.coversAudioSources) return client;
+    await _repository.inSession(
+      () => _isCurrent(generation, userId),
+      () async {
+        await _repository.requireBootstrap(client.scope);
+        await _repository.saveInitialPlan(
+          client.scope,
+          plan.withCurrentAudioSources().encode(),
+        );
+      },
+    );
+    _log(
+      '基线缺少新支持的音频来源，将重新拉取 event=baseline_outdated '
+      'from=${plan.audioSources.length} to=${syncedAudioSources.length}',
+    );
+    return _repository.requireClient(client.scope);
+  }
+
   static String _categoryNames(Set<UserSyncCategory> categories) =>
       (categories.map((category) => category.name).toList()..sort()).join(',');
 
@@ -612,6 +661,7 @@ class UserSyncService {
       final client = await _repository.requireClient(scope);
       if (!_isCurrent(generation, userId) || !_shouldRun) return;
       await _reconcileFavoriteOutbox(client);
+      await _uploadFavoritesBeforeBootstrap(client);
       if (!_isCurrent(generation, userId) || !_shouldRun) return;
       if (manager.status.phase
           case SyncPhase.stopped || SyncPhase.authenticationRequired) {
@@ -694,7 +744,7 @@ class UserSyncService {
       if (scope == null || !_isCurrent(generation, userId)) return;
       final client = await _repository.requireClient(scope);
       final pending = await _repository.pendingMutations(scope);
-      final automatic = _automaticInitialStrategy(client);
+      final automatic = await _automaticInitialStrategy(client);
       if (!_isCurrent(generation, userId) ||
           _scope?.clientId != scope.clientId) {
         return;
@@ -776,7 +826,11 @@ class UserSyncService {
           entityTypes: planners.keys.toSet(),
         ).encode(),
       );
+      if (_baselineFromEarlierSession) {
+        await _repository.requireBootstrap(scope!);
+      }
     });
+    _baselineFromEarlierSession = false;
     if (!_isCurrent(generation, userId)) return;
     _scope = scope;
     _localChanges.add('initial_choice');
@@ -842,7 +896,7 @@ class UserSyncService {
           client.initialSyncPlanJson != null) {
         return;
       }
-      final strategy = _automaticInitialStrategy(client);
+      final strategy = await _automaticInitialStrategy(client);
       if (strategy != null && _shouldRun && _isCurrent(generation, userId)) {
         await chooseInitialStrategy(strategy, expectedUserId: userId);
       }
@@ -856,11 +910,52 @@ class UserSyncService {
     }
   }
 
-  /// 按云端游标决定能否安全自动选择首次同步策略：云端无历史时自动合并；云端已有
-  /// 历史则返回 null 并要求用户选择。本机与云端订阅数量相同不代表订阅集合相同，
-  /// 因此数量不作为安全判断依据。
-  InitialSyncStrategy? _automaticInitialStrategy(SyncClientState client) =>
-      client.pullCursor == 0 ? InitialSyncStrategy.merge : null;
+  /// 能否安全自动选择首次同步策略；返回 null 时由用户选择。
+  ///
+  /// 任一端没有数据时三种策略没有取舍可言，自动合并：云端无历史时上传本机数据，本机
+  /// 没有可同步的数据时下载云端数据。使用合并而不是以云端为准，检查之后新增的本机数据
+  /// 也不会被清除。两端都有数据时必须询问；数量相同不代表集合相同，不作为判断依据。
+  Future<InitialSyncStrategy?> _automaticInitialStrategy(
+    SyncClientState client,
+  ) async {
+    if (client.pullCursor == 0) return InitialSyncStrategy.merge;
+    if (!client.bootstrapCompleted ||
+        client.firstSyncCompleted ||
+        client.initialSyncPlanJson != null ||
+        // 用户主动推迟过，由用户自己启动。
+        client.initialChoiceDeferred ||
+        await _hasLocalDataSubjectToChoice(client.scope)) {
+      return null;
+    }
+    return InitialSyncStrategy.merge;
+  }
+
+  /// 本机是否有受首次策略影响的数据：订阅、可同步的收藏，以及选择前已入队的操作。
+  /// 学习时长与学习进度不随策略取舍，总是合并。
+  Future<bool> _hasLocalDataSubjectToChoice(SyncScope scope) async {
+    if ((await _repository.pendingMutations(scope)).isNotEmpty) return true;
+    final active = _activeEntityTypes;
+    if (active.contains(_communityEntityType) &&
+        (await _collections.subscriptions(
+          scope.userId,
+          includeLegacy: true,
+        )).isNotEmpty) {
+      return true;
+    }
+    for (final source in _keyedSubscriptions) {
+      if (!active.contains(source.entityType)) continue;
+      final rows = await source.subscriptions(
+        scope.userId,
+        includeLegacy: true,
+      );
+      if (rows.any((row) => source.syncKeyOf(row) != null)) return true;
+    }
+    final favorites = _favorites;
+    return favorites != null &&
+        (await favorites.syncableLocalItems()).any(
+          (item) => active.contains(item.entityType),
+        );
+  }
 
   Future<void> _settle(int generation, String userId) {
     _settleRequested = true;
@@ -883,9 +978,10 @@ class UserSyncService {
       // 循环进行中只提交了部分分页，结束时会再次整理，避免用半截结果刷新界面。
       if (_manager?.status.phase == SyncPhase.syncing) return;
       final cycle = _manager?.completedCycles;
-      if (cycle != null && cycle == _settledCycle && _localChanges.isEmpty) {
-        return;
-      }
+      final hasSyncChanges =
+          cycle == null || cycle != _settledCycle || _localChanges.isNotEmpty;
+      if (!hasSyncChanges && !_materialsRefreshed) return;
+      _materialsRefreshed = false;
       _settledCycle = cycle;
       final scope = _scope!;
       var client = await _repository.requireClient(scope);
@@ -940,6 +1036,13 @@ class UserSyncService {
           unawaited(requestSync(reason: 'reconcile'));
         }
       }
+      // 先于进度：进度会为网盘文件写入占位条目，收藏须先随占位条目写入（见
+      // FavoriteSyncRepository.ensureLocalAudio）。
+      // 首次选择前没有计划，云端收藏不写入本机。
+      if (_plansAllFavorites(client)) {
+        await _reprojectFavorites(generation, userId, scope);
+      }
+      await _backfillFavoriteTexts(generation, userId);
       final audio = _audioProgress;
       if (audio != null && client.firstSyncCompleted) {
         await _repository.inSession(
@@ -949,7 +1052,6 @@ class UserSyncService {
           },
         );
       }
-      await _reprojectFavorites(generation, userId, scope);
       if (audio?.changed == true) _localChanges.add('audio_progress');
       audio?.changed = false;
       final sources = (_localChanges.toList()..sort()).join(',');
@@ -962,14 +1064,17 @@ class UserSyncService {
         await _refreshLocal();
       }
       await _updateState(generation, userId);
+      // 仅由内容补全触发的整理不再请求内容，避免补全失败时循环请求。
+      if (!hasSyncChanges) return;
       // 同步失败（离线、限流等）时内容请求同样会失败，等下次成功循环再补全。
       if (!_foreground ||
           !_isCurrent(generation, userId) ||
           (_manager != null && _manager!.status.phase != SyncPhase.idle)) {
         return;
       }
-      if (_refreshPodcasts != null) unawaited(_refreshPodcasts());
-      if (_refreshCloudDrives != null) unawaited(_refreshCloudDrives());
+      for (final refresh in [?_refreshPodcasts, ?_refreshCloudDrives]) {
+        unawaited(_refreshMaterials(refresh, generation, userId));
+      }
       // 详情补全失败由现有内容同步结果暴露，不阻止关系同步 Cursor。
       // 本地数据变化（含其它设备订阅的投影）只补全待补全的合集，不触发全量同步。
       final pendingIds = await _collections.pendingContentIds(userId);
@@ -977,32 +1082,77 @@ class UserSyncService {
       _log(
         '触发内容补全 event=content_refresh reason=${sources.isNotEmpty ? 'changed' : 'pending_content'} targets=${pendingIds.length}',
       );
-      unawaited(_refreshPendingContent(pendingIds));
+      unawaited(
+        _refreshMaterials(
+          () => _refreshPendingContent(pendingIds),
+          generation,
+          userId,
+        ),
+      );
     } catch (error, stackTrace) {
       _report(error, stackTrace, generation, userId);
     }
   }
 
-  /// 收藏出站对账须先于同步开启后的第一次 Pull：关闭同步期间的取消收藏没有入队，
-  /// 而 Pull 会按完整基线投影收藏，把回收站中的收藏恢复，之后的对账就看不到这次删除。
-  /// 对账入队后，投影跳过有待传操作的收藏，删除随下一次 Push 上传。
-  Future<void> _reconcileFavoriteOutbox(SyncClientState client) async {
+  /// 旧版本不记录同步暂停或退出登录期间的取消收藏，会话建立时补记一次。
+  ///
+  /// 不论同步是否暂停都在会话建立时进行，且先于任何 Pull：Pull 会按基线恢复没有待传
+  /// 操作的收藏，之后就看不出用户取消过。
+  Future<void> _recordLegacyFavoriteDeletes(
+    SyncClientState client,
+    int generation,
+    String userId,
+  ) async {
+    final outbox = _favoriteOutbox;
     final planJson = client.initialSyncPlanJson;
+    if (outbox == null || planJson == null) return;
+    final plan = InitialSyncPlan.decode(planJson);
+    if (plan.recordsPausedFavorites) return;
+    await _repository.inSession(
+      () => _isCurrent(generation, userId),
+      () async {
+        // 收藏不参与同步时云端保持不变，只标记已处理。
+        if (_plansAllFavorites(client)) {
+          await outbox.recordUnrecordedDeletes(client.scope);
+        }
+        await _repository.saveInitialPlan(
+          client.scope,
+          plan.withPausedFavoritesRecorded().encode(),
+        );
+      },
+    );
+  }
+
+  /// 收藏出站对账先于同步开启后的第一次 Pull：只留在本机的收藏须先入队，投影才会跳过
+  /// 它们，不被基线中同名收藏的记录覆盖。
+  Future<void> _reconcileFavoriteOutbox(SyncClientState client) async {
     // 旧版本完成首次同步时未保存计划，计划在下一次同步循环中补建；届时由循环后的对账处理。
     if (_favoriteOutboxReconciled ||
         !client.firstSyncCompleted ||
-        planJson == null) {
+        client.initialSyncPlanJson == null) {
       return;
     }
-    final planned = InitialSyncPlan.decode(planJson).entityTypes;
-    if (planned.containsAll({
-      favoriteSentenceEntityType,
-      favoriteWordEntityType,
-      favoriteSenseGroupEntityType,
-    })) {
+    if (_plansAllFavorites(client)) {
       await _favoriteOutbox?.reconcile(client.scope);
     }
     _favoriteOutboxReconciled = true;
+  }
+
+  /// 重建基线会按完整快照投影收藏。旧版本认为来源不可同步、只留在本机的收藏须先入队，
+  /// 否则会被基线中同名收藏的删除记录清除。会话启动与恢复运行都可能触发重建，均须先调用。
+  Future<void> _uploadFavoritesBeforeBootstrap(SyncClientState client) async {
+    if (client.bootstrapCompleted || !_plansAllFavorites(client)) return;
+    await _favoriteOutbox?.reconcile(client.scope);
+  }
+
+  bool _plansAllFavorites(SyncClientState client) {
+    final planJson = client.initialSyncPlanJson;
+    return planJson != null &&
+        InitialSyncPlan.decode(planJson).entityTypes.containsAll(const {
+          favoriteSentenceEntityType,
+          favoriteWordEntityType,
+          favoriteSenseGroupEntityType,
+        });
   }
 
   static const _communityEntityType = 'collection_subscription';
@@ -1016,13 +1166,13 @@ class UserSyncService {
         InitialSyncPlan.decode(planJson).entityTypes.contains(entityType);
   }
 
-  /// 本机取消订阅会删除只属于该合集的音频，其收藏句随之级联删除；删除前在同一事务内
+  /// 本机取消订阅会删除只属于该合集的音频，其上的收藏随之删除；删除前在同一事务内
   /// 入队云端删除，其它设备同步移除。必须在订阅的入队之前调用：订阅入队的本地写入
   /// 回调内不能再入队（两者会分到同一个操作编号）。
-  Future<void> _favoriteSentencesRemovedWithAudios(
+  Future<void> _favoritesRemovedWithAudios(
     Set<String> audioItemIds,
   ) async {
-    await _favoriteOutbox?.sentencesRemovedWithAudios(audioItemIds);
+    await _favoriteOutbox?.favoritesRemovedWithAudios(audioItemIds);
   }
 
   String _requireUser() {
@@ -1111,6 +1261,28 @@ class UserSyncService {
     return id;
   }
 
+  /// 补全合集内容，完成后立即整理一次：收藏与进度可能先于素材到达，不能等到下一轮同步才显示。
+  Future<void> _refreshMaterials(
+    Future<void> Function() refresh,
+    int generation,
+    String userId,
+  ) async {
+    try {
+      await refresh();
+    } catch (error, stackTrace) {
+      if (_isCurrent(generation, userId)) {
+        _log(
+          '合集内容补全失败 event=content_refresh_failed '
+          'errorType=${error.runtimeType}\n$stackTrace',
+        );
+      }
+    }
+    // 部分合集可能已补全，失败时同样整理。
+    if (!_isCurrent(generation, userId)) return;
+    _materialsRefreshed = true;
+    await _settle(generation, userId);
+  }
+
   /// 逐个补全待补全的合集，每个都走单合集同步，不会触发全量扫描。
   Future<void> _refreshPendingContent(List<String> localCollectionIds) async {
     for (final localCollectionId in localCollectionIds) {
@@ -1126,7 +1298,15 @@ class UserSyncService {
       return;
     }
     _log('订阅后补全该合集资料 event=subscribe_content_requested');
-    unawaited(_refreshContent(localCollectionId));
+    final userId = _userId;
+    if (userId == null) return;
+    unawaited(
+      _refreshMaterials(
+        () => _refreshContent(localCollectionId),
+        _generation,
+        userId,
+      ),
+    );
   }
 
   /// 取消订阅：本地事务写入即完成，云端推送在后台进行。重复取消同一合集是幂等的。
@@ -1152,7 +1332,7 @@ class UserSyncService {
                   local.syncOwnerUserId != userId) {
             throw StateError('社区订阅不存在或属于其它账号');
           }
-          await _favoriteSentencesRemovedWithAudios(
+          await _favoritesRemovedWithAudios(
             await _collections.audioIdsRemovedWith(localId),
           );
           if (local.syncOwnerUserId == null) {
@@ -1482,7 +1662,7 @@ class UserSyncService {
     data: favoriteDeleteData(entityType, naturalKey),
   );
 
-  /// 音频到达后补投影待挂载的收藏，并从本地字幕补全句子文字。在同步事务之外补全文字。
+  /// 音频到达后补投影待挂载的收藏。
   Future<void> _reprojectFavorites(
     int generation,
     String userId,
@@ -1498,6 +1678,12 @@ class UserSyncService {
       () => favorites.reprojectPending(records),
     );
     _recordFavoriteProjections(projections);
+    if (projections.isNotEmpty) {
+      _log(
+        '待挂载收藏已补投影 event=favorites_reprojected count=${projections.length} '
+        'changed=${projections.where((item) => item.changesLocalData).length}',
+      );
+    }
     final reviewSync = _favoriteReviewSync;
     if (reviewSync != null &&
         projections.any((projection) => projection.changesLocalData)) {
@@ -1507,6 +1693,12 @@ class UserSyncService {
         () => reviewSync.reproject(scope),
       );
     }
+  }
+
+  /// 从本地字幕补全收藏的句子文字，在同步事务之外进行。
+  Future<void> _backfillFavoriteTexts(int generation, String userId) async {
+    final favorites = _favorites;
+    if (favorites == null) return;
     final filled = await _repository.inSession(
       () => _isCurrent(generation, userId),
       favorites.backfillTexts,
@@ -1654,7 +1846,7 @@ class UserSyncService {
             (row.syncOwnerUserId != null && row.syncOwnerUserId != user)) {
           throw StateError('订阅属于其它账号或来源');
         }
-        await _favoriteSentencesRemovedWithAudios(
+        await _favoritesRemovedWithAudios(
           await source.audioIdsRemovedWith(id),
         );
         final key = source.syncKeyOf(row);

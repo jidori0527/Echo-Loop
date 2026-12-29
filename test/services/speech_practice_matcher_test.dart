@@ -144,10 +144,18 @@ void main() {
 
     test('跟读漏冠词不通过（即使覆盖率仍高）', () {
       final result = matcher.evaluate(
-        referenceText:
-            'Ich habe gestern im großen Kaufhaus einen neuen roten Mantel gekauft',
+        referenceText: 'Ich habe gestern im großen Kaufhaus einen neuen roten Mantel gekauft',
         transcript:
             'ich habe gestern im großen kaufhaus neuen roten mantel gekauft',
+      );
+      expect(result.score, greaterThanOrEqualTo(0.85));
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
+    test('跟读漏否定词不通过（nicht/kein 等，避免意思相反仍通过）', () {
+      final result = matcher.evaluate(
+        referenceText: 'Ich kann heute leider nicht mit dir kommen.',
+        transcript: 'Ich kann heute leider mit dir kommen.',
       );
       expect(result.score, greaterThanOrEqualTo(0.85));
       expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
@@ -164,8 +172,7 @@ void main() {
     test('德语金额：千分位 + 小数（1.234,56）按口语展开并逐词命中', () {
       final result = matcher.evaluate(
         referenceText: 'Das kostet 1.234,56 Euro.',
-        transcript:
-            'das kostet eintausendzweihundertvierunddreißig Komma fünf sechs euro',
+        transcript: 'das kostet eintausendzweihundertvierunddreißig Komma fünf sechs euro',
       );
       expect(result.score, closeTo(1.0, 0.001));
       expect(result.status, SpeechPracticeAttemptStatus.passed);
@@ -174,8 +181,7 @@ void main() {
     test('德语日期 28.12.2026 读作序数词并逐词命中', () {
       final result = matcher.evaluate(
         referenceText: 'Am 28.12.2026 ist der Termin.',
-        transcript:
-            'am achtundzwanzigsten zwölften zweitausendsechsundzwanzig ist der termin',
+        transcript: 'am achtundzwanzigsten zwölften zweitausendsechsundzwanzig ist der termin',
       );
       expect(result.score, closeTo(1.0, 0.001));
     });

@@ -578,7 +578,7 @@ Future<ProviderContainer> _openShadowingPlayer(
       container.read(learningSessionProvider.notifier) as TestLearningSession;
   session.setState(
     LearningSessionState(
-      learningMode: LearningMode.listenAndRepeat,
+      learningMode: LearningMode.reviewDifficultPractice,
       audioItemId: 'test-audio-1',
       isFreePlay: isFreePlay,
     ),

@@ -5,6 +5,8 @@ import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 
 import 'package:echo_loop/features/rating_prompt/data/rating_prompt_task_completion_store.dart';
 import 'package:echo_loop/features/rating_prompt/rating_prompt_providers.dart';
+import 'package:echo_loop/features/media_readiness/media_readiness.dart';
+import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_rating.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_model_adapter.dart';
 import 'package:echo_loop/features/memory_scheduler/domain/memory_scheduler_results.dart';
@@ -43,6 +45,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/mock_providers.dart';
+import '../helpers/toast_helpers.dart';
 
 SavedWord _word(
   String text, {
@@ -285,6 +288,13 @@ class _TestFavoriteVocabularyReview extends FavoriteVocabularyReview {
   /// 最近一次创建的实例，供测试切换当前卡片。
   static _TestFavoriteVocabularyReview? lastCreated;
 
+  /// 模拟来源句因素材未下载而没有播放。
+  void notifySourceAwaitingDownload(String audioItemId) {
+    state = state.copyWith(
+      sourceDownloadNotice: SourceDownloadNotice(audioItemId),
+    );
+  }
+
   /// 切换到另一张单词卡，模拟复习中进入下一张。
   void showCard(String word) {
     state = state.copyWith(
@@ -392,6 +402,7 @@ Widget _app({
   _PrewarmRecorder? prewarmRecorder,
   GoRouter? router,
   Future<void> Function()? disposeSessionWaiter,
+  MediaReadiness? sourceReadiness,
 }) {
   final child = router == null
       ? MaterialApp(
@@ -429,6 +440,8 @@ Widget _app({
           germanHint: germanHint,
         ),
       ),
+      if (sourceReadiness != null)
+        mediaReadinessProvider('audio-1').overrideWithValue(sourceReadiness),
       if (prewarmRecorder != null) ...[
         textPlaybackProvider.overrideWith(
           () => _RecordingTextPlaybackController(prewarmRecorder),
@@ -554,12 +567,13 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(showVocabularyOnFront: true, germanHint: 'die Tasche · Plural: die Taschen'),
+      _app(
+        showVocabularyOnFront: true,
+        germanHint: 'die Tasche · Plural: die Taschen',
+      ),
     );
     await tester.pump();
-    final hint = find.byKey(
-      const Key('favorite-vocabulary-review-front-hint'),
-    );
+    final hint = find.byKey(const Key('favorite-vocabulary-review-front-hint'));
     expect(hint, findsOneWidget);
     expect(find.text('die Tasche · Plural: die Taschen'), findsOneWidget);
     expect(
@@ -1202,6 +1216,21 @@ void main() {
       tester.widget<Icon>(find.byIcon(Icons.play_arrow_rounded)).color,
       theme.colorScheme.onSurfaceVariant,
     );
+  });
+
+  testWidgets('来源句素材未下载时提示点击下载，再次播放会再次提示', (tester) async {
+    await tester.pumpWidget(
+      _app(withSource: true, sourceReadiness: const MediaNotDownloaded()),
+    );
+    await tester.pump();
+    for (var i = 0; i < 2; i++) {
+      _TestFavoriteVocabularyReview.lastCreated!.notifySourceAwaitingDownload(
+        'audio-1',
+      );
+      await pumpUntilToast(tester, '素材未下载，点击此处下载');
+      await dismissToasts(tester);
+      expect(appToastFinder, findsNothing);
+    }
   });
 
   testWidgets('词汇和来源句播放互相抢占但不联动图标状态', (tester) async {

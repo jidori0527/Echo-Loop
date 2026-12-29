@@ -16,6 +16,8 @@ import '../database/providers.dart';
 import '../features/user_sync/providers/favorite_sync_providers.dart';
 import '../models/audio_item.dart';
 import '../services/app_logger.dart';
+import '../services/pronunciation/local_audio_range_player.dart'
+    show audioItemFromDatabaseRow;
 import '../utils/audio_content_check.dart';
 import '../utils/media_duration.dart';
 import '../utils/transcript_stats.dart';
@@ -66,46 +68,7 @@ class AudioLibrary extends _$AudioLibrary {
       AppLogger.log('StartupLoad', 'audio query ok: dbRows=${dbItems.length}');
 
       // 将 Drift 数据转换为模型
-      final allItems = dbItems
-          .map(
-            (row) => AudioItem(
-              id: row.id,
-              name: row.name,
-              audioPath: row.audioPath,
-              transcriptPath: row.transcriptPath,
-              addedDate: row.addedDate,
-              totalDuration: row.totalDuration,
-              sentenceCount: row.sentenceCount,
-              wordCount: row.wordCount,
-              isPinned: row.isPinned,
-              transcriptSource: TranscriptSource.fromIndex(
-                row.transcriptSource,
-              ),
-              audioSha256: row.audioSha256,
-              originalAudioSha256: row.originalAudioSha256,
-              transcriptLanguage: row.transcriptLanguage,
-              contentStatus: AudioContentStatus.fromIndex(
-                row.audioContentStatus,
-              ),
-              remoteAudioId: row.remoteAudioId,
-              originalDate: row.originalDate,
-              communityUnavailableAt: row.communityUnavailableAt,
-              difficulty: row.difficulty,
-              description: row.description,
-              importSourceType: AudioImportSourceType.fromStorageValue(
-                row.importSourceType,
-              ),
-              importSourceUrl: row.importSourceUrl,
-              podcastEpisodeGuid: row.podcastEpisodeGuid,
-              podcastEnclosureUrl: row.podcastEnclosureUrl,
-              podcastEnclosureType: row.podcastEnclosureType,
-              podcastImageUrl: row.podcastImageUrl,
-              podcastLink: row.podcastLink,
-              podcastTranscriptUrl: row.podcastTranscriptUrl,
-              podcastTranscriptFormat: row.podcastTranscriptFormat,
-            ),
-          )
-          .toList();
+      final allItems = dbItems.map(audioItemFromDatabaseRow).toList();
 
       final validItems = <AudioItem>[];
       bool hasMigratedItems = false;
@@ -272,10 +235,10 @@ class AudioLibrary extends _$AudioLibrary {
     );
 
     final stopwatch = Stopwatch()..start();
-    // 收藏句随音频级联删除，先在同一事务内入队其云端删除（社区、播客音频的收藏）。
+    // 收藏随音频一起删除，先在同一事务内入队其云端删除（来源可同步的收藏）。
     final outbox = ref.read(favoriteSyncOutboxProvider);
     await ref.read(appDatabaseProvider).transaction(() async {
-      await outbox.sentencesRemovedWithAudios(ids);
+      await outbox.favoritesRemovedWithAudios(ids);
       await ref
           .read(audioItemDaoProvider)
           .hardDeleteManyWithLearningCleanup(ids);
@@ -287,6 +250,7 @@ class AudioLibrary extends _$AudioLibrary {
     );
     if (!ref.mounted) return;
     ref.invalidate(favoriteSentenceDueCountProvider);
+    ref.invalidate(favoriteVocabularyDueCountProvider);
 
     state = state.copyWith(
       audioItems: state.audioItems

@@ -56,6 +56,8 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
 
   @override
   bool get supportsOnDeviceRecognition => onDeviceRecognition;
+  @override
+  Future<int> getDeviceRamBytes() async => 0;
 
   @override
   bool get isSupported => true;
@@ -85,9 +87,6 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
   Future<void> warmup({String locale = 'en-US'}) async {
     await warmupGate?.future;
   }
-
-  @override
-  Future<int> getDeviceRamBytes() async => 0;
 
   @override
   @override
@@ -750,6 +749,57 @@ void main() {
       );
     });
 
+    test('人声状态随 VAD 事件切换，迟到的转录不影响', () async {
+      final backend = _FakeSpeechPracticeBackend(autoEmitFinal: false);
+      final container = ProviderContainer(
+        overrides: dedupeOverrides([
+          analyticsOverride(),
+          ...learningSettingsOverrides(),
+          speechPracticeBackendProvider.overrideWithValue(backend),
+        ]),
+      );
+      addTearDown(() async {
+        await backend.dispose();
+        container.dispose();
+      });
+      final controller = container.read(
+        speechRecordingControllerProvider.notifier,
+      );
+
+      await controller.startRecording(
+        promptId: 'shadowing:a1:0',
+        referenceText: 'Hello world',
+      );
+      bool isVoiceActive() =>
+          container.read(speechRecordingControllerProvider).isVoiceActive;
+      expect(isVoiceActive(), isFalse);
+
+      backend.emitSpeechStarted();
+      await pumpEventQueue();
+      expect(isVoiceActive(), isTrue);
+
+      // 词间短停顿不算停止说话。
+      backend.emitSilence(const Duration(milliseconds: 256));
+      await pumpEventQueue();
+      expect(isVoiceActive(), isTrue);
+
+      backend.emitSilence(const Duration(milliseconds: 480));
+      await pumpEventQueue();
+      expect(isVoiceActive(), isFalse);
+
+      // 转录比声音晚到，不能让按钮误显示为正在说话。
+      backend.emitPartial('Hello');
+      await pumpEventQueue();
+      expect(isVoiceActive(), isFalse);
+
+      backend.emitSilence(Duration.zero);
+      await pumpEventQueue();
+      expect(isVoiceActive(), isTrue);
+
+      await controller.cancelActiveRecording();
+      expect(isVoiceActive(), isFalse);
+    });
+
     test('录音超过最大时长后自动停止', () async {
       final backend = _FakeSpeechPracticeBackend(autoEmitFinal: false);
       final container = ProviderContainer(
@@ -1010,9 +1060,7 @@ void main() {
       final backend = _FakeSpeechPracticeBackend()
         ..onDeviceRecognition = true
         ..finalTranscript = 'Hello world';
-      final client = FakeListenRepeatTranscriptionClient(
-        transcript: 'unused',
-      );
+      final client = FakeListenRepeatTranscriptionClient(transcript: 'unused');
       final container = cloudContainer(
         backend: backend,
         client: client,
@@ -1033,6 +1081,61 @@ void main() {
       expect(state.currentAttempt?.status, SpeechPracticeAttemptStatus.passed);
       expect(state.currentAttempt?.finalTranscript, 'Hello world');
     });
+
+    for (final (description, error) in [
+      ('录音期间连接失败', const RealtimeAsrException('request_failed', 'offline')),
+      ('一直未就绪', null),
+    ]) {
+      test(
+        '实时识别$description时继续录音，结束后保留录音文件',
+        skip: '德语版跟读不使用实时 ASR，统一走同步云端转录',
+        () async {
+          final backend = _FakeSpeechPracticeBackend(autoEmitFinal: false);
+          final client = FakeListenRepeatTranscriptionClient(
+            transcript: 'unused',
+          );
+          final container = cloudContainer(
+            backend: backend,
+            client: client,
+            session: FakeSession(),
+            realtimeAsrRepository: _UnavailableRealtimeAsrRepository(
+              error: error,
+            ),
+            pro: true,
+          );
+          final controller = container.read(
+            speechRecordingControllerProvider.notifier,
+          );
+          addTearDown(() async {
+            await controller.fullReset();
+            await backend.dispose();
+          });
+
+          await controller.startRecording(
+            promptId: 'shadowing:cloud:0',
+            referenceText: 'Hello world',
+          );
+          await pumpEventQueue();
+          expect(
+            container.read(speechRecordingControllerProvider).phase,
+            SpeechRecordingPhase.awaitingSpeech,
+          );
+
+          backend.emitSpeechStarted();
+          await controller.stopAndEvaluate(referenceText: 'Hello world');
+          final state = container.read(speechRecordingControllerProvider);
+
+          expect(backend.cancelSessionCalls, 0);
+          expect(state.phase, SpeechRecordingPhase.idle);
+          expect(
+            state.currentAttempt?.status,
+            SpeechPracticeAttemptStatus.error,
+          );
+          expect(state.currentAttempt?.hasRecording, isTrue);
+          expect(client.calls, 0);
+        },
+      );
+    }
 
     test('未登录时不上传音频，直接标记 authRequired', () async {
       final backend = _FakeSpeechPracticeBackend(autoEmitFinal: false);
@@ -1081,6 +1184,27 @@ void main() {
       expect(state.currentAttempt?.hasRecording, isTrue);
     });
   });
+}
+
+/// 实时识别不可用：[error] 为空时连接一直不就绪，否则连接直接失败。
+class _UnavailableRealtimeAsrRepository extends RealtimeAsrRepository {
+  _UnavailableRealtimeAsrRepository({this.error})
+    : super(RealtimeAsrSessionService(Dio()), const IoRealtimeAsrTransport());
+
+  final RealtimeAsrException? error;
+
+  @override
+  Future<RealtimeAsrConnection> openSession({
+    required RealtimeAsrFeature feature,
+    required String accessToken,
+    String language = 'en',
+  }) {
+    expect(feature, RealtimeAsrFeature.listenRepeat);
+    final failure = error;
+    return failure == null
+        ? Completer<RealtimeAsrConnection>().future
+        : Future<RealtimeAsrConnection>.error(failure);
+  }
 }
 
 class _QuotaRealtimeAsrRepository extends RealtimeAsrRepository {

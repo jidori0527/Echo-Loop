@@ -35,7 +35,6 @@ import '../../models/sentence.dart';
 import '../../models/speech_practice_models.dart';
 import '../../models/word_timestamp.dart';
 import '../../models/word_highlight_binding.dart';
-import '../../providers/audio_engine/audio_engine_provider.dart';
 import '../../providers/audio_sentences_provider.dart';
 import '../../providers/learning_settings_provider.dart';
 import '../../providers/sentence_ai_prewarm.dart';
@@ -44,6 +43,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/word_highlight_provider.dart';
 import '../../providers/saved_sense_group_provider.dart';
 import '../../providers/sense_group_playback_speed_provider.dart';
+import '../../providers/sense_group_range_playback_provider.dart';
 import '../../services/app_logger.dart';
 import '../app_toast.dart';
 import '../../services/dictionary/ai_dictionary_source.dart';
@@ -51,12 +51,12 @@ import '../../theme/app_theme.dart';
 import '../../utils/playback_speed.dart';
 import '../../utils/sense_group_service.dart';
 import '../../utils/text_normalize.dart';
-import '../../utils/sense_group_timing_notice_store.dart';
 import '../../utils/sense_group_timing.dart';
 import '../dictionary/dictionary_panel_host.dart';
 import '../../providers/new_user_guide_provider.dart';
 import '../../services/custom_ai_config.dart';
 import '../guide_flow.dart';
+import '../media_readiness_toast.dart';
 import 'sentence_annotation_card.dart';
 import 'sense_group_action_bar.dart';
 import '../selection/selection_toolbar.dart';
@@ -286,8 +286,11 @@ class _SentenceExplanationViewState
   DictionaryPanelHostState? _lookupLockHost;
   VoidCallback? _lookupLockListener;
 
-  /// 上传字幕推测时间提示是否正在展示，防止快速连点弹出多个对话框。
-  bool _isShowingSyntheticTimingNotice = false;
+  /// 缺少词级时间戳的提示时长。
+  static const _wordTimestampsToastDuration = Duration(seconds: 4);
+
+  /// 上次提示缺少词级时间戳的时间，防止连续点击叠多个 toast。
+  DateTime? _wordTimestampsToastShownAt;
 
   /// quota 提醒弹窗是否正在展示，防止翻译/解析并发失败时叠多个弹窗。
   bool _isShowingAiQuotaDialog = false;
@@ -686,13 +689,9 @@ class _SentenceExplanationViewState
             } else {
               AppLogger.log('SenseGroup', '请求意群失败: $e');
               final l10n = AppLocalizations.of(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    l10n?.senseGroupLoadFailed ??
-                        'Chunking failed, please retry',
-                  ),
-                ),
+              showMessageToast(
+                context,
+                l10n?.senseGroupLoadFailed ?? 'Chunking failed, please retry',
               );
             }
           },
@@ -791,11 +790,21 @@ class _SentenceExplanationViewState
 
   /// 点击意群播放
   Future<void> _handleTapSenseGroup(int index) async {
+    final audioItemId = widget.audioItemId;
+    final sentenceText = _text;
+    final hasTiming = await _hasSenseGroupTiming();
+    // 等待期间可能已切句，索引不再对应当前意群。
+    if (!mounted ||
+        widget.audioItemId != audioItemId ||
+        _text != sentenceText) {
+      return;
+    }
+    if (!hasTiming) {
+      _showWordTimestampsMissingToast();
+      return;
+    }
     final timings = _senseGroupTimings;
     if (timings == null || index >= timings.length) return;
-
-    final shouldContinue = await _ensureSyntheticTimingNoticeAcknowledged();
-    if (!mounted || !shouldContinue) return;
 
     // 停止主播放
     widget.onStopMainPlayer?.call();
@@ -803,8 +812,9 @@ class _SentenceExplanationViewState
     final timing = timings[index];
     final generation = ++_sgPlaybackGeneration;
     final speed = ref.read(senseGroupPlaybackSpeedProvider);
-    final rangePlayback = widget.senseGroupRangePlayback;
-    final audioItemId = widget.audioItemId;
+    final SenseGroupRangePlayback rangePlayback =
+        widget.senseGroupRangePlayback ??
+        ref.read(senseGroupRangePlaybackProvider);
 
     setState(() {
       _playingSenseGroupIndex = index;
@@ -812,19 +822,13 @@ class _SentenceExplanationViewState
     });
 
     try {
-      if (rangePlayback != null && audioItemId != null) {
-        await rangePlayback.play(
-          audioItemId,
-          timing.start,
-          timing.end,
-          speed: speed,
-        );
-      } else {
-        final engine = ref.read(audioEngineProvider.notifier);
-        final sessionId = engine.newSession();
-        await engine.setSpeed(speed);
-        await engine.playRangeOnce(timing.start, timing.end, sessionId);
-      }
+      if (audioItemId == null) throw StateError('audio_item_missing');
+      await rangePlayback.play(
+        audioItemId,
+        timing.start,
+        timing.end,
+        speed: speed,
+      );
     } on StateError catch (error) {
       // 音频未加载到播放器（如文件未下载）是可预期的失败：提示用户并结束本次试听，
       // 不能让异步异常从点击回调里逃逸。
@@ -833,10 +837,14 @@ class _SentenceExplanationViewState
         'sense group playback unavailable audio=$audioItemId: $error',
       );
       if (mounted) {
-        showAppToast(
-          overlayState: Overlay.of(context),
-          message: AppLocalizations.of(context)!.sentenceAudioUnavailable,
-        );
+        if (audioItemId != null) {
+          showMediaReadinessToast(context, ref, audioItemId);
+        } else {
+          showAppToast(
+            overlayState: Overlay.of(context),
+            message: AppLocalizations.of(context)!.sentenceAudioUnavailable,
+          );
+        }
       }
     }
 
@@ -845,58 +853,41 @@ class _SentenceExplanationViewState
     }
   }
 
-  /// 确保用户已知晓上传字幕生成的意群时间只是推测值。
+  /// 意群是否有可信的播放时间。
   ///
-  /// AI 转录字幕自带词级时间戳；本地上传字幕的词级时间戳由字幕片段按词长
-  /// 推算，意群播放边界可能不准，因此首次播放前展示一次阻塞提示。
-  Future<bool> _ensureSyntheticTimingNoticeAcknowledged() async {
+  /// 导入的字幕只有自带词级时间戳时才能定位意群。AI 转录字幕的词级时间戳可能尚未
+  /// 取回，沿用按词数均分的兜底，不在此拦截。
+  Future<bool> _hasSenseGroupTiming() async {
     final audioItemId = widget.audioItemId;
     if (audioItemId == null) return true;
-    if (_isShowingSyntheticTimingNotice) return false;
-
-    final noticeStore = SenseGroupTimingNoticeStore(
-      ref.read(sharedPreferencesProvider),
-    );
-    if (noticeStore.hasSeenSyntheticTimingNotice) return true;
-
     final audioItem = await ref.read(audioItemDaoProvider).getById(audioItemId);
-    if (!mounted || widget.audioItemId != audioItemId) return false;
-    // 本地上传与设备离线转录的词级时间戳都是合成近似值，均需提示；AI 转录自带
-    // 真实词级时间戳，无需提示。
-    final source = audioItem?.transcriptSource;
-    if (source != app_model.TranscriptSource.local.index &&
-        source != app_model.TranscriptSource.device.index) {
+    if (!mounted) return false;
+    if (audioItem == null ||
+        audioItem.transcriptSource == app_model.TranscriptSource.ai.index) {
       return true;
     }
+    final words = await ref.read(wordTimestampsProvider(audioItemId).future);
+    return words != null && words.isNotEmpty;
+  }
 
-    try {
-      _isShowingSyntheticTimingNotice = true;
-      final l10n = AppLocalizations.of(context);
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(
-            l10n?.senseGroupSyntheticTimingNoticeTitle ??
-                'Timing may be inaccurate',
-          ),
-          content: Text(
-            l10n?.senseGroupSyntheticTimingNoticeMessage ?? 'Playback timing for this chunk is estimated from your uploaded subtitles and may be inaccurate.',
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(l10n?.guideDone ?? 'Got it'),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      _isShowingSyntheticTimingNotice = false;
+  /// 提示导入的字幕没有词级时间戳；提示仍在显示时不重复弹出。
+  void _showWordTimestampsMissingToast() {
+    final now = DateTime.now();
+    final lastShownAt = _wordTimestampsToastShownAt;
+    if (lastShownAt != null &&
+        now.difference(lastShownAt) < _wordTimestampsToastDuration) {
+      return;
     }
-    if (!mounted) return false;
-    await noticeStore.markSyntheticTimingNoticeSeen();
-    return true;
+    _wordTimestampsToastShownAt = now;
+    AppLogger.log(
+      'SentenceExplanation',
+      '字幕没有词级时间戳，不播放意群 audio=${widget.audioItemId}',
+    );
+    showAppToast(
+      overlayState: Overlay.of(context, rootOverlay: true),
+      message: AppLocalizations.of(context)!.senseGroupWordTimestampsMissing,
+      duration: _wordTimestampsToastDuration,
+    );
   }
 
   /// 停止意群播放
@@ -912,8 +903,12 @@ class _SentenceExplanationViewState
   ///
   /// 媒体实现取消时会暂停 [MediaEngine] 并更新其 Riverpod 状态；在
   /// `dispose` / `didUpdateWidget` 同步调用会违反构建期状态变更约束。
-  /// generation 已先失效，因此延后一轮事件循环不会让旧意群重新生效。
+  /// 旧 generation 会同步失效，因此延后一轮事件循环不会让旧意群重新生效。
+  ///
+  /// 整句与意群共用同一播放对象，仅在确有意群试听时取消；否则收藏复习切卡时，
+  /// 旧背面销毁会停掉下一张卡刚开始播放的整句。
   void _deferSenseGroupPlaybackCancellation() {
+    if (_playingSenseGroupIndex == null) return;
     final rangePlayback = widget.senseGroupRangePlayback;
     if (rangePlayback == null) return;
     scheduleMicrotask(() {
@@ -1008,9 +1003,16 @@ class _SentenceExplanationViewState
                           primaryAnchor: topCenter,
                           secondaryAnchor: bottomCenter,
                         );
-                  return SenseGroupActionBar(
-                    anchors: anchors,
-                    actions: actions,
+                  // 菜单浮层位于后续弹窗之上，点击页面任意其它位置（含讲解区外的
+                  // AI 助教等按钮）都要关闭，否则会遮挡弹窗。
+                  // 松手时才关闭：点击意群的 onTap 在同一次事件分发中随后触发并显示
+                  // 新菜单，中间不会出帧；若在按下时关闭，按住期间菜单消失会造成闪烁。
+                  return TapRegion(
+                    onTapUpOutside: (_) => _dismissActionBar(),
+                    child: SenseGroupActionBar(
+                      anchors: anchors,
+                      actions: actions,
+                    ),
                   );
                 },
               ),
@@ -1148,6 +1150,10 @@ class _SentenceExplanationViewState
     String normalizedText,
     bool currentlySaved,
   ) async {
+    // 未登录时会弹出登录提示，先关闭菜单，避免遮挡弹窗。
+    if (!currentlySaved && !ref.read(isAuthenticatedProvider)) {
+      _dismissActionBar();
+    }
     if (!currentlySaved &&
         !await ensureSignedInForFavorite(context: context, ref: ref)) {
       return;
@@ -1162,8 +1168,15 @@ class _SentenceExplanationViewState
       if (audioItemId == null) return;
       int? groupStartMs;
       int? groupEndMs;
-      if (_senseGroupTimings != null && index < _senseGroupTimings!.length) {
-        final timing = _senseGroupTimings![index];
+      // 先取出当前句内容：等待期间切句不能改变收藏的来源句。
+      final timings = _senseGroupTimings;
+      final sentenceText = _text;
+      final sentenceStartMs = _sentenceStartMs;
+      final sentenceEndMs = _sentenceEndMs;
+      // 没有词级时间戳时意群时间只是按词数均分的估算，不随收藏保存。
+      final hasTiming = await _hasSenseGroupTiming();
+      if (hasTiming && timings != null && index < timings.length) {
+        final timing = timings[index];
         groupStartMs = timing.start.inMilliseconds;
         groupEndMs = timing.end.inMilliseconds;
       }
@@ -1171,9 +1184,9 @@ class _SentenceExplanationViewState
         phraseText: normalizedText,
         displayText: displayText.trim(),
         audioItemId: audioItemId,
-        sentenceText: _text,
-        sentenceStartMs: _sentenceStartMs,
-        sentenceEndMs: _sentenceEndMs,
+        sentenceText: sentenceText,
+        sentenceStartMs: sentenceStartMs,
+        sentenceEndMs: sentenceEndMs,
         groupStartMs: groupStartMs,
         groupEndMs: groupEndMs,
       );
@@ -1195,10 +1208,10 @@ class _SentenceExplanationViewState
     _senseGroupResult = null;
     _senseGroupTimings = null;
     _activeChunks = null;
+    _deferSenseGroupPlaybackCancellation();
     _playingSenseGroupIndex = null;
     _playedSenseGroupIndices.clear();
     _sgPlaybackGeneration++;
-    _deferSenseGroupPlaybackCancellation();
     widget.onTimingsChanged?.call(null);
   }
 
@@ -1322,9 +1335,6 @@ class _SentenceExplanationViewState
           behavior: HitTestBehavior.translucent,
           onPointerDown: (event) => _pointerDownPosition = event.position,
           onPointerMove: _dismissActionBarOnDrag,
-          // 松手时才关闭：点击意群的 onTap 在同一次事件分发中随后触发并显示新菜单，
-          // 中间不会出帧；若在按下时关闭，按住期间菜单消失会造成闪烁。
-          onPointerUp: (_) => _dismissActionBar(),
           child: _TranscriptVisibilityMask(
             showTranscript: widget.showTranscript,
             child: _AnnotationContentLayout(

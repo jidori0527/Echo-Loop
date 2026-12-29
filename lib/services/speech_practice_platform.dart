@@ -26,9 +26,9 @@ final speechPracticeBackendProvider = Provider<SpeechPracticeBackend>((ref) {
   };
 });
 
-/// 平台桥接异常。
+/// 录音后端异常。
 class SpeechPracticePlatformException implements Exception {
-  /// 平台错误码。
+  /// 错误码。
   final String code;
 
   /// 错误消息。
@@ -40,7 +40,7 @@ class SpeechPracticePlatformException implements Exception {
   String toString() => 'SpeechPracticePlatformException($code, $message)';
 }
 
-/// 统一的录音识别后端接口。
+/// 统一的录音后端接口。
 abstract class SpeechPracticeBackend {
   /// 当前平台是否支持该能力。
   bool get isSupported;
@@ -53,44 +53,44 @@ abstract class SpeechPracticeBackend {
     bool onlyMic = false,
   });
 
-  /// 录音识别事件流。
+  /// 录音事件流。
   Stream<SpeechPracticeEvent> get events;
 
   /// 获取设备物理 RAM（字节数）。
-  Future<int> getDeviceRamBytes();
+  Future<int> getDeviceRamBytes() async => 0;
 
   /// 本后端是否使用设备端（系统）语音识别。
   ///
   /// true：录音结束后等待原生 `finalTranscriptReady` 并用其文本本地评分（不调云端）；
   /// false：录音结束后上传云端转写（[AsrBackend.server]）。
-  bool get supportsOnDeviceRecognition;
+  bool get supportsOnDeviceRecognition => false;
 
   /// 设置原生语音识别开关（必须在 warmup 之前调用）。
-  Future<void> setRecognitionEnabled(bool enabled);
+  Future<void> setRecognitionEnabled(bool enabled) async {}
 
   /// 预热引擎：页面进入时调用，提前初始化 AVAudioEngine + tap。
   Future<void> warmup({String locale = 'de-DE'});
 
-  /// 开始 live ASR 录音。
+  /// 开始录音，返回录音文件路径。
   Future<String> startSession({
     required String promptId,
     String locale = 'de-DE',
     bool streamAudio = false,
   });
 
-  /// 停止 live ASR 录音。
+  /// 停止录音。
   Future<SpeechPracticeStopResult> stopSession();
 
   /// 返回裁剪结果和文件时长，范围不匹配时保留原录音。
   Future<String> trimRecording(String filePath, SpeechTrimRange range);
 
-  /// 取消当前录音识别会话。
+  /// 取消当前录音，并删除未完成的录音文件。
   Future<void> cancelSession();
 
   /// 删除临时录音文件。
   Future<void> deleteRecording(String filePath);
 
-  /// 释放引擎资源：页面退出时调用，销毁 AVAudioEngine + tap。
+  /// 释放录音器与麦克风，恢复播放用的音频会话。
   Future<void> shutdown();
 }
 

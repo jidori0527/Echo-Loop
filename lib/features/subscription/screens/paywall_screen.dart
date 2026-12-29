@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +27,7 @@ import '../../auth/providers/auth_providers.dart';
 import '../../auth/sign_in_required_dialog.dart';
 import '../../remote_config/remote_config_providers.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/app_toast.dart';
 import '../models/entitlement.dart';
 import '../models/entitlement_source.dart';
 import '../models/subscription_plan.dart';
@@ -91,9 +93,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   final SubscriptionManagementLauncher _subscriptionManagementLauncher =
       SubscriptionManagementLauncher();
 
+  /// 已打开外部订阅管理页，回到前台时需要确认续费状态。
+  bool _awaitingManagementReturn = false;
+
+  /// 轮询超时时 App 不在前台，等用户切回后再提示，避免错过。
+  bool _checkoutTimeoutHintPending = false;
+  late final AppLifecycleListener _lifecycleListener;
+
   @override
   void initState() {
     super.initState();
+    _lifecycleListener = AppLifecycleListener(onResume: _onAppResumed);
     // Paywall 不使用通用 screen_view 生产事件，单独记录会员页进入漏斗。
     ref.read(analyticsServiceProvider).track(Events.subscriptionPageViewed);
     // 页面首帧优先消费会话缓存，再让 SDK 在后台校验当前 offering/storefront。
@@ -119,6 +129,45 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         ref.read(subscriptionControllerProvider.notifier).refreshIfStale(),
       );
     });
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener.dispose();
+    super.dispose();
+  }
+
+  void _onAppResumed() {
+    if (_checkoutTimeoutHintPending) {
+      _checkoutTimeoutHintPending = false;
+      unawaited(_confirmCheckoutAfterResume());
+    }
+    if (!_awaitingManagementReturn) return;
+    _awaitingManagementReturn = false;
+    _refreshAfterManagingSubscription();
+  }
+
+  /// 切回前台后先补查一次权益，仍未到账才提示。
+  Future<void> _confirmCheckoutAfterResume() async {
+    await ref.read(subscriptionControllerProvider.notifier).refreshIfStale();
+    if (!mounted || ref.read(subscriptionControllerProvider).isActive) return;
+    _showCheckoutTimeoutHint();
+  }
+
+  void _showCheckoutTimeoutHint() {
+    showAppToast(
+      overlayState: Overlay.of(context, rootOverlay: true),
+      message: AppLocalizations.of(context)!.premiumWebConfirmTimeout,
+      duration: const Duration(seconds: 6),
+    );
+  }
+
+  void _refreshAfterManagingSubscription() {
+    unawaited(
+      ref
+          .read(subscriptionControllerProvider.notifier)
+          .refreshAfterManagingSubscription(),
+    );
   }
 
   @override
@@ -708,7 +757,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       await Future<void>.delayed(interval);
     }
     AppLogger.log('Subscription', 'Paddle checkout 权益轮询超时');
-    if (mounted) setState(() => _waitingForWeb = false);
+    if (!mounted) return;
+    setState(() => _waitingForWeb = false);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle == null || lifecycle == AppLifecycleState.resumed) {
+      _showCheckoutTimeoutHint();
+    } else {
+      _checkoutTimeoutHintPending = true;
+    }
   }
 
   /// 解析当前生效选择：用户选中 > 推荐年付 > 第一个。
@@ -881,8 +937,20 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       source: entitlement?.source ?? EntitlementSource.unknown,
       productId: entitlement?.productId,
     );
-    if (!opened && mounted) {
+    if (!mounted) return;
+    if (!opened) {
       _showMessage(AppLocalizations.of(context)!.premiumWebOpenFailed);
+      return;
+    }
+    // iOS 的 Apple 管理页是 App 内面板，返回时面板已关闭，不一定再触发 onResume。
+    final isInAppSheet =
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        entitlement?.source != EntitlementSource.google;
+    if (isInAppSheet) {
+      _refreshAfterManagingSubscription();
+    } else {
+      _awaitingManagementReturn = true;
     }
   }
 
@@ -906,6 +974,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         'Subscription',
         'Paddle Portal open result: opened=$opened host=${uri.host}',
       );
+      _awaitingManagementReturn = opened;
       if (!opened && mounted) {
         _showMessage(AppLocalizations.of(context)!.premiumWebOpenFailed);
       }
@@ -920,9 +989,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showMessageToast(context, message);
   }
 }
 

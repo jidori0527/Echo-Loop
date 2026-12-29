@@ -1,3 +1,5 @@
+import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -45,6 +47,8 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
 
   @override
   bool get supportsOnDeviceRecognition => onDeviceRecognition;
+  @override
+  Future<int> getDeviceRamBytes() async => 0;
 
   @override
   bool get isSupported => true;
@@ -75,9 +79,6 @@ class _FakeSpeechPracticeBackend implements SpeechPracticeBackend {
     if (!warmupStarted.isCompleted) warmupStarted.complete();
     if (blockWarmup) await warmupGate.future;
   }
-
-  @override
-  Future<int> getDeviceRamBytes() async => 0;
 
   @override
   @override
@@ -239,6 +240,62 @@ void main() {
     expect(controller.state.awaitingSpeechTimedOut, isTrue);
 
     await controller.clearRecording();
+  });
+
+  test('人声状态随 VAD 事件切换，迟到的转录不影响', () async {
+    final backend = _FakeSpeechPracticeBackend();
+    final container = ProviderContainer(
+      overrides: dedupeOverrides([
+        analyticsOverride(),
+        initialLearningSettingsProvider.overrideWithValue(
+          const LearningSettings(),
+        ),
+        speechPracticeBackendProvider.overrideWithValue(backend),
+      ]),
+    );
+    final controller = container.read(
+      retellRecordingControllerProvider.notifier,
+    );
+    addTearDown(
+      () => disposeTestResources(
+        controller: controller,
+        container: container,
+        backend: backend,
+      ),
+    );
+
+    await controller.startRecording(
+      promptId: 'retell:a1:0',
+      referenceText: 'Hello world',
+    );
+    bool isVoiceActive() =>
+        container.read(retellRecordingControllerProvider).isVoiceActive;
+    expect(isVoiceActive(), isFalse);
+
+    backend.emitSpeechStarted();
+    await pumpEventQueue();
+    expect(isVoiceActive(), isTrue);
+
+    // 词间短停顿不算停止说话。
+    backend.emitSilence(const Duration(milliseconds: 256));
+    await pumpEventQueue();
+    expect(isVoiceActive(), isTrue);
+
+    backend.emitSilence(const Duration(milliseconds: 480));
+    await pumpEventQueue();
+    expect(isVoiceActive(), isFalse);
+
+    // 转录比声音晚到，不能让按钮误显示为正在说话。
+    backend.emitPartial('Hello');
+    await pumpEventQueue();
+    expect(isVoiceActive(), isFalse);
+
+    backend.emitSilence(Duration.zero);
+    await pumpEventQueue();
+    expect(isVoiceActive(), isTrue);
+
+    await controller.cancelActiveRecording();
+    expect(isVoiceActive(), isFalse);
   });
 
   test('后台进入时会取消正在录音的回合', () async {
@@ -759,6 +816,10 @@ void main() {
       expect(client.transcriptCalls, 0);
       expect(state.currentAttempt?.score, RatingThresholds.retell.fair);
       expect(
+        state.currentAttempt?.status,
+        SpeechPracticeAttemptStatus.belowThreshold,
+      );
+      expect(
         container
             .read(listenRepeatRatingTranscriberProvider)
             .cachedBasicRating(state.currentAttempt!.filePath!),
@@ -805,6 +866,118 @@ void main() {
         SpeechPracticeAttemptStatus.noEnglishDetected,
       );
     });
+
+    test(
+      '实时 ASR 额度用尽不取消录音，结束后保留可回放录音 badge',
+      skip: '德语版自建网关无实时 ASR，改走同步基础评分',
+      () async {
+        final backend = _FakeSpeechPracticeBackend();
+        final client = _FakeReviewBasicApiClient();
+        final rejection = AiQuotaRejection(
+          resetAt: DateTime.utc(2027, 1),
+          plan: 'paid',
+        );
+        final realtimeRepository = _QuotaRealtimeAsrRepository(rejection);
+        final container = cloudContainer(
+          backend: backend,
+          client: client,
+          realtimeAsrRepository: realtimeRepository,
+          pro: true,
+          session: FakeSession(),
+        );
+        final controller = container.read(
+          retellRecordingControllerProvider.notifier,
+        );
+        addTearDown(
+          () => disposeTestResources(
+            controller: controller,
+            container: container,
+            backend: backend,
+          ),
+        );
+
+        await controller.startRecording(
+          promptId: 'retell:cloud:quota',
+          referenceText: 'Hello world',
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        expect(
+          container.read(retellRecordingControllerProvider).phase,
+          RetellRecordingPhase.recording,
+        );
+        expect(backend.cancelSessionCalls, 0);
+
+        backend.emitSpeechStarted();
+        await controller.stopAndEvaluate(referenceText: 'Hello world');
+        final attempt = container
+            .read(retellRecordingControllerProvider)
+            .currentAttempt;
+
+        expect(attempt?.status, SpeechPracticeAttemptStatus.quotaExceeded);
+        expect(attempt?.hasRecording, isTrue);
+        expect(attempt?.errorMessage, isNull);
+        expect(attempt?.quotaRejection, rejection);
+        expect(backend.cancelSessionCalls, 0);
+        expect(client.calls, 0);
+      },
+    );
+
+    for (final (description, error) in [
+      ('录音期间连接失败', const RealtimeAsrException('request_failed', 'offline')),
+      ('一直未就绪', null),
+    ]) {
+      test(
+        '实时识别$description时继续录音，结束后保留可回放录音 badge',
+        skip: '德语版自建网关无实时 ASR，改走同步基础评分',
+        () async {
+          final backend = _FakeSpeechPracticeBackend();
+          final client = _FakeReviewBasicApiClient();
+          final container = cloudContainer(
+            backend: backend,
+            client: client,
+            realtimeAsrRepository: _UnavailableRealtimeAsrRepository(
+              error: error,
+            ),
+            pro: true,
+            session: FakeSession(),
+          );
+          final controller = container.read(
+            retellRecordingControllerProvider.notifier,
+          );
+          addTearDown(
+            () => disposeTestResources(
+              controller: controller,
+              container: container,
+              backend: backend,
+            ),
+          );
+
+          await controller.startRecording(
+            promptId: 'retell:cloud:offline',
+            referenceText: 'Hello world',
+          );
+          await pumpEventQueue();
+          expect(
+            container.read(retellRecordingControllerProvider).phase,
+            RetellRecordingPhase.recording,
+          );
+
+          backend.emitSpeechStarted();
+          await controller.stopAndEvaluate(referenceText: 'Hello world');
+          final state = container.read(retellRecordingControllerProvider);
+
+          expect(backend.cancelSessionCalls, 0);
+          expect(state.phase, RetellRecordingPhase.idle);
+          expect(
+            state.currentAttempt?.status,
+            SpeechPracticeAttemptStatus.error,
+          );
+          expect(state.currentAttempt?.hasRecording, isTrue);
+          expect(client.calls, 0);
+        },
+      );
+    }
 
     test('额度用尽时保留录音、标记 quotaExceeded 并对账权益', () async {
       final backend = _FakeSpeechPracticeBackend();
@@ -903,10 +1076,8 @@ void main() {
 }
 
 class _FakeReviewBasicApiClient extends SentenceAiApiClient {
-  _FakeReviewBasicApiClient({
-    this.result,
-    this.failureStatus,
-  }) : super.withDio(Dio());
+  _FakeReviewBasicApiClient({this.result, this.failureStatus})
+    : super.withDio(Dio());
 
   final RetellReviewBasicResult? result;
   final int? failureStatus;
@@ -985,6 +1156,48 @@ class _FakeRealtimeAsrRepository extends RealtimeAsrRepository {
     expect(feature, RealtimeAsrFeature.retellReview);
     expect(accessToken, 'test-access-token');
     return connection;
+  }
+}
+
+/// 实时识别不可用：[error] 为空时连接一直不就绪，否则连接直接失败。
+class _UnavailableRealtimeAsrRepository extends RealtimeAsrRepository {
+  _UnavailableRealtimeAsrRepository({this.error})
+    : super(RealtimeAsrSessionService(Dio()), const IoRealtimeAsrTransport());
+
+  final RealtimeAsrException? error;
+
+  @override
+  Future<RealtimeAsrConnection> openSession({
+    required RealtimeAsrFeature feature,
+    required String accessToken,
+    String language = 'en',
+  }) {
+    expect(feature, RealtimeAsrFeature.retellReview);
+    final failure = error;
+    return failure == null
+        ? Completer<RealtimeAsrConnection>().future
+        : Future<RealtimeAsrConnection>.error(failure);
+  }
+}
+
+class _QuotaRealtimeAsrRepository extends RealtimeAsrRepository {
+  _QuotaRealtimeAsrRepository(this.rejection)
+    : super(RealtimeAsrSessionService(Dio()), const IoRealtimeAsrTransport());
+
+  final AiQuotaRejection rejection;
+
+  @override
+  Future<RealtimeAsrConnection> openSession({
+    required RealtimeAsrFeature feature,
+    required String accessToken,
+    String language = 'en',
+  }) async {
+    expect(feature, RealtimeAsrFeature.retellReview);
+    throw RealtimeAsrException(
+      'quota_exceeded',
+      'quota used up',
+      quotaRejection: rejection,
+    );
   }
 }
 

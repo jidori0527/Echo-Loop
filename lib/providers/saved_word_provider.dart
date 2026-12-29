@@ -45,6 +45,7 @@ class SavedWordList extends StreamNotifier<List<db.SavedWord>> {
   /// 可选提供来源音频和句子信息。
   Future<void> saveWord({
     required String word,
+    String? displayText,
     String? audioItemId,
     String? sentenceText,
     int? sentenceStartMs,
@@ -54,6 +55,7 @@ class SavedWordList extends StreamNotifier<List<db.SavedWord>> {
         .read(favoriteVocabularyLifecycleProvider)
         .saveWord(
           word: word,
+          displayText: displayText,
           audioItemId: audioItemId,
           sentenceText: sentenceText,
           sentenceStartMs: sentenceStartMs,
@@ -66,7 +68,7 @@ class SavedWordList extends StreamNotifier<List<db.SavedWord>> {
         .record(
           UsageEvent.wordSaved,
           analyticsParams: {
-            EventParams.word: word,
+            EventParams.word: displayText ?? word,
             ...ref.audioEventParams(audioItemId),
           },
         );
@@ -77,7 +79,7 @@ class SavedWordList extends StreamNotifier<List<db.SavedWord>> {
     );
 
     // 收藏成功后预热词典，让复习卡片下次直接命中冠词/复数提示。
-    _prewarmGermanHint(word);
+    _prewarmGermanHint(displayText ?? word);
   }
 
   /// 收藏成功后后台预热 AI 词典条目（fire-and-forget）。
@@ -119,6 +121,11 @@ class SavedWordList extends StreamNotifier<List<db.SavedWord>> {
       }
     }());
   }
+
+  /// 修改单词或词组的显示文本，唯一键不变
+  Future<void> updateDisplayText(String word, String displayText) => ref
+      .read(favoriteVocabularyLifecycleProvider)
+      .updateWordDisplayText(word, displayText);
 
   /// 取消收藏单词
   Future<void> removeWord(String word) =>

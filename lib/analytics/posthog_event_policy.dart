@@ -36,9 +36,14 @@ abstract final class PostHogEventPolicy {
     Events.subscriptionPageViewed,
     Events.subscriptionCheckoutStarted,
     Events.subscriptionPurchaseResult,
+    Events.cancellationSurveyShown,
+    Events.cancellationSurveySubmitted,
+    Events.cancellationSurveyDismissed,
     Events.chatTurnResult,
     Events.dailyGoalCheckedIn,
     Events.ratingPromptRequested,
+    Events.levelAssessmentStarted,
+    Events.levelAssessmentFinished,
   };
 
   /// 判断事件是否允许发送到 PostHog。

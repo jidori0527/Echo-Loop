@@ -21,7 +21,7 @@ class SavedWords extends Table {
   /// 与 [word] 解耦：调度身份不依赖可编辑/可合并的展示文本。
   TextColumn get memorySubjectId => text().nullable()();
 
-  /// 来源音频 ID，FK → audio_items，音频删除时置空
+  /// 来源音频 ID，FK → audio_items，删除素材时收藏先随之删除，置空仅作兜底
   TextColumn get audioItemId => text().nullable().references(
     AudioItems,
     #id,

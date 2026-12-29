@@ -9,17 +9,21 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 
 import '../analytics/models/event_names.dart';
+import '../features/media_readiness/media_readiness_provider.dart';
 import '../features/usage/usage_event.dart';
 import '../features/usage/usage_providers.dart';
+import '../features/user_sync/domain/favorite_sync_model.dart';
 import '../features/user_sync/widgets/user_sync_entry.dart';
 import '../database/app_database.dart';
 import '../database/daos/bookmark_dao.dart';
+import '../database/daos/saved_word_dao.dart';
 import '../database/providers.dart';
 import '../l10n/app_localizations.dart';
 import '../models/dict_entry.dart';
@@ -54,13 +58,17 @@ import '../widgets/favorites/sentence_recycle_bin_sheet.dart';
 import '../widgets/favorites/source_sentence_detail_navigation.dart';
 import '../widgets/favorites/vocabulary_recycle_bin_sheet.dart';
 import '../widgets/bookmark_review/bookmark_review_settings_sheet.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/common/app_popup_menu.dart';
 import '../widgets/common/prewarm_visibility.dart';
 import '../widgets/common/search_app_bar.dart';
 import '../widgets/search_highlight_text.dart';
+import '../widgets/common/sentence_context_menu.dart';
+import '../widgets/dialogs/text_input_dialog.dart';
 import '../widgets/dictionary/source_switcher.dart';
 import '../widgets/dictionary/dictionary_panel_host.dart';
 import '../widgets/guide_flow.dart';
+import '../widgets/media_readiness_toast.dart';
 
 /// 判断 tile 是否真实位于最近滚动视口内；`cacheExtent` 保留的离屏 widget 不预热。
 bool _isInScrollableViewport(BuildContext context) {
@@ -275,6 +283,14 @@ Future<AudioPlaybackResult> _playSourceSentence(
     'FavoritesPlayback',
     'source request key=$key text="$sentenceText" audio=$audioItemId',
   );
+  // 原声下载后就能播放，此时只提示下载，不用语音朗读代替；
+  // 没有记录原声区间，或素材已删除、下架等无法取得原声时才由播放器回退朗读。
+  if (audioItemId != null &&
+      SourceSentencePlayer.hasOriginalRange(sentenceStartMs, sentenceEndMs) &&
+      ref.read(mediaReadinessProvider(audioItemId)).isAwaitingDownload) {
+    showMediaReadinessToast(context, ref, audioItemId);
+    return AudioPlaybackResult.cancelled;
+  }
   final player = SourceSentencePlayer(
     audioItemDao: ref.read(audioItemDaoProvider),
     audioClipPlayer: ref.read(shortAudioPlayerProvider),
@@ -1034,7 +1050,7 @@ class _BookmarkSentenceTileState extends ConsumerState<_BookmarkSentenceTile> {
       final end = Duration(
         milliseconds: (widget.bookmark.endTime * 1000).round(),
       );
-      await LocalAudioRangePlayer(
+      final result = await LocalAudioRangePlayer(
         audioItemDao: ref.read(audioItemDaoProvider),
         audioClipPlayer: player,
       ).play(
@@ -1043,9 +1059,14 @@ class _BookmarkSentenceTileState extends ConsumerState<_BookmarkSentenceTile> {
         end: end,
         playbackKey: key,
       );
-    } catch (_) {
-      // 忽略播放错误（音频文件不存在等）
+      if (result != AudioPlaybackResult.failed) return;
+    } catch (error) {
+      AppLogger.log(
+        'FavoritesPlayback',
+        'sentence playback failed audio=${widget.audioId}: $error',
+      );
     }
+    if (mounted) showMediaReadinessToast(context, ref, widget.audioId);
   }
 
   /// 跳转到句子详情页（单句精听）；视频材料会先加载画面再进入讲解页。
@@ -1067,6 +1088,7 @@ class _BookmarkSentenceTileState extends ConsumerState<_BookmarkSentenceTile> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bm = widget.bookmark;
+    final hasText = bm.sentenceText.trim().isNotEmpty;
 
     // 提前捕获统一生命周期服务，避免 Dismissible 销毁 widget 后 ref 失效。
     final sentenceLifecycle = ref.read(favoriteSentenceLifecycleProvider);
@@ -1084,10 +1106,14 @@ class _BookmarkSentenceTileState extends ConsumerState<_BookmarkSentenceTile> {
         unawaited(sentenceLifecycle.removeBookmark(bm));
       },
       child: _FavoriteSourceSentenceTile(
-        sentenceText: bm.sentenceText,
+        // 同步来的播客与网盘收藏不带文字，素材未下载时既无文字也无法试听：
+        // 显示说明，点击正文与箭头一样打开讲解页并下载。
+        sentenceText: hasText
+            ? bm.sentenceText
+            : AppLocalizations.of(context)!.favoriteSentenceTextPending,
         displayNumber: widget.displayNumber,
         displayNumberKey: ValueKey('saved-sentence-number-${bm.id}'),
-        onPlay: _playSentence,
+        onPlay: hasText ? _playSentence : _openDetail,
         onOpenDetail: _openDetail,
         searchQuery: widget.searchQuery,
       ),
@@ -1366,6 +1392,7 @@ class _WordsViewState extends ConsumerState<_WordsView> {
             (item) => switch (item) {
               _VocabularyWord(word: final w) => <String?>[
                 w.word,
+                w.displayText,
                 w.sentenceText,
               ],
               _VocabularyPhrase(phrase: final p) => <String?>[
@@ -1539,6 +1566,107 @@ class _FavoriteAiLookupButton extends StatelessWidget {
   }
 }
 
+/// 收藏词汇卡片的长按（桌面端右键）菜单：复制、编辑显示文本、取消收藏。
+class _VocabularyContextMenuRegion extends StatelessWidget {
+  const _VocabularyContextMenuRegion({
+    required this.text,
+    required this.onEdit,
+    required this.onUnsave,
+    required this.child,
+  });
+
+  /// 当前显示文本：用于复制，也是编辑的初始内容。
+  final String text;
+
+  /// 保存编辑后的显示文本。
+  final Future<void> Function(String) onEdit;
+
+  /// 与左滑取消收藏共用的操作。
+  final VoidCallback onUnsave;
+  final Widget child;
+
+  /// 弹出编辑框；长度上限与同步一致，避免保存后无法同步。
+  Future<void> _editText(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final edited = await showTextInputDialog(
+      context: context,
+      title: l10n.favoritesEditVocabulary,
+      labelText: l10n.favoritesEditVocabularyLabel,
+      initialValue: text,
+      confirmLabel: l10n.save,
+      cancelLabel: l10n.cancel,
+      validator: (value) {
+        if (value.isEmpty) return l10n.favoritesEditVocabularyEmpty;
+        if (value.length > favoriteFieldLabelMaxLength) {
+          return l10n.favoritesEditVocabularyTooLong(
+            favoriteFieldLabelMaxLength,
+          );
+        }
+        return null;
+      },
+    );
+    if (!context.mounted || edited == null || edited == text) return;
+    // 保存期间该词汇可能被移出列表，提示须显示在根 Overlay。
+    final overlay = Overlay.of(context, rootOverlay: true);
+    try {
+      await onEdit(edited);
+    } catch (error, stackTrace) {
+      // 只记录错误类型，数据库异常的内容可能含用户文本。
+      AppLogger.log(
+        'FavoritesScreen',
+        'event=edit_display_text_failed errorType=${error.runtimeType}\n'
+            '$stackTrace',
+      );
+      showAppToast(
+        overlayState: overlay,
+        message: l10n.sentenceMenuActionFailed,
+        icon: Icons.error_outline,
+      );
+    }
+  }
+
+  Future<void> _showContextMenu(BuildContext context, Offset position) async {
+    final l10n = AppLocalizations.of(context)!;
+    final action = await showSentenceContextMenu(
+      context: context,
+      position: position,
+      isBookmarked: true,
+      canToggleBookmark: true,
+      canExplain: false,
+      includeExplain: false,
+      includeEdit: true,
+      bookmarkLabel: l10n.favoritesUnsaveVocabulary,
+    );
+    // 菜单打开期间该词汇可能已被同步移除，此时不再执行操作。
+    if (!context.mounted) return;
+    switch (action) {
+      case SentenceContextAction.copy:
+        await Clipboard.setData(ClipboardData(text: text));
+        if (!context.mounted) return;
+        showAppToast(
+          overlayState: Overlay.of(context, rootOverlay: true),
+          message: l10n.copied,
+        );
+      case SentenceContextAction.edit:
+        await _editText(context);
+      case SentenceContextAction.toggleBookmark:
+        onUnsave();
+      case SentenceContextAction.explain:
+      case null:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onLongPressStart: (details) =>
+        unawaited(_showContextMenu(context, details.globalPosition)),
+    onSecondaryTapDown: (details) =>
+        unawaited(_showContextMenu(context, details.globalPosition)),
+    child: child,
+  );
+}
+
 class _SavedPhraseTile extends ConsumerStatefulWidget {
   final SavedSenseGroup savedPhrase;
 
@@ -1587,7 +1715,9 @@ class _SavedPhraseTileState extends ConsumerState<_SavedPhraseTile> {
   @override
   void didUpdateWidget(_SavedPhraseTile oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((oldWidget.isActive && !widget.isActive) ||
+    // 显示文本变化后需为新文本重新预热发音。
+    if (oldWidget.savedPhrase.displayText != widget.savedPhrase.displayText ||
+        (oldWidget.isActive && !widget.isActive) ||
         (!oldWidget.isScrolling && widget.isScrolling)) {
       _hasSubmittedPrewarm = false;
     }
@@ -1664,12 +1794,26 @@ class _SavedPhraseTileState extends ConsumerState<_SavedPhraseTile> {
     }
   }
 
+  Future<void> _updateDisplayText(String displayText) => ref
+      .read(savedSenseGroupListProvider.notifier)
+      .updateDisplayText(widget.savedPhrase.phraseText, displayText);
+
+  /// 取消收藏该意群；左滑与长按菜单共用。
+  void _unsave() {
+    unawaited(
+      ref
+          .read(savedSenseGroupListProvider.notifier)
+          .removeSenseGroup(widget.savedPhrase.phraseText),
+    );
+  }
+
   /// 以意群类型打开 AI 查词面板；来源句随查询传入，便于面板内再次收藏时保留出处。
   void _lookupWithAi() {
     final phrase = widget.savedPhrase;
     DictionaryPanelHost.of(context).show(
       DictionaryPanelQuery(
         word: phrase.displayText,
+        bookmarkKey: phrase.phraseText,
         preferredSourceId: AiDictionarySource.sourceId,
         bookmarkKind: DictionaryBookmarkKind.senseGroup,
         audioItemId: phrase.audioItemId,
@@ -1742,110 +1886,116 @@ class _SavedPhraseTileState extends ConsumerState<_SavedPhraseTile> {
         color: theme.colorScheme.error,
         child: Icon(Icons.bookmark_remove, color: theme.colorScheme.onError),
       ),
-      onDismissed: (_) {
-        ref
-            .read(savedSenseGroupListProvider.notifier)
-            .removeSenseGroup(phrase.phraseText);
-      },
-      child: Card(
-        margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: ExpansionTile(
-          controller: widget.expansionController,
-          childrenPadding: EdgeInsets.zero,
-          dense: true,
-          minTileHeight: 40,
-          iconColor: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-          collapsedIconColor: theme.colorScheme.onSurfaceVariant.withValues(
-            alpha: 0.4,
+      onDismissed: (_) => _unsave(),
+      child: _VocabularyContextMenuRegion(
+        text: phrase.displayText,
+        onEdit: _updateDisplayText,
+        onUnsave: _unsave,
+        child: Card(
+          margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
           ),
-          tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-          onExpansionChanged: (expanded) {
-            setState(() => _isExpanded = expanded);
-          },
-          // 收起态仅预览一行来源句子，超长内容省略以保持列表紧凑。
-          title: SearchHighlightText(
-            text: phrase.displayText,
-            searchQuery: widget.searchQuery,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
+          child: ExpansionTile(
+            controller: widget.expansionController,
+            childrenPadding: EdgeInsets.zero,
+            dense: true,
+            minTileHeight: 40,
+            iconColor: theme.colorScheme.onSurfaceVariant.withValues(
+              alpha: 0.5,
             ),
-          ),
-          subtitle: !_isExpanded && phrase.sentenceText != null
-              ? SearchHighlightText(
-                  text: phrase.sentenceText!,
-                  searchQuery: widget.searchQuery,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              : null,
-          // 展开状态：来源句子 + 来源音频
-          children: [
-            SizedBox(
-              key: const Key('favorite-phrase-expanded-content'),
-              width: double.infinity,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.m,
-                  0,
-                  AppSpacing.m,
-                  AppSpacing.s,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 词组和意群没有音标，播放入口与单词卡保持左对齐。
-                    _FavoritePronunciationRow(
-                      rowKey: const Key('favorite-phrase-pronunciation-row'),
-                      buttonKey: const Key('favorite_phrase_speak'),
-                      text: phrase.displayText,
-                      speakKey: 'favorite-phrase:${phrase.id}',
-                      trailing: aiLookupEnabled
-                          ? _FavoriteAiLookupButton(
-                              buttonKey: const Key('favorite_phrase_ai_lookup'),
-                              onPressed: _lookupWithAi,
-                            )
-                          : null,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    // 来源句复用收藏句行：正文试听，箭头打开讲解。
-                    if (phrase.sentenceText != null) ...[
-                      _FavoriteSourceSentenceTile(
-                        key: const Key('favorite-phrase-source-sentence'),
-                        sentenceText: phrase.sentenceText!,
-                        onPlay: _playSentence,
-                        onOpenDetail: _audioName != null
-                            ? () => unawaited(_openSourceSentenceDetail())
-                            : null,
-                        searchQuery: widget.searchQuery,
-                      ),
-                    ],
-
-                    // 来源音频
-                    if (_audioName != null && phrase.audioItemId != null) ...[
-                      const SizedBox(height: AppSpacing.s),
-                      _SourceAudioReference(
-                        key: const Key('favorite-source-audio-reference'),
-                        label: l10n.bookmarkReviewFromAudio(_audioName!),
-                        onTap: () => context.push(
-                          AppRoutes.audioLearningPlan(phrase.audioItemId!),
-                        ),
-                      ),
-                    ] else if (phrase.sentenceText != null &&
-                        _sourceAudioResolved) ...[
-                      const SizedBox(height: AppSpacing.s),
-                      const _MissingSourceAudioReference(),
-                    ],
-                  ],
-                ),
+            collapsedIconColor: theme.colorScheme.onSurfaceVariant.withValues(
+              alpha: 0.4,
+            ),
+            tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+            onExpansionChanged: (expanded) {
+              setState(() => _isExpanded = expanded);
+            },
+            // 收起态仅预览一行来源句子，超长内容省略以保持列表紧凑。
+            title: SearchHighlightText(
+              text: phrase.displayText,
+              searchQuery: widget.searchQuery,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
               ),
             ),
-          ],
+            subtitle: !_isExpanded && phrase.sentenceText != null
+                ? SearchHighlightText(
+                    text: phrase.sentenceText!,
+                    searchQuery: widget.searchQuery,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                : null,
+            // 展开状态：来源句子 + 来源音频
+            children: [
+              SizedBox(
+                key: const Key('favorite-phrase-expanded-content'),
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.m,
+                    0,
+                    AppSpacing.m,
+                    AppSpacing.s,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 词组和意群没有音标，播放入口与单词卡保持左对齐。
+                      _FavoritePronunciationRow(
+                        rowKey: const Key('favorite-phrase-pronunciation-row'),
+                        buttonKey: const Key('favorite_phrase_speak'),
+                        text: phrase.displayText,
+                        speakKey: 'favorite-phrase:${phrase.id}',
+                        trailing: aiLookupEnabled
+                            ? _FavoriteAiLookupButton(
+                                buttonKey: const Key(
+                                  'favorite_phrase_ai_lookup',
+                                ),
+                                onPressed: _lookupWithAi,
+                              )
+                            : null,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      // 来源句复用收藏句行：正文试听，箭头打开讲解。
+                      if (phrase.sentenceText != null) ...[
+                        _FavoriteSourceSentenceTile(
+                          key: const Key('favorite-phrase-source-sentence'),
+                          sentenceText: phrase.sentenceText!,
+                          onPlay: _playSentence,
+                          onOpenDetail: _audioName != null
+                              ? () => unawaited(_openSourceSentenceDetail())
+                              : null,
+                        ),
+                      ],
+
+                      // 来源音频
+                      if (_audioName != null && phrase.audioItemId != null) ...[
+                        const SizedBox(height: AppSpacing.s),
+                        _SourceAudioReference(
+                          key: const Key('favorite-source-audio-reference'),
+                          label: l10n.bookmarkReviewFromAudio(_audioName!),
+                          onTap: () => context.push(
+                            AppRoutes.audioLearningPlan(phrase.audioItemId!),
+                          ),
+                        ),
+                      ] else if (phrase.sentenceText != null &&
+                          _sourceAudioResolved) ...[
+                        const SizedBox(height: AppSpacing.s),
+                        const _MissingSourceAudioReference(),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1907,7 +2057,10 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
   @override
   void didUpdateWidget(_SavedWordTile oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((oldWidget.isActive && !widget.isActive) ||
+    // 显示文本变化后需为新文本重新预热发音。
+    if (oldWidget.savedWord.effectiveDisplayText !=
+            widget.savedWord.effectiveDisplayText ||
+        (oldWidget.isActive && !widget.isActive) ||
         (!oldWidget.isScrolling && widget.isScrolling)) {
       _hasSubmittedPrewarm = false;
     }
@@ -1936,7 +2089,7 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
     }
     _hasSubmittedPrewarm = true;
     _lastPrewarmGateLog = null;
-    final word = widget.savedWord.word;
+    final word = widget.savedWord.effectiveDisplayText;
     final cacheKey = _favoritePrewarmCacheKey(word);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
@@ -2001,12 +2154,26 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
     );
   }
 
+  Future<void> _updateDisplayText(String displayText) => ref
+      .read(savedWordListProvider.notifier)
+      .updateDisplayText(widget.savedWord.word, displayText);
+
+  /// 取消收藏该单词；左滑与长按菜单共用。
+  void _unsave() {
+    unawaited(
+      ref
+          .read(savedWordListProvider.notifier)
+          .removeWord(widget.savedWord.word),
+    );
+  }
+
   /// 以单词类型打开 AI 查词面板；来源句随查询传入，便于面板内再次收藏时保留出处。
   void _lookupWithAi() {
     final word = widget.savedWord;
     DictionaryPanelHost.of(context).show(
       DictionaryPanelQuery(
-        word: word.word,
+        word: word.effectiveDisplayText,
+        bookmarkKey: word.word,
         preferredSourceId: AiDictionarySource.sourceId,
         audioItemId: word.audioItemId,
         sentenceText: word.sentenceText,
@@ -2059,137 +2226,143 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
         color: theme.colorScheme.error,
         child: Icon(Icons.bookmark_remove, color: theme.colorScheme.onError),
       ),
-      onDismissed: (_) {
-        ref.read(savedWordListProvider.notifier).removeWord(word.word);
-      },
-      child: Card(
-        margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: ExpansionTile(
-          controller: widget.expansionController,
-          childrenPadding: EdgeInsets.zero,
-          dense: true,
-          minTileHeight: 40,
-          iconColor: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
-          collapsedIconColor: theme.colorScheme.onSurfaceVariant.withValues(
-            alpha: 0.4,
+      onDismissed: (_) => _unsave(),
+      child: _VocabularyContextMenuRegion(
+        text: word.effectiveDisplayText,
+        onEdit: _updateDisplayText,
+        onUnsave: _unsave,
+        child: Card(
+          margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
           ),
-          tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
-          onExpansionChanged: (expanded) {
-            setState(() => _isExpanded = expanded);
-          },
-          // 收起状态：单词 + 收藏图标 + 音标 + 简释
-          title: SearchHighlightText(
-            text: word.word,
-            searchQuery: widget.searchQuery,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
+          child: ExpansionTile(
+            controller: widget.expansionController,
+            childrenPadding: EdgeInsets.zero,
+            dense: true,
+            minTileHeight: 40,
+            iconColor: theme.colorScheme.onSurfaceVariant.withValues(
+              alpha: 0.5,
             ),
-          ),
-          subtitle: !_isExpanded && previewText != null
-              ? SearchHighlightText(
-                  text: previewText,
-                  searchQuery: widget.searchQuery,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                )
-              : null,
-          // 展开状态：完整释义（仅多行时）+ 柯林斯星级 + 考试标签 + 来源句子
-          children: [
-            SizedBox(
-              key: const Key('favorite-word-expanded-content'),
-              width: double.infinity,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.m,
-                  0,
-                  AppSpacing.m,
-                  AppSpacing.s,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 播放入口不依赖在线词典命中，固定跟随音标左侧排列。
-                    _FavoritePronunciationRow(
-                      rowKey: const Key('favorite-word-pronunciation-row'),
-                      buttonKey: const Key('favorite_speak'),
-                      text: word.word,
-                      phonetic: widget.dictEntry?.phonetic,
-                      trailing: aiLookupEnabled
-                          ? _FavoriteAiLookupButton(
-                              buttonKey: const Key('favorite_word_ai_lookup'),
-                              onPressed: _lookupWithAi,
-                            )
-                          : null,
-                    ),
-                    // 完整释义仅在在线词典精确命中时展示。
-                    if (widget.dictEntry != null) ...[
-                      if (widget.dictEntry!.translation != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          widget.dictEntry!.translation!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            height: 1.6,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
-                    ],
-
-                    // 柯林斯星级 + 考试标签
-                    if (widget.dictEntry != null &&
-                        (widget.dictEntry!.collins > 0 ||
-                            widget.dictEntry!.examTags.isNotEmpty)) ...[
-                      const SizedBox(height: AppSpacing.s),
-                      _buildMetaTags(theme, widget.dictEntry!),
-                    ],
-
-                    // 来源句复用收藏句行：正文试听，箭头打开讲解。
-                    if (word.sentenceText != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Divider(
-                        height: 1,
-                        color: theme.colorScheme.outlineVariant.withValues(
-                          alpha: 0.7,
-                        ),
-                      ),
-                      const SizedBox(height: 0),
-                      _FavoriteSourceSentenceTile(
-                        key: const Key('favorite-word-source-sentence'),
-                        sentenceText: word.sentenceText!,
-                        onPlay: _playSentence,
-                        onOpenDetail: _audioName != null
-                            ? () => unawaited(_openSourceSentenceDetail())
-                            : null,
-                        searchQuery: widget.searchQuery,
-                      ),
-                    ],
-
-                    // 源音频引用
-                    if (_audioName != null && word.audioItemId != null) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      _SourceAudioReference(
-                        key: const Key('favorite-source-audio-reference'),
-                        label: l10n.bookmarkReviewFromAudio(_audioName!),
-                        onTap: () => context.push(
-                          AppRoutes.audioLearningPlan(word.audioItemId!),
-                        ),
-                      ),
-                    ] else if (word.sentenceText != null &&
-                        _sourceAudioResolved) ...[
-                      const SizedBox(height: AppSpacing.s),
-                      const _MissingSourceAudioReference(),
-                    ],
-                  ],
-                ),
+            collapsedIconColor: theme.colorScheme.onSurfaceVariant.withValues(
+              alpha: 0.4,
+            ),
+            tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+            onExpansionChanged: (expanded) {
+              setState(() => _isExpanded = expanded);
+            },
+            // 收起状态：单词 + 收藏图标 + 音标 + 简释
+            title: SearchHighlightText(
+              text: word.effectiveDisplayText,
+              searchQuery: widget.searchQuery,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
               ),
             ),
-          ],
+            subtitle: !_isExpanded && previewText != null
+                ? SearchHighlightText(
+                    text: previewText,
+                    searchQuery: widget.searchQuery,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                : null,
+            // 展开状态：完整释义（仅多行时）+ 柯林斯星级 + 考试标签 + 来源句子
+            children: [
+              SizedBox(
+                key: const Key('favorite-word-expanded-content'),
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.m,
+                    0,
+                    AppSpacing.m,
+                    AppSpacing.s,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 播放入口不依赖在线词典命中，固定跟随音标左侧排列。
+                      _FavoritePronunciationRow(
+                        rowKey: const Key('favorite-word-pronunciation-row'),
+                        buttonKey: const Key('favorite_speak'),
+                        text: word.effectiveDisplayText,
+                        phonetic: widget.dictEntry?.phonetic,
+                        trailing: aiLookupEnabled
+                            ? _FavoriteAiLookupButton(
+                                buttonKey: const Key('favorite_word_ai_lookup'),
+                                onPressed: _lookupWithAi,
+                              )
+                            : null,
+                      ),
+                      // 完整释义仅在在线词典精确命中时展示。
+                      if (widget.dictEntry != null) ...[
+                        if (widget.dictEntry!.translation != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            widget.dictEntry!.translation!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              height: 1.6,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ],
+
+                      // 柯林斯星级 + 考试标签
+                      if (widget.dictEntry != null &&
+                          (widget.dictEntry!.collins > 0 ||
+                              widget.dictEntry!.examTags.isNotEmpty)) ...[
+                        const SizedBox(height: AppSpacing.s),
+                        _buildMetaTags(theme, widget.dictEntry!),
+                      ],
+
+                      // 来源句复用收藏句行：正文试听，箭头打开讲解。
+                      if (word.sentenceText != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Divider(
+                          height: 1,
+                          color: theme.colorScheme.outlineVariant.withValues(
+                            alpha: 0.7,
+                          ),
+                        ),
+                        const SizedBox(height: 0),
+                        _FavoriteSourceSentenceTile(
+                          key: const Key('favorite-word-source-sentence'),
+                          sentenceText: word.sentenceText!,
+                          onPlay: _playSentence,
+                          onOpenDetail: _audioName != null
+                              ? () => unawaited(_openSourceSentenceDetail())
+                              : null,
+                        ),
+                      ],
+
+                      // 源音频引用
+                      if (_audioName != null && word.audioItemId != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        _SourceAudioReference(
+                          key: const Key('favorite-source-audio-reference'),
+                          label: l10n.bookmarkReviewFromAudio(_audioName!),
+                          onTap: () => context.push(
+                            AppRoutes.audioLearningPlan(word.audioItemId!),
+                          ),
+                        ),
+                      ] else if (word.sentenceText != null &&
+                          _sourceAudioResolved) ...[
+                        const SizedBox(height: AppSpacing.s),
+                        const _MissingSourceAudioReference(),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -2210,7 +2383,9 @@ class _SavedWordTileState extends ConsumerState<_SavedWordTile> {
 
   /// 多词收藏优先预览来源句子，单词继续展示词典摘要。
   String? _collapsedPreviewText(SavedWord word, DictEntry? dictEntry) {
-    final hasMultipleWords = word.word.trim().contains(RegExp(r'\s'));
+    final hasMultipleWords = (word.displayText ?? word.word).trim().contains(
+      RegExp(r'\s'),
+    );
     if (hasMultipleWords && (word.sentenceText?.isNotEmpty ?? false)) {
       return word.sentenceText;
     }

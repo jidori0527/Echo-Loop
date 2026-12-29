@@ -29,9 +29,6 @@ import 'package:echo_loop/screens/retell_player_screen.dart';
 import 'package:echo_loop/screens/sentence_detail_screen.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart';
 import 'package:echo_loop/providers/new_user_guide_provider.dart';
-import 'package:echo_loop/providers/listening_practice/listening_practice_provider.dart';
-import 'package:echo_loop/providers/audio_engine/audio_engine_provider.dart';
-import 'package:echo_loop/providers/audio_engine/foreground_audio_engine_provider.dart';
 import 'package:echo_loop/providers/media_engine/media_engine_provider.dart';
 import 'package:echo_loop/providers/media_engine/media_sense_group_range_playback.dart';
 import 'package:echo_loop/providers/learning_progress_provider.dart';
@@ -421,17 +418,6 @@ void main() {
         isAuthenticatedProvider.overrideWithValue(true),
         ...learningSettingsOverrides(),
         guideRegistryProvider.overrideWithValue(_SeenGuideRegistry()),
-        listeningPracticeProvider.overrideWith(
-          () => TestListeningPractice(
-            ListeningPracticeState(
-              sentences: testParagraphs.expand((p) => p).toList(),
-            ),
-          ),
-        ),
-        audioEngineProvider.overrideWith(() => TestAudioEngine()),
-        foregroundAudioEngineProvider.overrideWith(
-          () => TestForegroundAudioEngine(),
-        ),
         mediaEngineProvider.overrideWith(MediaEngine.new),
         learningProgressProvider.overrideWith(
           () => TestLearningProgressNotifier(),
@@ -1130,6 +1116,35 @@ void main() {
 
       expect(find.text('Retell what you heard'), findsNothing);
       expect(find.text('Recording...'), findsOneWidget);
+    });
+
+    testWidgets('录音中检测到人声时录音按钮切换为声波条', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          playerState: RetellPlayerState(
+            currentParagraphIndex: 0,
+            totalParagraphs: 1,
+            phase: RetellPhase.retelling,
+            settings: const RetellSettings(keywordMethod: KeywordMethod.random),
+          ),
+          recordingState: const RetellRecordingState(
+            phase: RetellRecordingPhase.recording,
+          ),
+          playerFactory: _StaticRetellPlayer.new,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final voiceBars = find.byKey(const ValueKey('recording-voice-bars'));
+      expect(voiceBars, findsNothing);
+
+      final notifier = ProviderScope.containerOf(
+        tester.element(find.byType(RecordingButton)),
+      ).read(retellRecordingControllerProvider.notifier);
+      notifier.state = notifier.state.copyWith(isVoiceActive: true);
+      await tester.pump();
+      expect(voiceBars, findsOneWidget);
     });
 
     testWidgets('段间倒计时期间录音按钮可用，主按钮显示暂停与环形倒计时', (tester) async {

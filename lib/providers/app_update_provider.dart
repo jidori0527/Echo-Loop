@@ -9,12 +9,11 @@
 /// 版本信息来源统一为自建 `version.json`，不再查询 App Store。
 library;
 
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/client_distribution.dart' show clientPlatformName;
 import '../models/app_update_info.dart';
 import '../services/app_logger.dart';
 import '../services/app_update_checker.dart';
@@ -217,18 +216,12 @@ class AppUpdate extends _$AppUpdate {
     return AppUpdateType.none;
   }
 
-  /// 获取当前平台的下载链接
-  static String? getDownloadUrl(AppUpdateInfo info) {
-    if (kIsWeb) return info.downloadUrl['fallback'];
-    final platformKey = _platformKey();
-    return info.downloadUrl[platformKey] ?? info.downloadUrl['fallback'];
-  }
-
-  static String _platformKey() {
-    if (kIsWeb) return 'fallback';
-    if (Platform.isIOS) return 'ios';
-    if (Platform.isMacOS) return 'macos';
-    if (Platform.isAndroid) return 'android';
-    return 'fallback';
+  /// 获取当前平台的下载链接，平台未配置时回退到官网。
+  static String? getDownloadUrl(
+    AppUpdateInfo info, {
+    @visibleForTesting String? platformName,
+  }) {
+    return info.downloadUrl[platformName ?? clientPlatformName()] ??
+        info.downloadUrl['fallback'];
   }
 }

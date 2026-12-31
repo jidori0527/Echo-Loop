@@ -259,16 +259,25 @@ CefrListeningOutcome scoreCefrListening(Map<int, int> answers) {
   GermanCefrLevel? passed;
   var cumulativeCorrect = 0;
   var cumulativeTotal = 0;
+  var allLowerLevelsHaveEvidence = true;
   for (final level in GermanCefrLevel.values) {
-    cumulativeCorrect += correctByLevel[level] ?? 0;
+    final ownCorrect = correctByLevel[level] ?? 0;
+    cumulativeCorrect += ownCorrect;
     cumulativeTotal += totalByLevel[level] ?? 0;
     final reachedPoints =
         weightedPoints >= (_cefrLevelThreshold[level] ?? 1 << 30);
     final enoughEvidence =
         cumulativeTotal > 0 && cumulativeCorrect / cumulativeTotal >= 0.5;
-    if (reachedPoints && enoughEvidence) {
+    // 逐级证据：目标等级以及所有更低等级都必须至少答对 1 题。
+    // 否则 A1 全错、B1 错两道也能靠 B2 加权分拿到 B1（等级虚高）；
+    // 只答对 C2 两题同样不能跳过 A1–C1。
+    final levelHasEvidence =
+        allLowerLevelsHaveEvidence && ownCorrect >= 1;
+    if (reachedPoints && enoughEvidence && levelHasEvidence) {
       passed = level;
     }
+    allLowerLevelsHaveEvidence =
+        allLowerLevelsHaveEvidence && ownCorrect >= 1;
   }
   return CefrListeningOutcome(
     passedLevel: passed,

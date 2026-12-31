@@ -140,4 +140,73 @@ void main() {
       }
     });
   });
+
+  group('CEFR 听力测评等级证据', () {
+    test('目标等级自身答对 0 题时不能靠低等级加权分拿到该等级', () {
+      final answers = <int, int>{};
+      for (var i = 0; i < cefrListeningQuestions.length; i++) {
+        final q = cefrListeningQuestions[i];
+        final isB1 = q.level == GermanCefrLevel.b1;
+        final correctLevels = {
+          GermanCefrLevel.a1,
+          GermanCefrLevel.a2,
+          GermanCefrLevel.b2,
+        };
+        answers[i] = !isB1 && correctLevels.contains(q.level)
+            ? q.correctIndex
+            : (q.correctIndex + 1) % 3;
+      }
+      final outcome = scoreCefrListening(answers);
+      expect(outcome.passedLevel, GermanCefrLevel.a2);
+      expect(outcome.correctByLevel[GermanCefrLevel.b1], 0);
+    });
+
+    test('随机作答基线：B1 及以上与 B2 及以上的理论概率下降', () {
+      // 枚举 3^12 份答卷（每题 3 选项），统计按当前规则能拿到的等级。
+      var b1Plus = 0;
+      var b2Plus = 0;
+      const weights = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6];
+      const thresholds = [2, 6, 12, 20, 30, 40];
+      final levels = List.generate(12, (i) => i ~/ 2);
+      for (var code = 0; code < 531441; code++) {
+        var c = code;
+        final correct = List<bool>.filled(12, false);
+        for (var i = 0; i < 12; i++) {
+          correct[i] = c % 3 == 0;
+          c ~/= 3;
+        }
+        var weighted = 0;
+        for (var i = 0; i < 12; i++) {
+          if (correct[i]) weighted += weights[i];
+        }
+        var cumCorrect = 0;
+        var passed = -1;
+        var lowerLevelsHaveEvidence = true;
+        for (var level = 0; level < 6; level++) {
+          var own = 0;
+          for (var i = 0; i < 12; i++) {
+            if (levels[i] == level && correct[i]) own++;
+          }
+          cumCorrect += own;
+          if (weighted >= thresholds[level] &&
+              cumCorrect / (2 * (level + 1)) >= 0.5 &&
+              lowerLevelsHaveEvidence &&
+              own >= 1) {
+            passed = level;
+          }
+          lowerLevelsHaveEvidence = lowerLevelsHaveEvidence && own >= 1;
+        }
+        if (passed >= 2) b1Plus++;
+        if (passed >= 3) b2Plus++;
+      }
+      final total = 531441;
+      expect(b1Plus / total, lessThan(0.2691));
+      expect(b2Plus / total, lessThan(0.1082));
+      // 记录当前口径的精确概率，便于报告与回归。
+      // ignore: avoid_print
+      print('CEFR random baseline B1+ ${b1Plus}/$total '
+          '${(b1Plus * 100 / total).toStringAsFixed(2)}% '
+          'B2+ ${b2Plus}/$total ${(b2Plus * 100 / total).toStringAsFixed(2)}%');
+    });
+  });
 }

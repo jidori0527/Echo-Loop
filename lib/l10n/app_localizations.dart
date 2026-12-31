@@ -7696,6 +7696,12 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get retry;
 
+  /// No description provided for @exportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled'**
+  String get exportCancelled;
+
   /// No description provided for @retryDownload.
   ///
   /// In en, this message translates to:

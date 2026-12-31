@@ -4312,6 +4312,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get retry => 'ลองอีกครั้ง';
 
   @override
+  String get exportCancelled => 'ยกเลิกการส่งออกแล้ว';
+
+  @override
   String get retryDownload => 'ลองใหม่';
 
   @override

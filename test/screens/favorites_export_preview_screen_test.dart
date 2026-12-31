@@ -61,6 +61,8 @@ void main() {
         format: any(named: 'format'),
         targetLanguage: any(named: 'targetLanguage'),
         buildLabels: any(named: 'buildLabels'),
+        onProgress: any(named: 'onProgress'),
+        isCancelled: any(named: 'isCancelled'),
       ),
     ).thenAnswer((_) async => Uint8List.fromList([1, 2, 3]));
 
@@ -74,6 +76,8 @@ void main() {
         format: FavoritesExportFormat.pdf,
         targetLanguage: any(named: 'targetLanguage'),
         buildLabels: any(named: 'buildLabels'),
+        onProgress: any(named: 'onProgress'),
+        isCancelled: any(named: 'isCancelled'),
       ),
     ).called(1);
   });
@@ -86,6 +90,8 @@ void main() {
         format: any(named: 'format'),
         targetLanguage: any(named: 'targetLanguage'),
         buildLabels: any(named: 'buildLabels'),
+        onProgress: any(named: 'onProgress'),
+        isCancelled: any(named: 'isCancelled'),
       ),
     ).thenAnswer((_) async {
       calls++;

@@ -20,6 +20,8 @@ import '../models/favorites_export/favorites_export_options.dart';
 import '../providers/dictionary/dictionary_registry.dart';
 import '../providers/settings_provider.dart';
 import '../services/favorites_export/favorites_anki_file_actions.dart';
+import '../services/favorites_export/favorites_anki_audio_packager.dart'
+    show AnkiExportCancelled;
 import '../services/favorites_export/favorites_export_loader.dart';
 import '../services/favorites_export/favorites_export_service.dart';
 import '../services/favorites_export/favorites_pdf_builder.dart';
@@ -72,6 +74,15 @@ class _FavoritesExportPreviewScreenState
   /// 生成失败信息（非 null 时显示错误态 + 重试）
   Object? _error;
 
+  /// Anki 附带原声导出进度（0..1）；非音频导出保持 null。
+  double? _progress;
+
+  /// 用户点了取消导出。
+  bool _cancelRequested = false;
+
+  /// 导出被用户取消（区别于错误）。
+  bool _cancelled = false;
+
   /// 生成代际：重试时递增，过期结果不覆盖新状态
   int _generation = 0;
 
@@ -122,6 +133,9 @@ class _FavoritesExportPreviewScreenState
     setState(() {
       _error = null;
       _bytes = null;
+      _progress = null;
+      _cancelRequested = false;
+      _cancelled = false;
     });
     try {
       final bytes = await _service.export(
@@ -129,9 +143,23 @@ class _FavoritesExportPreviewScreenState
         format: widget.request.format,
         targetLanguage: targetLanguage,
         buildLabels: (document) => _labelsFor(l10n, document),
+        onProgress: _isAnkiAudioZip
+            ? (completed, total) {
+                if (!mounted || generation != _generation) return;
+                if (total <= 0) return;
+                setState(() => _progress = completed / total);
+              }
+            : null,
+        isCancelled: _isAnkiAudioZip ? () => _cancelRequested : null,
       );
       if (!mounted || generation != _generation) return;
       setState(() => _bytes = bytes);
+    } on AnkiExportCancelled {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _cancelled = true;
+        _progress = null;
+      });
     } catch (e) {
       if (!mounted || generation != _generation) return;
       setState(() => _error = e);
@@ -292,7 +320,45 @@ class _FavoritesExportPreviewScreenState
 
     final bytes = _bytes;
     if (bytes == null) {
-      return const Center(child: CircularProgressIndicator());
+      if (_cancelled) {
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.exportCancelled),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => unawaited(_generate()),
+                child: Text(l10n.retry),
+              ),
+            ],
+          ),
+        );
+      }
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_progress != null) ...[
+              SizedBox(
+                width: 220,
+                child: LinearProgressIndicator(value: _progress),
+              ),
+              const SizedBox(height: 12),
+            ],
+            const CircularProgressIndicator(),
+            if (_isAnkiAudioZip) ...[
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: _cancelRequested
+                    ? null
+                    : () => setState(() => _cancelRequested = true),
+                child: Text(l10n.cancel),
+              ),
+            ],
+          ],
+        ),
+      );
     }
     if (_isAnkiTsv) {
       return _buildAnkiSummary(l10n);

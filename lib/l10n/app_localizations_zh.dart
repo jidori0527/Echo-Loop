@@ -4128,6 +4128,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retry => '重试';
 
   @override
+  String get exportCancelled => '已取消导出';
+
+  @override
   String get retryDownload => '重试';
 
   @override

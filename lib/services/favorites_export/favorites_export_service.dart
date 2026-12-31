@@ -37,6 +37,8 @@ class FavoritesExportService {
     required String targetLanguage,
     required FavoritesExportLabels Function(FavoritesExportDocument document)
     buildLabels,
+    AnkiExportProgress? onProgress,
+    bool Function()? isCancelled,
   }) async {
     final document = await _loader.load(
       options,
@@ -45,7 +47,12 @@ class FavoritesExportService {
     final labels = buildLabels(document);
     if (format == FavoritesExportFormat.ankiTsv &&
         options.includeSourceAudio) {
-      return _audioPackager.buildZip(document, labels: labels);
+      return _audioPackager.buildZip(
+        document,
+        labels: labels,
+        onProgress: onProgress,
+        isCancelled: isCancelled,
+      );
     }
     return switch (format) {
       FavoritesExportFormat.pdf => _renderPdf(document, labels),

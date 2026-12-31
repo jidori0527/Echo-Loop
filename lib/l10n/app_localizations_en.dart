@@ -4331,6 +4331,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
+  String get exportCancelled => 'Export cancelled';
+
+  @override
   String get retryDownload => 'Retry';
 
   @override

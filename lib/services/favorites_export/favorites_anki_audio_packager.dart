@@ -33,6 +33,14 @@ typedef AnkiClipRenderer =
 /// 把 audio_items.audioPath（相对路径）解析成磁盘绝对路径。
 typedef AnkiSourcePathResolver = Future<String> Function(String relativePath);
 
+/// 导出进度回调：completed 为已处理片段数，total 为总片段数。
+typedef AnkiExportProgress = void Function(int completed, int total);
+
+/// 用户取消导出时抛出；已裁好的临时片段随后由 finally 清理。
+class AnkiExportCancelled implements Exception {
+  const AnkiExportCancelled();
+}
+
 /// ZIP 内附带音频的说明文件（中英双语）
 const String ankiAudioReadme =
     'Echo Loop Anki export (with source audio)\n'
@@ -57,12 +65,19 @@ class FavoritesAnkiAudioPackager {
   Future<Uint8List> buildZip(
     FavoritesExportDocument document, {
     FavoritesExportLabels? labels,
+    AnkiExportProgress? onProgress,
+    bool Function()? isCancelled,
   }) async {
     final clips = _collectClips(document);
+    final clipList = clips.values.toList(growable: false);
+    final total = clipList.length;
     final generated = <String, Uint8List>{};
+    onProgress?.call(0, total);
     final tempDir = await Directory.systemTemp.createTemp('anki_audio_');
     try {
-      for (final clip in clips.values) {
+      for (var i = 0; i < clipList.length; i++) {
+        if (isCancelled?.call() ?? false) throw const AnkiExportCancelled();
+        final clip = clipList[i];
         final outputPath = p.join(tempDir.path, clip.fileName);
         try {
           final sourcePath = await _resolveSourcePath(clip.sourcePath);
@@ -80,7 +95,9 @@ class FavoritesAnkiAudioPackager {
         } catch (_) {
           // 单个片段失败不影响其它卡片；TSV 构建时按实际成功集合过滤。
         }
+        onProgress?.call(i + 1, total);
       }
+      if (isCancelled?.call() ?? false) throw const AnkiExportCancelled();
 
       final tsv = buildFavoritesAnkiTsvBytes(
         document,

@@ -893,32 +893,28 @@ class _OnboardingSurveyScreenState
     String eyebrow,
   ) {
     final selected = answers.examType;
-    // 中文用户保留全部考试；其它语言用户只展示国际通用考试 + Other，
-    // 德语版：选项是德语考试体系（歌德 / TestDaF / telc / DSD / DTZ）。
-    final isChinese = Localizations.localeOf(context).languageCode == 'zh';
+    // 德语版：任何界面语言都展示德语考试体系（歌德 / TestDaF / telc / DSD / DTZ）。
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Prompt(text: l10n.onboardingExamPrompt, eyebrow: eyebrow),
         const SizedBox(height: 24),
-        if (isChinese) ...[
-          SurveyChoiceTile(
-            label: l10n.onboardingExamGaokao,
-            selected: selected == OnboardingExamType.gaokao,
-            onTap: () => _selectExamType(OnboardingExamType.gaokao),
-          ),
-          SurveyChoiceTile(
-            label: l10n.onboardingExamCet,
-            selected: selected == OnboardingExamType.cet,
-            onTap: () => _selectExamType(OnboardingExamType.cet),
-          ),
-          SurveyChoiceTile(
-            label: l10n.onboardingExamTem,
-            selected: selected == OnboardingExamType.tem,
-            onTap: () => _selectExamType(OnboardingExamType.tem),
-          ),
-        ],
+        SurveyChoiceTile(
+          label: l10n.onboardingExamGaokao,
+          selected: selected == OnboardingExamType.gaokao,
+          onTap: () => _selectExamType(OnboardingExamType.gaokao),
+        ),
+        SurveyChoiceTile(
+          label: l10n.onboardingExamCet,
+          selected: selected == OnboardingExamType.cet,
+          onTap: () => _selectExamType(OnboardingExamType.cet),
+        ),
+        SurveyChoiceTile(
+          label: l10n.onboardingExamTem,
+          selected: selected == OnboardingExamType.tem,
+          onTap: () => _selectExamType(OnboardingExamType.tem),
+        ),
         SurveyChoiceTile(
           label: l10n.onboardingExamIelts,
           selected: selected == OnboardingExamType.ielts,

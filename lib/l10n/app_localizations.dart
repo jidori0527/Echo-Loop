@@ -2407,7 +2407,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteSubtitleWarning.
   ///
   /// In en, this message translates to:
-  /// **'Deleting the subtitles will also clear all saved sentences and learning progress of this audio.'**
+  /// **'Deleting subtitles only removes the subtitle text. Saved sentences and learning progress are kept, and the subtitles can be restored from history.'**
   String get deleteSubtitleWarning;
 
   /// No description provided for @deleteTag.

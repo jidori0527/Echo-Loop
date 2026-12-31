@@ -1254,7 +1254,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteSubtitleConfirm => '确定删除字幕？';
 
   @override
-  String get deleteSubtitleWarning => '删除字幕将同时清空该音频的所有收藏句子和学习进度。';
+  String get deleteSubtitleWarning => '删除字幕只移除字幕内容，收藏句子和学习进度会保留，之后可在字幕历史中恢复。';
 
   @override
   String get deleteTag => '删除标签';
@@ -2182,7 +2182,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageSystem => '跟随系统';
 
   @override
-  String get languageThai => '泰语';
+  String get languageThai => 'ไทย';
 
   @override
   String get later => '稍后';

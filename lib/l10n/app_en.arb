@@ -1821,7 +1821,7 @@
   "deleteSentence": "Delete sentence",
   "deleteSubtitle": "Delete Subtitles",
   "deleteSubtitleConfirm": "Are you sure you want to delete the subtitles?",
-  "deleteSubtitleWarning": "Deleting the subtitles will also clear all saved sentences and learning progress of this audio.",
+  "deleteSubtitleWarning": "Deleting subtitles only removes the subtitle text. Saved sentences and learning progress are kept, and the subtitles can be restored from history.",
   "deleteTag": "Delete Tag",
   "deleteTagConfirm": "Are you sure you want to delete \"{name}\"? It will be removed from all audio files.",
   "deleteWord": "Delete word",

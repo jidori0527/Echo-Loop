@@ -1301,7 +1301,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteSubtitleWarning =>
-      'Deleting the subtitles will also clear all saved sentences and learning progress of this audio.';
+      'Deleting subtitles only removes the subtitle text. Saved sentences and learning progress are kept, and the subtitles can be restored from history.';
 
   @override
   String get deleteTag => 'Delete Tag';

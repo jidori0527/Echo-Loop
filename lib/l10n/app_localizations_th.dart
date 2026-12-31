@@ -1294,7 +1294,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get deleteSubtitleWarning =>
-      'การลบคำบรรยายจะล้างประโยคที่บันทึกไว้และความคืบหน้าการเรียนของเสียงนี้ทั้งหมดด้วย';
+      'การลบคำบรรยายจะลบเฉพาะข้อความคำบรรยาย ประโยคที่บันทึกไว้และความคืบหน้าการเรียนจะยังคงอยู่ และสามารถกู้คืนคำบรรยายได้จากประวัติ';
 
   @override
   String get deleteTag => 'ลบแท็ก';
@@ -3036,13 +3036,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get onboardingContinue => 'ดำเนินการต่อ';
 
   @override
-  String get onboardingExamCet => 'CET-4 / CET-6';
+  String get onboardingExamCet => 'TestDaF';
 
   @override
-  String get onboardingExamGaokao => 'Gaokao ของจีน';
+  String get onboardingExamGaokao => 'Goethe-Zertifikat';
 
   @override
-  String get onboardingExamIelts => 'IELTS';
+  String get onboardingExamIelts => 'DSD I/II';
 
   @override
   String get onboardingExamOther => 'อื่น ๆ';
@@ -3051,10 +3051,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get onboardingExamPrompt => 'คุณกำลังเตรียมสอบภาษาเยอรมันแบบใดอยู่?';
 
   @override
-  String get onboardingExamTem => 'TEM-4 / TEM-8';
+  String get onboardingExamTem => 'telc / ÖSD';
 
   @override
-  String get onboardingExamToefl => 'TOEFL';
+  String get onboardingExamToefl => 'DTZ (หลักสูตรบูรณาการ)';
 
   @override
   String get onboardingPermissionsHint =>

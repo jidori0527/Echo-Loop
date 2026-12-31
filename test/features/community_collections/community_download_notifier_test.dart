@@ -90,6 +90,7 @@ class _FailingTranscriptSync extends TranscriptChangeSync {
     String audioItemId, {
     required List<Sentence> oldSentences,
     required List<Sentence> newSentences,
+    bool preserveBreakpointsWhenOldEmpty = false,
   }) async {
     throw StateError('sync failed');
   }

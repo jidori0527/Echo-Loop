@@ -407,4 +407,62 @@ void main() {
     final latest = (await notifier.getLatestByAudioId(_audioId))!;
     expect(latest.shadowingSentenceIndex, 2);
   });
+
+
+  test('删除字幕后恢复同一版本：收藏句与学习断点都保留', () async {
+    final lifecycle = container.read(favoriteSentenceLifecycleProvider);
+    await lifecycle.save(_audioId, oldSentences[2]);
+    final notifier = container.read(learningProgressProvider.notifier);
+    await notifier.ensureProgress(_audioId);
+    await notifier.saveBlindListenSentenceIndex(_audioId, 3, isFreePlay: false);
+    await notifier.saveShadowingSentenceIndex(_audioId, 1, isFreePlay: false);
+
+    // 删除字幕：只清空字幕列（旧字幕自动记入历史），收藏与进度保持不变。
+    await db.audioItemDao.updateTranscriptSrt(_audioId, null);
+    expect(await db.bookmarkDao.getByAudioId(_audioId), hasLength(1));
+    final afterDelete = (await notifier.getLatestByAudioId(_audioId))!;
+    expect(afterDelete.blindListenSentenceIndex, 3);
+    expect(afterDelete.shadowingSentenceIndex, 1);
+
+    // 从历史恢复刚才删掉的那版字幕。
+    final versions = await db.audioItemDao.listSubtitleVersions(_audioId);
+    expect(versions, hasLength(1));
+    await db.audioItemDao.restoreSubtitleVersion(versions.first.id);
+    final restored = await SubtitleParser.parseSubtitleString(
+      versions.first.transcriptSrt,
+    );
+    await container
+        .read(transcriptChangeSyncProvider)
+        .apply(
+          _audioId,
+          oldSentences: const [],
+          newSentences: restored,
+          preserveBreakpointsWhenOldEmpty: true,
+        );
+
+    expect(await db.bookmarkDao.getBookmarkedIndices(_audioId), {2});
+    final afterRestore = (await notifier.getLatestByAudioId(_audioId))!;
+    expect(afterRestore.blindListenSentenceIndex, 3);
+    // 难句列表内位置本来就无法按句号换算，恢复时按既有口径清除。
+    expect(afterRestore.shadowingSentenceIndex, isNull);
+  });
+
+  test('新字幕替换且旧字幕为空时仍按原口径清空断点（不误保留）', () async {
+    final notifier = container.read(learningProgressProvider.notifier);
+    await notifier.ensureProgress(_audioId);
+    await notifier.saveBlindListenSentenceIndex(_audioId, 3, isFreePlay: false);
+
+    await container
+        .read(transcriptChangeSyncProvider)
+        .apply(
+          _audioId,
+          oldSentences: const [],
+          newSentences: newSentences,
+        );
+
+    expect(
+      (await notifier.getLatestByAudioId(_audioId))!.blindListenSentenceIndex,
+      isNull,
+    );
+  });
 }

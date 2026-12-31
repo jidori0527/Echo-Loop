@@ -31,6 +31,7 @@ class TranscriptChangeSync {
     String audioItemId, {
     required List<Sentence> oldSentences,
     required List<Sentence> newSentences,
+    bool preserveBreakpointsWhenOldEmpty = false,
   }) async {
     final bookmarks = await _ref
         .read(bookmarkDaoProvider)
@@ -47,6 +48,7 @@ class TranscriptChangeSync {
           audioItemId,
           oldSentences: oldSentences,
           newSentences: newSentences,
+          preserveWhenOldEmpty: preserveBreakpointsWhenOldEmpty,
         );
     _ref.invalidate(audioSentencesProvider(audioItemId));
     AppLogger.log(

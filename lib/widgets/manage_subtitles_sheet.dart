@@ -25,9 +25,7 @@ import '../models/audio_item.dart';
 import '../database/app_database.dart' hide AudioItem;
 import '../database/providers.dart';
 import '../providers/audio_library_provider.dart';
-import '../providers/favorite_sentence_lifecycle_provider.dart';
 import '../providers/audio_sentences_provider.dart';
-import '../providers/learning_progress_provider.dart';
 import '../providers/learning_settings_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/transcription_task_provider.dart';
@@ -1756,17 +1754,10 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
           ),
         );
 
-    // 5. 删除该音频的所有收藏句子
-    await ref
-        .read(favoriteSentenceLifecycleProvider)
-        .removeAllForAudio(audioItem.id);
-
-    // 6. 重置该音频的学习进度
-    // 学习进度基于句子索引/段落索引，字幕删除后这些索引失去参照；
-    // 若不重置，重新导入字幕时旧断点会指向错位的句子。
-    await ref
-        .read(learningProgressProvider.notifier)
-        .resetProgress(audioItem.id);
+    // 5. 只清字幕，不动收藏句与学习进度
+    // 收藏句按音频时间区间锚定，学习断点也按时间换算：字幕删除后这些数据
+    // 仍然有效，恢复历史字幕时 relinkToSentences 会把收藏重新挂回句子；
+    // 真要在字幕替换时清理，由新字幕导入/替换流程统一换算。
   }
 }
 
@@ -1826,6 +1817,9 @@ class _SubtitleHistorySheetState extends ConsumerState<_SubtitleHistorySheet> {
           newSentences: await SubtitleParser.parseSubtitleString(
             version.transcriptSrt,
           ),
+          // 删除字幕后旧字幕已不在，按时间换算无从谈起：保留断点并夹到
+          // 恢复后的句数范围内，不能把用户的学习进度清零。
+          preserveBreakpointsWhenOldEmpty: true,
         );
     if (!mounted) return;
     final latest = library.getItemById(widget.audioItem.id) ?? widget.audioItem;

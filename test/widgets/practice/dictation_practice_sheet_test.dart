@@ -71,4 +71,39 @@ void main() {
     expect(find.text('ตรวจสอบ'), findsOneWidget);
     expect(find.text('检查'), findsNothing);
   });
+
+  testWidgets('修改答案或切换判定模式后清除旧成绩', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        DictationPracticeSheet(
+          expectedText: 'Guten Morgen.',
+          onPlay: () async {},
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'Guten Morgen.');
+    await tester.ensureVisible(find.text('检查'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('检查'));
+    await tester.pumpAndSettle();
+    expect(find.text('全对！'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'nichten');
+    await tester.pumpAndSettle();
+    expect(find.text('全对！'), findsNothing);
+    expect(find.text('检查'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Guten Morgen.');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('检查'));
+    await tester.tap(find.text('检查'));
+    await tester.pumpAndSettle();
+    expect(find.text('全对！'), findsOneWidget);
+
+    await tester.ensureVisible(find.byType(ChoiceChip).first);
+    await tester.tap(find.byType(ChoiceChip).first);
+    await tester.pumpAndSettle();
+    expect(find.text('全对！'), findsNothing);
+    expect(find.text('检查'), findsOneWidget);
+  });
 }

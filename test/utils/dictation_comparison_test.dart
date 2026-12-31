@@ -117,4 +117,68 @@ void main() {
       expect(result.allCorrect, isFalse);
     });
   });
+
+  group('听写比对（德语输入与地区变体强化）', () {
+    test('组合变音符与预组字符等价（Unicode 规范化）', () {
+      final decomposed = 'Gru\u0308ße aus Ko\u0308ln.';
+      final result = compareDictation(
+        'Grüße aus Köln.',
+        decomposed,
+        mode: DictationCheckMode.standard,
+      );
+      expect(result.allCorrect, isTrue);
+      expect(result.accuracyPercent, 100);
+    });
+
+    test('输入 Che\u0301f 能识别为 Café 一类的外来词', () {
+      final tokens = tokenizeDictation('Das Café ist gut.');
+      expect(tokens, contains('Café'));
+    });
+
+    test('standard 不放过 Café → Caf 的缺字', () {
+      final result = compareDictation(
+        'Das Café ist gut.',
+        'Das Caf ist gut.',
+        mode: DictationCheckMode.standard,
+      );
+      expect(result.allCorrect, isFalse);
+      expect(result.accuracyPercent, lessThan(100));
+    });
+
+    test('exam 模式检查标点所在位置，而非只看标点字符集合', () {
+      final wrongOrder = compareDictation(
+        'Wir essen, Oma!',
+        'Wir, essen Oma!',
+        mode: DictationCheckMode.exam,
+      );
+      expect(wrongOrder.punctuationMatches, isFalse);
+      expect(wrongOrder.allCorrect, isFalse);
+
+      final exact = compareDictation(
+        'Wir essen, Oma!',
+        'Wir essen, Oma!',
+        mode: DictationCheckMode.exam,
+      );
+      expect(exact.punctuationMatches, isTrue);
+    });
+
+    test('奥地利变体 heuer 与 dieses Jahr 在三种模式都等价', () {
+      for (final mode in DictationCheckMode.values) {
+        final forward = compareDictation(
+          'Ich fahre heuer nach Wien.',
+          'Ich fahre dieses Jahr nach Wien.',
+          region: GermanRegion.austria,
+          mode: mode,
+        );
+        expect(forward.allCorrect, isTrue, reason: 'forward $mode');
+        final backward = compareDictation(
+          'Ich fahre dieses Jahr nach Wien.',
+          'Ich fahre heuer nach Wien.',
+          region: GermanRegion.austria,
+          mode: mode,
+        );
+        expect(backward.allCorrect, isTrue, reason: 'backward $mode');
+      }
+    });
+  });
 }

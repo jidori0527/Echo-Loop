@@ -75,13 +75,54 @@ class DictationResult {
 }
 
 final RegExp _dictationToken = RegExp(
-  r"[A-Za-zÄÖÜäöüß0-9]+(?:[-’'][A-Za-zÄÖÜäöüß0-9]+)*",
+  r"[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*",
+  unicode: true,
 );
 
 List<String> tokenizeDictation(String text) => _dictationToken
     .allMatches(text)
     .map((m) => m.group(0)!)
     .toList(growable: false);
+
+/// 组合变音符 → 预组字符。iOS 某些键盘/输入源会产生分解形式
+/// （u + U+0308），外观与 ü 完全相同，必须先归一，否则危害视觉一致的字符
+/// 只得 20% 的分数。
+const Map<int, Map<String, String>> _combiningMarks = {
+  0x0308: {
+    'a': 'ä', 'o': 'ö', 'u': 'ü', 'A': 'Ä', 'O': 'Ö', 'U': 'Ü', 'y': 'ÿ',
+  },
+  0x0301: {
+    'a': 'á', 'e': 'é', 'i': 'í', 'o': 'ó', 'u': 'ú', 'y': 'ý',
+    'c': 'ć', 'n': 'ń', 's': 'ś', 'z': 'ź',
+    'A': 'Á', 'E': 'É', 'I': 'Í', 'O': 'Ó', 'U': 'Ú',
+    'C': 'Ć', 'N': 'Ń', 'S': 'Ś', 'Z': 'Ź',
+  },
+  0x0300: {'a': 'à', 'e': 'è', 'i': 'ì', 'o': 'ò', 'u': 'ù'},
+  0x0302: {'a': 'â', 'e': 'ê', 'i': 'î', 'o': 'ô', 'u': 'û'},
+  0x0303: {'a': 'ã', 'n': 'ñ', 'o': 'õ', 'A': 'Ã', 'N': 'Ñ', 'O': 'Õ'},
+  0x030A: {'a': 'å', 'A': 'Å'},
+  0x0327: {'c': 'ç', 'C': 'Ç'},
+};
+
+String _composeGermanDiacritics(String text) {
+  final buffer = StringBuffer();
+  for (final rune in text.runes) {
+    final mark = _combiningMarks[rune];
+    if (mark != null && buffer.isNotEmpty) {
+      final current = buffer.toString();
+      final last = current[current.length - 1];
+      final composed = mark[last];
+      if (composed != null) {
+        buffer.clear();
+        buffer.write(current.substring(0, current.length - 1));
+        buffer.write(composed);
+        continue;
+      }
+    }
+    buffer.writeCharCode(rune);
+  }
+  return buffer.toString();
+}
 
 String _compareForm(
   String word,
@@ -132,18 +173,26 @@ bool _isUmlautDiff(
           _foldUmlauts(typed, region, mode);
 }
 
-String _punctuationSignature(String text) {
-  final withoutWords = text.replaceAll(
-    RegExp(r'[A-Za-zÄÖÜäöüß0-9\s]'),
-    '',
-  );
-  return withoutWords
-      .replaceAll('’', "'")
-      .replaceAll('‘', "'")
-      .replaceAll('“', '"')
-      .replaceAll('”', '"')
-      .replaceAll('–', '-')
-      .replaceAll('—', '-');
+String _normalizePunctuation(String text) => text
+    .replaceAll(RegExp(r'\s+'), '')
+    .replaceAll('’', "'")
+    .replaceAll('‘', "'")
+    .replaceAll('“', '"')
+    .replaceAll('”', '"')
+    .replaceAll('–', '-')
+    .replaceAll('—', '-');
+
+/// 标点形状：词前、词间、词后的标点逐段记录。只看字符集合会把
+/// 「Wir essen, Oma!」与「Wir, essen Oma!」判成一致。
+List<String> _punctuationShape(String text) {
+  final shape = <String>[];
+  var cursor = 0;
+  for (final match in _dictationToken.allMatches(text)) {
+    shape.add(_normalizePunctuation(text.substring(cursor, match.start)));
+    cursor = match.end;
+  }
+  shape.add(_normalizePunctuation(text.substring(cursor)));
+  return shape;
 }
 
 DictationResult compareDictation(
@@ -152,8 +201,12 @@ DictationResult compareDictation(
   GermanRegion region = GermanRegion.germany,
   DictationCheckMode mode = DictationCheckMode.lenient,
 }) {
-  final e = tokenizeDictation(expected);
-  final t = tokenizeDictation(input);
+  final normalizedExpected =
+      normalizeGermanRegionPhrases(_composeGermanDiacritics(expected), region);
+  final normalizedInput =
+      normalizeGermanRegionPhrases(_composeGermanDiacritics(input), region);
+  final e = tokenizeDictation(normalizedExpected);
+  final t = tokenizeDictation(normalizedInput);
   final n = e.length;
   final m = t.length;
 
@@ -262,8 +315,15 @@ DictationResult compareDictation(
       ? (input.trim().isEmpty && expected.trim().isEmpty ? 100 : 0)
       : (correct * 100 / denominator).round();
 
-  final punctuationMatches = mode != DictationCheckMode.exam ||
-      _punctuationSignature(expected) == _punctuationSignature(input);
+  final expectedShape = _punctuationShape(normalizedExpected);
+  final inputShape = _punctuationShape(normalizedInput);
+  final punctuationMatches =
+      mode != DictationCheckMode.exam ||
+      (expectedShape.length == inputShape.length &&
+          List.generate(
+            expectedShape.length,
+            (i) => expectedShape[i] == inputShape[i],
+          ).every((same) => same));
 
   return DictationResult(
     words: marks,

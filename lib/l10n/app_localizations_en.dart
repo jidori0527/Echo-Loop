@@ -7233,6 +7233,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pronunciationDrillAnswerFirst => 'Choose the word you hear first';
 
   @override
+  String get wrongWordsReview => 'Review';
+
+  @override
+  String get wrongWordsReviewTitle => 'Review wrong words';
+
+  @override
+  String get wrongWordsReviewEmpty =>
+      'No wrong words are due right now. Correct reviews come back after 1, 3, 7, 14 and 30 days.';
+
+  @override
+  String get wrongWordsReviewInputHint => 'Type the correct word';
+
+  @override
+  String get wrongWordsReviewCheck => 'Check';
+
+  @override
+  String get wrongWordsReviewNext => 'Next';
+
+  @override
+  String get wrongWordsReviewCorrect => 'Correct';
+
+  @override
+  String wrongWordsReviewWrong(String word) {
+    return 'Incorrect — correct answer: $word';
+  }
+
+  @override
+  String get wrongWordsReviewNoContext => 'Write the correct spelling';
+
+  @override
+  String wrongWordsReviewDone(int correct, int total) {
+    return 'Review complete — $correct of $total correct';
+  }
+
+  @override
   String wrongWordsWrote(String text) {
     return 'You wrote: $text';
   }

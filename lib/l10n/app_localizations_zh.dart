@@ -6834,6 +6834,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pronunciationDrillAnswerFirst => '先选出听到的词';
 
   @override
+  String get wrongWordsReview => '复习';
+
+  @override
+  String get wrongWordsReviewTitle => '错词复习';
+
+  @override
+  String get wrongWordsReviewEmpty => '现在没有到期的错词。答对后复习间隔按 1、3、7、14、30 天逐步拉长。';
+
+  @override
+  String get wrongWordsReviewInputHint => '输入正确的单词';
+
+  @override
+  String get wrongWordsReviewCheck => '检查';
+
+  @override
+  String get wrongWordsReviewNext => '下一个';
+
+  @override
+  String get wrongWordsReviewCorrect => '答对了';
+
+  @override
+  String wrongWordsReviewWrong(String word) {
+    return '写错了，正确答案：$word';
+  }
+
+  @override
+  String get wrongWordsReviewNoContext => '写出正确拼写';
+
+  @override
+  String wrongWordsReviewDone(int correct, int total) {
+    return '本轮复习完成——答对 $correct / $total';
+  }
+
+  @override
   String wrongWordsWrote(String text) {
     return '写成了：$text';
   }

@@ -12730,6 +12730,66 @@ abstract class AppLocalizations {
   /// **'Choose the word you hear first'**
   String get pronunciationDrillAnswerFirst;
 
+  /// No description provided for @wrongWordsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get wrongWordsReview;
+
+  /// No description provided for @wrongWordsReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review wrong words'**
+  String get wrongWordsReviewTitle;
+
+  /// No description provided for @wrongWordsReviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No wrong words are due right now. Correct reviews come back after 1, 3, 7, 14 and 30 days.'**
+  String get wrongWordsReviewEmpty;
+
+  /// No description provided for @wrongWordsReviewInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the correct word'**
+  String get wrongWordsReviewInputHint;
+
+  /// No description provided for @wrongWordsReviewCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get wrongWordsReviewCheck;
+
+  /// No description provided for @wrongWordsReviewNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get wrongWordsReviewNext;
+
+  /// No description provided for @wrongWordsReviewCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get wrongWordsReviewCorrect;
+
+  /// No description provided for @wrongWordsReviewWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect — correct answer: {word}'**
+  String wrongWordsReviewWrong(String word);
+
+  /// No description provided for @wrongWordsReviewNoContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the correct spelling'**
+  String get wrongWordsReviewNoContext;
+
+  /// No description provided for @wrongWordsReviewDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Review complete — {correct} of {total} correct'**
+  String wrongWordsReviewDone(int correct, int total);
+
   /// No description provided for @wrongWordsWrote.
   ///
   /// In en, this message translates to:

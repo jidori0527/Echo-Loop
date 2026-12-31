@@ -7207,6 +7207,41 @@ class AppLocalizationsTh extends AppLocalizations {
   String get pronunciationDrillAnswerFirst => 'เลือกคำที่คุณได้ยินก่อน';
 
   @override
+  String get wrongWordsReview => 'ทบทวน';
+
+  @override
+  String get wrongWordsReviewTitle => 'ทบทวนคำที่เขียนผิด';
+
+  @override
+  String get wrongWordsReviewEmpty =>
+      'ตอนนี้ยังไม่มีคำที่ครบกำหนดทบทวน เมื่อตอบถูกจะกลับมาอีกครั้งใน 1, 3, 7, 14 และ 30 วัน';
+
+  @override
+  String get wrongWordsReviewInputHint => 'พิมพ์คำที่ถูกต้อง';
+
+  @override
+  String get wrongWordsReviewCheck => 'ตรวจสอบ';
+
+  @override
+  String get wrongWordsReviewNext => 'ถัดไป';
+
+  @override
+  String get wrongWordsReviewCorrect => 'ถูกต้อง';
+
+  @override
+  String wrongWordsReviewWrong(String word) {
+    return 'ผิด — คำตอบที่ถูก: $word';
+  }
+
+  @override
+  String get wrongWordsReviewNoContext => 'เขียนคำที่ถูกต้อง';
+
+  @override
+  String wrongWordsReviewDone(int correct, int total) {
+    return 'ทบทวนเสร็จ — ถูก $correct จาก $total';
+  }
+
+  @override
   String wrongWordsWrote(String text) {
     return 'คุณเขียนว่า: $text';
   }

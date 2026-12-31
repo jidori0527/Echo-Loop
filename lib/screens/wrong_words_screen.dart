@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/wrong_words_store.dart';
+import 'wrong_word_review_screen.dart';
 
 /// 错词本：展示听写/跟读中收集的错词，支持逐个删除与清空。
 class WrongWordsScreen extends StatefulWidget {
@@ -52,10 +53,24 @@ class _WrongWordsScreenState extends State<WrongWordsScreen> {
             valueListenable: WrongWordStore.instance.entries,
             builder: (context, entries, _) => entries.isEmpty
                 ? const SizedBox.shrink()
-                : IconButton(
-                    tooltip: l10n.wrongWordsClear,
-                    onPressed: () => _confirmClear(l10n),
-                    icon: const Icon(Icons.delete_sweep_outlined),
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: l10n.wrongWordsReview,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const WrongWordReviewScreen(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.school_outlined),
+                      ),
+                      IconButton(
+                        tooltip: l10n.wrongWordsClear,
+                        onPressed: () => _confirmClear(l10n),
+                        icon: const Icon(Icons.delete_sweep_outlined),
+                      ),
+                    ],
                   ),
           ),
         ],

@@ -3853,6 +3853,33 @@
   "@pronunciationDrillRetryWrong": {},
   "pronunciationDrillAnswerFirst": "Choose the word you hear first",
   "@pronunciationDrillAnswerFirst": {},
+  "wrongWordsReview": "Review",
+  "wrongWordsReviewTitle": "Review wrong words",
+  "wrongWordsReviewEmpty": "No wrong words are due right now. Correct reviews come back after 1, 3, 7, 14 and 30 days.",
+  "wrongWordsReviewInputHint": "Type the correct word",
+  "wrongWordsReviewCheck": "Check",
+  "wrongWordsReviewNext": "Next",
+  "wrongWordsReviewCorrect": "Correct",
+  "wrongWordsReviewWrong": "Incorrect — correct answer: {word}",
+  "@wrongWordsReviewWrong": {
+    "placeholders": {
+        "word": {
+          "type": "String"
+        }
+    }
+  },
+  "wrongWordsReviewNoContext": "Write the correct spelling",
+  "wrongWordsReviewDone": "Review complete — {correct} of {total} correct",
+  "@wrongWordsReviewDone": {
+    "placeholders": {
+        "correct": {
+          "type": "int"
+        },
+        "total": {
+          "type": "int"
+        }
+    }
+  },
   "wrongWordsWrote": "You wrote: {text}",
   "@wrongWordsWrote": {
     "placeholders": {

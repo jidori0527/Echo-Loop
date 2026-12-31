@@ -2959,5 +2959,32 @@
   "pronunciationDrillRecordSummary": "录音跟读平均 {average} 分（{count} 题）",
   "pronunciationDrillRetryWrong": "重练错题",
   "pronunciationDrillAnswerFirst": "先选出听到的词",
+  "wrongWordsReview": "复习",
+  "wrongWordsReviewTitle": "错词复习",
+  "wrongWordsReviewEmpty": "现在没有到期的错词。答对后复习间隔按 1、3、7、14、30 天逐步拉长。",
+  "wrongWordsReviewInputHint": "输入正确的单词",
+  "wrongWordsReviewCheck": "检查",
+  "wrongWordsReviewNext": "下一个",
+  "wrongWordsReviewCorrect": "答对了",
+  "wrongWordsReviewWrong": "写错了，正确答案：{word}",
+  "@wrongWordsReviewWrong": {
+    "placeholders": {
+        "word": {
+          "type": "String"
+        }
+    }
+  },
+  "wrongWordsReviewNoContext": "写出正确拼写",
+  "wrongWordsReviewDone": "本轮复习完成——答对 {correct} / {total}",
+  "@wrongWordsReviewDone": {
+    "placeholders": {
+        "correct": {
+          "type": "int"
+        },
+        "total": {
+          "type": "int"
+        }
+    }
+  },
   "wrongWordsWrote": "写成了：{text}"
 }

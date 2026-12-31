@@ -106,10 +106,10 @@ class WrongWordStore {
           sourceSentence: sourceSentence ?? old?.sourceSentence,
         );
       }
+      // 错词历史完整保存，不再按展示上限截断：截断会永久丢掉更早的错词。
       final merged = byWord.values.toList()
         ..sort((a, b) => b.lastAtMs.compareTo(a.lastAtMs));
-      final capped = merged.length > 200 ? merged.sublist(0, 200) : merged;
-      entries.value = List<WrongWordEntry>.unmodifiable(capped);
+      entries.value = List<WrongWordEntry>.unmodifiable(merged);
       await _persist();
     } catch (_) {
       // 内存里已收进错词；持久化失败不影响听写结果

@@ -55,4 +55,14 @@ void main() {
       ['Tasche'],
     );
   });
+
+  test('错词历史不再被 200 条展示上限截断', () async {
+    final words = [for (var i = 0; i < 260; i++) 'Wort$i'];
+    await WrongWordStore.instance.recordErrors(words);
+    expect(WrongWordStore.instance.entries.value, hasLength(260));
+    // 重启后仍然完整恢复。
+    WrongWordStore.instance.resetForTest();
+    await WrongWordStore.instance.ensureLoaded();
+    expect(WrongWordStore.instance.entries.value, hasLength(260));
+  });
 }

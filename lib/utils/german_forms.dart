@@ -199,4 +199,6 @@ const Set<String> _foldGuards = {
   'schon', // schön→schon
   'wurd', // würde→wurd、wurde→wurd
   'mass', // Maße→mass、Masse→mass
+  'war', // wäre→ware→war，不能和 Ware 合并
+  'kuch', // Küchen→kuchen→kuch，不能和 Kuchen 合并
 };

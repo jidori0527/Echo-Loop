@@ -157,6 +157,9 @@ void main() {
       expect(germanLemma('Miete'), isNot(germanLemma('mieten')));
       expect(germanLemma('Steuer'), isNot(germanLemma('steuern')));
       expect(germanLemma('Lehrer'), isNot(germanLemma('lehren')));
+      // 变音折叠后撞上基础词的误合并（Küchen/Kuchen、wäre/Ware）。
+      expect(germanLemma('Küchen'), isNot(germanLemma('Kuchen')));
+      expect(germanLemma('wäre'), isNot(germanLemma('Ware')));
       expect(germanLemma('schöner'), germanLemma('schön'));
     });
 

@@ -1773,14 +1773,18 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _ensureLearnedWordFormColumns() async {
     if (!await _tableExists('learned_word_forms')) return;
     await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
+    // 不仅补 NULL：词元启发式规则收紧后（如 Küchen/Kuchen 不再合并），
+    // 旧版本写入的 lemma 也要按当前规则重算，否则同一单词会被拆成两个统计单元。
     final rows = await customSelect(
-      'SELECT id, word_form FROM learned_word_forms WHERE lemma IS NULL',
+      'SELECT id, word_form, lemma FROM learned_word_forms',
     ).get();
     for (final row in rows) {
+      final expected = germanLemma(row.read<String>('word_form'));
+      if (row.read<String?>('lemma') == expected) continue;
       await customUpdate(
         'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
         variables: [
-          Variable<String>(germanLemma(row.read<String>('word_form'))),
+          Variable<String>(expected),
           Variable<int>(row.read<int>('id')),
         ],
         updates: {learnedWordForms},

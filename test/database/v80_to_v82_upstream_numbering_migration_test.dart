@@ -1,8 +1,9 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:drift/native.dart';
 import 'package:echo_loop/database/app_database.dart';
+import 'package:echo_loop/utils/german_forms.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
@@ -204,5 +205,38 @@ void main() {
         )
         .get();
     expect(rows.single.read<String?>('lemma'), isNotNull);
+  });
+
+
+  test('旧词元启发式写入的 lemma 会在打开时按当前规则重算', () async {
+    final directory = Directory.systemTemp.createTempSync('lemma_recalc_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/echo_loop.db');
+
+    var database = AppDatabase(
+      NativeDatabase(file, setup: configureAppDatabaseConnection),
+    );
+    await database.into(database.learnedWordForms).insert(
+      LearnedWordFormsCompanion.insert(
+        wordForm: 'küchen',
+        firstLearnedAt: DateTime.utc(2026),
+      ),
+    );
+    await database.customUpdate(
+      "UPDATE learned_word_forms SET lemma = 'kuch' WHERE word_form = 'küchen'",
+      updates: {database.learnedWordForms},
+    );
+    await database.close();
+
+    database = AppDatabase(
+      NativeDatabase(file, setup: configureAppDatabaseConnection),
+    );
+    addTearDown(database.close);
+    final row = await database
+        .customSelect('SELECT lemma FROM learned_word_forms WHERE word_form = ?',
+            variables: [Variable.withString('küchen')])
+        .getSingle();
+    expect(row.read<String?>('lemma'), germanLemma('küchen'));
+    expect(row.read<String?>('lemma'), isNot('kuch'));
   });
 }

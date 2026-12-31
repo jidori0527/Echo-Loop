@@ -8,11 +8,22 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import 'package:path/path.dart' as p;
 
+import 'embedded_subtitle_extractor.dart' show isGermanLanguageCode;
 import 'media_subtitle_style.dart';
 import 'app_logger.dart';
 import 'media_kit_debug_initializer.dart';
 import 'media_player_backend.dart';
 import 'video_frame_gate.dart';
+
+/// 从 media_kit 的音频轨列表里选与转录/剪辑/波形一致的那条：
+/// 德语优先，否则第一条；只有一条音轨或没有音轨时返回 null（保持自动）。
+AudioTrack? pickPreferredAudioTrack(List<AudioTrack> tracks) {
+  if (tracks.length <= 1) return null;
+  for (final track in tracks) {
+    if (isGermanLanguageCode(track.language)) return track;
+  }
+  return tracks.first;
+}
 
 /// media_kit 播放后端。只负责原生播放器适配，不承载业务播放流程。
 ///
@@ -22,6 +33,7 @@ class MediaKitPlayerBackend implements MediaPlayerBackend {
     : _player = player ?? _createPlayer() {
     _controller = VideoController(_player);
     _startVideoFrameGate();
+    _tracksSubscription = _player.stream.tracks.listen(_onTracksChanged);
   }
 
   static Player _createPlayer() {
@@ -33,6 +45,12 @@ class MediaKitPlayerBackend implements MediaPlayerBackend {
   Player? _keepAlivePlayer;
   late final VideoController _controller;
   StreamSubscription<VideoParams>? _videoParamsSubscription;
+
+  /// 当前媒体选中的音轨（与 FFmpeg 侧 preferredAudioMapForPath 同规则）。
+  StreamSubscription<Tracks>? _tracksSubscription;
+  AudioTrack? _preferredAudioTrack;
+  int? _preferredAudioTrackGeneration;
+  bool _acceptTrackEvents = false;
 
   /// 纹理随 [VideoController] 跨 [open] 复用，新媒体出帧前原生纹理仍是上一个
   /// 媒体的最后一帧；门控未放行前视频视图不绘制纹理，避免切换时闪现旧画面。
@@ -117,6 +135,9 @@ class MediaKitPlayerBackend implements MediaPlayerBackend {
       'open begin backend=${identityHashCode(this)} '
           'position=${initialPosition.inMilliseconds}ms',
     );
+    _preferredAudioTrack = null;
+    _preferredAudioTrackGeneration = null;
+    _acceptTrackEvents = false;
     // 必须先于 _player.open：新媒体的出帧信号可能在 open 返回前到达。
     _resetVideoFrameGate(filePath);
     _openPosition = initialPosition;
@@ -130,6 +151,8 @@ class MediaKitPlayerBackend implements MediaPlayerBackend {
       ),
       play: false,
     );
+    _acceptTrackEvents = true;
+    _applyPreferredAudioTrack(_player.state.tracks.audio);
     AppLogger.log(
       'MediaKitBackend',
       'open complete backend=${identityHashCode(this)} '
@@ -339,9 +362,48 @@ class MediaKitPlayerBackend implements MediaPlayerBackend {
     return _player.setVideoTrack(enabled ? VideoTrack.auto() : VideoTrack.no());
   }
 
+  /// media_kit 的轨道事件：多音轨媒体打开后按与 FFmpeg 相同的规则选轨。
+  /// 若先前锁定的轨道不在新列表里（媒体已切换），重新选一次。
+  void _onTracksChanged(Tracks tracks) {
+    if (_disposed || !_acceptTrackEvents) return;
+    final chosen = _preferredAudioTrack;
+    if (chosen != null &&
+        _preferredAudioTrackGeneration == _mediaGeneration &&
+        tracks.audio.any((t) => t.id == chosen.id)) {
+      return;
+    }
+    _applyPreferredAudioTrack(tracks.audio);
+  }
+
+  void _applyPreferredAudioTrack(List<AudioTrack> tracks) {
+    if (_disposed || !_acceptTrackEvents) return;
+    final chosen = pickPreferredAudioTrack(tracks);
+    if (chosen == null) return;
+    if (_preferredAudioTrackGeneration == _mediaGeneration &&
+        _preferredAudioTrack?.id == chosen.id) {
+      return;
+    }
+    _preferredAudioTrack = chosen;
+    _preferredAudioTrackGeneration = _mediaGeneration;
+    AppLogger.log(
+      'MediaKitBackend',
+      'multi audio tracks=${tracks.length} pick=${chosen.id} '
+          'lang=${chosen.language ?? '-'}',
+    );
+    unawaited(
+      _player.setAudioTrack(chosen).catchError((Object error) {
+        AppLogger.log('MediaKitBackend', 'setAudioTrack failed error=$error');
+      }),
+    );
+  }
+
   @override
   Future<void> setAudioTrackEnabled(bool enabled) {
-    return _player.setAudioTrack(enabled ? AudioTrack.auto() : AudioTrack.no());
+    if (!enabled) return _player.setAudioTrack(AudioTrack.no());
+    final chosen = _preferredAudioTrackGeneration == _mediaGeneration
+        ? _preferredAudioTrack
+        : null;
+    return _player.setAudioTrack(chosen ?? AudioTrack.auto());
   }
 
   @override
@@ -451,6 +513,7 @@ class MediaKitPlayerBackend implements MediaPlayerBackend {
       await _player.stop();
     } catch (_) {}
     await _videoParamsSubscription?.cancel();
+    await _tracksSubscription?.cancel();
     _controller.rect.removeListener(_onTextureRectChanged);
     await _player.dispose();
     await _keepAlivePlayer?.dispose();

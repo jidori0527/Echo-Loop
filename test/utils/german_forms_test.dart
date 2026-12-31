@@ -161,6 +161,16 @@ void main() {
       expect(germanLemma('Küchen'), isNot(germanLemma('Kuchen')));
       expect(germanLemma('wäre'), isNot(germanLemma('Ware')));
       expect(germanLemma('schöner'), germanLemma('schön'));
+
+      // 词干元音变化的不规则动词：变位形归到同一词元。
+      expect(germanLemma('liest'), germanLemma('lesen'));
+      expect(germanLemma('las'), germanLemma('lesen'));
+      expect(germanLemma('gelesen'), germanLemma('lesen'));
+      expect(germanLemma('kann'), germanLemma('können'));
+      expect(germanLemma('konnte'), germanLemma('können'));
+      expect(germanLemma('gekonnt'), germanLemma('können'));
+      expect(germanLemma('spricht'), germanLemma('sprechen'));
+      expect(germanLemma('gesprochen'), germanLemma('sprechen'));
     });
 
     test('短词与例外词不被削空或误并', () {

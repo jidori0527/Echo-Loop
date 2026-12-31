@@ -3827,6 +3827,14 @@ class AppLocalizationsTh extends AppLocalizations {
   String get privacyPolicy => 'นโยบายความเป็นส่วนตัว';
 
   @override
+  String get privacyPolicyLocalNote =>
+      'Echo Loop ฉบับภาษาเยอรมันเป็นไคลเอนต์การเรียนที่เก็บข้อมูลในเครื่องก่อน: ประโยคที่บันทึกไว้ คำที่เขียนผิด ความคืบหน้าการเรียน และประวัติคำบรรยาย เก็บอยู่ในฐานข้อมูลบนเครื่อง\n\nเมื่อใช้การถอดเสียงบนคลาวด์ คำอธิบาย AI และฟีเจอร์อื่น ๆ ไฟล์เสียงหรือข้อความที่เกี่ยวข้องจะถูกส่งไปยังที่อยู่บริการที่คุณตั้งค่าไว้ใน Settings เพื่อประมวลผล\n\nโค้ดที่ fork นี้แก้ไขเปิดเผยในรีโปนี้ นโยบายความเป็นส่วนตัวของ upstream ครอบคลุมฟีเจอร์เดิม ส่วนการประมวลผลที่เพิ่มโดย fork ให้ยึดตามโค้ด';
+
+  @override
+  String get privacyPolicyUpstreamAction =>
+      'ดูนโยบายความเป็นส่วนตัวของ upstream';
+
+  @override
   String processingFileOf(int current, int total) {
     return 'กำลังประมวลผล $current จาก $total...';
   }

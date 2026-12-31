@@ -6832,6 +6832,18 @@ abstract class AppLocalizations {
   /// **'Privacy Policy'**
   String get privacyPolicy;
 
+  /// No description provided for @privacyPolicyLocalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo Loop German edition is a local-first learning client: saved sentences, wrong words, study progress and subtitle history stay in the on-device database.\n\nWhen you use cloud transcription, AI explanations and similar features, the related audio or text is sent to the service address you configure in Settings for processing.\n\nCode changed by this fork is public in this repository. The upstream privacy policy covers original features; for fork-specific processing, the code is authoritative.'**
+  String get privacyPolicyLocalNote;
+
+  /// No description provided for @privacyPolicyUpstreamAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View upstream privacy policy'**
+  String get privacyPolicyUpstreamAction;
+
   /// No description provided for @processingFileOf.
   ///
   /// In en, this message translates to:

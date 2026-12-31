@@ -3665,6 +3665,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyPolicy => '隐私政策';
 
   @override
+  String get privacyPolicyLocalNote =>
+      'Echo Loop 德语版是本地优先的学习客户端：收藏句子、错词、学习进度与字幕历史都保存在本机数据库。\n\n使用云端转录、AI 讲解等功能时，相关音频或文本会发送到你在设置中配置的服务地址处理。\n\n本分支的改动代码公开在本仓库；上游隐私政策适用于原版功能，德语版新增处理以代码为准。';
+
+  @override
+  String get privacyPolicyUpstreamAction => '查看上游隐私政策';
+
+  @override
   String processingFileOf(int current, int total) {
     return '正在处理 $current/$total...';
   }

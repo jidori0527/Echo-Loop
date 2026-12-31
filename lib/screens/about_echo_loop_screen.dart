@@ -18,7 +18,8 @@ import '../widgets/app_toast.dart';
 ///
 /// 上游把 FAQ / 反馈 / 条款都指向 echo-loop.top 与飞书文档，德语版用户点进去
 /// 会看到原版英语产品的资料，故这里改指向本仓库：FAQ 用 README，反馈用 Issues。
-/// 服务条款与隐私政策暂时沿用上游站点（同一产品家族），待自建后再替换。
+/// 服务条款沿用上游站点（同一产品家族）；隐私政策改为应用内说明德语版处理方式，
+/// 并保留进入上游隐私政策的入口。
 const _repoUrl = 'https://github.com/jidori0527/Echo-Loop';
 const _faqUrl = 'https://github.com/jidori0527/Echo-Loop#readme';
 const _feedbackUrl = 'https://github.com/jidori0527/Echo-Loop/issues';
@@ -118,8 +119,7 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
               leading: _svgIcon(context, 'assets/icon/lock.svg'),
               title: Text(l10n.privacyPolicy),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () =>
-                  launchUrl(Uri.parse('https://www.echo-loop.top/privacy')),
+              onTap: () => _showPrivacyNote(l10n),
             ),
             ListTile(
               leading: const SizedBox(
@@ -231,5 +231,32 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
       ref.read(showDeveloperOptionsProvider.notifier).setEnabled(true);
       showMessageToast(context, l10n.developerOptionsEnabled);
     }
+  }
+
+  /// 应用内隐私说明：德语版本地优先的数据处理方式 + 上游隐私政策入口。
+  void _showPrivacyNote(AppLocalizations l10n) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.privacyPolicy),
+        content: SingleChildScrollView(child: Text(l10n.privacyPolicyLocalNote)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.ok),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              launchUrl(
+                Uri.parse('https://www.echo-loop.top/privacy'),
+                mode: LaunchMode.externalApplication,
+              );
+            },
+            child: Text(l10n.privacyPolicyUpstreamAction),
+          ),
+        ],
+      ),
+    );
   }
 }

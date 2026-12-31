@@ -80,6 +80,18 @@ void main() {
       expect(find.text(l10n.viewSourceCode), findsOneWidget);
     });
 
+    testWidgets('隐私政策改为应用内说明，含上游隐私政策入口', (tester) async {
+      await pumpAbout(tester);
+
+      await tester.ensureVisible(find.text(l10n.privacyPolicy));
+      await tester.tap(find.text(l10n.privacyPolicy));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.privacyPolicyLocalNote), findsOneWidget);
+      expect(find.text(l10n.privacyPolicyUpstreamAction), findsOneWidget);
+      expect(find.text(l10n.ok), findsOneWidget);
+    });
+
     testWidgets('点击检查更新会调用 manualCheck', (tester) async {
       _RecordingAppUpdate.calls = 0;
       await pumpAbout(tester);

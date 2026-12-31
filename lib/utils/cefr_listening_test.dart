@@ -199,9 +199,9 @@ List<CefrListeningQuestionView> buildCefrListeningSession({Random? random}) {
 }
 
 class CefrListeningOutcome {
-  /// 通过的最高等级（估算等级）：按等级加权得分，同时要求到该级为止
-  /// 的累计正确率至少 50%；不再要求每一级全部答对（错一道 A1 就跌到
-  /// A1 以下过于极端），也不允许只答对高等级题跳过基础等级。
+  /// 通过的最高等级（估算等级）：须同时满足三项——
+  /// 加权得分达到阈值、到该级为止累计正确率至少 50%、
+  /// 目标等级以及所有更低等级都至少答对 1 题（不允许无证据跳级）。
   final GermanCefrLevel? passedLevel;
   final int correctCount;
   final int total;

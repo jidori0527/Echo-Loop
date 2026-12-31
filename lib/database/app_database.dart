@@ -146,6 +146,9 @@ class AppDatabase extends _$AppDatabase {
         await _ensurePodcastColumns();
         // v73 网盘订阅列在部分已升级数据库中可能缺失，启动时幂等补齐。
         await _ensureCloudSubscriptionColumns();
+        // 上游 v81 与德语版同号不同迁移：上游库升级到 v83 会跳过 lemma 补列，
+        // 打开时幂等补齐并回填（已到 v83 的坏库同样自愈）。
+        await _ensureLearnedWordFormColumns();
       },
       onUpgrade: (Migrator m, int from, int to) async {
         // v51→v52：增加整数毫秒字段，保留旧秒字段兼容历史查询。
@@ -1759,6 +1762,29 @@ class AppDatabase extends _$AppDatabase {
       'cloud_folder_path',
     ]) {
       await _addColumnIfNotExists('collections', column, 'TEXT');
+    }
+  }
+
+  /// 确保已学词形表有 lemma 列并回填存量词元。
+  ///
+  /// 德语版 v79 给 learned_word_forms 加 lemma 用的是 `from < 74`，上游库
+  /// 从 v81 升到 v83 时该分支不会执行，countLemmas 会报 no such column: lemma。
+  /// 这里不依赖升级回调，每次打开都做一次幂等检查。
+  Future<void> _ensureLearnedWordFormColumns() async {
+    if (!await _tableExists('learned_word_forms')) return;
+    await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
+    final rows = await customSelect(
+      'SELECT id, word_form FROM learned_word_forms WHERE lemma IS NULL',
+    ).get();
+    for (final row in rows) {
+      await customUpdate(
+        'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
+        variables: [
+          Variable<String>(germanLemma(row.read<String>('word_form'))),
+          Variable<int>(row.read<int>('id')),
+        ],
+        updates: {learnedWordForms},
+      );
     }
   }
 

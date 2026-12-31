@@ -117,4 +117,92 @@ void main() {
         .get();
     expect(lemmaColumns.map((row) => row.read<String>('name')), contains('lemma'));
   });
+
+
+  test('上游 v81 库（learned_word_forms 缺 lemma）升到 v83 后自动补列并回填', () async {
+    final directory = Directory.systemTemp.createTempSync('upstream_v81_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/echo_loop.db');
+
+    var database = AppDatabase(
+      NativeDatabase(file, setup: configureAppDatabaseConnection),
+    );
+    for (final wordForm in ['häuser', 'häuserinnen']) {
+      await database.into(database.learnedWordForms).insert(
+        LearnedWordFormsCompanion.insert(
+          wordForm: wordForm,
+          firstLearnedAt: DateTime.utc(2026),
+        ),
+      );
+    }
+    await database.close();
+
+    final raw = sqlite.sqlite3.open(file.path);
+    try {
+      raw.execute('ALTER TABLE learned_word_forms DROP COLUMN lemma');
+      raw.execute('PRAGMA user_version = 81');
+    } finally {
+      raw.close();
+    }
+
+    database = AppDatabase(
+      NativeDatabase(file, setup: configureAppDatabaseConnection),
+    );
+    addTearDown(database.close);
+
+    final columns = await database
+        .customSelect("PRAGMA table_info('learned_word_forms')")
+        .get();
+    expect(
+      columns.map((row) => row.read<String>('name')),
+      contains('lemma'),
+    );
+    final rows = await database
+        .customSelect(
+          'SELECT word_form, lemma FROM learned_word_forms ORDER BY id',
+        )
+        .get();
+    for (final row in rows) {
+      expect(row.read<String?>('lemma'), isNotNull);
+    }
+    expect(await database.learnedWordFormDao.countLemmas(), greaterThan(0));
+  });
+
+  test('已到 v83 但缺 lemma 的库打开时也自愈（不依赖升级回调）', () async {
+    final directory = Directory.systemTemp.createTempSync('broken_v83_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/echo_loop.db');
+
+    var database = AppDatabase(
+      NativeDatabase(file, setup: configureAppDatabaseConnection),
+    );
+    await database.into(database.learnedWordForms).insert(
+      LearnedWordFormsCompanion.insert(
+        wordForm: 'geblieben',
+        firstLearnedAt: DateTime.utc(2026),
+      ),
+    );
+    await database.close();
+
+    final raw = sqlite.sqlite3.open(file.path);
+    try {
+      raw.execute('ALTER TABLE learned_word_forms DROP COLUMN lemma');
+      raw.execute('PRAGMA user_version = 83');
+    } finally {
+      raw.close();
+    }
+
+    database = AppDatabase(
+      NativeDatabase(file, setup: configureAppDatabaseConnection),
+    );
+    addTearDown(database.close);
+
+    expect(await database.learnedWordFormDao.countLemmas(), 1);
+    final rows = await database
+        .customSelect(
+          'SELECT word_form, lemma FROM learned_word_forms',
+        )
+        .get();
+    expect(rows.single.read<String?>('lemma'), isNotNull);
+  });
 }

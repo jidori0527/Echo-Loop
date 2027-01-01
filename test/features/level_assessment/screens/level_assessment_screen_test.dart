@@ -883,6 +883,7 @@ void main() {
       const ValueKey('selection_toolbar_button_解析'),
     );
 
+    // 外层遮蔽由引导页控制；句子卡片内部另有一层，这里只看外层。
     bool isTranscriptVisible(WidgetTester tester) => tester
         .widgetList<TranscriptVisibilityMask>(
           find.byType(TranscriptVisibilityMask),

@@ -1711,7 +1711,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String favoritesBookmarkCount(int count) {
-    return '$count 个句子';
+    return '$count 句';
   }
 
   @override
@@ -7064,4 +7064,82 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get guidedLessonDoneEncouragement => '每天练透一点，让听说能力稳步提升。';
+
+  @override
+  String get miniPlayerOpen => '小窗播放';
+
+  @override
+  String get miniPlayerOpenFailed => '无法切换到小窗，请重试';
+
+  @override
+  String get miniPlayerRestore => '还原窗口';
+
+  @override
+  String get miniPlayerSettings => '小窗设置';
+
+  @override
+  String get miniPlayerShowControls => '显示播放控制';
+
+  @override
+  String get miniPlayerCloseSettings => '关闭小窗设置';
+
+  @override
+  String get miniPlayerShowSubtitle => '字幕';
+
+  @override
+  String get miniPlayerShowVideo => '画面';
+
+  @override
+  String get miniPlayerOpacity => '不透明度';
+
+  @override
+  String get miniPlayerSubtitleSize => '字号';
+
+  @override
+  String get miniPlayerAutoSize => '自动';
+
+  @override
+  String get miniPlayerLoopSettings => '循环设置';
+
+  @override
+  String get miniPlayerRewind => '后退 10 秒';
+
+  @override
+  String get miniPlayerFastForward => '前进 10 秒';
+
+  @override
+  String get miniPlayerSubtitleColor => '颜色';
+
+  @override
+  String get miniPlayerStyle => '样式';
+
+  @override
+  String get miniPlayerStyleLight => '白色';
+
+  @override
+  String get miniPlayerStyleDark => '深色';
+
+  @override
+  String get miniPlayerStyleAuto => '自动';
+
+  @override
+  String get miniPlayerColorDefault => '默认';
+
+  @override
+  String get miniPlayerColorYellow => '黄色';
+
+  @override
+  String get miniPlayerColorGreen => '绿色';
+
+  @override
+  String get miniPlayerColorBlue => '蓝色';
+
+  @override
+  String get miniPlayerColorOrange => '橙色';
+
+  @override
+  String get miniPlayerColorPink => '粉色';
+
+  @override
+  String get favoritesItemReview => '复习';
 }

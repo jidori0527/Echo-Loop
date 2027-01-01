@@ -7451,4 +7451,83 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get guidedLessonDoneEncouragement =>
       'ฝึกนิดหน่อยทุกวันจะค่อย ๆ สร้างการฟังและการพูดให้แข็งแรง';
+
+  @override
+  String get miniPlayerOpen => 'เครื่องเล่นขนาดย่อ';
+
+  @override
+  String get miniPlayerOpenFailed =>
+      'ไม่สามารถสลับไปเครื่องเล่นขนาดย่อได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get miniPlayerRestore => 'คืนหน้าต่าง';
+
+  @override
+  String get miniPlayerSettings => 'ตั้งค่าเครื่องเล่นขนาดย่อ';
+
+  @override
+  String get miniPlayerShowControls => 'แสดงปุ่มควบคุมการเล่น';
+
+  @override
+  String get miniPlayerCloseSettings => 'ปิดการตั้งค่าเครื่องเล่นขนาดย่อ';
+
+  @override
+  String get miniPlayerShowSubtitle => 'คำบรรยาย';
+
+  @override
+  String get miniPlayerShowVideo => 'วิดีโอ';
+
+  @override
+  String get miniPlayerOpacity => 'ความทึบแสง';
+
+  @override
+  String get miniPlayerSubtitleSize => 'ขนาดตัวอักษร';
+
+  @override
+  String get miniPlayerAutoSize => 'อัตโนมัติ';
+
+  @override
+  String get miniPlayerLoopSettings => 'ตั้งค่าการวนซ้ำ';
+
+  @override
+  String get miniPlayerRewind => 'ถอยหลัง 10 วินาที';
+
+  @override
+  String get miniPlayerFastForward => 'ไปข้างหน้า 10 วินาที';
+
+  @override
+  String get miniPlayerSubtitleColor => 'สี';
+
+  @override
+  String get miniPlayerStyle => 'สไตล์';
+
+  @override
+  String get miniPlayerStyleLight => 'สว่าง';
+
+  @override
+  String get miniPlayerStyleDark => 'มืด';
+
+  @override
+  String get miniPlayerStyleAuto => 'อัตโนมัติ';
+
+  @override
+  String get miniPlayerColorDefault => 'ค่าเริ่มต้น';
+
+  @override
+  String get miniPlayerColorYellow => 'เหลือง';
+
+  @override
+  String get miniPlayerColorGreen => 'เขียว';
+
+  @override
+  String get miniPlayerColorBlue => 'น้ำเงิน';
+
+  @override
+  String get miniPlayerColorOrange => 'ส้ม';
+
+  @override
+  String get miniPlayerColorPink => 'ชมพู';
+
+  @override
+  String get favoritesItemReview => 'ทบทวน';
 }

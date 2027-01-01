@@ -147,13 +147,15 @@ class _RetellReviewSheet extends ConsumerWidget {
     bool isPaidPlan,
   ) {
     if (state.phase == RetellReviewEvaluationPhase.failed) {
+      final detail = state.errorMessage?.trim();
       return _ReviewFailure(
         errorCode: state.errorCode,
-        message:
-            isPaidPlan &&
-                state.quotaReason == AiQuotaRejectionReason.exhausted &&
-                (state.errorCode == 'quota_exceeded' ||
-                    state.errorCode == 'transcription_quota_exceeded')
+        message: detail != null && detail.isNotEmpty
+            ? detail
+            : isPaidPlan &&
+                  state.quotaReason == AiQuotaRejectionReason.exhausted &&
+                  (state.errorCode == 'quota_exceeded' ||
+                      state.errorCode == 'transcription_quota_exceeded')
             ? aiQuotaPaidMessageFor(l10n, state.quotaRejection?.resetAt)
             : retellReviewErrorMessage(
                 l10n,

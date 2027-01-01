@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'app_logger.dart';
+import 'custom_ai_runtime.dart';
 import '../utils/text_normalize.dart';
 
 /// 自定义 AI 请求头：网关读取后按请求覆盖默认模型配置。
@@ -123,11 +124,7 @@ class CustomAiProfile {
     return trimmed.isEmpty ? config.model : trimmed;
   }
 
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'name': name,
-    ...config.toJson(),
-  };
+  Map<String, Object?> toJson() => {'id': id, 'name': name, ...config.toJson()};
 
   static CustomAiProfile? fromMap(Map<dynamic, dynamic> json) {
     final id = json['id'];
@@ -163,6 +160,9 @@ class CustomAiProfilesSnapshot {
     }
     return null;
   }
+
+  /// 当前生效的是内置默认模型（没有选中任何自定义配置）。
+  bool get isUsingDefault => activeProfile == null;
 }
 
 /// 当前生效的自定义 AI 模型指纹，用于隔离模型相关缓存键。
@@ -236,8 +236,9 @@ class CustomAiConfigStore {
     await _storage.delete(key: _legacyStorageKey);
   }
 
-  static ({List<CustomAiProfile> profiles, String? activeId})?
-  _decodeProfiles(String raw) {
+  static ({List<CustomAiProfile> profiles, String? activeId})? _decodeProfiles(
+    String raw,
+  ) {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! Map) return null;
@@ -250,10 +251,7 @@ class CustomAiConfigStore {
         if (profile != null) list.add(profile);
       }
       final activeId = decoded['activeId'];
-      return (
-        profiles: list,
-        activeId: activeId is String ? activeId : null,
-      );
+      return (profiles: list, activeId: activeId is String ? activeId : null);
     } catch (_) {
       return null;
     }
@@ -287,7 +285,7 @@ class CustomAiConfigStore {
     } else {
       list.add(profile);
     }
-    final activeId = activate ? profile.id : (snapshot.activeId ?? profile.id);
+    final activeId = activate ? profile.id : snapshot.activeId;
     await _persist(list, activeId);
     return profile;
   }
@@ -299,11 +297,18 @@ class CustomAiConfigStore {
     await _persist([...profiles], profileId);
   }
 
-  /// 删除一条配置；删的是当前项时自动选第一条（还有的话）。
+  /// 切回自建默认模型：保留全部已保存配置，仅取消当前选择。
+  static Future<void> useDefault() async {
+    if (snapshot.activeId == null) return;
+    await _persist([...profiles], null);
+  }
+
+  /// 删除一条配置；删的是当前项时自动选剩余的第一条（再没有就回到默认模型）。
   static Future<void> deleteProfile(String profileId) async {
     final list = [...profiles]..removeWhere((p) => p.id == profileId);
-    final activeId = snapshot.activeId == profileId
-        ? null
+    final wasActive = snapshot.activeId == profileId;
+    final activeId = wasActive
+        ? (list.isEmpty ? null : list.first.id)
         : snapshot.activeId;
     await _persist(list, activeId);
   }
@@ -311,11 +316,7 @@ class CustomAiConfigStore {
   /// 兼容旧调用：保存/更新当前生效配置（没有则新增一条）。
   static Future<void> save(CustomAiConfig config) async {
     final active = activeProfile;
-    await saveProfile(
-      id: active?.id,
-      name: active?.name ?? '',
-      config: config,
-    );
+    await saveProfile(id: active?.id, name: active?.name ?? '', config: config);
   }
 
   /// 清除全部保存的配置，AI 功能回到默认模型。
@@ -338,9 +339,10 @@ class CustomAiConfigStore {
   }
 
   static void _publish(List<CustomAiProfile> profiles, String? activeId) {
+    // activeId == null 表示「使用内置默认模型」；只有指向不存在的配置时才归零。
     var selected = activeId;
-    if (selected == null || !profiles.any((p) => p.id == selected)) {
-      selected = profiles.isEmpty ? null : profiles.first.id;
+    if (selected != null && !profiles.any((p) => p.id == selected)) {
+      selected = null;
     }
     CustomAiProfile? active;
     for (final profile in profiles) {
@@ -373,15 +375,22 @@ class CustomAiConfigStore {
   }
 }
 
-/// 把自定义模型配置注入发往自建网关的 AI 请求。
+/// 把自定义模型配置注入发往自建网关的 AI 请求，并记录响应里的实际模型。
 ///
-/// 只对 AI 路径（`/api/v1/stream/`、`/api/v1/evaluate`）附带，其余请求不带，
-/// 避免把用户密钥发给无关接口。
+/// 只对 AI 路径（`/api/v1/stream/`、`/api/v1/dictionary/`）附带；ASR/TTS 等
+/// 无关链路一律不带，避免把用户密钥发给不调用 AI 的接口。
 class CustomAiHeadersInterceptor extends Interceptor {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final hasExplicitCustomHeaders =
+        options.headers.containsKey(kCustomAiBaseUrlHeader) ||
+        options.headers.containsKey(kCustomAiApiKeyHeader) ||
+        options.headers.containsKey(kCustomAiModelHeader);
     final config = CustomAiConfigStore.current;
-    if (config != null && config.isComplete && _isAiRequestPath(options.path)) {
+    if (!hasExplicitCustomHeaders &&
+        config != null &&
+        config.isComplete &&
+        isAiRequestPath(options.path)) {
       final normalized = config.normalizedConfig;
       options.headers[kCustomAiBaseUrlHeader] = normalized.baseUrl;
       options.headers[kCustomAiApiKeyHeader] = normalized.apiKey;
@@ -390,6 +399,29 @@ class CustomAiHeadersInterceptor extends Interceptor {
     handler.next(options);
   }
 
-  static bool _isAiRequestPath(String path) =>
-      path.contains('/api/v1/stream/') || path.contains('/api/v1/evaluate');
+  @override
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
+    if (isAiRequestPath(response.requestOptions.path)) {
+      final baseHeader =
+          response.requestOptions.headers[kCustomAiBaseUrlHeader];
+      CustomAiRuntimeStore.recordFromHeaders(
+        response.headers.map,
+        baseUrl: baseHeader is String ? baseHeader : null,
+      );
+    }
+    handler.next(response);
+  }
+
+  /// 只有真正调用 AI 的路径才允许携带用户 API Key。
+  /// 注意：`/api/v1/evaluate-review-basic`、`/api/v1/evaluate-listen-repeat`、
+  /// realtime-session 等是 ASR/本地评分链路，绝不能匹配。
+  static bool isAiRequestPath(String path) {
+    final uri = Uri.tryParse(path);
+    final normalized = uri != null ? uri.normalizePath().path : path;
+    return normalized.startsWith('/api/v1/stream/') ||
+        normalized.startsWith('/api/v1/dictionary/');
+  }
 }

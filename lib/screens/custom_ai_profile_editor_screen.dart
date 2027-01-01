@@ -7,14 +7,29 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/custom_ai_config.dart';
+import '../services/custom_ai_connectivity_tester.dart';
 import '../services/custom_ai_model_catalog.dart';
 import '../theme/app_theme.dart';
 
+/// 连通测试回调（测试可注入假实现，生产默认走 [CustomAiConnectivityTester.test]）。
+typedef CustomAiConnectivityTest = Future<CustomAiConnectivityResult> Function(
+  String baseUrl,
+  String apiKey,
+  String model,
+);
+
 class CustomAiProfileEditorScreen extends StatefulWidget {
-  const CustomAiProfileEditorScreen({super.key, this.profile});
+  const CustomAiProfileEditorScreen({
+    super.key,
+    this.profile,
+    this.connectivityTest,
+  });
 
   /// 为空表示新增配置；否则编辑已保存的配置。
   final CustomAiProfile? profile;
+
+  /// 可选：替换真实连通测试（仅测试使用）。
+  final CustomAiConnectivityTest? connectivityTest;
 
   @override
   State<CustomAiProfileEditorScreen> createState() =>
@@ -32,8 +47,10 @@ class _CustomAiProfileEditorScreenState
   bool _loadingModels = false;
   bool _obscureApiKey = true;
   bool _saving = false;
+  bool _testing = false;
   String? _notice;
   bool _noticeIsError = false;
+  CustomAiConnectivityResult? _testResult;
 
   @override
   void initState() {
@@ -46,9 +63,7 @@ class _CustomAiProfileEditorScreenState
     _apiKeyController = TextEditingController(
       text: profile?.config.apiKey ?? '',
     );
-    _modelController = TextEditingController(
-      text: profile?.config.model ?? '',
-    );
+    _modelController = TextEditingController(text: profile?.config.model ?? '');
   }
 
   @override
@@ -71,7 +86,10 @@ class _CustomAiProfileEditorScreenState
   Future<void> _refreshModels() async {
     final baseUrl = normalizeCustomAiBaseUrl(_baseUrlController.text);
     if (baseUrl.isEmpty) {
-      _showNotice(AppLocalizations.of(context)!.customAiUrlRequired, error: true);
+      _showNotice(
+        AppLocalizations.of(context)!.customAiUrlRequired,
+        error: true,
+      );
       return;
     }
     FocusScope.of(context).unfocus();
@@ -93,7 +111,8 @@ class _CustomAiProfileEditorScreenState
           _notice = AppLocalizations.of(context)!.customAiEmptyModels;
           _noticeIsError = true;
         } else {
-          _notice = AppLocalizations.of(context)!.customAiModelsFetched(models.length);
+          _notice = AppLocalizations.of(context)!
+              .customAiModelsFetched(models.length);
           _noticeIsError = false;
           if (!models.contains(currentModel)) {
             final saved = widget.profile?.config.model;
@@ -113,6 +132,67 @@ class _CustomAiProfileEditorScreenState
     }
   }
 
+  Future<void> _testConnection() async {
+    final baseUrl = normalizeCustomAiBaseUrl(_baseUrlController.text);
+    final model = _modelController.text.trim();
+    final apiKey = _apiKeyController.text.trim();
+    final l10n = AppLocalizations.of(context)!;
+    if (baseUrl.isEmpty) {
+      _showNotice(l10n.customAiUrlRequired, error: true);
+      return;
+    }
+    if (model.isEmpty) {
+      _showNotice(l10n.customAiUrlModelRequired, error: true);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _testing = true;
+      _notice = null;
+      _noticeIsError = false;
+      _testResult = null;
+    });
+    try {
+      final tester = widget.connectivityTest;
+      final result = tester != null
+          ? await tester(baseUrl, apiKey, model)
+          : await CustomAiConnectivityTester.test(
+              baseUrl: baseUrl,
+              apiKey: apiKey,
+              model: model,
+            );
+      if (!mounted) return;
+      setState(() {
+        _testing = false;
+        _testResult = result;
+        _notice = l10n.customAiTestSuccess(result.latencyMs);
+        _noticeIsError = false;
+      });
+    } on CustomAiConnectivityException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _testing = false;
+        _notice = l10n.customAiConnectivityFailed(error.message);
+        _noticeIsError = true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _testing = false;
+        _notice = l10n.customAiConnectivityFailed('$error');
+        _noticeIsError = true;
+      });
+    }
+  }
+
+  void _invalidateTestResult() {
+    if (_testResult == null && (_notice == null || _noticeIsError)) return;
+    setState(() {
+      _testResult = null;
+      if (!_noticeIsError) _notice = null;
+    });
+  }
+
   Future<void> _save() async {
     final config = CustomAiConfig(
       baseUrl: _baseUrlController.text,
@@ -120,7 +200,10 @@ class _CustomAiProfileEditorScreenState
       model: _modelController.text,
     ).normalizedConfig;
     if (config.baseUrl.isEmpty || config.model.isEmpty) {
-      _showNotice(AppLocalizations.of(context)!.customAiUrlModelRequired, error: true);
+      _showNotice(
+        AppLocalizations.of(context)!.customAiUrlModelRequired,
+        error: true,
+      );
       return;
     }
     setState(() {
@@ -222,6 +305,7 @@ class _CustomAiProfileEditorScreenState
                     controller: _baseUrlController,
                     keyboardType: TextInputType.url,
                     autocorrect: false,
+                    onChanged: (_) => _invalidateTestResult(),
                     decoration: const InputDecoration(
                       labelText: 'Base URL',
                       hintText: 'https://api.deepseek.com',
@@ -234,20 +318,22 @@ class _CustomAiProfileEditorScreenState
                     obscureText: _obscureApiKey,
                     autocorrect: false,
                     enableSuggestions: false,
+                    onChanged: (_) => _invalidateTestResult(),
                     decoration: InputDecoration(
                       labelText: 'API Key',
                       hintText: 'sk-...',
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
-                        tooltip: _obscureApiKey ? l10n.customAiShow : l10n.customAiHide,
+                        tooltip: _obscureApiKey
+                            ? l10n.customAiShow
+                            : l10n.customAiHide,
                         icon: Icon(
                           _obscureApiKey
                               ? Icons.visibility_off
                               : Icons.visibility,
                         ),
-                        onPressed: () => setState(
-                          () => _obscureApiKey = !_obscureApiKey,
-                        ),
+                        onPressed: () =>
+                            setState(() => _obscureApiKey = !_obscureApiKey),
                       ),
                     ),
                   ),
@@ -255,7 +341,10 @@ class _CustomAiProfileEditorScreenState
                   TextField(
                     controller: _modelController,
                     autocorrect: false,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) {
+                      _invalidateTestResult();
+                      setState(() {});
+                    },
                     decoration: InputDecoration(
                       labelText: l10n.customAiModel,
                       hintText: 'deepseek-chat',
@@ -278,6 +367,77 @@ class _CustomAiProfileEditorScreenState
                           : l10n.customAiRefreshModels,
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.s),
+                  OutlinedButton.icon(
+                    key: const ValueKey('custom-ai-test-button'),
+                    onPressed: _testing || _saving ? null : _testConnection,
+                    icon: _testing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.wifi_tethering),
+                    label: Text(
+                      _testing
+                          ? l10n.customAiTesting
+                          : l10n.customAiTestConnection,
+                    ),
+                  ),
+                  if (_testResult != null) ...[
+                    const SizedBox(height: AppSpacing.s),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.s),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${l10n.customAiConfiguredModel}: ',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            _testResult!.configuredModel,
+                            key: const ValueKey(
+                              'custom-ai-configured-model-value',
+                            ),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            '${l10n.customAiActualModel}: ',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            _testResult!.actualModel ??
+                                l10n.customAiActualModelUnknown,
+                            key: const ValueKey('custom-ai-actual-model-value'),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: _testResult!.actualDiffers
+                                  ? theme.colorScheme.error
+                                  : null,
+                            ),
+                          ),
+                          if (_testResult!.actualDiffers) ...[
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              l10n.customAiActualModelDifferent,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.error,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                   if (_models.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.s),
                     InputDecorator(
@@ -345,7 +505,9 @@ class _CustomAiProfileEditorScreenState
                           style: TextButton.styleFrom(
                             foregroundColor: theme.colorScheme.error,
                           ),
-                          child: Text(AppLocalizations.of(context)!.customAiDelete),
+                          child: Text(
+                            AppLocalizations.of(context)!.customAiDelete,
+                          ),
                         ),
                       ],
                     ],

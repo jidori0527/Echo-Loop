@@ -257,6 +257,17 @@ class ChatMessageBubble extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         markdown,
+        if (message.status == ChatMessageStatus.error &&
+            (message.errorMessage?.trim().isNotEmpty ?? false))
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+            child: Text(
+              message.errorMessage!.trim(),
+              style: textPrefs.applyTo(
+                TextStyle(color: theme.colorScheme.error, fontSize: 13),
+              ),
+            ),
+          ),
         if (message.status == ChatMessageStatus.error)
           _inlineAction(
             context,

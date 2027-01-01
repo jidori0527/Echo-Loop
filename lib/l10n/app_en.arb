@@ -3487,6 +3487,49 @@
   "customAiSelectModel": "Select model",
   "customAiSaving": "Saving…",
   "customAiSaveAndSwitch": "Save & switch",
+  "customAiDefaultProfile": "Built-in default model",
+  "customAiDefaultProfileHint": "Use the built-in default model; no custom API key is sent",
+  "customAiUsingDefault": "Using built-in default model",
+  "customAiSwitchedDefault": "Switched back to the built-in default model",
+  "customAiTestConnection": "Test connection",
+  "customAiTesting": "Testing…",
+  "customAiTestSuccess": "Connected ({ms} ms)",
+  "@customAiTestSuccess": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "customAiConfiguredModel": "Configured model",
+  "customAiActualModel": "Actual returned model",
+  "customAiActualModelUnknown": "Endpoint did not return a model name",
+  "customAiActualModelDifferent": "differs from configured",
+  "customAiLastActualModel": "Last actual model: {model}",
+  "@customAiLastActualModel": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiNoActualModelYet": "No actual model reported yet",
+  "customAiConnectivityFailed": "Connection test failed: {message}",
+  "@customAiConnectivityFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "customAiRequestFailed": "Custom AI request failed: {message}",
+  "@customAiRequestFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
   "settingsDefaultModel": "Default model",
   "dictAiArticleCases": "Definite article by case: Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
   "@dictAiArticleCases": {

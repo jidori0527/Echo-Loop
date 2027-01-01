@@ -6578,6 +6578,60 @@ class AppLocalizationsTh extends AppLocalizations {
   String get customAiSaveAndSwitch => 'บันทึกและสลับ';
 
   @override
+  String get customAiDefaultProfile => 'โมเดลเริ่มต้นในแอป';
+
+  @override
+  String get customAiDefaultProfileHint =>
+      'ใช้โมเดลเริ่มต้นของระบบ ไม่ส่งคีย์ API ภายนอก';
+
+  @override
+  String get customAiUsingDefault => 'กำลังใช้โมเดลเริ่มต้นในแอป';
+
+  @override
+  String get customAiSwitchedDefault => 'สลับกลับไปใช้โมเดลเริ่มต้นในแอปแล้ว';
+
+  @override
+  String get customAiTestConnection => 'ทดสอบการเชื่อมต่อ';
+
+  @override
+  String get customAiTesting => 'กำลังทดสอบ…';
+
+  @override
+  String customAiTestSuccess(int ms) {
+    return 'เชื่อมต่อสำเร็จ ($ms ms)';
+  }
+
+  @override
+  String get customAiConfiguredModel => 'โมเดลที่ตั้งค่า';
+
+  @override
+  String get customAiActualModel => 'โมเดลที่ส่งกลับจริง';
+
+  @override
+  String get customAiActualModelUnknown => 'ปลายทางไม่ได้ส่งชื่อโมเดลกลับ';
+
+  @override
+  String get customAiActualModelDifferent => 'ต่างจากที่ตั้งค่า';
+
+  @override
+  String customAiLastActualModel(String model) {
+    return 'โมเดลที่ส่งกลับล่าสุด: $model';
+  }
+
+  @override
+  String get customAiNoActualModelYet => 'ยังไม่มีการรายงานโมเดลจริง';
+
+  @override
+  String customAiConnectivityFailed(String message) {
+    return 'ทดสอบการเชื่อมต่อล้มเหลว: $message';
+  }
+
+  @override
+  String customAiRequestFailed(String message) {
+    return 'คำขอ AI ที่ตั้งค่าเองล้มเหลว: $message';
+  }
+
+  @override
   String get settingsDefaultModel => 'โมเดลเริ่มต้น';
 
   @override

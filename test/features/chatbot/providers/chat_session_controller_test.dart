@@ -17,6 +17,7 @@ import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
 import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
 import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
+import 'package:echo_loop/services/custom_ai_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -247,6 +248,33 @@ void main() {
     await ctrl(c).send('hi');
     expect(st(c).messages.last.status, ChatMessageStatus.error);
     expect(st(c).status, ChatSessionStatus.idle);
+  });
+
+  test('流内错误文案写入该条 errorMessage，供气泡明确展示', () async {
+    final api = _ScriptApi(
+      (_) =>
+          Stream<ChatTextFrame>.error(const ChatStreamException('自定义 AI 上游超时')),
+    );
+    final c = await make(api);
+    await ctrl(c).send('hi');
+    expect(st(c).messages.last.status, ChatMessageStatus.error);
+    expect(st(c).messages.last.errorMessage, '自定义 AI 上游超时');
+  });
+
+  test('自定义 AI 明确拒绝 → error 且保留具体原因', () async {
+    final api = _ScriptApi(
+      (_) => Stream<ChatTextFrame>.error(
+        const CustomAiRequestException(
+          code: 'custom_ai_upstream_auth',
+          message: '自定义 AI 鉴权失败：HTTP 401',
+          statusCode: 502,
+        ),
+      ),
+    );
+    final c = await make(api);
+    await ctrl(c).send('hi');
+    expect(st(c).messages.last.status, ChatMessageStatus.error);
+    expect(st(c).messages.last.errorMessage, '自定义 AI 鉴权失败：HTTP 401');
   });
 
   test('自然结束无 done 且非用户停止 → 该条 error 可重试', () async {

@@ -11662,6 +11662,96 @@ abstract class AppLocalizations {
   /// **'Save & switch'**
   String get customAiSaveAndSwitch;
 
+  /// No description provided for @customAiDefaultProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in default model'**
+  String get customAiDefaultProfile;
+
+  /// No description provided for @customAiDefaultProfileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the built-in default model; no custom API key is sent'**
+  String get customAiDefaultProfileHint;
+
+  /// No description provided for @customAiUsingDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Using built-in default model'**
+  String get customAiUsingDefault;
+
+  /// No description provided for @customAiSwitchedDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched back to the built-in default model'**
+  String get customAiSwitchedDefault;
+
+  /// No description provided for @customAiTestConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get customAiTestConnection;
+
+  /// No description provided for @customAiTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing…'**
+  String get customAiTesting;
+
+  /// No description provided for @customAiTestSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected ({ms} ms)'**
+  String customAiTestSuccess(int ms);
+
+  /// No description provided for @customAiConfiguredModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured model'**
+  String get customAiConfiguredModel;
+
+  /// No description provided for @customAiActualModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual returned model'**
+  String get customAiActualModel;
+
+  /// No description provided for @customAiActualModelUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint did not return a model name'**
+  String get customAiActualModelUnknown;
+
+  /// No description provided for @customAiActualModelDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'differs from configured'**
+  String get customAiActualModelDifferent;
+
+  /// No description provided for @customAiLastActualModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last actual model: {model}'**
+  String customAiLastActualModel(String model);
+
+  /// No description provided for @customAiNoActualModelYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No actual model reported yet'**
+  String get customAiNoActualModelYet;
+
+  /// No description provided for @customAiConnectivityFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection test failed: {message}'**
+  String customAiConnectivityFailed(String message);
+
+  /// No description provided for @customAiRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom AI request failed: {message}'**
+  String customAiRequestFailed(String message);
+
   /// No description provided for @settingsDefaultModel.
   ///
   /// In en, this message translates to:

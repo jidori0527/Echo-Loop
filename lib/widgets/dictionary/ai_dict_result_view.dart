@@ -18,6 +18,7 @@ import '../../features/subscription/models/premium_feature.dart';
 import '../../features/subscription/models/ai_quota_rejection.dart';
 import '../../features/subscription/utils/ai_quota_copy.dart';
 import '../../providers/pronunciation/pronunciation_providers.dart';
+import '../../services/custom_ai_error.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/german_forms.dart';
 import '../common/shimmer_placeholder.dart';
@@ -84,7 +85,7 @@ class AiDictResultView extends StatelessWidget {
     if (s is LookupQuotaExceeded) {
       return _quotaExceeded(context, s.reason, s.rejection);
     }
-    if (s is LookupError) return _error(context);
+    if (s is LookupError) return _error(context, s.error);
     if (s is LookupNotFound) return _empty(context);
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: AppSpacing.m),
@@ -105,7 +106,7 @@ class AiDictResultView extends StatelessWidget {
     );
   }
 
-  Widget _error(BuildContext context) {
+  Widget _error(BuildContext context, Object error) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Padding(
@@ -116,7 +117,9 @@ class AiDictResultView extends StatelessWidget {
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
-              l10n.aiLoadFailed,
+              aiErrorMessage(error) ?? l10n.aiLoadFailed,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.error,
               ),

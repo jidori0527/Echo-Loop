@@ -62,15 +62,13 @@ jobs:
         # 只有状态 2 才隔离重跑一次，重跑后仍异常同样失败；任何 failure 不再被忽略。
         run: |
           set +e
-          bash tool/run_fork_tests.sh \\
-            --file-reporter=json:test-results.json || true
+          bash tool/run_fork_tests.sh --file-reporter=json:test-results.json || true
           python3 tool/check_test_report.py test-results.json
           code=$?
           if [ "$code" -eq 2 ]; then
             echo "::warning::测试运行器异常（没有带错误载荷的失败用例），隔离重跑一次"
             cp test-results.json test-results-attempt1.json
-            bash tool/run_fork_tests.sh \\
-              --file-reporter=json:test-results.json || true
+            bash tool/run_fork_tests.sh --file-reporter=json:test-results.json || true
             python3 tool/check_test_report.py test-results.json
             code=$?
           fi

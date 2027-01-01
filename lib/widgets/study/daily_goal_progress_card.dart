@@ -6,7 +6,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 
-import '../../features/daily_goal_check_in/widgets/daily_check_in_share_icon.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/learning_progress_colors.dart';
@@ -21,15 +20,11 @@ class DailyGoalProgressCard extends StatelessWidget {
   /// 今天是否已打卡。已打卡后以打卡结果为准，即使之后调高目标也保持已完成状态。
   final bool isCheckedIn;
 
-  /// 点击「今日已打卡」后的操作；未提供时只展示状态。
-  final VoidCallback? onShareTap;
-
   const DailyGoalProgressCard({
     super.key,
     required this.studiedSeconds,
     required this.goalMinutes,
     required this.isCheckedIn,
-    this.onShareTap,
   });
 
   @override
@@ -46,13 +41,8 @@ class DailyGoalProgressCard extends StatelessWidget {
 
     final studiedMinutes = studiedSeconds ~/ 60;
 
-    final canShare = isCheckedIn && onShareTap != null;
-    final card = Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: canShare ? onShareTap : null,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
+    return Card(
+      child: Padding(
           padding: const EdgeInsets.all(AppSpacing.m),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,24 +65,12 @@ class DailyGoalProgressCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   if (isCheckedIn)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          l10n.dailyGoalTodayCheckedIn,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: palette.completed,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (canShare) ...[
-                          const SizedBox(width: 4),
-                          DailyCheckInShareIcon(
-                            color: palette.completed,
-                            size: 14,
-                          ),
-                        ],
-                      ],
+                    Text(
+                      l10n.dailyGoalTodayCheckedIn,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: palette.completed,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                 ],
               ),
@@ -129,10 +107,6 @@ class DailyGoalProgressCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
     );
-
-    if (!canShare) return card;
-    return Tooltip(message: l10n.shareCardShare, child: card);
   }
 }

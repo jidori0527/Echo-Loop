@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../../../services/ai_http_client_adapter.dart';
 import '../../../services/app_logger.dart';
 import '../../../services/backend_dio.dart';
+import '../../../services/custom_ai_error.dart';
 import '../../../services/runtime_endpoint_router.dart';
 import '../../../services/ndjson_stream.dart';
 import '../../../services/supabase_token_coordinator.dart';
@@ -161,6 +162,8 @@ class ChatApiClient implements ChatApi {
       '流式请求失败 ${response.requestOptions.uri} status=$status '
       'code=${errorMap?['code'] ?? '(空)'} error=${errorMap?['error'] ?? '(空)'}',
     );
+    final customError = parseCustomAiError(errorMap, statusCode: status);
+    if (customError != null) throw customError;
     if (status == 401) {
       throw const ChatAuthRequiredException();
     }

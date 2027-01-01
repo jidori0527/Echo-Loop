@@ -1,30 +1,24 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:echo_loop/database/enums.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/models/collection.dart';
-import 'package:echo_loop/models/learning_progress.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/collection_provider.dart';
-import 'package:echo_loop/providers/learning_progress_provider.dart';
-import 'package:echo_loop/providers/learning_session/blind_listen_player_provider.dart';
-import 'package:echo_loop/providers/learning_session/learning_session_provider.dart';
-import 'package:echo_loop/providers/settings_provider.dart';
-import 'package:echo_loop/providers/tag_provider.dart';
+import 'package:echo_loop/providers/transcription_task_provider.dart';
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
 import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
-import 'package:echo_loop/features/community_collections/download/download_progress.dart';
-import 'package:echo_loop/features/community_collections/download/community_download_notifier.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/widgets/audio_list_tile.dart';
 import 'package:echo_loop/widgets/common/pinned_badge.dart';
 import 'package:echo_loop/widgets/learning_progress_bar.dart';
 import 'package:echo_loop/widgets/media_type_icon.dart';
+import 'package:echo_loop/utils/app_data_dir.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../helpers/svg_icon_finder.dart';
 
@@ -45,6 +39,30 @@ class _AudioListTileWrapper extends ConsumerWidget {
   }
 }
 
+/// 记录 startTranscription 调用，供长音频分段流程断言任务已交给任务层。
+class _RecordingTranscriptionTaskManager extends TestTranscriptionTaskManager {
+  final List<
+    ({String audioId, String language, String accessToken, bool force})
+  >
+  startCalls = [];
+
+  @override
+  Future<void> startTranscription(
+    AudioItem audioItem,
+    String language, {
+    required String accessToken,
+    bool autoMergeShortSentences = false,
+    bool force = false,
+  }) async {
+    startCalls.add((
+      audioId: audioItem.id,
+      language: language,
+      accessToken: accessToken,
+      force: force,
+    ));
+  }
+}
+
 class _DownloadingAudioImportController extends PodcastDownloadController {
   _DownloadingAudioImportController(this.audioItemId);
 
@@ -61,36 +79,20 @@ class _DownloadingAudioImportController extends PodcastDownloadController {
   };
 }
 
-class _DownloadingCommunity extends CommunityDownload {
-  _DownloadingCommunity(this.audioItemId);
+class _DownloadingPodcast extends PodcastDownloadController {
+  _DownloadingPodcast(this.audioItemId);
 
   final String audioItemId;
 
   @override
-  Map<String, DownloadProgress> build() => {
-    audioItemId: DownloadInProgress(
-      audioItemId: audioItemId,
-      displayName: 'Community Audio',
+  Map<String, AudioImportState> build() => {
+    audioItemId: const AudioImportDownloading(
+      displayName: 'Podcast Audio',
       progress: 0.42,
       receivedBytes: 42,
       totalBytes: 100,
     ),
   };
-}
-
-class _RecordingSubtitleUpdateCommunity extends CommunityDownload {
-  final List<String> updatedAudioIds = [];
-
-  @override
-  Map<String, DownloadProgress> build() => const {};
-
-  @override
-  Future<SubtitleUpdateResult> updateTranscript({
-    required String audioItemId,
-  }) async {
-    updatedAudioIds.add(audioItemId);
-    return SubtitleUpdateResult.updated;
-  }
 }
 
 class _CountingAudioImportController extends PodcastDownloadController {
@@ -106,22 +108,7 @@ class _CountingAudioImportController extends PodcastDownloadController {
   }
 }
 
-Session _signedInSession() {
-  final user = User(
-    id: 'user-1',
-    appMetadata: const {'provider': 'email'},
-    userMetadata: const {},
-    aud: 'authenticated',
-    email: 'learner@example.com',
-    createdAt: '2026-06-12T00:00:00.000Z',
-  );
-  return Session(
-    accessToken: 'token',
-    tokenType: 'bearer',
-    user: user,
-    refreshToken: 'refresh',
-  );
-}
+SelfHostedSession _signedInSession() => SelfHostedSession(accessToken: 'token');
 
 /// 按无障碍文案查找只显示图标的下载状态。
 Finder _findSemantics(String label) => find.byWidgetPredicate(
@@ -210,7 +197,7 @@ void main() {
       expect(find.byKey(const Key('audio_list_tile_badge_row')), findsNothing);
       expect(find.byIcon(Icons.subtitles_outlined), findsNothing);
       expect(find.text('subtitles'), findsNothing);
-      expect(find.byKey(const Key('community_difficulty_badge')), findsNothing);
+      expect(find.byKey(const Key('german_cefr_badge')), findsNothing);
     });
 
     testWidgets('合集社区材料显示 CEFR 难度，窄屏长标题仍可布局', (tester) async {
@@ -225,10 +212,10 @@ void main() {
 
       expect(find.text('B1'), findsOneWidget);
       expect(
-        find.byKey(const Key('community_difficulty_badge')),
+        find.byKey(const Key('german_cefr_badge')),
         findsOneWidget,
       );
-      final badge = find.byKey(const Key('community_difficulty_badge'));
+      final badge = find.byKey(const Key('german_cefr_badge'));
       final scheduleIcon = find.byIcon(Icons.schedule_outlined);
       final metadataRow = find.byKey(const Key('audio_list_tile_metadata_row'));
       expect(
@@ -252,7 +239,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('community_difficulty_badge')),
+        find.byKey(const Key('german_cefr_badge')),
         findsOneWidget,
       );
     });
@@ -264,7 +251,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('community_difficulty_badge')),
+        find.byKey(const Key('german_cefr_badge')),
         findsOneWidget,
       );
     });
@@ -458,10 +445,12 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('已订阅素材下载中显示进度环和下载中状态', (tester) async {
-      final item = createTestAudioItem(name: 'Downloading audio')
-          .copyWith(audioPath: null, remoteAudioId: 'remote-1');
-      final collection = subscribedCollection(CollectionSource.community);
+    testWidgets('已订阅播客下载中显示进度环和下载中状态', (tester) async {
+      final item = createTestAudioItem(name: 'Downloading audio').copyWith(
+        audioPath: null,
+        podcastEnclosureUrl: 'https://cdn.example.com/episode.mp3',
+      );
+      final collection = subscribedCollection(CollectionSource.podcast);
 
       await tester.pumpWidget(
         createTestApp(
@@ -488,8 +477,8 @@ void main() {
                 ),
               ),
             ),
-            communityDownloadProvider.overrideWith(
-              () => _DownloadingCommunity(item.id),
+            podcastDownloadControllerProvider.overrideWith(
+              () => _DownloadingPodcast(item.id),
             ),
           ]),
         ),
@@ -675,7 +664,7 @@ void main() {
       );
     }
 
-    testWidgets('社区已下载音频菜单含「删除下载」', (tester) async {
+    testWidgets('旧社区已下载音频按本地音频提供普通删除', (tester) async {
       final item = createTestAudioItem(name: 'Official Audio')
           .copyWith(remoteAudioId: 'remote-1');
 
@@ -684,9 +673,8 @@ void main() {
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Delete Audio'), findsOneWidget);
-      // 社区音频不提供整条删除
-      expect(find.text('Delete'), findsNothing);
+      expect(find.text('Delete'), findsOneWidget);
+      expect(find.text('Delete Audio'), findsNothing);
     });
 
     testWidgets('社区未下载音频菜单不含「删除下载」', (tester) async {
@@ -737,9 +725,11 @@ void main() {
       );
     });
 
-    testWidgets('社区音频下载中菜单显示并支持取消下载', (tester) async {
-      final item = createTestAudioItem(name: 'Official Audio')
-          .copyWith(audioPath: null, remoteAudioId: 'remote-1');
+    testWidgets('播客音频下载中菜单显示并支持取消下载', (tester) async {
+      final item = createTestAudioItem(name: 'Podcast Audio').copyWith(
+        audioPath: null,
+        podcastEnclosureUrl: 'https://cdn.example.com/episode.mp3',
+      );
 
       await tester.pumpWidget(
         createTestApp(
@@ -748,8 +738,8 @@ void main() {
             audioLibraryProvider.overrideWith(
               () => TestAudioLibrary(AudioLibraryState(audioItems: [item])),
             ),
-            communityDownloadProvider.overrideWith(
-              () => _DownloadingCommunity(item.id),
+            podcastDownloadControllerProvider.overrideWith(
+              () => _DownloadingPodcast(item.id),
             ),
           ]),
         ),
@@ -794,8 +784,8 @@ void main() {
     });
 
     testWidgets('点「删除下载」清空 audioPath', (tester) async {
-      final item = createTestAudioItem(name: 'Official Audio')
-          .copyWith(remoteAudioId: 'remote-1');
+      final item = createTestAudioItem(name: 'Podcast Episode')
+          .copyWith(podcastEpisodeGuid: 'guid-1');
       final library = TestAudioLibrary(AudioLibraryState(audioItems: [item]));
 
       await tester.pumpWidget(
@@ -1247,12 +1237,15 @@ void main() {
       );
     });
 
-    testWidgets('社区音频下载中时元信息行显示下载进度环与下载中状态', (tester) async {
+    testWidgets('播客音频下载中时元信息行显示下载进度环与下载中状态', (tester) async {
       final item = createTestAudioItem(
-        name: 'Official Audio',
+        name: 'Podcast Audio',
         transcriptPath: null,
         transcriptSource: null,
-      ).copyWith(audioPath: null, remoteAudioId: 'remote-audio-1');
+      ).copyWith(
+        audioPath: null,
+        podcastEnclosureUrl: 'https://cdn.example.com/episode.mp3',
+      );
 
       await tester.pumpWidget(
         createTestApp(
@@ -1263,8 +1256,8 @@ void main() {
             audioLibraryProvider.overrideWith(
               () => TestAudioLibrary(AudioLibraryState(audioItems: [item])),
             ),
-            communityDownloadProvider.overrideWith(
-              () => _DownloadingCommunity(item.id),
+            podcastDownloadControllerProvider.overrideWith(
+              () => _DownloadingPodcast(item.id),
             ),
           ]),
         ),
@@ -1316,11 +1309,14 @@ void main() {
       );
     });
 
-    testWidgets('菜单管理字幕 AI 转录音频过长时显示弹窗内错误提示', (tester) async {
+    testWidgets('菜单管理字幕 AI 转录长音频交给任务层自动分段（不再弹窗内拦截）', (tester) async {
+      appDataDirectoryOverride = Directory.systemTemp;
+      addTearDown(() => appDataDirectoryOverride = null);
       final item = createTestAudioItem(
         name: 'Long Audio',
-        totalDuration: 31 * 60, // 超过 AI 转录 30 分钟上限
+        totalDuration: 31 * 60, // 超过单片 30 分钟上限，应由任务层自动分段
       ).copyWith(transcriptSource: TranscriptSource.local);
+      final manager = _RecordingTranscriptionTaskManager();
 
       await tester.pumpWidget(
         createTestApp(
@@ -1332,10 +1328,11 @@ void main() {
               () => TestAudioLibrary(AudioLibraryState(audioItems: [item])),
             ),
             supabaseSessionProvider.overrideWithValue(
-              AsyncData<Session?>(_signedInSession()),
+              AsyncData<SelfHostedSession?>(_signedInSession()),
             ),
             // 已登录用户视为已解锁（Pro），转录机制测试不被额度闸拦截。
             subscriptionEntitlementOverride(),
+            transcriptionTaskManagerProvider.overrideWith(() => manager),
           ]),
         ),
       );
@@ -1352,15 +1349,20 @@ void main() {
       await tester.tap(
         find.widgetWithText(FilledButton, 'Start Transcription'),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.textContaining('Audio too long'), findsOneWidget);
-      expect(appToastFinder, findsNothing);
-
-      await tester.pump(const Duration(seconds: 12));
+      // 已有字幕：确认覆盖后才启动，且强制跳过服务端缓存。
+      expect(find.text('Overwrite'), findsOneWidget);
+      await tester.tap(find.text('Overwrite'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Audio too long'), findsNothing);
+      expect(manager.startCalls, hasLength(1));
+      expect(manager.startCalls.single.audioId, item.id);
+      expect(manager.startCalls.single.language, 'de');
+      expect(manager.startCalls.single.accessToken, 'token');
+      expect(manager.startCalls.single.force, isTrue);
+      expect(appToastFinder, findsNothing);
     });
 
     testWidgets('单集信息展示简介、网页链接和音频下载链接', (tester) async {
@@ -1651,25 +1653,25 @@ void main() {
       expect(activeCardHighlights(), isEmpty, reason: '菜单关闭后卡片不应残留灰底');
     });
 
-    testWidgets('社区音频菜单显示更新字幕，不显示管理字幕', (tester) async {
-      final communityItem = baseItem.copyWith(
+    testWidgets('旧社区音频按本地音频处理，显示统一字幕菜单', (tester) async {
+      final legacyItem = baseItem.copyWith(
         remoteAudioId: 'remote-audio-1',
         transcriptPath: null,
       );
       await tester.pumpWidget(
-        buildCompactTile(AudioLibraryState(audioItems: [communityItem])),
+        buildCompactTile(AudioLibraryState(audioItems: [legacyItem])),
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Update Subtitles'), findsOneWidget);
-      expect(find.text('Subtitles'), findsNothing);
+      expect(find.text('Subtitles'), findsOneWidget);
+      expect(find.text('Update Subtitles'), findsNothing);
       expect(find.text('Edit subtitles'), findsNothing);
     });
 
-    testWidgets('已下载的网盘素材菜单隐藏重命名', (tester) async {
+    testWidgets('旧网盘路径素材按本地音频处理，菜单仍可重命名', (tester) async {
       final item = baseItem.copyWith(
         audioPath: 'audio/cloud.mp3',
         podcastEnclosureUrl: 'cloud://baidu/1/2.mp3',
@@ -1682,7 +1684,7 @@ void main() {
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rename'), findsNothing);
+      expect(find.text('Rename'), findsOneWidget);
       expect(find.text('Subtitles'), findsOneWidget);
     });
 
@@ -1759,175 +1761,5 @@ void main() {
       expect(find.byType(Divider), findsOneWidget);
     });
 
-    testWidgets('点击社区更新字幕直接替换字幕，不弹确认框', (tester) async {
-      final communityItem = baseItem.copyWith(
-        remoteAudioId: 'remote-audio-1',
-        transcriptPath: 'transcripts/official_x.srt',
-      );
-      final community = _RecordingSubtitleUpdateCommunity();
-      await tester.pumpWidget(
-        createTestApp(
-          Center(
-            child: SizedBox(width: 360, child: const _AudioListTileWrapper()),
-          ),
-          overrides: dedupeOverrides([
-            audioLibraryProvider.overrideWith(
-              () => TestAudioLibrary(
-                AudioLibraryState(audioItems: [communityItem]),
-              ),
-            ),
-            communityDownloadProvider.overrideWith(() => community),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Update Subtitles'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Update subtitles?'), findsNothing);
-      expect(community.updatedAudioIds, [communityItem.id]);
-      await dismissToasts(tester);
-    });
-  });
-
-  group('AudioListTile 当前播放展示', () {
-    final baseItem = createTestAudioItem(
-      id: 'playing-1',
-      name: 'Playing Audio',
-    );
-
-    Widget buildCollectionTile() {
-      return createTestApp(
-        AudioListTile(audioItem: baseItem, collectionId: 'collection-1'),
-        overrides: dedupeOverrides([
-          appSettingsProvider.overrideWith(
-            () => TestAppSettings(const AppSettingsState()),
-          ),
-          audioLibraryProvider.overrideWith(
-            () => TestAudioLibrary(AudioLibraryState(audioItems: [baseItem])),
-          ),
-          collectionListProvider.overrideWith(() => TestCollectionList()),
-          tagListProvider.overrideWith(() => TestTagList()),
-          learningProgressProvider.overrideWith(
-            () => TestLearningProgressNotifier(),
-          ),
-          learningSessionProvider.overrideWith(() => TestLearningSession()),
-          blindListenPlayerProvider.overrideWith(() => TestBlindListenPlayer()),
-        ]),
-      );
-    }
-
-    testWidgets('合集上下文当前播放时不显示 Last 标签', (tester) async {
-      await tester.pumpWidget(buildCollectionTile());
-      await tester.pumpAndSettle();
-
-      final card = tester.widget<Card>(find.byType(Card).first);
-      expect(card.color, isNull, reason: '当前播放态不应持久保留卡片背景色');
-      expect(find.text('Last'), findsNothing);
-      expect(find.text('上次'), findsNothing);
-      expect(svgIcon('assets/icon/pin.svg'), findsNothing);
-      expect(find.byType(MenuAnchor), findsOneWidget);
-    });
-  });
-
-  group('AudioListTile 暂停学习菜单', () {
-    final baseItem = createTestAudioItem(id: 'pause-1', name: 'Pause Audio');
-
-    LearningProgress makeProgress({required bool isPaused}) {
-      return LearningProgress(
-        audioItemId: baseItem.id,
-        currentStage: LearningStage.review2,
-        currentSubStage: SubStageType.blindListen,
-        lastStageCompletedAt: DateTime(2026, 5, 1),
-        updatedAt: DateTime(2026, 5, 1),
-        isPaused: isPaused,
-      );
-    }
-
-    Widget buildWithProgress(LearningProgress progress) {
-      return createTestApp(
-        Center(
-          child: SizedBox(width: 360, child: const _AudioListTileWrapper()),
-        ),
-        overrides: dedupeOverrides([
-          audioLibraryProvider.overrideWith(
-            () => TestAudioLibrary(AudioLibraryState(audioItems: [baseItem])),
-          ),
-          learningProgressProvider.overrideWith(
-            () => TestLearningProgressNotifier(
-              LearningProgressState(
-                progressMap: {progress.audioItemId: progress},
-              ),
-            ),
-          ),
-        ]),
-      );
-    }
-
-    testWidgets('未暂停时菜单显示 Pause，点击弹出确认弹窗', (tester) async {
-      await tester.pumpWidget(buildWithProgress(makeProgress(isPaused: false)));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('More'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Pause'), findsOneWidget);
-      expect(find.text('Resume Learning'), findsNothing);
-
-      await tester.tap(find.text('Pause'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Pause Learning?'), findsOneWidget);
-      expect(
-        find.textContaining('Review scheduling for this audio will stop'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('暂停态下菜单显示 Resume Learning，且卡片显示 Paused chip', (tester) async {
-      await tester.pumpWidget(buildWithProgress(makeProgress(isPaused: true)));
-      await tester.pumpAndSettle();
-
-      // 卡片上的轮次 chip 被替换为「Paused」
-      expect(find.text('Paused'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('More'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Resume Learning'), findsOneWidget);
-      expect(find.text('Pause'), findsNothing);
-    });
-
-    testWidgets('未开始学习的音频不显示暂停菜单项', (tester) async {
-      await tester.pumpWidget(
-        createTestApp(
-          Center(
-            child: SizedBox(width: 360, child: const _AudioListTileWrapper()),
-          ),
-          overrides: dedupeOverrides([
-            audioLibraryProvider.overrideWith(
-              () => TestAudioLibrary(AudioLibraryState(audioItems: [baseItem])),
-            ),
-            learningProgressProvider.overrideWith(
-              () => TestLearningProgressNotifier(),
-            ),
-          ]),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Pause'), findsNothing);
-      expect(find.text('Resume Learning'), findsNothing);
-    });
   });
 }

@@ -8,7 +8,7 @@ import 'package:echo_loop/features/chatbot/models/chat_message.dart';
 import 'package:echo_loop/features/chatbot/models/chat_role.dart';
 import 'package:echo_loop/features/chatbot/widgets/markdown_message.dart';
 import 'package:echo_loop/features/chatbot/widgets/message_bubble.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'package:echo_loop/models/subtitle_text_prefs.dart';
 import 'package:echo_loop/widgets/selection/selectable_content.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -102,32 +102,22 @@ void main() {
     expect(retried, isTrue);
   });
 
-  testWidgets('quotaBlocked 态说明升级收益并显示明确升级按钮', (tester) async {
-    var upgraded = false;
+  testWidgets('quotaBlocked 态说明额度已用尽且不提供订阅升级入口', (tester) async {
     await pumpChatWidget(
       tester,
       ChatMessageBubble(
         message: msg(content: '额度', status: ChatMessageStatus.quotaBlocked),
-        onUpgrade: () => upgraded = true,
       ),
     );
-    final upgrade = find.text("Not enough AI credits");
-    expect(upgrade, findsOneWidget);
+    expect(find.text('Not enough AI credits'), findsOneWidget);
     expect(
-      find.text('Upgrade to continue using this AI feature.'),
+      find.text(
+        "You've used up the free AI quota. Try again after it resets, or configure your own API key in AI settings.",
+      ),
       findsOneWidget,
     );
-    expect(find.text('Upgrade Now'), findsOneWidget);
-    expect(find.byType(FilledButton), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(FilledButton),
-        matching: find.byIcon(Icons.workspace_premium_outlined),
-      ),
-      findsNothing,
-    );
-    await tester.tap(find.text('Upgrade Now'));
-    expect(upgraded, isTrue);
+    expect(find.text('Upgrade Now'), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
   });
 
   testWidgets('authRequired 态显示 inline 登录并回调', (tester) async {
@@ -145,7 +135,7 @@ void main() {
     expect(signedIn, isTrue);
   });
 
-  testWidgets('quotaBlocked 免费版禁用态显示专属文案', (tester) async {
+  testWidgets('quotaBlocked 免费版禁用态显示专属文案且无订阅入口', (tester) async {
     await pumpChatWidget(
       tester,
       ChatMessageBubble(
@@ -157,14 +147,12 @@ void main() {
       ),
     );
 
+    expect(find.text('AI assistant is unavailable'), findsOneWidget);
     expect(
-      find.text("The free plan doesn't support AI assistant"),
+      find.text("This AI feature isn't available right now."),
       findsOneWidget,
     );
-    expect(
-      find.text('Upgrade to unlock this feature and more AI features.'),
-      findsOneWidget,
-    );
+    expect(find.text('Upgrade Now'), findsNothing);
   });
 
   testWidgets('assistant 内容渲染为可选中 markdown（自有选区内核）', (tester) async {

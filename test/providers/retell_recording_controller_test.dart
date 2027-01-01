@@ -1,27 +1,21 @@
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
-
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Session;
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
 
 import 'package:echo_loop/models/speech_practice_models.dart';
 import 'package:echo_loop/models/retell_review_evaluation.dart';
 import 'package:echo_loop/models/rating_thresholds.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_identity.dart';
+import 'package:echo_loop/features/ai_support/entitlement_provider.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart';
 import 'package:echo_loop/providers/retell_recording_controller_provider.dart';
 import 'package:echo_loop/services/sentence_ai_api_client.dart';
 import 'package:echo_loop/services/listen_repeat_rating_transcriber.dart';
 import 'package:echo_loop/services/listen_repeat_transcription_client.dart';
-import 'package:echo_loop/services/realtime_asr_client.dart';
 import 'package:echo_loop/services/retell_review_audio_preparer.dart';
 import 'package:echo_loop/providers/retell_review_evaluation_provider.dart'
     show retellReviewAudioPreparerProvider;
@@ -671,9 +665,8 @@ void main() {
       required _FakeSpeechPracticeBackend backend,
       required SentenceAiApiClient client,
       ListenRepeatTranscriptionClient? transcriptionClient,
-      RealtimeAsrRepository? realtimeAsrRepository,
       bool pro = false,
-      Session? session,
+      SelfHostedSession? session,
       void Function(String context)? onQuotaDivergence,
     }) {
       final container = ProviderContainer(
@@ -683,24 +676,16 @@ void main() {
             const LearningSettings(),
           ),
           speechPracticeBackendProvider.overrideWithValue(backend),
-          speechPracticeBackendProvider.overrideWithValue(backend),
           sentenceAiApiClientProvider.overrideWithValue(client),
           if (transcriptionClient != null)
             listenRepeatTranscriptionClientProvider.overrideWithValue(
               transcriptionClient,
             ),
-          if (realtimeAsrRepository != null)
-            realtimeAsrRepositoryProvider.overrideWithValue(
-              realtimeAsrRepository,
-            ),
           retellReviewAudioPreparerProvider.overrideWithValue(
             _TestReviewAudioPreparer(),
           ),
           supabaseSessionProvider.overrideWithValue(
-            AsyncData<Session?>(session),
-          ),
-          subscriptionIdentityProvider.overrideWithValue(
-            SubscriptionIdentity.anonymous,
+            AsyncData<SelfHostedSession?>(session),
           ),
           subscriptionEntitlementOverride(pro: pro),
           entitlementQuotaDivergenceHandlerProvider.overrideWithValue(
@@ -780,7 +765,7 @@ void main() {
       expect(transcriptionClient.calls, 0);
     });
 
-    test('德语版 premium 复述不走实时 ASR，改走同步音频基础评分', () async {
+    test('默认走同步云端基础评分：premium 也不走实时 ASR', () async {
       final backend = _FakeSpeechPracticeBackend();
       final client = _FakeReviewBasicApiClient(
         result: const RetellReviewBasicResult(
@@ -788,13 +773,9 @@ void main() {
           rating: RetellReviewBasicRating.fair,
         ),
       );
-      final realtimeRepository = _FakeRealtimeAsrRepository(
-        _FakeRealtimeAsrConnection('The shop closes at eight.'),
-      );
       final container = cloudContainer(
         backend: backend,
         client: client,
-        realtimeAsrRepository: realtimeRepository,
         pro: true,
         session: FakeSession(),
       );
@@ -811,7 +792,6 @@ void main() {
 
       final state = await recordAndStop(controller, container, backend);
 
-      expect(realtimeRepository.calls, 0);
       expect(client.calls, 1);
       expect(client.transcriptCalls, 0);
       expect(state.currentAttempt?.score, RatingThresholds.retell.fair);
@@ -827,7 +807,7 @@ void main() {
       );
     });
 
-    test('德语版 premium 复述：同步音频基础评分返回空转录时标记 noEnglishDetected', () async {
+    test('premium 复述：同步音频基础评分返回空转录时标记 noEnglishDetected', () async {
       final backend = _FakeSpeechPracticeBackend();
       final client = _FakeReviewBasicApiClient(
         result: const RetellReviewBasicResult(
@@ -835,13 +815,9 @@ void main() {
           rating: RetellReviewBasicRating.keepTrying,
         ),
       );
-      final realtimeRepository = _FakeRealtimeAsrRepository(
-        _FakeRealtimeAsrConnection('  '),
-      );
       final container = cloudContainer(
         backend: backend,
         client: client,
-        realtimeAsrRepository: realtimeRepository,
         pro: true,
         session: FakeSession(),
       );
@@ -858,7 +834,6 @@ void main() {
 
       final state = await recordAndStop(controller, container, backend);
 
-      expect(realtimeRepository.calls, 0);
       expect(client.calls, 1);
       expect(client.transcriptCalls, 0);
       expect(
@@ -866,118 +841,6 @@ void main() {
         SpeechPracticeAttemptStatus.noEnglishDetected,
       );
     });
-
-    test(
-      '实时 ASR 额度用尽不取消录音，结束后保留可回放录音 badge',
-      skip: '德语版自建网关无实时 ASR，改走同步基础评分',
-      () async {
-        final backend = _FakeSpeechPracticeBackend();
-        final client = _FakeReviewBasicApiClient();
-        final rejection = AiQuotaRejection(
-          resetAt: DateTime.utc(2027, 1),
-          plan: 'paid',
-        );
-        final realtimeRepository = _QuotaRealtimeAsrRepository(rejection);
-        final container = cloudContainer(
-          backend: backend,
-          client: client,
-          realtimeAsrRepository: realtimeRepository,
-          pro: true,
-          session: FakeSession(),
-        );
-        final controller = container.read(
-          retellRecordingControllerProvider.notifier,
-        );
-        addTearDown(
-          () => disposeTestResources(
-            controller: controller,
-            container: container,
-            backend: backend,
-          ),
-        );
-
-        await controller.startRecording(
-          promptId: 'retell:cloud:quota',
-          referenceText: 'Hello world',
-        );
-        await Future<void>.delayed(Duration.zero);
-
-        expect(
-          container.read(retellRecordingControllerProvider).phase,
-          RetellRecordingPhase.recording,
-        );
-        expect(backend.cancelSessionCalls, 0);
-
-        backend.emitSpeechStarted();
-        await controller.stopAndEvaluate(referenceText: 'Hello world');
-        final attempt = container
-            .read(retellRecordingControllerProvider)
-            .currentAttempt;
-
-        expect(attempt?.status, SpeechPracticeAttemptStatus.quotaExceeded);
-        expect(attempt?.hasRecording, isTrue);
-        expect(attempt?.errorMessage, isNull);
-        expect(attempt?.quotaRejection, rejection);
-        expect(backend.cancelSessionCalls, 0);
-        expect(client.calls, 0);
-      },
-    );
-
-    for (final (description, error) in [
-      ('录音期间连接失败', const RealtimeAsrException('request_failed', 'offline')),
-      ('一直未就绪', null),
-    ]) {
-      test(
-        '实时识别$description时继续录音，结束后保留可回放录音 badge',
-        skip: '德语版自建网关无实时 ASR，改走同步基础评分',
-        () async {
-          final backend = _FakeSpeechPracticeBackend();
-          final client = _FakeReviewBasicApiClient();
-          final container = cloudContainer(
-            backend: backend,
-            client: client,
-            realtimeAsrRepository: _UnavailableRealtimeAsrRepository(
-              error: error,
-            ),
-            pro: true,
-            session: FakeSession(),
-          );
-          final controller = container.read(
-            retellRecordingControllerProvider.notifier,
-          );
-          addTearDown(
-            () => disposeTestResources(
-              controller: controller,
-              container: container,
-              backend: backend,
-            ),
-          );
-
-          await controller.startRecording(
-            promptId: 'retell:cloud:offline',
-            referenceText: 'Hello world',
-          );
-          await pumpEventQueue();
-          expect(
-            container.read(retellRecordingControllerProvider).phase,
-            RetellRecordingPhase.recording,
-          );
-
-          backend.emitSpeechStarted();
-          await controller.stopAndEvaluate(referenceText: 'Hello world');
-          final state = container.read(retellRecordingControllerProvider);
-
-          expect(backend.cancelSessionCalls, 0);
-          expect(state.phase, RetellRecordingPhase.idle);
-          expect(
-            state.currentAttempt?.status,
-            SpeechPracticeAttemptStatus.error,
-          );
-          expect(state.currentAttempt?.hasRecording, isTrue);
-          expect(client.calls, 0);
-        },
-      );
-    }
 
     test('额度用尽时保留录音、标记 quotaExceeded 并对账权益', () async {
       final backend = _FakeSpeechPracticeBackend();
@@ -1012,7 +875,7 @@ void main() {
       expect(reconciled, ['retellReview']);
     });
 
-    test('系统识别后端：停止录音后用平台转写本地评分，不调云端', () async {
+    test('Apple 系统识别后端可选：停止录音后用平台转写本地评分，不调云端', () async {
       final backend = _FakeSpeechPracticeBackend()
         ..onDeviceRecognition = true
         ..finalTranscript = 'Hello world';
@@ -1136,98 +999,6 @@ class _FakeReviewBasicApiClient extends SentenceAiApiClient {
       );
     }
     throw StateError('德语版不走实时转录文本评分');
-  }
-}
-
-class _FakeRealtimeAsrRepository extends RealtimeAsrRepository {
-  _FakeRealtimeAsrRepository(this.connection)
-    : super(RealtimeAsrSessionService(Dio()), const IoRealtimeAsrTransport());
-
-  final RealtimeAsrConnection connection;
-  int calls = 0;
-
-  @override
-  Future<RealtimeAsrConnection> openSession({
-    required RealtimeAsrFeature feature,
-    required String accessToken,
-    String language = 'en',
-  }) async {
-    calls += 1;
-    expect(feature, RealtimeAsrFeature.retellReview);
-    expect(accessToken, 'test-access-token');
-    return connection;
-  }
-}
-
-/// 实时识别不可用：[error] 为空时连接一直不就绪，否则连接直接失败。
-class _UnavailableRealtimeAsrRepository extends RealtimeAsrRepository {
-  _UnavailableRealtimeAsrRepository({this.error})
-    : super(RealtimeAsrSessionService(Dio()), const IoRealtimeAsrTransport());
-
-  final RealtimeAsrException? error;
-
-  @override
-  Future<RealtimeAsrConnection> openSession({
-    required RealtimeAsrFeature feature,
-    required String accessToken,
-    String language = 'en',
-  }) {
-    expect(feature, RealtimeAsrFeature.retellReview);
-    final failure = error;
-    return failure == null
-        ? Completer<RealtimeAsrConnection>().future
-        : Future<RealtimeAsrConnection>.error(failure);
-  }
-}
-
-class _QuotaRealtimeAsrRepository extends RealtimeAsrRepository {
-  _QuotaRealtimeAsrRepository(this.rejection)
-    : super(RealtimeAsrSessionService(Dio()), const IoRealtimeAsrTransport());
-
-  final AiQuotaRejection rejection;
-
-  @override
-  Future<RealtimeAsrConnection> openSession({
-    required RealtimeAsrFeature feature,
-    required String accessToken,
-    String language = 'en',
-  }) async {
-    expect(feature, RealtimeAsrFeature.retellReview);
-    throw RealtimeAsrException(
-      'quota_exceeded',
-      'quota used up',
-      quotaRejection: rejection,
-    );
-  }
-}
-
-class _FakeRealtimeAsrConnection implements RealtimeAsrConnection {
-  _FakeRealtimeAsrConnection(this.transcript);
-
-  final String transcript;
-  final StreamController<String> _transcripts =
-      StreamController<String>.broadcast();
-
-  @override
-  Future<void> get ready async {}
-
-  @override
-  Stream<String> get transcripts => _transcripts.stream;
-
-  @override
-  Future<String> get finalTranscript async => transcript;
-
-  @override
-  void addAudio(Uint8List pcmS16le) {}
-
-  @override
-  Future<String> finish({
-    Duration timeout = const Duration(seconds: 10),
-  }) async => transcript;
-
-  @override
-  Future<void> cancel() async {
-    await _transcripts.close();
   }
 }
 

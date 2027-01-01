@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Impeller 在窗口尺寸变化时可能取到尺寸不符的缓存画面并崩溃（flutter#185394）。
+	     升级到包含 flutter#192522 的 Flutter 版本后删除本项。 -->
+	<key>FLTEnableImpeller</key>
+	<false/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -18,19 +22,6 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Viewer</string>
-			<key>CFBundleURLName</key>
-			<string>top.echo-loop.paddle</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>echo-loop</string>
-			</array>
-		</dict>
-	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleVersion</key>
@@ -50,20 +41,7 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
-	<key>FirebaseAutomaticScreenReportingEnabled</key>
-	<false/>
 	<key>FLTEnableMergedPlatformUIThread</key>
 	<false/>
-	<!-- PostHog 原生自动初始化：在 applicationDidFinishLaunching 阶段
-	     完成 SDK setup，从而能捕获 Application Opened / Application Backgrounded
-	     等生命周期事件。macOS 使用 NSApplication.didResignActiveNotification
-	     作为"进入后台"信号（窗口失焦即触发），与 iOS didEnterBackground 行为略有差异，
-	     但事件捕获机制一致。 -->
-	<key>com.posthog.posthog.PROJECT_TOKEN</key>
-	<string>phc_s2ZWTJV3n57Tcz16OYZailIJroIUJhWEXmHMothJ5MZ</string>
-	<key>com.posthog.posthog.POSTHOG_HOST</key>
-	<string>https://us.i.posthog.com</string>
-	<key>com.posthog.posthog.CAPTURE_APPLICATION_LIFECYCLE_EVENTS</key>
-	<true/>
 </dict>
 </plist>

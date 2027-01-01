@@ -106,12 +106,6 @@ abstract class AppLocalizations {
   /// **'About'**
   String get about;
 
-  /// No description provided for @aboutCommunity.
-  ///
-  /// In en, this message translates to:
-  /// **'Join Community'**
-  String get aboutCommunity;
-
   /// No description provided for @account.
   ///
   /// In en, this message translates to:
@@ -226,12 +220,6 @@ abstract class AppLocalizations {
   /// **'No AI analysis available'**
   String get aiNoAnalysis;
 
-  /// No description provided for @aiQuotaExceededCta.
-  ///
-  /// In en, this message translates to:
-  /// **'Upgrade to Premium'**
-  String get aiQuotaExceededCta;
-
   /// No description provided for @aiQuotaExceededDismiss.
   ///
   /// In en, this message translates to:
@@ -247,20 +235,8 @@ abstract class AppLocalizations {
   /// No description provided for @aiQuotaExceededMessage.
   ///
   /// In en, this message translates to:
-  /// **'Upgrade to continue using this AI feature.'**
+  /// **'You\'ve used up the free AI quota. Try again after it resets, or configure your own API key in AI settings.'**
   String get aiQuotaExceededMessage;
-
-  /// No description provided for @aiQuotaExceededSubscribe.
-  ///
-  /// In en, this message translates to:
-  /// **'Upgrade Now'**
-  String get aiQuotaExceededSubscribe;
-
-  /// No description provided for @aiQuotaExceededTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'This month\'s free {feature} quota is used up'**
-  String aiQuotaExceededTitle(String feature);
 
   /// No description provided for @aiQuotaFeatureAnalysis.
   ///
@@ -322,46 +298,28 @@ abstract class AppLocalizations {
   /// **'AI word analysis'**
   String get aiQuotaFeatureWordAnalysis;
 
-  /// No description provided for @aiQuotaPaidGenericTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'High AI usage this period'**
-  String get aiQuotaPaidGenericTitle;
-
-  /// No description provided for @aiQuotaPaidMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Please try again later.'**
-  String get aiQuotaPaidMessage;
-
   /// No description provided for @aiQuotaPaidResetMessage.
   ///
   /// In en, this message translates to:
   /// **'AI assistance is paused until {resetDate}.'**
   String aiQuotaPaidResetMessage(String resetDate);
 
-  /// No description provided for @aiQuotaPaidTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'High usage of {feature} this period'**
-  String aiQuotaPaidTitle(String feature);
-
   /// No description provided for @aiQuotaUnsupportedGenericTitle.
   ///
   /// In en, this message translates to:
-  /// **'The free plan doesn\'t support this AI feature'**
+  /// **'This AI feature is unavailable'**
   String get aiQuotaUnsupportedGenericTitle;
 
   /// No description provided for @aiQuotaUnsupportedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Upgrade to unlock this feature and more AI features.'**
+  /// **'This AI feature isn\'t available right now.'**
   String get aiQuotaUnsupportedMessage;
 
   /// No description provided for @aiQuotaUnsupportedTitle.
   ///
   /// In en, this message translates to:
-  /// **'The free plan doesn\'t support {feature}'**
+  /// **'{feature} is unavailable'**
   String aiQuotaUnsupportedTitle(String feature);
 
   /// No description provided for @aiRetry.
@@ -466,132 +424,6 @@ abstract class AppLocalizations {
   /// **'Appearance & Sound'**
   String get appearance;
 
-  /// No description provided for @asrBackendOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'Echo Loop AI'**
-  String get asrBackendOffline;
-
-  /// No description provided for @asrBackendOfflineDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Use the app\'s AI model. It works offline after downloading'**
-  String get asrBackendOfflineDescription;
-
-  /// No description provided for @asrBackendPlatform.
-  ///
-  /// In en, this message translates to:
-  /// **'Apple AI'**
-  String get asrBackendPlatform;
-
-  /// No description provided for @asrBackendPlatformDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Use the built-in system speech recognition.No download needed'**
-  String get asrBackendPlatformDescription;
-
-  /// No description provided for @asrDeleteAllModelsConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete all downloaded Echo Loop speech recognition models? You can re-download them anytime.'**
-  String get asrDeleteAllModelsConfirm;
-
-  /// No description provided for @asrDownloadModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Download model'**
-  String get asrDownloadModel;
-
-  /// No description provided for @asrDownloadedModelsDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Not in use · {size}'**
-  String asrDownloadedModelsDesc(String size);
-
-  /// No description provided for @asrDownloadedModelsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloaded speech recognition models'**
-  String get asrDownloadedModelsTitle;
-
-  /// No description provided for @asrEngine.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech Engine'**
-  String get asrEngine;
-
-  /// No description provided for @asrModelAccurateDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'More accurate, but larger and slower.'**
-  String get asrModelAccurateDescription;
-
-  /// No description provided for @asrModelBalancedDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Balanced accuracy and speed.'**
-  String get asrModelBalancedDescription;
-
-  /// No description provided for @asrModelDownloadEstimate.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated download: ~{size}'**
-  String asrModelDownloadEstimate(String size);
-
-  /// No description provided for @asrModelDownloadFailedMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The download did not finish. Estimated download: ~{size}'**
-  String asrModelDownloadFailedMessage(String size);
-
-  /// No description provided for @asrModelDownloadFailedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech Recognition Model Download Failed'**
-  String get asrModelDownloadFailedTitle;
-
-  /// No description provided for @asrModelDownloadProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{progress} complete'**
-  String asrModelDownloadProgress(String progress);
-
-  /// No description provided for @asrModelDownloadRequiredTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech Recognition Model Required'**
-  String get asrModelDownloadRequiredTitle;
-
-  /// No description provided for @asrModelDownloadSettingsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'You can also choose another speech recognition model in Settings.'**
-  String get asrModelDownloadSettingsHint;
-
-  /// No description provided for @asrModelDownloadingMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated download: ~{size}'**
-  String asrModelDownloadingMessage(String size);
-
-  /// No description provided for @asrModelDownloadingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading Speech Recognition Model'**
-  String get asrModelDownloadingTitle;
-
-  /// No description provided for @asrModelFastDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Fastest. Best for low-end devices.'**
-  String get asrModelFastDescription;
-
-  /// No description provided for @audioBelongsToCollections.
-  ///
-  /// In en, this message translates to:
-  /// **'Also in: {names}'**
-  String audioBelongsToCollections(String names);
-
   /// No description provided for @audioClipboardNoValidLink.
   ///
   /// In en, this message translates to:
@@ -603,12 +435,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio issue'**
   String get audioContentDamagedWarning;
-
-  /// No description provided for @audioContentEmptyWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'Possibly empty'**
-  String get audioContentEmptyWarning;
 
   /// No description provided for @audioContentSilentWarning.
   ///
@@ -627,12 +453,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Description'**
   String get audioDetailDescription;
-
-  /// No description provided for @audioDetailDifficulty.
-  ///
-  /// In en, this message translates to:
-  /// **'Difficulty'**
-  String get audioDetailDifficulty;
 
   /// No description provided for @audioDetailNoDescription.
   ///
@@ -657,12 +477,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading'**
   String get audioDownloadInProgress;
-
-  /// No description provided for @audioDownloaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloaded'**
-  String get audioDownloaded;
 
   /// No description provided for @audioDownloading.
   ///
@@ -772,18 +586,6 @@ abstract class AppLocalizations {
   /// **'Not downloaded'**
   String get audioNotDownloaded;
 
-  /// No description provided for @audioNotInOtherCollections.
-  ///
-  /// In en, this message translates to:
-  /// **'Not in any other collection — safe to delete.'**
-  String get audioNotInOtherCollections;
-
-  /// No description provided for @audioQueued.
-  ///
-  /// In en, this message translates to:
-  /// **'Queued'**
-  String get audioQueued;
-
   /// No description provided for @audioReviewReminderDescription.
   ///
   /// In en, this message translates to:
@@ -850,281 +652,11 @@ abstract class AppLocalizations {
   /// **'This link is not a supported audio format'**
   String get audioUrlUnsupported;
 
-  /// No description provided for @authAppleAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Apple account'**
-  String get authAppleAccount;
-
-  /// No description provided for @authCheckEmailMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'We sent a 6-digit code to {email}.'**
-  String authCheckEmailMessage(String email);
-
-  /// No description provided for @authCheckEmailTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Check your email'**
-  String get authCheckEmailTitle;
-
-  /// No description provided for @authContinueWithApple.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with Apple'**
-  String get authContinueWithApple;
-
-  /// No description provided for @authContinueWithEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with Email Code'**
-  String get authContinueWithEmail;
-
-  /// No description provided for @authContinueWithGoogle.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with Google'**
-  String get authContinueWithGoogle;
-
-  /// No description provided for @authEmailInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a valid email'**
-  String get authEmailInvalid;
-
-  /// No description provided for @authEmailLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Email'**
-  String get authEmailLabel;
-
-  /// No description provided for @authEmailOtpAutoCreateHint.
-  ///
-  /// In en, this message translates to:
-  /// **'First-time use will create your account automatically.'**
-  String get authEmailOtpAutoCreateHint;
-
-  /// No description provided for @authEmailOtpDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your email and we will send a one-time code.'**
-  String get authEmailOtpDescription;
-
-  /// No description provided for @authEmailRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your email'**
-  String get authEmailRequired;
-
-  /// No description provided for @authEmailUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Email unavailable'**
-  String get authEmailUnavailable;
-
-  /// No description provided for @authGoogleAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Google account'**
-  String get authGoogleAccount;
-
-  /// No description provided for @authGoogleServicesOutdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Google services are outdated. Please update and try again.'**
-  String get authGoogleServicesOutdated;
-
-  /// No description provided for @authGoogleUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Google sign-in is unavailable on this device. Use an email code instead.'**
-  String get authGoogleUnavailable;
-
-  /// No description provided for @authOtpHelpText.
-  ///
-  /// In en, this message translates to:
-  /// **'Check spam if you do not see the email.'**
-  String get authOtpHelpText;
-
-  /// No description provided for @authOtpIncorrectOrExpired.
-  ///
-  /// In en, this message translates to:
-  /// **'Verification code is incorrect or expired.'**
-  String get authOtpIncorrectOrExpired;
-
-  /// No description provided for @authOtpInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a valid 6-digit code'**
-  String get authOtpInvalid;
-
-  /// No description provided for @authOtpLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'6-digit code'**
-  String get authOtpLabel;
-
-  /// No description provided for @authOtpRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the 6-digit code'**
-  String get authOtpRequired;
-
-  /// No description provided for @authOtpResent.
-  ///
-  /// In en, this message translates to:
-  /// **'A new code has been sent.'**
-  String get authOtpResent;
-
-  /// No description provided for @authPasswordLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Password'**
-  String get authPasswordLabel;
-
-  /// No description provided for @authPasswordRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your password'**
-  String get authPasswordRequired;
-
-  /// No description provided for @authPasswordTooShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Password must be at least 6 characters'**
-  String get authPasswordTooShort;
-
-  /// No description provided for @authPrivacyPolicy.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy Policy'**
-  String get authPrivacyPolicy;
-
-  /// No description provided for @authResendOtpButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Resend code'**
-  String get authResendOtpButton;
-
-  /// No description provided for @authResendOtpCountdown.
-  ///
-  /// In en, this message translates to:
-  /// **'{seconds}s until resend'**
-  String authResendOtpCountdown(int seconds);
-
-  /// No description provided for @authSendOtpButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Send Code'**
-  String get authSendOtpButton;
-
-  /// No description provided for @authSendingOtp.
-  ///
-  /// In en, this message translates to:
-  /// **'Sending code'**
-  String get authSendingOtp;
-
   /// No description provided for @authSignInButton.
   ///
   /// In en, this message translates to:
   /// **'Sign In'**
   String get authSignInButton;
-
-  /// No description provided for @authSignInTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to Echo Loop'**
-  String get authSignInTitle;
-
-  /// No description provided for @authSignOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign Out'**
-  String get authSignOut;
-
-  /// No description provided for @authSignedInStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in'**
-  String get authSignedInStatus;
-
-  /// No description provided for @authSignedInWithApple.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in with Apple'**
-  String get authSignedInWithApple;
-
-  /// No description provided for @authSignedInWithGoogle.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in with Google'**
-  String get authSignedInWithGoogle;
-
-  /// No description provided for @authSignedOutStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed out'**
-  String get authSignedOutStatus;
-
-  /// No description provided for @authSigningIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Signing in'**
-  String get authSigningIn;
-
-  /// No description provided for @authTermsAgreementPrefix.
-  ///
-  /// In en, this message translates to:
-  /// **'I have read and agree to the'**
-  String get authTermsAgreementPrefix;
-
-  /// No description provided for @authTermsContinuationPrefix.
-  ///
-  /// In en, this message translates to:
-  /// **'By continuing, you agree to the'**
-  String get authTermsContinuationPrefix;
-
-  /// No description provided for @authTermsJoiner.
-  ///
-  /// In en, this message translates to:
-  /// **' and '**
-  String get authTermsJoiner;
-
-  /// No description provided for @authTermsOfService.
-  ///
-  /// In en, this message translates to:
-  /// **'Terms of Service'**
-  String get authTermsOfService;
-
-  /// No description provided for @authUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Authentication is not configured yet.'**
-  String get authUnavailable;
-
-  /// No description provided for @authUnknownError.
-  ///
-  /// In en, this message translates to:
-  /// **'Something went wrong. Try again.'**
-  String get authUnknownError;
-
-  /// No description provided for @authVerifyOtpButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get authVerifyOtpButton;
-
-  /// No description provided for @authVerifyingOtp.
-  ///
-  /// In en, this message translates to:
-  /// **'Verifying'**
-  String get authVerifyingOtp;
-
-  /// No description provided for @autoCompletedNoDifficultReview.
-  ///
-  /// In en, this message translates to:
-  /// **'0 saved sentence, skipped'**
-  String get autoCompletedNoDifficultReview;
 
   /// No description provided for @autoMergeShortSentences.
   ///
@@ -1251,198 +783,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading'**
   String get backgroundDownloadRunningTitle;
-
-  /// No description provided for @backupAndRestore.
-  ///
-  /// In en, this message translates to:
-  /// **'Backup & Restore'**
-  String get backupAndRestore;
-
-  /// No description provided for @backupData.
-  ///
-  /// In en, this message translates to:
-  /// **'Back Up'**
-  String get backupData;
-
-  /// No description provided for @backupFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Backup failed: {error}'**
-  String backupFailed(String error);
-
-  /// No description provided for @backupFileCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Media files'**
-  String get backupFileCount;
-
-  /// No description provided for @backupFileName.
-  ///
-  /// In en, this message translates to:
-  /// **'File name'**
-  String get backupFileName;
-
-  /// No description provided for @backupReadyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Backup file is ready'**
-  String get backupReadyTitle;
-
-  /// No description provided for @backupSize.
-  ///
-  /// In en, this message translates to:
-  /// **'Total size'**
-  String get backupSize;
-
-  /// No description provided for @backupTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Backup time'**
-  String get backupTime;
-
-  /// No description provided for @backupVersion.
-  ///
-  /// In en, this message translates to:
-  /// **'App version'**
-  String get backupVersion;
-
-  /// No description provided for @baiduDisconnectActiveMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} file(s) are downloading or queued. Disconnecting will cancel them.'**
-  String baiduDisconnectActiveMessage(int count);
-
-  /// No description provided for @baiduDisconnectActiveTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Imports in progress'**
-  String get baiduDisconnectActiveTitle;
-
-  /// No description provided for @baiduImportDuplicate.
-  ///
-  /// In en, this message translates to:
-  /// **'Already exists'**
-  String get baiduImportDuplicate;
-
-  /// No description provided for @baiduImportedToCollections.
-  ///
-  /// In en, this message translates to:
-  /// **'Imported to: {names}'**
-  String baiduImportedToCollections(String names);
-
-  /// No description provided for @baiduImportedToLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Imported to library'**
-  String get baiduImportedToLibrary;
-
-  /// No description provided for @baiduNetdisk.
-  ///
-  /// In en, this message translates to:
-  /// **'Baidu Netdisk'**
-  String get baiduNetdisk;
-
-  /// No description provided for @baiduNetdiskAccountTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Baidu Netdisk account'**
-  String get baiduNetdiskAccountTitle;
-
-  /// No description provided for @baiduNetdiskAccountTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Baidu Netdisk account'**
-  String get baiduNetdiskAccountTooltip;
-
-  /// No description provided for @baiduNetdiskAllFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'All Files'**
-  String get baiduNetdiskAllFiles;
-
-  /// No description provided for @baiduNetdiskClearSelectionAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get baiduNetdiskClearSelectionAction;
-
-  /// No description provided for @baiduNetdiskConnectAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect Baidu Netdisk'**
-  String get baiduNetdiskConnectAction;
-
-  /// No description provided for @baiduNetdiskConnectDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Authorize Echo Loop to browse your Baidu Netdisk and import selected media files.'**
-  String get baiduNetdiskConnectDescription;
-
-  /// No description provided for @baiduNetdiskConnectTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect Baidu Netdisk'**
-  String get baiduNetdiskConnectTitle;
-
-  /// No description provided for @baiduNetdiskDisconnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Disconnect Baidu Netdisk'**
-  String get baiduNetdiskDisconnect;
-
-  /// No description provided for @baiduNetdiskImportFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Baidu Netdisk import failed.'**
-  String get baiduNetdiskImportFailed;
-
-  /// No description provided for @baiduNetdiskLoadingFiles.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading Baidu Netdisk files...'**
-  String get baiduNetdiskLoadingFiles;
-
-  /// No description provided for @baiduNetdiskMembership.
-  ///
-  /// In en, this message translates to:
-  /// **'Membership'**
-  String get baiduNetdiskMembership;
-
-  /// No description provided for @baiduNetdiskNetdiskName.
-  ///
-  /// In en, this message translates to:
-  /// **'Netdisk nickname'**
-  String get baiduNetdiskNetdiskName;
-
-  /// No description provided for @baiduNetdiskSelectAllAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Select'**
-  String get baiduNetdiskSelectAllAction;
-
-  /// No description provided for @baiduNetdiskUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Not provided'**
-  String get baiduNetdiskUnavailable;
-
-  /// No description provided for @baiduNetdiskUsername.
-  ///
-  /// In en, this message translates to:
-  /// **'Baidu username'**
-  String get baiduNetdiskUsername;
-
-  /// No description provided for @baiduNetdiskWaitingAuthorization.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for Baidu authorization...'**
-  String get baiduNetdiskWaitingAuthorization;
-
-  /// No description provided for @baiduSubtitleUnmatched.
-  ///
-  /// In en, this message translates to:
-  /// **'No matching audio file'**
-  String get baiduSubtitleUnmatched;
 
   /// No description provided for @blindListenAppBarTitle.
   ///
@@ -1810,23 +1150,11 @@ abstract class AppLocalizations {
   /// **'Edit message'**
   String get chatEditTitle;
 
-  /// No description provided for @chatEmptyGreeting.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask me anything about this sentence.'**
-  String get chatEmptyGreeting;
-
   /// No description provided for @chatErrorGenerate.
   ///
   /// In en, this message translates to:
   /// **'Generation failed. Tap to retry.'**
   String get chatErrorGenerate;
-
-  /// No description provided for @chatErrorNetwork.
-  ///
-  /// In en, this message translates to:
-  /// **'Network unavailable. Tap to retry.'**
-  String get chatErrorNetwork;
 
   /// No description provided for @chatFollowUp.
   ///
@@ -1930,12 +1258,6 @@ abstract class AppLocalizations {
   /// **'Thinking…'**
   String get chatThinking;
 
-  /// No description provided for @chatUpgrade.
-  ///
-  /// In en, this message translates to:
-  /// **'Upgrade'**
-  String get chatUpgrade;
-
   /// No description provided for @checkForUpdate.
   ///
   /// In en, this message translates to:
@@ -1947,12 +1269,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check failed, please check your network'**
   String get checkUpdateFailed;
-
-  /// No description provided for @chinaRoutingIndicatorTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Using China region service routing'**
-  String get chinaRoutingIndicatorTooltip;
 
   /// No description provided for @clearCache.
   ///
@@ -1983,12 +1299,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cache cleared, freed {size}'**
   String clearCacheSuccessWithSize(String size);
-
-  /// No description provided for @collapseSidebar.
-  ///
-  /// In en, this message translates to:
-  /// **'Collapse sidebar'**
-  String get collapseSidebar;
 
   /// No description provided for @collection.
   ///
@@ -2086,41 +1396,11 @@ abstract class AppLocalizations {
   /// **'Collections'**
   String get collectionsTab;
 
-  /// No description provided for @communityBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared'**
-  String get communityBadge;
-
   /// No description provided for @communityCollectionAdded.
   ///
   /// In en, this message translates to:
   /// **'Added'**
   String get communityCollectionAdded;
-
-  /// No description provided for @communityCollectionAuthor.
-  ///
-  /// In en, this message translates to:
-  /// **'By {nickname}'**
-  String communityCollectionAuthor(String nickname);
-
-  /// No description provided for @communityCollectionDeprecated.
-  ///
-  /// In en, this message translates to:
-  /// **'This collection has been removed. You can still use the local copy.'**
-  String get communityCollectionDeprecated;
-
-  /// No description provided for @communityCollectionEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'This collection has no audio yet'**
-  String get communityCollectionEmpty;
-
-  /// No description provided for @communityCollectionRefreshFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync failed. Pull down to retry.'**
-  String get communityCollectionRefreshFailed;
 
   /// No description provided for @communityCollectionShowLess.
   ///
@@ -2134,65 +1414,11 @@ abstract class AppLocalizations {
   /// **'More'**
   String get communityCollectionShowMore;
 
-  /// No description provided for @communityCollectionSignInRequiredMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to add shared collections to My Collections and sync new files.'**
-  String get communityCollectionSignInRequiredMessage;
-
   /// No description provided for @communityCollectionSignInRequiredTitle.
   ///
   /// In en, this message translates to:
   /// **'Sign in to add collections'**
   String get communityCollectionSignInRequiredTitle;
-
-  /// No description provided for @communityCollectionUnknownAuthor.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown author'**
-  String get communityCollectionUnknownAuthor;
-
-  /// No description provided for @communityCollectionUnknownUploader.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown uploader'**
-  String get communityCollectionUnknownUploader;
-
-  /// No description provided for @communityCollectionUploader.
-  ///
-  /// In en, this message translates to:
-  /// **'Uploaded by {nickname}'**
-  String communityCollectionUploader(String nickname);
-
-  /// No description provided for @communityDeprecatedBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'Removed'**
-  String get communityDeprecatedBadge;
-
-  /// No description provided for @communityFileUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'This file was removed from the shared collection'**
-  String get communityFileUnavailable;
-
-  /// No description provided for @communityFilesRemoved.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} files were removed from shared collections'**
-  String communityFilesRemoved(int count);
-
-  /// No description provided for @communitySubtitleUpdateFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Subtitles update failed, please retry'**
-  String get communitySubtitleUpdateFailed;
-
-  /// No description provided for @communitySubtitleUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Subtitles updated'**
-  String get communitySubtitleUpdated;
 
   /// No description provided for @completeFirstStudy.
   ///
@@ -2266,12 +1492,6 @@ abstract class AppLocalizations {
   /// **'Create Tag'**
   String get createTag;
 
-  /// No description provided for @dailyGoalAchievedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily goal achieved!'**
-  String get dailyGoalAchievedTitle;
-
   /// No description provided for @dailyGoalCompletedToast.
   ///
   /// In en, this message translates to:
@@ -2332,59 +1552,11 @@ abstract class AppLocalizations {
   /// **'Delete Audio'**
   String get deleteAudio;
 
-  /// No description provided for @deleteAudioConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Permanently delete \"{name}\"?'**
-  String deleteAudioConfirm(String name);
-
-  /// No description provided for @deleteAudioConfirmKeepFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to delete \"{name}\"? The audio file is shared by other entries and will be kept.'**
-  String deleteAudioConfirmKeepFile(String name);
-
   /// No description provided for @deleteCollection.
   ///
   /// In en, this message translates to:
   /// **'Delete Collection'**
   String get deleteCollection;
-
-  /// No description provided for @deleteCollectionConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to delete \"{name}\"?'**
-  String deleteCollectionConfirm(String name);
-
-  /// No description provided for @deleteCollectionDeleteAudioHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Materials in this collection and their learning records will also be deleted. Materials that are also in other collections won\'t be affected.'**
-  String get deleteCollectionDeleteAudioHint;
-
-  /// No description provided for @deleteModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete Model ({size})'**
-  String deleteModel(String size);
-
-  /// No description provided for @deleteModelAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete Model'**
-  String get deleteModelAction;
-
-  /// No description provided for @deleteModelConfirmMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This will free up {size} of storage space.'**
-  String deleteModelConfirmMessage(String size);
-
-  /// No description provided for @deleteModelConfirmTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete Model?'**
-  String get deleteModelConfirmTitle;
 
   /// No description provided for @deleteSentence.
   ///
@@ -2704,18 +1876,6 @@ abstract class AppLocalizations {
   /// **'Discard changes?'**
   String get discardSubtitleEditsTitle;
 
-  /// No description provided for @discoverCommunityCollections.
-  ///
-  /// In en, this message translates to:
-  /// **'Discover Resources'**
-  String get discoverCommunityCollections;
-
-  /// No description provided for @discoverEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No curated collections yet'**
-  String get discoverEmpty;
-
   /// No description provided for @discoverEntrySubtitleA.
   ///
   /// In en, this message translates to:
@@ -2728,23 +1888,11 @@ abstract class AppLocalizations {
   /// **'Discover Resources'**
   String get discoverEntryTitleA;
 
-  /// No description provided for @discoverLoadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to load, tap to retry'**
-  String get discoverLoadFailed;
-
   /// No description provided for @discoverPodcastEmpty.
   ///
   /// In en, this message translates to:
   /// **'No curated podcasts yet'**
   String get discoverPodcastEmpty;
-
-  /// No description provided for @discoverPodcastEntryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Apple Podcasts'**
-  String get discoverPodcastEntryTitle;
 
   /// No description provided for @discoverRetry.
   ///
@@ -2775,18 +1923,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download and Import'**
   String get downloadAndImportAudio;
-
-  /// No description provided for @downloadCancel.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel Download'**
-  String get downloadCancel;
-
-  /// No description provided for @downloadErrorCorrupted.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloaded file verification failed. Please retry.'**
-  String get downloadErrorCorrupted;
 
   /// No description provided for @downloadErrorNetwork.
   ///
@@ -2836,12 +1972,6 @@ abstract class AppLocalizations {
   /// **'Failed to download subtitles'**
   String get downloadSubtitleFailed;
 
-  /// No description provided for @downloadSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Download complete'**
-  String get downloadSuccess;
-
   /// No description provided for @duplicateExistingFileName.
   ///
   /// In en, this message translates to:
@@ -2871,30 +2001,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{minutes}m {seconds}s'**
   String durationMinutesSeconds(int minutes, int seconds);
-
-  /// No description provided for @edgeTtsUnavailableDismiss.
-  ///
-  /// In en, this message translates to:
-  /// **'OK'**
-  String get edgeTtsUnavailableDismiss;
-
-  /// No description provided for @edgeTtsUnavailableNetworkMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re offline. Edge Online Voice needs an internet connection. Check your network and try again, or choose another speech engine in Settings.'**
-  String get edgeTtsUnavailableNetworkMessage;
-
-  /// No description provided for @edgeTtsUnavailableServiceMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Edge Online Voice is temporarily unavailable. You can choose another speech engine in Settings.'**
-  String get edgeTtsUnavailableServiceMessage;
-
-  /// No description provided for @edgeTtsUnavailableTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Edge Online Voice unavailable'**
-  String get edgeTtsUnavailableTitle;
 
   /// No description provided for @editCollection.
   ///
@@ -2929,7 +2035,7 @@ abstract class AppLocalizations {
   /// No description provided for @embeddedSubtitleNoTextTrack.
   ///
   /// In en, this message translates to:
-  /// **'No convertible text subtitle track found (it may be image-based)'**
+  /// **'No convertible text subtitle track found (forced and image-based subtitles are skipped)'**
   String get embeddedSubtitleNoTextTrack;
 
   /// No description provided for @emptyCollection.
@@ -2943,12 +2049,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enable auto-scroll'**
   String get enableAutoScroll;
-
-  /// No description provided for @enrollFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to add, please check your network and retry'**
-  String get enrollFailed;
 
   /// No description provided for @enrollSucceeded.
   ///
@@ -3028,12 +2128,6 @@ abstract class AppLocalizations {
   /// **'Exit Practice?'**
   String get exitReviewDifficultPracticeTitle;
 
-  /// No description provided for @expandSidebar.
-  ///
-  /// In en, this message translates to:
-  /// **'Expand sidebar'**
-  String get expandSidebar;
-
   /// No description provided for @exportAudio.
   ///
   /// In en, this message translates to:
@@ -3045,12 +2139,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio'**
   String get exportAudioFile;
-
-  /// No description provided for @exportData.
-  ///
-  /// In en, this message translates to:
-  /// **'Export Data'**
-  String get exportData;
 
   /// No description provided for @exportPdf.
   ///
@@ -3087,36 +2175,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Video'**
   String get exportVideoFile;
-
-  /// No description provided for @exportingDatabase.
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting database...'**
-  String get exportingDatabase;
-
-  /// No description provided for @exportingMedia.
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting media files...'**
-  String get exportingMedia;
-
-  /// No description provided for @exportingPacking.
-  ///
-  /// In en, this message translates to:
-  /// **'Packing backup file...'**
-  String get exportingPacking;
-
-  /// No description provided for @exportingPreferences.
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting preferences...'**
-  String get exportingPreferences;
-
-  /// No description provided for @exportingResources.
-  ///
-  /// In en, this message translates to:
-  /// **'Backing up offline dictionaries...'**
-  String get exportingResources;
 
   /// No description provided for @extractEmbeddedSubtitle.
   ///
@@ -3249,12 +2307,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved'**
   String get favorites;
-
-  /// No description provided for @favoritesAiLookup.
-  ///
-  /// In en, this message translates to:
-  /// **'AI'**
-  String get favoritesAiLookup;
 
   /// No description provided for @favoritesBookmarkCount.
   ///
@@ -3736,12 +2788,6 @@ abstract class AppLocalizations {
   /// **'Import ({audioCount, plural, =0{} =1{1 item} other{{audioCount} items}}{subtitleCount, plural, =0{} =1{, 1 subtitle} other{, {subtitleCount} subtitles}})'**
   String importAudioAndSubtitleCount(int audioCount, int subtitleCount);
 
-  /// No description provided for @importAudioFromCloudDrive.
-  ///
-  /// In en, this message translates to:
-  /// **'Import from Cloud Drive'**
-  String get importAudioFromCloudDrive;
-
   /// No description provided for @importAudioFromFile.
   ///
   /// In en, this message translates to:
@@ -3772,41 +2818,11 @@ abstract class AppLocalizations {
   /// **'{count} failed'**
   String importFailedCount(int count);
 
-  /// No description provided for @importIncompatible.
-  ///
-  /// In en, this message translates to:
-  /// **'This backup was created with a newer version of the app. Please update the app first.'**
-  String get importIncompatible;
-
-  /// No description provided for @importInvalidFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid backup file'**
-  String get importInvalidFile;
-
-  /// No description provided for @importSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Import complete'**
-  String get importSuccess;
-
   /// No description provided for @importing.
   ///
   /// In en, this message translates to:
   /// **'Importing...'**
   String get importing;
-
-  /// No description provided for @importingDatabase.
-  ///
-  /// In en, this message translates to:
-  /// **'Restoring database...'**
-  String get importingDatabase;
-
-  /// No description provided for @importingExtracting.
-  ///
-  /// In en, this message translates to:
-  /// **'Extracting backup...'**
-  String get importingExtracting;
 
   /// No description provided for @importingFileProgress.
   ///
@@ -3814,35 +2830,11 @@ abstract class AppLocalizations {
   /// **'Importing {current}/{total}: {name}'**
   String importingFileProgress(int current, int total, String name);
 
-  /// No description provided for @importingMedia.
-  ///
-  /// In en, this message translates to:
-  /// **'Restoring media files...'**
-  String get importingMedia;
-
-  /// No description provided for @importingPreferences.
-  ///
-  /// In en, this message translates to:
-  /// **'Restoring preferences...'**
-  String get importingPreferences;
-
-  /// No description provided for @importingResources.
-  ///
-  /// In en, this message translates to:
-  /// **'Restoring offline dictionaries...'**
-  String get importingResources;
-
   /// No description provided for @infiniteRepeat.
   ///
   /// In en, this message translates to:
   /// **'Infinite ∞'**
   String get infiniteRepeat;
-
-  /// No description provided for @inputWordsShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Input'**
-  String get inputWordsShort;
 
   /// No description provided for @insertWordAfter.
   ///
@@ -4047,18 +3039,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Interval Duration'**
   String get intervalTime;
-
-  /// No description provided for @joinCommunity.
-  ///
-  /// In en, this message translates to:
-  /// **'Join Community'**
-  String get joinCommunity;
-
-  /// No description provided for @joinCommunityInviteSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Learn, ask, and share'**
-  String get joinCommunityInviteSubtitle;
 
   /// No description provided for @language.
   ///
@@ -4366,18 +3346,6 @@ abstract class AppLocalizations {
   /// **'Perfect!'**
   String get listenAndRepeatRatingPerfect;
 
-  /// No description provided for @listenAndRepeatRatingSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'When off, recordings are kept but recognition and scoring are skipped'**
-  String get listenAndRepeatRatingSubtitle;
-
-  /// No description provided for @listenAndRepeatRatingToggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Show rating after each repeat'**
-  String get listenAndRepeatRatingToggle;
-
   /// No description provided for @listenAndRepeatRecognitionAuthRequired.
   ///
   /// In en, this message translates to:
@@ -4486,48 +3454,6 @@ abstract class AppLocalizations {
   /// **'Sign in to use cloud recognition'**
   String get listenAndRepeatSignInRequiredTitle;
 
-  /// No description provided for @listenTimeWords.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen: {time} · {words}'**
-  String listenTimeWords(String time, String words);
-
-  /// No description provided for @localCollectionBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'Local'**
-  String get localCollectionBadge;
-
-  /// No description provided for @localSpeechRecognition.
-  ///
-  /// In en, this message translates to:
-  /// **'Local Speech Recognition'**
-  String get localSpeechRecognition;
-
-  /// No description provided for @localTranscriptionDecoding.
-  ///
-  /// In en, this message translates to:
-  /// **'Decoding audio...'**
-  String get localTranscriptionDecoding;
-
-  /// No description provided for @localTranscriptionForegroundHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep the app open and on-screen until it finishes — transcription pauses if you switch apps or lock the screen.'**
-  String get localTranscriptionForegroundHint;
-
-  /// No description provided for @localTranscriptionModelRequiredMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'On-device transcription requires downloading the {modelName} speech model once (offline afterwards).'**
-  String localTranscriptionModelRequiredMessage(String modelName);
-
-  /// No description provided for @localTranscriptionProgressPercent.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% done'**
-  String localTranscriptionProgressPercent(int percent);
-
   /// No description provided for @localUpload.
   ///
   /// In en, this message translates to:
@@ -4594,12 +3520,6 @@ abstract class AppLocalizations {
   /// **'Sign in to look up words'**
   String get lookupSignInRequiredTitle;
 
-  /// No description provided for @lookupWordlistUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Word list unavailable. You can still look up words directly.'**
-  String get lookupWordlistUnavailable;
-
   /// No description provided for @loopCount.
   ///
   /// In en, this message translates to:
@@ -4617,12 +3537,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{seconds}s'**
   String loopIntervalValue(int seconds);
-
-  /// No description provided for @loopSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Loop Settings'**
-  String get loopSettings;
 
   /// No description provided for @manageCollections.
   ///
@@ -5176,12 +4090,6 @@ abstract class AppLocalizations {
   /// **'Zoom out'**
   String get mediaTrimZoomOut;
 
-  /// No description provided for @mediaTrimZoomToClip.
-  ///
-  /// In en, this message translates to:
-  /// **'Zoom to clip'**
-  String get mediaTrimZoomToClip;
-
   /// No description provided for @mergeWithNextSentence.
   ///
   /// In en, this message translates to:
@@ -5193,12 +4101,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Merge with previous'**
   String get mergeWithPreviousSentence;
-
-  /// No description provided for @mixedLanguageNotSupported.
-  ///
-  /// In en, this message translates to:
-  /// **'Mixed-language audio is not supported yet'**
-  String get mixedLanguageNotSupported;
 
   /// No description provided for @monthlyActiveDays.
   ///
@@ -5235,12 +4137,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Total'**
   String get monthlyTotal;
-
-  /// No description provided for @multipleAudioAdded.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} items added'**
-  String multipleAudioAdded(int count);
 
   /// No description provided for @myLibrary.
   ///
@@ -5416,18 +4312,6 @@ abstract class AppLocalizations {
   /// **'Review while it\'s fresh'**
   String get notificationPromptTitleLearning;
 
-  /// No description provided for @offlineTranscription.
-  ///
-  /// In en, this message translates to:
-  /// **'On-Device Transcription'**
-  String get offlineTranscription;
-
-  /// No description provided for @offlineTranscriptionSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline, private, no sign-in'**
-  String get offlineTranscriptionSubtitle;
-
   /// No description provided for @ok.
   ///
   /// In en, this message translates to:
@@ -5511,12 +4395,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications'**
   String get onboardingPermissionsNotification;
-
-  /// No description provided for @onboardingPermissionsSpeech.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech recognition'**
-  String get onboardingPermissionsSpeech;
 
   /// No description provided for @onboardingQ1OptionContent.
   ///
@@ -5764,12 +4642,6 @@ abstract class AppLocalizations {
   /// **'Source'**
   String get onboardingSummarySourceLabel;
 
-  /// No description provided for @outputWordsShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Output'**
-  String get outputWordsShort;
-
   /// No description provided for @overdueDays.
   ///
   /// In en, this message translates to:
@@ -5896,12 +4768,6 @@ abstract class AppLocalizations {
   /// **'The PDF is your review notes'**
   String get pdfExportReminderTitle;
 
-  /// No description provided for @pdfExporting.
-  ///
-  /// In en, this message translates to:
-  /// **'Generating PDF…'**
-  String get pdfExporting;
-
   /// PDF title meta line: audio duration (duration is preformated mm:ss)
   ///
   /// In en, this message translates to:
@@ -5949,30 +4815,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share'**
   String get pdfShare;
-
-  /// No description provided for @permanentlyDeleteAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Permanently delete the audio(s)'**
-  String get permanentlyDeleteAudio;
-
-  /// No description provided for @permanentlyDeleteAudioHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove the audio(s) from all collections.'**
-  String get permanentlyDeleteAudioHint;
-
-  /// No description provided for @permanentlyDeleteBatch.
-  ///
-  /// In en, this message translates to:
-  /// **'Permanently delete {count} audio'**
-  String permanentlyDeleteBatch(int count);
-
-  /// No description provided for @permanentlyDeleteBatchHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove the audio(s) from all collections.'**
-  String get permanentlyDeleteBatchHint;
 
   /// No description provided for @pickAudioFileFailed.
   ///
@@ -6028,12 +4870,6 @@ abstract class AppLocalizations {
   /// **'Playback Mode'**
   String get playbackMode;
 
-  /// No description provided for @playbackSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Playback'**
-  String get playbackSection;
-
   /// No description provided for @playbackSettings.
   ///
   /// In en, this message translates to:
@@ -6076,24 +4912,6 @@ abstract class AppLocalizations {
   /// **'Apple Podcasts'**
   String get podcastAppleLink;
 
-  /// No description provided for @podcastAudioType.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio Type'**
-  String get podcastAudioType;
-
-  /// No description provided for @podcastAuthor.
-  ///
-  /// In en, this message translates to:
-  /// **'Author'**
-  String get podcastAuthor;
-
-  /// No description provided for @podcastCollectionBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'Podcast'**
-  String get podcastCollectionBadge;
-
   /// No description provided for @podcastDetails.
   ///
   /// In en, this message translates to:
@@ -6105,18 +4923,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio URL'**
   String get podcastEnclosureUrl;
-
-  /// No description provided for @podcastEnrollNeededMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Add this podcast to My Collections, then you can download and learn this episode.'**
-  String get podcastEnrollNeededMessage;
-
-  /// No description provided for @podcastEnrollNeededTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Add Podcast First'**
-  String get podcastEnrollNeededTitle;
 
   /// No description provided for @podcastEpisodeGuid.
   ///
@@ -6136,23 +4942,11 @@ abstract class AppLocalizations {
   /// **'This podcast source is blocking automated access on the current network. Try again later or switch to a different network.'**
   String get podcastFeedBlocked;
 
-  /// No description provided for @podcastFeedInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Feed Info'**
-  String get podcastFeedInfo;
-
   /// No description provided for @podcastFeedUrl.
   ///
   /// In en, this message translates to:
   /// **'RSS URL'**
   String get podcastFeedUrl;
-
-  /// No description provided for @podcastLastRefreshed.
-  ///
-  /// In en, this message translates to:
-  /// **'Last refreshed: {time}'**
-  String podcastLastRefreshed(String time);
 
   /// No description provided for @podcastOpenLinkFailed.
   ///
@@ -6202,12 +4996,6 @@ abstract class AppLocalizations {
   /// **'Failed to refresh: {error}'**
   String podcastRefreshFailed(String error);
 
-  /// No description provided for @podcastRefreshFeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh Feed'**
-  String get podcastRefreshFeed;
-
   /// No description provided for @podcastSearchEmpty.
   ///
   /// In en, this message translates to:
@@ -6225,12 +5013,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search podcasts or paste a link'**
   String get podcastSearchHint;
-
-  /// No description provided for @podcastShowLess.
-  ///
-  /// In en, this message translates to:
-  /// **'Less'**
-  String get podcastShowLess;
 
   /// No description provided for @podcastShowMore.
   ///
@@ -6250,23 +5032,11 @@ abstract class AppLocalizations {
   /// **'Failed to subscribe: {error}'**
   String podcastSubscribeFailed(String error);
 
-  /// No description provided for @podcastSubscribeThisLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe to this link'**
-  String get podcastSubscribeThisLink;
-
   /// No description provided for @podcastSubscribing.
   ///
   /// In en, this message translates to:
   /// **'Fetching podcast feed…'**
   String get podcastSubscribing;
-
-  /// No description provided for @podcastTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Title'**
-  String get podcastTitle;
 
   /// No description provided for @podcastTranscriptReminderConfirm.
   ///
@@ -6292,41 +5062,11 @@ abstract class AppLocalizations {
   /// **'Unsubscribe'**
   String get podcastUnsubscribe;
 
-  /// No description provided for @podcastUnsubscribeConfirmMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This removes the podcast, its unshared episodes, downloaded audio and transcripts, and related learning records. Saved words and chunks are kept.'**
-  String get podcastUnsubscribeConfirmMessage;
-
-  /// No description provided for @podcastUnsubscribeConfirmTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Unsubscribe from {name}?'**
-  String podcastUnsubscribeConfirmTitle(String name);
-
-  /// No description provided for @podcastUrlHint.
-  ///
-  /// In en, this message translates to:
-  /// **'https://podcasts.apple.com/... or https://…/feed.xml'**
-  String get podcastUrlHint;
-
-  /// No description provided for @podcastUrlLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Apple Podcasts or RSS URL'**
-  String get podcastUrlLabel;
-
   /// No description provided for @practiceAddMark.
   ///
   /// In en, this message translates to:
   /// **'Re-mark'**
   String get practiceAddMark;
-
-  /// No description provided for @practiceAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Practice Again'**
-  String get practiceAgain;
 
   /// No description provided for @practiceControlModeAuto.
   ///
@@ -6345,480 +5085,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unmark'**
   String get practiceRemoveMark;
-
-  /// No description provided for @premiumActive.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re already on the Premium plan.'**
-  String get premiumActive;
-
-  /// No description provided for @premiumAlreadyEntitledSyncFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'An active subscription was found, but syncing failed. Tap Restore Purchases in the top-right corner.'**
-  String get premiumAlreadyEntitledSyncFailed;
-
-  /// No description provided for @premiumBenefitAiAssistant.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Chat Assistant'**
-  String get premiumBenefitAiAssistant;
-
-  /// No description provided for @premiumBenefitAnalysis.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Sentence Analysis'**
-  String get premiumBenefitAnalysis;
-
-  /// No description provided for @premiumBenefitPrioritySupport.
-  ///
-  /// In en, this message translates to:
-  /// **'Priority Support'**
-  String get premiumBenefitPrioritySupport;
-
-  /// No description provided for @premiumBenefitRetellReview.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Retelling Assessment'**
-  String get premiumBenefitRetellReview;
-
-  /// No description provided for @premiumBenefitSenseGroups.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Sentence Chunking'**
-  String get premiumBenefitSenseGroups;
-
-  /// No description provided for @premiumBenefitTranscription.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Subtitle Generation'**
-  String get premiumBenefitTranscription;
-
-  /// No description provided for @premiumBenefitTranslation.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Translation'**
-  String get premiumBenefitTranslation;
-
-  /// No description provided for @premiumBenefitWordAnalysis.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Vocabulary Explanation'**
-  String get premiumBenefitWordAnalysis;
-
-  /// No description provided for @premiumBuyOneYear.
-  ///
-  /// In en, this message translates to:
-  /// **'Buy one year'**
-  String get premiumBuyOneYear;
-
-  /// No description provided for @premiumCheckingEntitlement.
-  ///
-  /// In en, this message translates to:
-  /// **'Checking your membership status…'**
-  String get premiumCheckingEntitlement;
-
-  /// No description provided for @premiumCurrentPlan.
-  ///
-  /// In en, this message translates to:
-  /// **'Current plan'**
-  String get premiumCurrentPlan;
-
-  /// No description provided for @premiumEntitlementCheckFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'We couldn\'t confirm your membership status. Retry before purchasing.'**
-  String get premiumEntitlementCheckFailed;
-
-  /// No description provided for @premiumEntitlementUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Your membership status has been updated.'**
-  String get premiumEntitlementUpdated;
-
-  /// No description provided for @premiumEntryBadgeActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Premium'**
-  String get premiumEntryBadgeActive;
-
-  /// No description provided for @premiumEntryBadgeUpgrade.
-  ///
-  /// In en, this message translates to:
-  /// **'Upgrade'**
-  String get premiumEntryBadgeUpgrade;
-
-  /// No description provided for @premiumEntryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscription'**
-  String get premiumEntryTitle;
-
-  /// No description provided for @premiumExpiresOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Expires on {date}'**
-  String premiumExpiresOn(String date);
-
-  /// No description provided for @premiumIntroFirstMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'First month {price}'**
-  String premiumIntroFirstMonth(String price);
-
-  /// No description provided for @premiumIntroFirstYear.
-  ///
-  /// In en, this message translates to:
-  /// **'First year {price}'**
-  String premiumIntroFirstYear(String price);
-
-  /// No description provided for @premiumLifetimeAccessNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Lifetime access, no renewal needed'**
-  String get premiumLifetimeAccessNote;
-
-  /// No description provided for @premiumLoginRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Please sign in before subscribing.'**
-  String get premiumLoginRequired;
-
-  /// No description provided for @premiumManage.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage Subscription'**
-  String get premiumManage;
-
-  /// No description provided for @premiumNoPlans.
-  ///
-  /// In en, this message translates to:
-  /// **'No plans available right now. Please try again later.'**
-  String get premiumNoPlans;
-
-  /// No description provided for @premiumOfferPeriodMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'month'**
-  String get premiumOfferPeriodMonth;
-
-  /// No description provided for @premiumOfferPeriodYear.
-  ///
-  /// In en, this message translates to:
-  /// **'year'**
-  String get premiumOfferPeriodYear;
-
-  /// No description provided for @premiumOfferThen.
-  ///
-  /// In en, this message translates to:
-  /// **'{intro}, then {renewal}'**
-  String premiumOfferThen(String intro, String renewal);
-
-  /// No description provided for @premiumOneTimeYearAccess.
-  ///
-  /// In en, this message translates to:
-  /// **'One payment, 1 year of access, no auto-renewal'**
-  String get premiumOneTimeYearAccess;
-
-  /// No description provided for @premiumPerMonthEquivalent.
-  ///
-  /// In en, this message translates to:
-  /// **'≈ {price}/mo'**
-  String premiumPerMonthEquivalent(String price);
-
-  /// No description provided for @premiumPeriodLifetime.
-  ///
-  /// In en, this message translates to:
-  /// **'Lifetime'**
-  String get premiumPeriodLifetime;
-
-  /// No description provided for @premiumPeriodMonthly.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly'**
-  String get premiumPeriodMonthly;
-
-  /// No description provided for @premiumPeriodYearly.
-  ///
-  /// In en, this message translates to:
-  /// **'Yearly'**
-  String get premiumPeriodYearly;
-
-  /// No description provided for @premiumPeriodYearlyOneTime.
-  ///
-  /// In en, this message translates to:
-  /// **'1 year · One-time'**
-  String get premiumPeriodYearlyOneTime;
-
-  /// No description provided for @premiumPlanGeneric.
-  ///
-  /// In en, this message translates to:
-  /// **'Membership'**
-  String get premiumPlanGeneric;
-
-  /// No description provided for @premiumPlanLifetime.
-  ///
-  /// In en, this message translates to:
-  /// **'Lifetime membership'**
-  String get premiumPlanLifetime;
-
-  /// No description provided for @premiumPlanMonthly.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly membership'**
-  String get premiumPlanMonthly;
-
-  /// No description provided for @premiumPlanYearly.
-  ///
-  /// In en, this message translates to:
-  /// **'Annual membership'**
-  String get premiumPlanYearly;
-
-  /// No description provided for @premiumPlanYearlyOneTime.
-  ///
-  /// In en, this message translates to:
-  /// **'One-year membership'**
-  String get premiumPlanYearlyOneTime;
-
-  /// No description provided for @premiumPriceSuffixFirstMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'/first mo'**
-  String get premiumPriceSuffixFirstMonth;
-
-  /// No description provided for @premiumPriceSuffixFirstYear.
-  ///
-  /// In en, this message translates to:
-  /// **'/first yr'**
-  String get premiumPriceSuffixFirstYear;
-
-  /// No description provided for @premiumPriceSuffixLifetime.
-  ///
-  /// In en, this message translates to:
-  /// **'One-time'**
-  String get premiumPriceSuffixLifetime;
-
-  /// No description provided for @premiumPriceSuffixMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'/mo'**
-  String get premiumPriceSuffixMonth;
-
-  /// No description provided for @premiumPriceSuffixYear.
-  ///
-  /// In en, this message translates to:
-  /// **'/yr'**
-  String get premiumPriceSuffixYear;
-
-  /// No description provided for @premiumPrivacyShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy'**
-  String get premiumPrivacyShort;
-
-  /// No description provided for @premiumPurchaseFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Purchase failed. Please try again.'**
-  String get premiumPurchaseFailed;
-
-  /// No description provided for @premiumPurchaseLoginRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Please sign in before purchasing.'**
-  String get premiumPurchaseLoginRequired;
-
-  /// No description provided for @premiumPurchasePendingSync.
-  ///
-  /// In en, this message translates to:
-  /// **'Purchase successful. Your membership is syncing and will activate shortly.'**
-  String get premiumPurchasePendingSync;
-
-  /// No description provided for @premiumRefresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh'**
-  String get premiumRefresh;
-
-  /// No description provided for @premiumRefreshStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh premium status'**
-  String get premiumRefreshStatus;
-
-  /// No description provided for @premiumRenewalPricePerMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'{price}/mo'**
-  String premiumRenewalPricePerMonth(String price);
-
-  /// No description provided for @premiumRenewalPricePerPeriod.
-  ///
-  /// In en, this message translates to:
-  /// **'{price}'**
-  String premiumRenewalPricePerPeriod(String price);
-
-  /// No description provided for @premiumRenewalPricePerYear.
-  ///
-  /// In en, this message translates to:
-  /// **'{price}/yr'**
-  String premiumRenewalPricePerYear(String price);
-
-  /// No description provided for @premiumRenewsOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Renews on {date}'**
-  String premiumRenewsOn(String date);
-
-  /// No description provided for @premiumRestore.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore Purchases'**
-  String get premiumRestore;
-
-  /// No description provided for @premiumRestoreAccountMismatch.
-  ///
-  /// In en, this message translates to:
-  /// **'This subscription is linked to another Echo Loop account. Sign in to the original account and try again.'**
-  String get premiumRestoreAccountMismatch;
-
-  /// No description provided for @premiumRestoreLoginRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Please sign in before restoring purchases.'**
-  String get premiumRestoreLoginRequired;
-
-  /// No description provided for @premiumRestoreNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No purchases found to restore.'**
-  String get premiumRestoreNone;
-
-  /// No description provided for @premiumRestored.
-  ///
-  /// In en, this message translates to:
-  /// **'Purchases restored.'**
-  String get premiumRestored;
-
-  /// No description provided for @premiumSavePercent.
-  ///
-  /// In en, this message translates to:
-  /// **'Save {percent}%'**
-  String premiumSavePercent(int percent);
-
-  /// No description provided for @premiumSpecialOfferIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Early-bird offer: {intro}, then {renewal}'**
-  String premiumSpecialOfferIntro(String intro, String renewal);
-
-  /// No description provided for @premiumSpecialOfferPercent.
-  ///
-  /// In en, this message translates to:
-  /// **'Early-bird offer: {percent}% off your first {period}'**
-  String premiumSpecialOfferPercent(int percent, String period);
-
-  /// No description provided for @premiumStartTrial.
-  ///
-  /// In en, this message translates to:
-  /// **'Start {days}-day free trial'**
-  String premiumStartTrial(int days);
-
-  /// No description provided for @premiumStatusActive.
-  ///
-  /// In en, this message translates to:
-  /// **'Active'**
-  String get premiumStatusActive;
-
-  /// No description provided for @premiumStatusExpiring.
-  ///
-  /// In en, this message translates to:
-  /// **'Expiring'**
-  String get premiumStatusExpiring;
-
-  /// No description provided for @premiumStatusFixedTerm.
-  ///
-  /// In en, this message translates to:
-  /// **'One-time purchase'**
-  String get premiumStatusFixedTerm;
-
-  /// No description provided for @premiumStatusLifetime.
-  ///
-  /// In en, this message translates to:
-  /// **'Lifetime'**
-  String get premiumStatusLifetime;
-
-  /// No description provided for @premiumSubscribe.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe'**
-  String get premiumSubscribe;
-
-  /// No description provided for @premiumTagline.
-  ///
-  /// In en, this message translates to:
-  /// **'Enjoy AI. Learn worry-free.'**
-  String get premiumTagline;
-
-  /// No description provided for @premiumTermsShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Terms'**
-  String get premiumTermsShort;
-
-  /// No description provided for @premiumTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Echo Loop Premium'**
-  String get premiumTitle;
-
-  /// No description provided for @premiumTryFreeThen.
-  ///
-  /// In en, this message translates to:
-  /// **'Try free for {days} days, then {renewal}'**
-  String premiumTryFreeThen(int days, String renewal);
-
-  /// No description provided for @premiumUnavailableOnPlatform.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscriptions are not yet available on this platform'**
-  String get premiumUnavailableOnPlatform;
-
-  /// No description provided for @premiumUseStoreCheckout.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with store payment'**
-  String get premiumUseStoreCheckout;
-
-  /// No description provided for @premiumUseWebCheckoutFallback.
-  ///
-  /// In en, this message translates to:
-  /// **'Store payment not working? Use web checkout'**
-  String get premiumUseWebCheckoutFallback;
-
-  /// No description provided for @premiumValidUntil.
-  ///
-  /// In en, this message translates to:
-  /// **'Valid until {date}'**
-  String premiumValidUntil(String date);
-
-  /// No description provided for @premiumWebCheckoutCta.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue to secure checkout'**
-  String get premiumWebCheckoutCta;
-
-  /// No description provided for @premiumWebOpenFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t open the checkout page. Please try again.'**
-  String get premiumWebOpenFailed;
-
-  /// No description provided for @premiumWebVerifying.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for payment to be confirmed…'**
-  String get premiumWebVerifying;
 
   /// No description provided for @previousSentence.
   ///
@@ -6844,95 +5110,17 @@ abstract class AppLocalizations {
   /// **'View upstream privacy policy'**
   String get privacyPolicyUpstreamAction;
 
-  /// No description provided for @processingFileOf.
-  ///
-  /// In en, this message translates to:
-  /// **'Processing {current} of {total}...'**
-  String processingFileOf(int current, int total);
-
   /// No description provided for @profile.
   ///
   /// In en, this message translates to:
   /// **'Profile'**
   String get profile;
 
-  /// No description provided for @profileAvatar.
-  ///
-  /// In en, this message translates to:
-  /// **'Avatar'**
-  String get profileAvatar;
-
-  /// No description provided for @profileChangeAvatar.
-  ///
-  /// In en, this message translates to:
-  /// **'Change avatar'**
-  String get profileChangeAvatar;
-
-  /// No description provided for @profileCropTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Crop avatar'**
-  String get profileCropTitle;
-
   /// No description provided for @profileImageUnsupported.
   ///
   /// In en, this message translates to:
   /// **'This image can\'t be used. Try a JPEG, PNG or WebP photo.'**
   String get profileImageUnsupported;
-
-  /// No description provided for @profileLoadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load your profile. Tap to retry.'**
-  String get profileLoadFailed;
-
-  /// No description provided for @profileNickname.
-  ///
-  /// In en, this message translates to:
-  /// **'Nickname'**
-  String get profileNickname;
-
-  /// No description provided for @profileNicknameEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Nickname can\'t be empty'**
-  String get profileNicknameEmpty;
-
-  /// No description provided for @profileNicknameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'1–30 characters'**
-  String get profileNicknameHint;
-
-  /// No description provided for @profileNicknameInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Nickname can\'t contain line breaks or control characters'**
-  String get profileNicknameInvalid;
-
-  /// No description provided for @profileNicknameTooLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Nickname can be up to 30 characters'**
-  String get profileNicknameTooLong;
-
-  /// No description provided for @profileRemoveAvatar.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove avatar'**
-  String get profileRemoveAvatar;
-
-  /// No description provided for @profileSaveFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t save your profile. Please try again.'**
-  String get profileSaveFailed;
-
-  /// No description provided for @profileSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile'**
-  String get profileSection;
 
   /// No description provided for @pronunciationPlay.
   ///
@@ -6958,23 +5146,11 @@ abstract class AppLocalizations {
   /// **'Released {date}'**
   String publishedOn(String date);
 
-  /// No description provided for @rateUs.
-  ///
-  /// In en, this message translates to:
-  /// **'Rate Us'**
-  String get rateUs;
-
   /// No description provided for @readyToReview.
   ///
   /// In en, this message translates to:
   /// **'Ready to Review ({count})'**
   String readyToReview(int count);
-
-  /// No description provided for @realtimeAsrUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Real-time transcription could not connect. Please try again.'**
-  String get realtimeAsrUnavailable;
 
   /// No description provided for @recentCompletions.
   ///
@@ -7054,24 +5230,6 @@ abstract class AppLocalizations {
   /// **'Remove bookmark'**
   String get removeBookmark;
 
-  /// No description provided for @removeCommunityConfirmConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove'**
-  String get removeCommunityConfirmConfirm;
-
-  /// No description provided for @removeCommunityConfirmMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'All media files, their subtitles, and learning records in this collection will be deleted. This cannot be undone.'**
-  String get removeCommunityConfirmMessage;
-
-  /// No description provided for @removeCommunityConfirmTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove \"{name}\"?'**
-  String removeCommunityConfirmTitle(String name);
-
   /// No description provided for @removeFile.
   ///
   /// In en, this message translates to:
@@ -7083,30 +5241,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get removeFromCollection;
-
-  /// No description provided for @removeFromCollectionBatch.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove {count} from collection'**
-  String removeFromCollectionBatch(int count);
-
-  /// No description provided for @removeFromCollectionBatchHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Only remove from this collection; the audio files are kept.'**
-  String get removeFromCollectionBatchHint;
-
-  /// No description provided for @removeFromCollectionConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete \"{name}\"?'**
-  String removeFromCollectionConfirm(String name);
-
-  /// No description provided for @removeFromMyCollections.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove from My Collections'**
-  String get removeFromMyCollections;
 
   /// No description provided for @renameAudio.
   ///
@@ -7191,36 +5325,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Onboarding reset; please restart the app to retake the survey'**
   String get resetOnboardingDone;
-
-  /// No description provided for @restoreData.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore'**
-  String get restoreData;
-
-  /// No description provided for @restoreFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Restore failed: {error}'**
-  String restoreFailed(String error);
-
-  /// No description provided for @restoreOverwriteAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Overwrite & Restore'**
-  String get restoreOverwriteAction;
-
-  /// No description provided for @restoreOverwriteMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This will overwrite learning data, settings, audio files, subtitles, and dictionaries on this device. This action cannot be undone.'**
-  String get restoreOverwriteMessage;
-
-  /// No description provided for @restoreOverwriteTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Overwrite and restore all data?'**
-  String get restoreOverwriteTitle;
 
   /// No description provided for @resumeFromSentenceStartDisabledDescription.
   ///
@@ -7480,12 +5584,6 @@ abstract class AppLocalizations {
   /// **'Listen & Retell'**
   String get retellBriefingTitle;
 
-  /// No description provided for @retellCompleteFreePlay.
-  ///
-  /// In en, this message translates to:
-  /// **'Practice Complete'**
-  String get retellCompleteFreePlay;
-
   /// No description provided for @retellCompleteTitle.
   ///
   /// In en, this message translates to:
@@ -7557,12 +5655,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI'**
   String get retellKeywordMethodAi;
-
-  /// No description provided for @retellKeywordMethodAiComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming soon'**
-  String get retellKeywordMethodAiComingSoon;
 
   /// No description provided for @retellKeywordMethodOff.
   ///
@@ -7647,18 +5739,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows the AI translation instead of the German text, so you can retell in German from the translation.'**
   String get retellPromptLanguageTranslationDesc;
-
-  /// No description provided for @retellRatingSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'When off, your recording can still be played back, but scores aren\'t shown'**
-  String get retellRatingSubtitle;
-
-  /// No description provided for @retellRatingToggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Show rating after each retelling'**
-  String get retellRatingToggle;
 
   /// No description provided for @retellRepeatCount.
   ///
@@ -8164,23 +6244,11 @@ abstract class AppLocalizations {
   /// **'How difficult was this?'**
   String get selectDifficulty;
 
-  /// No description provided for @selectDifficultyRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a difficulty to continue'**
-  String get selectDifficultyRequired;
-
   /// No description provided for @selectLanguage.
   ///
   /// In en, this message translates to:
   /// **'Select Language'**
   String get selectLanguage;
-
-  /// No description provided for @selectTranscript.
-  ///
-  /// In en, this message translates to:
-  /// **'Select Subtitles (Optional)'**
-  String get selectTranscript;
 
   /// No description provided for @selectedCount.
   ///
@@ -8194,30 +6262,6 @@ abstract class AppLocalizations {
   /// **'Chunking failed, please retry'**
   String get senseGroupLoadFailed;
 
-  /// No description provided for @senseGroupLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Chunking...'**
-  String get senseGroupLoading;
-
-  /// No description provided for @senseGroupNotAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Chunk playback isn\'t available for this audio yet'**
-  String get senseGroupNotAvailable;
-
-  /// No description provided for @senseGroupSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get senseGroupSave;
-
-  /// No description provided for @senseGroupSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved'**
-  String get senseGroupSaved;
-
   /// No description provided for @senseGroupSignInRequiredMessage.
   ///
   /// In en, this message translates to:
@@ -8229,30 +6273,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in to use AI features'**
   String get senseGroupSignInRequiredTitle;
-
-  /// No description provided for @senseGroupSingleGroup.
-  ///
-  /// In en, this message translates to:
-  /// **'This sentence is a single chunk'**
-  String get senseGroupSingleGroup;
-
-  /// No description provided for @senseGroupSplit.
-  ///
-  /// In en, this message translates to:
-  /// **'Split into Chunks'**
-  String get senseGroupSplit;
-
-  /// No description provided for @senseGroupSyntheticTimingNoticeMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Playback timing for this chunk is estimated from your uploaded subtitles and may be inaccurate.'**
-  String get senseGroupSyntheticTimingNoticeMessage;
-
-  /// No description provided for @senseGroupSyntheticTimingNoticeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Timing may be inaccurate'**
-  String get senseGroupSyntheticTimingNoticeTitle;
 
   /// No description provided for @sentenceAudioUnavailable.
   ///
@@ -8326,12 +6346,6 @@ abstract class AppLocalizations {
   /// **'Translation failed. Tap to retry.'**
   String get sentenceTranslationLoadFailed;
 
-  /// No description provided for @sentenceTranslationQuotaExceeded.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enough AI credits. Tap to upgrade.'**
-  String get sentenceTranslationQuotaExceeded;
-
   /// No description provided for @settings.
   ///
   /// In en, this message translates to:
@@ -8349,90 +6363,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Practiced {count}x'**
   String shadowingPassInfo(int count);
-
-  /// No description provided for @shareCardActionFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not complete the action. Please try again.'**
-  String get shareCardActionFailed;
-
-  /// No description provided for @shareCardChange.
-  ///
-  /// In en, this message translates to:
-  /// **'Try another'**
-  String get shareCardChange;
-
-  /// No description provided for @shareCardNoAlternative.
-  ///
-  /// In en, this message translates to:
-  /// **'No other cards are available.'**
-  String get shareCardNoAlternative;
-
-  /// No description provided for @shareCardNoCards.
-  ///
-  /// In en, this message translates to:
-  /// **'No share cards are available right now. Please try again later.'**
-  String get shareCardNoCards;
-
-  /// No description provided for @shareCardNotSignedIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to share your card.'**
-  String get shareCardNotSignedIn;
-
-  /// No description provided for @shareCardPermissionDenied.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow photo access in system settings to save your card.'**
-  String get shareCardPermissionDenied;
-
-  /// No description provided for @shareCardPreparationFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not prepare your card. Retrying; please try again shortly.'**
-  String get shareCardPreparationFailed;
-
-  /// No description provided for @shareCardPreparing.
-  ///
-  /// In en, this message translates to:
-  /// **'Your card is being prepared. Please try again shortly.'**
-  String get shareCardPreparing;
-
-  /// No description provided for @shareCardSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get shareCardSave;
-
-  /// No description provided for @shareCardSaveDesktop.
-  ///
-  /// In en, this message translates to:
-  /// **'Save image'**
-  String get shareCardSaveDesktop;
-
-  /// No description provided for @shareCardSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Image saved'**
-  String get shareCardSaved;
-
-  /// No description provided for @shareCardShare.
-  ///
-  /// In en, this message translates to:
-  /// **'Share'**
-  String get shareCardShare;
-
-  /// No description provided for @shareCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Today’s Moment'**
-  String get shareCardTitle;
-
-  /// No description provided for @shortcutKey.
-  ///
-  /// In en, this message translates to:
-  /// **'Shortcut'**
-  String get shortcutKey;
 
   /// No description provided for @showPlaybackSpeedButtonSubtitle.
   ///
@@ -8476,12 +6406,6 @@ abstract class AppLocalizations {
   /// **'Show weekly study chart'**
   String get showWeeklyChartToggle;
 
-  /// No description provided for @signInSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in'**
-  String get signInSection;
-
   /// No description provided for @silenceSkipped.
   ///
   /// In en, this message translates to:
@@ -8517,18 +6441,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Intensive Listening'**
   String get singleSentenceMode;
-
-  /// No description provided for @singleSentenceModeDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Show only current sentence'**
-  String get singleSentenceModeDesc;
-
-  /// No description provided for @skipCountdown.
-  ///
-  /// In en, this message translates to:
-  /// **'Skip'**
-  String get skipCountdown;
 
   /// No description provided for @skipSilenceDescription.
   ///
@@ -8566,18 +6478,6 @@ abstract class AppLocalizations {
   /// **'Turn off timer'**
   String get sleepTimerOff;
 
-  /// No description provided for @sleepTimerRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'Time remaining'**
-  String get sleepTimerRemaining;
-
-  /// No description provided for @sortAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Sort'**
-  String get sortAudio;
-
   /// No description provided for @sortByDateAsc.
   ///
   /// In en, this message translates to:
@@ -8614,12 +6514,6 @@ abstract class AppLocalizations {
   /// **'Latest Released'**
   String get sortByOriginalDateDesc;
 
-  /// No description provided for @sortCollections.
-  ///
-  /// In en, this message translates to:
-  /// **'Sort'**
-  String get sortCollections;
-
   /// No description provided for @sortDefault.
   ///
   /// In en, this message translates to:
@@ -8637,60 +6531,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sound'**
   String get soundSettings;
-
-  /// No description provided for @speakTimeWords.
-  ///
-  /// In en, this message translates to:
-  /// **'Speak: {time} · {words}'**
-  String speakTimeWords(String time, String words);
-
-  /// No description provided for @speakingPracticeSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Speaking practice'**
-  String get speakingPracticeSection;
-
-  /// No description provided for @speechModelApproxSize.
-  ///
-  /// In en, this message translates to:
-  /// **'~{size}'**
-  String speechModelApproxSize(String size);
-
-  /// No description provided for @speechModelDownloadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Download failed. Tap to retry.'**
-  String get speechModelDownloadFailed;
-
-  /// No description provided for @speechModelDownloading.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading... {progress}'**
-  String speechModelDownloading(String progress);
-
-  /// No description provided for @speechModelReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready · {size}'**
-  String speechModelReady(String size);
-
-  /// No description provided for @speechModelSize.
-  ///
-  /// In en, this message translates to:
-  /// **'Model size: ~{size}'**
-  String speechModelSize(String size);
-
-  /// No description provided for @speechModelStatusNeedsDownload.
-  ///
-  /// In en, this message translates to:
-  /// **'Download'**
-  String get speechModelStatusNeedsDownload;
-
-  /// No description provided for @speechModelStatusReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready'**
-  String get speechModelStatusReady;
 
   /// No description provided for @speechPermActionGrant.
   ///
@@ -8740,18 +6580,6 @@ abstract class AppLocalizations {
   /// **'Record your speech for pronunciation evaluation'**
   String get speechPermItemMicDesc;
 
-  /// No description provided for @speechPermItemSpeech.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech Recognition'**
-  String get speechPermItemSpeech;
-
-  /// No description provided for @speechPermItemSpeechDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Detect mispronounced words'**
-  String get speechPermItemSpeechDesc;
-
   /// No description provided for @speechPermRestrictedHint.
   ///
   /// In en, this message translates to:
@@ -8782,53 +6610,11 @@ abstract class AppLocalizations {
   /// **'Speech Recognition'**
   String get speechRecognition;
 
-  /// No description provided for @speechRecognitionDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech recognition powers practice ratings and future local transcription. Choose the model that fits your device.'**
-  String get speechRecognitionDescription;
-
-  /// No description provided for @speechRecognitionDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Disabled'**
-  String get speechRecognitionDisabled;
-
-  /// No description provided for @speechRecognitionEnabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Enabled'**
-  String get speechRecognitionEnabled;
-
-  /// No description provided for @speechRecognitionNotConfigured.
-  ///
-  /// In en, this message translates to:
-  /// **'Not configured'**
-  String get speechRecognitionNotConfigured;
-
-  /// No description provided for @speechRecognitionNotEnabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Voice recognition not enabled. Enable in Settings.'**
-  String get speechRecognitionNotEnabled;
-
-  /// No description provided for @speechRecognitionRequiredMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech recognition is used to automatically evaluate your pronunciation and retelling. A model download is required before starting.'**
-  String get speechRecognitionRequiredMessage;
-
   /// No description provided for @splitSentenceHere.
   ///
   /// In en, this message translates to:
   /// **'Split sentence here'**
   String get splitSentenceHere;
-
-  /// No description provided for @stageBlindListen.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen without subtitles'**
-  String get stageBlindListen;
 
   /// No description provided for @stageBookmarkReview.
   ///
@@ -8866,18 +6652,6 @@ abstract class AppLocalizations {
   /// **'Speak'**
   String get stageBreakdownSpeakShort;
 
-  /// No description provided for @stageBreakdownTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'{date}'**
-  String stageBreakdownTitle(String date);
-
-  /// No description provided for @stageBreakdownToday.
-  ///
-  /// In en, this message translates to:
-  /// **' (Today)'**
-  String get stageBreakdownToday;
-
   /// No description provided for @stageBreakdownTotal.
   ///
   /// In en, this message translates to:
@@ -8889,30 +6663,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vocabulary Review'**
   String get stageFlashcard;
-
-  /// No description provided for @stageIntensiveListen.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen sentence by sentence'**
-  String get stageIntensiveListen;
-
-  /// No description provided for @stageListenAndRepeat.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen & Repeat'**
-  String get stageListenAndRepeat;
-
-  /// No description provided for @stageRetell.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen & Retell'**
-  String get stageRetell;
-
-  /// No description provided for @stageReviewDifficultPractice.
-  ///
-  /// In en, this message translates to:
-  /// **'Full-text practice'**
-  String get stageReviewDifficultPractice;
 
   /// No description provided for @startButton.
   ///
@@ -8937,12 +6687,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start Transcription'**
   String get startTranscription;
-
-  /// No description provided for @startupLocalDataContactUs.
-  ///
-  /// In en, this message translates to:
-  /// **'Contact us'**
-  String get startupLocalDataContactUs;
 
   /// No description provided for @startupLocalDataErrorMessage.
   ///
@@ -9075,12 +6819,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Study'**
   String get study;
-
-  /// No description provided for @studyComingSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Study features coming soon'**
-  String get studyComingSoon;
 
   /// No description provided for @studyDurationNoRecords.
   ///
@@ -9511,8 +7249,8 @@ abstract class AppLocalizations {
   /// No description provided for @transcriptionErrorCompressedFileTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'Compressed file still exceeds 25MB'**
-  String get transcriptionErrorCompressedFileTooLarge;
+  /// **'Compressed file still exceeds {maxMb}MB'**
+  String transcriptionErrorCompressedFileTooLarge(int maxMb);
 
   /// No description provided for @transcriptionErrorAudioExtractionFailed.
   ///
@@ -9556,12 +7294,6 @@ abstract class AppLocalizations {
   /// **'Request timed out, please retry'**
   String get transcriptionErrorTimeout;
 
-  /// No description provided for @transcriptionErrorTooLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio too long (max {maxMin} minutes)'**
-  String transcriptionErrorTooLong(int maxMin);
-
   /// No description provided for @transcriptionErrorUnknown.
   ///
   /// In en, this message translates to:
@@ -9574,17 +7306,17 @@ abstract class AppLocalizations {
   /// **'Transcription failed'**
   String get transcriptionFailed;
 
-  /// No description provided for @transcriptionModelTier.
-  ///
-  /// In en, this message translates to:
-  /// **'Recognition model'**
-  String get transcriptionModelTier;
-
   /// No description provided for @transcriptionProcessing.
   ///
   /// In en, this message translates to:
   /// **'Transcribing...'**
   String get transcriptionProcessing;
+
+  /// No description provided for @transcriptionSegmentProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Segment {current} of {total}'**
+  String transcriptionSegmentProgress(int current, int total);
 
   /// No description provided for @transcriptionSignInRequiredMessage.
   ///
@@ -9621,252 +7353,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Uploading...'**
   String get transcriptionUploading;
-
-  /// No description provided for @ttsAccent.
-  ///
-  /// In en, this message translates to:
-  /// **'Accent'**
-  String get ttsAccent;
-
-  /// No description provided for @ttsAccentHint.
-  ///
-  /// In en, this message translates to:
-  /// **'(German edition: grouped by female / male voice)'**
-  String get ttsAccentHint;
-
-  /// No description provided for @ttsAccentUk.
-  ///
-  /// In en, this message translates to:
-  /// **'German (male)'**
-  String get ttsAccentUk;
-
-  /// No description provided for @ttsAccentUs.
-  ///
-  /// In en, this message translates to:
-  /// **'German (female)'**
-  String get ttsAccentUs;
-
-  /// No description provided for @ttsCancelDownload.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel'**
-  String get ttsCancelDownload;
-
-  /// No description provided for @ttsDeleteModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete model'**
-  String get ttsDeleteModel;
-
-  /// No description provided for @ttsDeleteModelConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete the Echo Loop voice model? You can re-download it anytime.'**
-  String get ttsDeleteModelConfirm;
-
-  /// No description provided for @ttsDownloadModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Download model'**
-  String get ttsDownloadModel;
-
-  /// No description provided for @ttsDownloadedModelsDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Not in use · {size}'**
-  String ttsDownloadedModelsDesc(String size);
-
-  /// No description provided for @ttsDownloadedModelsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloaded Echo Loop models'**
-  String get ttsDownloadedModelsTitle;
-
-  /// No description provided for @ttsEngine.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech Engine'**
-  String get ttsEngine;
-
-  /// No description provided for @ttsEngineEchoLoop.
-  ///
-  /// In en, this message translates to:
-  /// **'Echo Loop AI (Advanced)'**
-  String get ttsEngineEchoLoop;
-
-  /// No description provided for @ttsEngineEchoLoopDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Best sound quality. Needs a model download; recommended for high-performance devices.'**
-  String get ttsEngineEchoLoopDescription;
-
-  /// No description provided for @ttsEngineEdge.
-  ///
-  /// In en, this message translates to:
-  /// **'Edge TTS'**
-  String get ttsEngineEdge;
-
-  /// No description provided for @ttsEngineEdgeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Uses Microsoft Neural voices for natural speech. Requires an internet connection.'**
-  String get ttsEngineEdgeDescription;
-
-  /// No description provided for @ttsEnginePiper.
-  ///
-  /// In en, this message translates to:
-  /// **'Echo Loop AI (Balanced)'**
-  String get ttsEnginePiper;
-
-  /// No description provided for @ttsEnginePiperDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Natural, smooth sound. Needs a model download; recommended for mid-range devices.'**
-  String get ttsEnginePiperDescription;
-
-  /// No description provided for @ttsEnginePlatform.
-  ///
-  /// In en, this message translates to:
-  /// **'System Speech'**
-  String get ttsEnginePlatform;
-
-  /// No description provided for @ttsEnginePlatformApple.
-  ///
-  /// In en, this message translates to:
-  /// **'Apple AI'**
-  String get ttsEnginePlatformApple;
-
-  /// No description provided for @ttsEnginePlatformDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Built into your device. Fast, no download required, average quality.'**
-  String get ttsEnginePlatformDescription;
-
-  /// No description provided for @ttsModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Model'**
-  String get ttsModel;
-
-  /// No description provided for @ttsModelDownloadEstimate.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated download: ~{size}'**
-  String ttsModelDownloadEstimate(Object size);
-
-  /// No description provided for @ttsModelDownloadFailedMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The download did not finish. Estimated download: ~{size}'**
-  String ttsModelDownloadFailedMessage(Object size);
-
-  /// No description provided for @ttsModelDownloadFailedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech Synthesis Model Download Failed'**
-  String get ttsModelDownloadFailedTitle;
-
-  /// No description provided for @ttsModelDownloadIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'This voice needs a one-time model download.'**
-  String get ttsModelDownloadIntro;
-
-  /// No description provided for @ttsModelDownloadProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{progress} complete'**
-  String ttsModelDownloadProgress(Object progress);
-
-  /// No description provided for @ttsModelDownloadRequiredTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Speech Synthesis Model Required'**
-  String get ttsModelDownloadRequiredTitle;
-
-  /// No description provided for @ttsModelDownloadSettingsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'You can also choose another speech model in Settings.'**
-  String get ttsModelDownloadSettingsHint;
-
-  /// No description provided for @ttsModelDownloadingMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated download: ~{size}'**
-  String ttsModelDownloadingMessage(Object size);
-
-  /// No description provided for @ttsModelDownloadingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading Speech Synthesis Model'**
-  String get ttsModelDownloadingTitle;
-
-  /// No description provided for @ttsModelHighQuality.
-  ///
-  /// In en, this message translates to:
-  /// **'High quality'**
-  String get ttsModelHighQuality;
-
-  /// No description provided for @ttsModelHighQualityDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Best sound at acceptable speed. About 300 MB.'**
-  String get ttsModelHighQualityDescription;
-
-  /// No description provided for @ttsModelLite.
-  ///
-  /// In en, this message translates to:
-  /// **'Lightweight'**
-  String get ttsModelLite;
-
-  /// No description provided for @ttsModelLiteDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Small and memory-friendly for low-end devices, but slower. About 100 MB.'**
-  String get ttsModelLiteDescription;
-
-  /// No description provided for @ttsModelNotDownloaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Not downloaded'**
-  String get ttsModelNotDownloaded;
-
-  /// No description provided for @ttsModelRecommended.
-  ///
-  /// In en, this message translates to:
-  /// **'Recommended'**
-  String get ttsModelRecommended;
-
-  /// No description provided for @ttsSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Text-to-Speech'**
-  String get ttsSettings;
-
-  /// No description provided for @ttsSettingsDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the speech engine and accent used when reading words and example sentences aloud.'**
-  String get ttsSettingsDescription;
-
-  /// No description provided for @ttsVoice.
-  ///
-  /// In en, this message translates to:
-  /// **'Voice'**
-  String get ttsVoice;
-
-  /// No description provided for @ttsVoiceFemale.
-  ///
-  /// In en, this message translates to:
-  /// **'Female'**
-  String get ttsVoiceFemale;
-
-  /// No description provided for @ttsVoiceMale.
-  ///
-  /// In en, this message translates to:
-  /// **'Male'**
-  String get ttsVoiceMale;
 
   /// No description provided for @unclearAutoSaveDialogConfirm.
   ///
@@ -9970,24 +7456,6 @@ abstract class AppLocalizations {
   /// **'New Version v{version}'**
   String updateAvailable(String version);
 
-  /// No description provided for @updateCommunitySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Update Subtitles'**
-  String get updateCommunitySubtitle;
-
-  /// No description provided for @updateCommunitySubtitleConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Update subtitles?'**
-  String get updateCommunitySubtitleConfirm;
-
-  /// No description provided for @updateCommunitySubtitleWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'Updating subtitles means replacing the local subtitles and clearing all saved sentences and learning progress of this media.'**
-  String get updateCommunitySubtitleWarning;
-
   /// No description provided for @updateLater.
   ///
   /// In en, this message translates to:
@@ -10012,114 +7480,6 @@ abstract class AppLocalizations {
   /// **'Upload Subtitles'**
   String get uploadTranscript;
 
-  /// No description provided for @usageEntrySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'See progress for each feature'**
-  String get usageEntrySubtitle;
-
-  /// No description provided for @usageEntryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'AI usage'**
-  String get usageEntryTitle;
-
-  /// No description provided for @usageFeatureAnalyze.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Analysis'**
-  String get usageFeatureAnalyze;
-
-  /// No description provided for @usageFeatureChat.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Chat'**
-  String get usageFeatureChat;
-
-  /// No description provided for @usageFeatureDictionary.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Lookup'**
-  String get usageFeatureDictionary;
-
-  /// No description provided for @usageFeatureListenRepeat.
-  ///
-  /// In en, this message translates to:
-  /// **'Cloud recognition'**
-  String get usageFeatureListenRepeat;
-
-  /// No description provided for @usageFeatureRetellReview.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Retell Review'**
-  String get usageFeatureRetellReview;
-
-  /// No description provided for @usageFeatureSenseGroups.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Chunking'**
-  String get usageFeatureSenseGroups;
-
-  /// No description provided for @usageFeatureTranscription.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Transcription'**
-  String get usageFeatureTranscription;
-
-  /// No description provided for @usageFeatureTranslate.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Translation'**
-  String get usageFeatureTranslate;
-
-  /// No description provided for @usageFeatureTts.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Text-to-Speech'**
-  String get usageFeatureTts;
-
-  /// No description provided for @usageLoadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t load usage. Tap to retry.'**
-  String get usageLoadFailed;
-
-  /// No description provided for @usageMonthlyQuota.
-  ///
-  /// In en, this message translates to:
-  /// **'{month} quota'**
-  String usageMonthlyQuota(String month);
-
-  /// No description provided for @usagePercentLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}%'**
-  String usagePercentLabel(String percent);
-
-  /// No description provided for @usagePlanFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Free plan'**
-  String get usagePlanFree;
-
-  /// No description provided for @usageResetsOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Resets {date}'**
-  String usageResetsOn(String date);
-
-  /// No description provided for @usageTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Usage & limits'**
-  String get usageTitle;
-
-  /// No description provided for @usageUnlimited.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlimited'**
-  String get usageUnlimited;
-
   /// No description provided for @version.
   ///
   /// In en, this message translates to:
@@ -10143,24 +7503,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading video…'**
   String get videoLoading;
-
-  /// No description provided for @videoLoopSentence.
-  ///
-  /// In en, this message translates to:
-  /// **'Sentence loop'**
-  String get videoLoopSentence;
-
-  /// No description provided for @videoLoopWhole.
-  ///
-  /// In en, this message translates to:
-  /// **'Loop all'**
-  String get videoLoopWhole;
-
-  /// No description provided for @videoNoTranscript.
-  ///
-  /// In en, this message translates to:
-  /// **'No transcript'**
-  String get videoNoTranscript;
 
   /// No description provided for @videoRetry.
   ///
@@ -10252,36 +7594,6 @@ abstract class AppLocalizations {
   /// **'loop entire media'**
   String get wholeTextLoop;
 
-  /// No description provided for @wordAiAnalysis.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Analysis'**
-  String get wordAiAnalysis;
-
-  /// No description provided for @wordAiCollocations.
-  ///
-  /// In en, this message translates to:
-  /// **'Collocations'**
-  String get wordAiCollocations;
-
-  /// No description provided for @wordAiContextMeaning.
-  ///
-  /// In en, this message translates to:
-  /// **'Contextual Meaning'**
-  String get wordAiContextMeaning;
-
-  /// No description provided for @wordAiUsage.
-  ///
-  /// In en, this message translates to:
-  /// **'Usage Notes'**
-  String get wordAiUsage;
-
-  /// No description provided for @wordAiWordFamily.
-  ///
-  /// In en, this message translates to:
-  /// **'Word Family'**
-  String get wordAiWordFamily;
-
   /// No description provided for @wordCountLabel.
   ///
   /// In en, this message translates to:
@@ -10305,24 +7617,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Highlight Words During Playback'**
   String get wordHighlightTitle;
-
-  /// No description provided for @wordSplitBeforeAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Split'**
-  String get wordSplitBeforeAction;
-
-  /// No description provided for @wordTimestampsNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'Word-level timestamps not found. Please restart the app to retry.'**
-  String get wordTimestampsNotFound;
-
-  /// No description provided for @writeFeedback.
-  ///
-  /// In en, this message translates to:
-  /// **'Write Feedback'**
-  String get writeFeedback;
 
   /// 设置页：德语版发音/识别入口标签
   ///
@@ -10438,83 +7732,17 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String favoriteReviewLearnAheadMinutes(int minutes);
 
-  /// No description provided for @aiQuotaCurrentPlan.
-  ///
-  /// In en, this message translates to:
-  /// **'Current plan'**
-  String get aiQuotaCurrentPlan;
-
-  /// No description provided for @aiQuotaPlusPlan.
-  ///
-  /// In en, this message translates to:
-  /// **'Plus plan'**
-  String get aiQuotaPlusPlan;
-
-  /// No description provided for @aiQuotaPlanUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Plan unconfirmed'**
-  String get aiQuotaPlanUnknown;
-
   /// No description provided for @aiQuotaNextReset.
   ///
   /// In en, this message translates to:
   /// **'Next reset'**
   String get aiQuotaNextReset;
 
-  /// No description provided for @aiQuotaViewUsage.
-  ///
-  /// In en, this message translates to:
-  /// **'View usage'**
-  String get aiQuotaViewUsage;
-
-  /// No description provided for @aiQuotaFreePlanLimitMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Upgrade to Plus for more AI credits.'**
-  String get aiQuotaFreePlanLimitMessage;
-
   /// No description provided for @aiQuotaWaitForResetMessage.
   ///
   /// In en, this message translates to:
   /// **'You can use AI again after your credits reset.'**
   String get aiQuotaWaitForResetMessage;
-
-  /// No description provided for @premiumBenefitRealtimeSpeechRecognition.
-  ///
-  /// In en, this message translates to:
-  /// **'Real-Time Speech Recognition'**
-  String get premiumBenefitRealtimeSpeechRecognition;
-
-  /// No description provided for @premiumBenefitPronunciationEvaluation.
-  ///
-  /// In en, this message translates to:
-  /// **'AI Shadowing Assessment'**
-  String get premiumBenefitPronunciationEvaluation;
-
-  /// No description provided for @usageCurrentDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Today'**
-  String get usageCurrentDay;
-
-  /// No description provided for @usageCurrentWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'Current Week'**
-  String get usageCurrentWeek;
-
-  /// No description provided for @usageCurrentMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Current Month'**
-  String get usageCurrentMonth;
-
-  /// No description provided for @importCloudSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Import from cloud drive'**
-  String get importCloudSubtitle;
 
   /// No description provided for @importVideoFromGallery.
   ///
@@ -10533,162 +7761,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not read the video. Check photo library access and try again.'**
   String get pickVideoFailed;
-
-  /// No description provided for @cloudBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'Cloud'**
-  String get cloudBadge;
-
-  /// No description provided for @cloudConnectHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a folder to create a collection. New audio and video appear automatically. Files download only when you tap them.'**
-  String get cloudConnectHint;
-
-  /// No description provided for @cloudCreate.
-  ///
-  /// In en, this message translates to:
-  /// **'Create from Cloud Drive'**
-  String get cloudCreate;
-
-  /// No description provided for @cloudSubscribe.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribe to this folder'**
-  String get cloudSubscribe;
-
-  /// No description provided for @cloudRefreshHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Double-click the title to refresh'**
-  String get cloudRefreshHint;
-
-  /// No description provided for @cloudEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'No audio or video in this folder yet'**
-  String get cloudEmpty;
-
-  /// No description provided for @cloudError.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not read the cloud folder. Try again later.'**
-  String get cloudError;
-
-  /// No description provided for @cloudConnected.
-  ///
-  /// In en, this message translates to:
-  /// **'Connected'**
-  String get cloudConnected;
-
-  /// No description provided for @cloudDisconnected.
-  ///
-  /// In en, this message translates to:
-  /// **'Disconnected'**
-  String get cloudDisconnected;
-
-  /// No description provided for @cloudBoundAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked account'**
-  String get cloudBoundAccount;
-
-  /// No description provided for @cloudLoginHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to Baidu Netdisk with the account below. A different account cannot replace it.'**
-  String get cloudLoginHint;
-
-  /// No description provided for @cloudDisconnectHint.
-  ///
-  /// In en, this message translates to:
-  /// **'All Baidu Netdisk collections on this device will stop syncing. Downloaded files will stay on this device.'**
-  String get cloudDisconnectHint;
-
-  /// No description provided for @cloudDisconnectFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not disconnect. Try again.'**
-  String get cloudDisconnectFailed;
-
-  /// No description provided for @cloudWrongLogin.
-  ///
-  /// In en, this message translates to:
-  /// **'Wrong account. Sign in with the account below.'**
-  String get cloudWrongLogin;
-
-  /// No description provided for @cloudReconnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect the Baidu Netdisk account used to create this collection.'**
-  String get cloudReconnect;
-
-  /// No description provided for @cloudNetwork.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not connect to the drive. Check your network and retry.'**
-  String get cloudNetwork;
-
-  /// No description provided for @cloudMissingFolder.
-  ///
-  /// In en, this message translates to:
-  /// **'Folder not found. Check whether it was moved or deleted.'**
-  String get cloudMissingFolder;
-
-  /// No description provided for @cloudRateLimited.
-  ///
-  /// In en, this message translates to:
-  /// **'Too many requests. Try again later.'**
-  String get cloudRateLimited;
-
-  /// No description provided for @cloudAccountChanged.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch back to the account used to create this collection.'**
-  String get cloudAccountChanged;
-
-  /// No description provided for @cloudAuthFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Authorization incomplete. Reconnect Baidu Netdisk.'**
-  String get cloudAuthFailed;
-
-  /// No description provided for @cloudRemove.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove local records and downloads? Cloud files will be kept.'**
-  String get cloudRemove;
-
-  /// No description provided for @premiumFairUseNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Fair use limits apply to prevent abuse and ensure a reliable experience for everyone. Normal learning is unaffected.'**
-  String get premiumFairUseNote;
-
-  /// No description provided for @aiQuotaFreePlan.
-  ///
-  /// In en, this message translates to:
-  /// **'Free plan'**
-  String get aiQuotaFreePlan;
-
-  /// No description provided for @aiQuotaPaceTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Use AI explanations on demand'**
-  String get aiQuotaPaceTitle;
-
-  /// No description provided for @aiQuotaPaceBody.
-  ///
-  /// In en, this message translates to:
-  /// **'AI assistance has been used frequently lately. Turn off automatic display for items you use less often to reduce AI requests. You can still open them manually.'**
-  String get aiQuotaPaceBody;
-
-  /// No description provided for @aiQuotaPaceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Automatic display is off in Learning Settings. You can still open AI explanations manually.'**
-  String get aiQuotaPaceHint;
 
   /// No description provided for @aiQuotaPauseTitle.
   ///
@@ -10719,12 +7791,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cloud recognition is paused. Your recording has been saved.'**
   String get aiQuotaPausedRecording;
-
-  /// No description provided for @premiumBenefitMultiDeviceSync.
-  ///
-  /// In en, this message translates to:
-  /// **'Multi-device sync'**
-  String get premiumBenefitMultiDeviceSync;
 
   /// No description provided for @collectionContentLoading.
   ///
@@ -10804,72 +7870,6 @@ abstract class AppLocalizations {
   /// **'Feedback & Suggestions'**
   String get feedback;
 
-  /// No description provided for @feedbackHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Share your suggestions or describe any issues you\'ve encountered.'**
-  String get feedbackHint;
-
-  /// No description provided for @feedbackAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add attachments'**
-  String get feedbackAdd;
-
-  /// No description provided for @feedbackPrivacy.
-  ///
-  /// In en, this message translates to:
-  /// **'Up to 10 attachments, 100 MB in total.'**
-  String get feedbackPrivacy;
-
-  /// No description provided for @feedbackLogin.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to send feedback'**
-  String get feedbackLogin;
-
-  /// No description provided for @feedbackSubmit.
-  ///
-  /// In en, this message translates to:
-  /// **'Send feedback'**
-  String get feedbackSubmit;
-
-  /// No description provided for @feedbackSubmitting.
-  ///
-  /// In en, this message translates to:
-  /// **'Submitting…'**
-  String get feedbackSubmitting;
-
-  /// No description provided for @feedbackSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Thanks for your feedback!'**
-  String get feedbackSuccess;
-
-  /// No description provided for @feedbackFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Submission failed. Please try again.'**
-  String get feedbackFailed;
-
-  /// No description provided for @feedbackInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'Check file access, count and size.'**
-  String get feedbackInvalid;
-
-  /// No description provided for @rateOnAppStore.
-  ///
-  /// In en, this message translates to:
-  /// **'Rate on the App Store'**
-  String get rateOnAppStore;
-
-  /// No description provided for @rateOnGooglePlay.
-  ///
-  /// In en, this message translates to:
-  /// **'Rate on Google Play'**
-  String get rateOnGooglePlay;
-
   /// No description provided for @favoriteSignInRequiredTitle.
   ///
   /// In en, this message translates to:
@@ -10912,401 +7912,11 @@ abstract class AppLocalizations {
   /// **'Replaced by gap playback for video and audio, so silence is not skipped'**
   String get skipSilenceTakenOverByPlayGap;
 
-  /// No description provided for @userSyncTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Enable sync'**
-  String get userSyncTitle;
-
-  /// No description provided for @userSyncDeferredSetupHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue later from Settings.'**
-  String get userSyncDeferredSetupHint;
-
-  /// No description provided for @userSyncStartFromSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Start sync'**
-  String get userSyncStartFromSettings;
-
-  /// No description provided for @userSyncResetStateTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset sync state'**
-  String get userSyncResetStateTitle;
-
-  /// No description provided for @userSyncResetStateMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This clears sync progress and pending uploads on this device, keeps local data, and starts sync setup again. Changes that have not reached the cloud will be lost.'**
-  String get userSyncResetStateMessage;
-
-  /// No description provided for @userSyncResetStateConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset'**
-  String get userSyncResetStateConfirm;
-
-  /// No description provided for @userSyncResetStateDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync state reset. Sync is initializing again.'**
-  String get userSyncResetStateDone;
-
-  /// No description provided for @userSyncResetStateFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not reset sync state. Check the logs.'**
-  String get userSyncResetStateFailed;
-
-  /// No description provided for @userSyncScope.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscriptions and learning data for shared collections, podcasts, and cloud drive collections sync; local collections do not. Connect the cloud drive on each device to download its files.'**
-  String get userSyncScope;
-
-  /// No description provided for @userSyncCloud.
-  ///
-  /// In en, this message translates to:
-  /// **'Use cloud subscriptions'**
-  String get userSyncCloud;
-
-  /// No description provided for @userSyncMerge.
-  ///
-  /// In en, this message translates to:
-  /// **'Merge both'**
-  String get userSyncMerge;
-
-  /// No description provided for @userSyncLocal.
-  ///
-  /// In en, this message translates to:
-  /// **'Use this device'**
-  String get userSyncLocal;
-
-  /// No description provided for @userSyncStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start syncing'**
-  String get userSyncStart;
-
-  /// No description provided for @userSyncLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Later'**
-  String get userSyncLater;
-
-  /// No description provided for @userSyncFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync failed. Retry, or update the app if the protocol is unsupported.'**
-  String get userSyncFailed;
-
-  /// No description provided for @userSyncCollectionPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared collection (details pending)'**
-  String get userSyncCollectionPending;
-
-  /// No description provided for @userSyncSettingsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Multi-device sync'**
-  String get userSyncSettingsTitle;
-
-  /// No description provided for @userSyncSettingsOn.
-  ///
-  /// In en, this message translates to:
-  /// **'On'**
-  String get userSyncSettingsOn;
-
-  /// No description provided for @userSyncSettingsOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Off'**
-  String get userSyncSettingsOff;
-
-  /// No description provided for @userSyncMasterSwitchTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync across devices'**
-  String get userSyncMasterSwitchTitle;
-
-  /// No description provided for @userSyncMasterSwitchSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync data across devices signed in to the same account'**
-  String get userSyncMasterSwitchSubtitle;
-
-  /// No description provided for @userSyncMembersOnlySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'A Plus feature. Upgrade to sync across your devices'**
-  String get userSyncMembersOnlySubtitle;
-
-  /// No description provided for @userSyncMembersOnlyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Multi-device sync is a Plus feature'**
-  String get userSyncMembersOnlyTitle;
-
-  /// No description provided for @userSyncMembersOnlyMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Upgrade to Plus to sync subscriptions, favorites, learning progress, and study time across your devices.'**
-  String get userSyncMembersOnlyMessage;
-
-  /// No description provided for @userSyncViewMembership.
-  ///
-  /// In en, this message translates to:
-  /// **'See Plus'**
-  String get userSyncViewMembership;
-
-  /// No description provided for @userSyncSignInRequiredTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to sync'**
-  String get userSyncSignInRequiredTitle;
-
-  /// No description provided for @userSyncSignInRequiredMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Multi-device sync requires an account.'**
-  String get userSyncSignInRequiredMessage;
-
-  /// No description provided for @userSyncMembershipPaused.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Plus membership has ended, so sync is paused. It resumes when you renew.'**
-  String get userSyncMembershipPaused;
-
-  /// No description provided for @userSyncContentSection.
-  ///
-  /// In en, this message translates to:
-  /// **'What to sync'**
-  String get userSyncContentSection;
-
-  /// No description provided for @userSyncCategoryCollections.
-  ///
-  /// In en, this message translates to:
-  /// **'Subscribed collections'**
-  String get userSyncCategoryCollections;
-
-  /// No description provided for @userSyncCategoryCollectionsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Shared collections, podcasts, and cloud drive collections'**
-  String get userSyncCategoryCollectionsSubtitle;
-
-  /// No description provided for @userSyncCategoryFavorites.
-  ///
-  /// In en, this message translates to:
-  /// **'Favorites'**
-  String get userSyncCategoryFavorites;
-
-  /// No description provided for @userSyncCategoryFavoritesSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sentences, words, phrases, and their review progress'**
-  String get userSyncCategoryFavoritesSubtitle;
-
-  /// No description provided for @userSyncCategoryLearningProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'Learning progress'**
-  String get userSyncCategoryLearningProgress;
-
-  /// No description provided for @userSyncCategoryStudyTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Study time'**
-  String get userSyncCategoryStudyTime;
-
-  /// No description provided for @userSyncContentFooter.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio and saved sentences in local collections are not synced.'**
-  String get userSyncContentFooter;
-
-  /// No description provided for @userSyncStatusSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Status'**
-  String get userSyncStatusSection;
-
-  /// No description provided for @userSyncNeverSynced.
-  ///
-  /// In en, this message translates to:
-  /// **'Not synced yet'**
-  String get userSyncNeverSynced;
-
-  /// No description provided for @userSyncNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync now'**
-  String get userSyncNow;
-
-  /// No description provided for @userSyncSyncingNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Syncing…'**
-  String get userSyncSyncingNow;
-
-  /// No description provided for @userSyncRetrying.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync failed. Retrying automatically.'**
-  String get userSyncRetrying;
-
-  /// No description provided for @userSyncSignInExpired.
-  ///
-  /// In en, this message translates to:
-  /// **'Your sign-in has expired. Please sign in again.'**
-  String get userSyncSignInExpired;
-
-  /// No description provided for @userSyncSignOutPendingMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Some learning data hasn\'t synced to the cloud yet. We recommend syncing before you sign out.'**
-  String get userSyncSignOutPendingMessage;
-
-  /// No description provided for @userSyncSyncAndSignOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync and sign out'**
-  String get userSyncSyncAndSignOut;
-
-  /// No description provided for @userSyncSignOutDirectly.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign out anyway'**
-  String get userSyncSignOutDirectly;
-
-  /// No description provided for @userSyncSignOutSyncFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync didn\'t finish. Check your connection and try again.'**
-  String get userSyncSignOutSyncFailed;
-
-  /// No description provided for @authWelcomeBackTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome back'**
-  String get authWelcomeBackTitle;
-
   /// No description provided for @authWelcomeBackSubtitle.
   ///
   /// In en, this message translates to:
   /// **'Sign in to continue learning German'**
   String get authWelcomeBackSubtitle;
-
-  /// No description provided for @authLastSignedInAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Last signed-in account'**
-  String get authLastSignedInAccount;
-
-  /// No description provided for @authContinueSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get authContinueSignIn;
-
-  /// No description provided for @authUseAnotherAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Use another account'**
-  String get authUseAnotherAccount;
-
-  /// No description provided for @authSwitchAccountTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in with another account'**
-  String get authSwitchAccountTitle;
-
-  /// No description provided for @authSwitchAccountMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Continuing will clear all learning data on this device. Any data not synced to the cloud will be permanently lost. This action cannot be undone. You can then sign in with another account.'**
-  String get authSwitchAccountMessage;
-
-  /// No description provided for @authSwitchAccountConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Erase and continue'**
-  String get authSwitchAccountConfirm;
-
-  /// No description provided for @authAccountMismatchTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch account'**
-  String get authAccountMismatchTitle;
-
-  /// No description provided for @authAccountMismatchMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This account is different from the one you last signed in with ({account}). Continuing will erase all learning data on this device and restore it to a fresh install. This cannot be undone.'**
-  String authAccountMismatchMessage(String account);
-
-  /// No description provided for @authAccountMismatchConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Erase and continue'**
-  String get authAccountMismatchConfirm;
-
-  /// No description provided for @authAccountMismatchCancel.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel sign-in'**
-  String get authAccountMismatchCancel;
-
-  /// No description provided for @authResettingLocalData.
-  ///
-  /// In en, this message translates to:
-  /// **'Erasing data on this device…'**
-  String get authResettingLocalData;
-
-  /// No description provided for @authResetLocalDataDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Switched accounts. Data on this device was erased.'**
-  String get authResetLocalDataDone;
-
-  /// No description provided for @authResetLocalDataFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t erase data on this device. Signed out of the new account; please try again.'**
-  String get authResetLocalDataFailed;
-
-  /// No description provided for @userSyncLastSynced.
-  ///
-  /// In en, this message translates to:
-  /// **'Last synced: {time}'**
-  String userSyncLastSynced(String time);
-
-  /// No description provided for @pushSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Push notifications on this device'**
-  String get pushSection;
-
-  /// No description provided for @pushToggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Receive push notifications'**
-  String get pushToggle;
-
-  /// No description provided for @pushDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow study reminders and special offers on this device.'**
-  String get pushDescription;
-
-  /// No description provided for @pushPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Change pending. Tap to retry.'**
-  String get pushPending;
 
   /// No description provided for @sortManual.
   ///
@@ -11325,18 +7935,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t save the new order. Please try again.'**
   String get manualOrderSaveFailed;
-
-  /// No description provided for @userSyncResetStatePending.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} unsent changes will be discarded.'**
-  String userSyncResetStatePending(int count);
-
-  /// No description provided for @userSyncIdentityHalted.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync is paused because this device\'s sync records do not match the cloud. Local data and unsent changes are kept.'**
-  String get userSyncIdentityHalted;
 
   /// No description provided for @listenAndRepeatAutoPlaybackPromptTitle.
   ///
@@ -11451,6 +8049,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{sentences} sentences · {words} words'**
   String subtitleHistoryMeta(int sentences, int words);
+
+  /// No description provided for @chooseSubtitleTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose subtitle track'**
+  String get chooseSubtitleTrack;
+
+  /// No description provided for @chooseSubtitleTrackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the text subtitle track to extract. German tracks are listed first; image-based and forced subtitles are skipped.'**
+  String get chooseSubtitleTrackHint;
+
+  /// No description provided for @subtitleTrackUnknownLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown language'**
+  String get subtitleTrackUnknownLanguage;
+
+  /// No description provided for @subtitleTrackUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled'**
+  String get subtitleTrackUntitled;
 
   /// No description provided for @customAiSavedSwitch.
   ///
@@ -11649,6 +8271,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save & switch'**
   String get customAiSaveAndSwitch;
+
+  /// No description provided for @customAiDefaultProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in default model'**
+  String get customAiDefaultProfile;
+
+  /// No description provided for @customAiDefaultProfileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the built-in default model; no custom API key is sent'**
+  String get customAiDefaultProfileHint;
+
+  /// No description provided for @customAiSwitchedDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched back to the built-in default model'**
+  String get customAiSwitchedDefault;
+
+  /// No description provided for @customAiTestConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get customAiTestConnection;
+
+  /// No description provided for @customAiTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing…'**
+  String get customAiTesting;
+
+  /// No description provided for @customAiTestSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected ({ms} ms)'**
+  String customAiTestSuccess(int ms);
+
+  /// No description provided for @customAiConfiguredModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured model'**
+  String get customAiConfiguredModel;
+
+  /// No description provided for @customAiActualModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual returned model'**
+  String get customAiActualModel;
+
+  /// No description provided for @customAiActualModelUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint did not return a model name'**
+  String get customAiActualModelUnknown;
+
+  /// No description provided for @customAiActualModelDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'differs from configured'**
+  String get customAiActualModelDifferent;
+
+  /// No description provided for @customAiLastActualModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last actual model: {model}'**
+  String customAiLastActualModel(String model);
+
+  /// No description provided for @customAiNoActualModelYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No actual model reported yet'**
+  String get customAiNoActualModelYet;
+
+  /// No description provided for @customAiConnectivityFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection test failed: {message}'**
+  String customAiConnectivityFailed(String message);
 
   /// No description provided for @settingsDefaultModel.
   ///
@@ -11992,78 +8692,6 @@ abstract class AppLocalizations {
   /// **'Recording evaluation failed, please retry'**
   String get pronunciationDrillRecordFailed;
 
-  /// No description provided for @cancellationSurveyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Why did you turn off auto-renewal?'**
-  String get cancellationSurveyTitle;
-
-  /// No description provided for @cancellationSurveyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your membership stays active until {date}.'**
-  String cancellationSurveyBody(String date);
-
-  /// No description provided for @cancellationSurveyAvoidAutoRenew.
-  ///
-  /// In en, this message translates to:
-  /// **'I just don\'t want auto-renewal'**
-  String get cancellationSurveyAvoidAutoRenew;
-
-  /// No description provided for @cancellationSurveyTooExpensive.
-  ///
-  /// In en, this message translates to:
-  /// **'It\'s too expensive'**
-  String get cancellationSurveyTooExpensive;
-
-  /// No description provided for @cancellationSurveyLowUsage.
-  ///
-  /// In en, this message translates to:
-  /// **'I haven\'t been using it much'**
-  String get cancellationSurveyLowUsage;
-
-  /// No description provided for @cancellationSurveyMissingFeature.
-  ///
-  /// In en, this message translates to:
-  /// **'It\'s missing features or content I need'**
-  String get cancellationSurveyMissingFeature;
-
-  /// No description provided for @cancellationSurveyBadExperience.
-  ///
-  /// In en, this message translates to:
-  /// **'I ran into problems or it\'s hard to use'**
-  String get cancellationSurveyBadExperience;
-
-  /// No description provided for @cancellationSurveyOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get cancellationSurveyOther;
-
-  /// No description provided for @cancellationSurveyCommentHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Anything to add? (optional)'**
-  String get cancellationSurveyCommentHint;
-
-  /// No description provided for @cancellationSurveySkip.
-  ///
-  /// In en, this message translates to:
-  /// **'Skip'**
-  String get cancellationSurveySkip;
-
-  /// No description provided for @cancellationSurveySubmit.
-  ///
-  /// In en, this message translates to:
-  /// **'Submit'**
-  String get cancellationSurveySubmit;
-
-  /// No description provided for @premiumWebConfirmTimeout.
-  ///
-  /// In en, this message translates to:
-  /// **'Payment not confirmed yet. If you\'ve paid, your membership will activate shortly. Please don\'t pay again.'**
-  String get premiumWebConfirmTimeout;
-
   /// No description provided for @deleteConfirmTitle.
   ///
   /// In en, this message translates to:
@@ -12100,12 +8728,6 @@ abstract class AppLocalizations {
   /// **'Up to {max} characters'**
   String favoritesEditVocabularyTooLong(int max);
 
-  /// No description provided for @feedbackEmailHint.
-  ///
-  /// In en, this message translates to:
-  /// **'You can also email us'**
-  String get feedbackEmailHint;
-
   /// No description provided for @senseGroupWordTimestampsMissing.
   ///
   /// In en, this message translates to:
@@ -12136,23 +8758,11 @@ abstract class AppLocalizations {
   /// **'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone.'**
   String get deleteLearningDataHint;
 
-  /// No description provided for @authBrowserSignInPending.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish signing in with your browser'**
-  String get authBrowserSignInPending;
-
   /// No description provided for @subtitleSplitAtCursor.
   ///
   /// In en, this message translates to:
   /// **'Split at cursor'**
   String get subtitleSplitAtCursor;
-
-  /// No description provided for @removeCloudCollectionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone. Files in your cloud drive won\'t be affected.'**
-  String get removeCloudCollectionHint;
 
   /// No description provided for @mediaNotDownloadedTapToDownload.
   ///
@@ -12171,420 +8781,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open and download the material and its subtitles to show this sentence'**
   String get favoriteSentenceTextPending;
-
-  /// No description provided for @authEraseLocalDataFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t erase data on this device. Please try again.'**
-  String get authEraseLocalDataFailed;
-
-  /// No description provided for @englishLevelTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'English level'**
-  String get englishLevelTitle;
-
-  /// No description provided for @englishLevelRange.
-  ///
-  /// In en, this message translates to:
-  /// **'{low}–{high}'**
-  String englishLevelRange(String low, String high);
-
-  /// No description provided for @englishLevelCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Current level'**
-  String get englishLevelCurrent;
-
-  /// No description provided for @englishLevelNotSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get englishLevelNotSet;
-
-  /// No description provided for @englishLevelNotSetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No English level yet'**
-  String get englishLevelNotSetTitle;
-
-  /// No description provided for @englishLevelNotSetHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Test your listening level to find material that suits you.'**
-  String get englishLevelNotSetHint;
-
-  /// No description provided for @englishLevelSourceAssessment.
-  ///
-  /// In en, this message translates to:
-  /// **'From your listening test'**
-  String get englishLevelSourceAssessment;
-
-  /// No description provided for @englishLevelSourceManual.
-  ///
-  /// In en, this message translates to:
-  /// **'Set by you'**
-  String get englishLevelSourceManual;
-
-  /// No description provided for @englishLevelSourceSelfAssessment.
-  ///
-  /// In en, this message translates to:
-  /// **'Based on your own estimate'**
-  String get englishLevelSourceSelfAssessment;
-
-  /// No description provided for @englishLevelLastAssessed.
-  ///
-  /// In en, this message translates to:
-  /// **'Last tested: {date}'**
-  String englishLevelLastAssessed(String date);
-
-  /// No description provided for @englishLevelSetManually.
-  ///
-  /// In en, this message translates to:
-  /// **'Set manually'**
-  String get englishLevelSetManually;
-
-  /// No description provided for @englishLevelManualTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your level'**
-  String get englishLevelManualTitle;
-
-  /// No description provided for @englishLevelManualHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Pick the description closest to what you can understand by ear.'**
-  String get englishLevelManualHint;
-
-  /// No description provided for @englishLevelUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'English level set to {level}'**
-  String englishLevelUpdated(String level);
-
-  /// No description provided for @englishLevelTakeTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Take the test'**
-  String get englishLevelTakeTest;
-
-  /// No description provided for @englishLevelPreA1Description.
-  ///
-  /// In en, this message translates to:
-  /// **'Can barely understand spoken English'**
-  String get englishLevelPreA1Description;
-
-  /// No description provided for @englishLevelA1Description.
-  ///
-  /// In en, this message translates to:
-  /// **'Can only understand simple words and short sentences'**
-  String get englishLevelA1Description;
-
-  /// No description provided for @englishLevelA2Description.
-  ///
-  /// In en, this message translates to:
-  /// **'Can understand slow, simple everyday conversations'**
-  String get englishLevelA2Description;
-
-  /// No description provided for @englishLevelB1Description.
-  ///
-  /// In en, this message translates to:
-  /// **'Can understand the main points of familiar topics'**
-  String get englishLevelB1Description;
-
-  /// No description provided for @englishLevelB2Description.
-  ///
-  /// In en, this message translates to:
-  /// **'Can understand fairly complex conversations and extended speech'**
-  String get englishLevelB2Description;
-
-  /// No description provided for @englishLevelC1PlusDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Can understand complex and unfamiliar topics, including details and implied meanings'**
-  String get englishLevelC1PlusDescription;
-
-  /// No description provided for @levelAssessmentTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Listening test'**
-  String get levelAssessmentTitle;
-
-  /// No description provided for @levelAssessmentStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Start test'**
-  String get levelAssessmentStart;
-
-  /// No description provided for @levelAssessmentRestart.
-  ///
-  /// In en, this message translates to:
-  /// **'Retake test'**
-  String get levelAssessmentRestart;
-
-  /// No description provided for @levelAssessmentSelfRatingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'First, rate your own listening'**
-  String get levelAssessmentSelfRatingTitle;
-
-  /// No description provided for @levelAssessmentSelfRatingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'How much spoken English do you usually understand? Pick the closest option.'**
-  String get levelAssessmentSelfRatingHint;
-
-  /// No description provided for @levelAssessmentSelfRatingNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get levelAssessmentSelfRatingNext;
-
-  /// No description provided for @levelAssessmentIntroTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How the test works'**
-  String get levelAssessmentIntroTitle;
-
-  /// No description provided for @levelAssessmentIntroListen.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen without subtitles'**
-  String get levelAssessmentIntroListen;
-
-  /// No description provided for @levelAssessmentIntroListenDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Clips are about 5–20 seconds. You can play each one twice.'**
-  String get levelAssessmentIntroListenDetail;
-
-  /// No description provided for @levelAssessmentIntroAnswer.
-  ///
-  /// In en, this message translates to:
-  /// **'Answer one question'**
-  String get levelAssessmentIntroAnswer;
-
-  /// No description provided for @levelAssessmentIntroAnswerDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Didn’t understand? Choose “I didn’t catch it” instead of guessing.'**
-  String get levelAssessmentIntroAnswerDetail;
-
-  /// No description provided for @levelAssessmentIntroTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Takes about 3–5 minutes'**
-  String get levelAssessmentIntroTime;
-
-  /// No description provided for @levelAssessmentExampleLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Sample question'**
-  String get levelAssessmentExampleLabel;
-
-  /// No description provided for @levelAssessmentExampleQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'How is the speaker getting to work today?'**
-  String get levelAssessmentExampleQuestion;
-
-  /// No description provided for @levelAssessmentExampleOptionWalk.
-  ///
-  /// In en, this message translates to:
-  /// **'On foot'**
-  String get levelAssessmentExampleOptionWalk;
-
-  /// No description provided for @levelAssessmentExampleOptionBus.
-  ///
-  /// In en, this message translates to:
-  /// **'By bus'**
-  String get levelAssessmentExampleOptionBus;
-
-  /// No description provided for @levelAssessmentExampleOptionCar.
-  ///
-  /// In en, this message translates to:
-  /// **'By car'**
-  String get levelAssessmentExampleOptionCar;
-
-  /// No description provided for @levelAssessmentRatingUnsure.
-  ///
-  /// In en, this message translates to:
-  /// **'I’m not sure about my level'**
-  String get levelAssessmentRatingUnsure;
-
-  /// No description provided for @levelAssessmentUsePreA1.
-  ///
-  /// In en, this message translates to:
-  /// **'Use this level'**
-  String get levelAssessmentUsePreA1;
-
-  /// No description provided for @levelAssessmentTestAnyway.
-  ///
-  /// In en, this message translates to:
-  /// **'Take the test anyway'**
-  String get levelAssessmentTestAnyway;
-
-  /// No description provided for @levelAssessmentPlay.
-  ///
-  /// In en, this message translates to:
-  /// **'Play audio'**
-  String get levelAssessmentPlay;
-
-  /// No description provided for @levelAssessmentPlaying.
-  ///
-  /// In en, this message translates to:
-  /// **'Playing…'**
-  String get levelAssessmentPlaying;
-
-  /// No description provided for @levelAssessmentPlaysLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 play left} other{{count} plays left}}'**
-  String levelAssessmentPlaysLeft(int count);
-
-  /// No description provided for @levelAssessmentPlaysUsed.
-  ///
-  /// In en, this message translates to:
-  /// **'No plays left'**
-  String get levelAssessmentPlaysUsed;
-
-  /// No description provided for @levelAssessmentPlaybackFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn’t play the audio. Tap to try again; this play wasn’t counted.'**
-  String get levelAssessmentPlaybackFailed;
-
-  /// No description provided for @levelAssessmentListenFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'The question appears after you’ve listened once.'**
-  String get levelAssessmentListenFirst;
-
-  /// No description provided for @levelAssessmentUnsure.
-  ///
-  /// In en, this message translates to:
-  /// **'I didn’t catch it'**
-  String get levelAssessmentUnsure;
-
-  /// No description provided for @levelAssessmentNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Next'**
-  String get levelAssessmentNext;
-
-  /// No description provided for @levelAssessmentLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading question'**
-  String get levelAssessmentLoading;
-
-  /// No description provided for @levelAssessmentLoadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn’t load the question. Check your connection and try again.'**
-  String get levelAssessmentLoadFailed;
-
-  /// No description provided for @levelAssessmentViewResult.
-  ///
-  /// In en, this message translates to:
-  /// **'See result'**
-  String get levelAssessmentViewResult;
-
-  /// No description provided for @levelAssessmentKeepGoing.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep going'**
-  String get levelAssessmentKeepGoing;
-
-  /// No description provided for @levelAssessmentOfferTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your result is ready'**
-  String get levelAssessmentOfferTitle;
-
-  /// No description provided for @levelAssessmentOfferMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Answer a few more questions for a more accurate result.'**
-  String get levelAssessmentOfferMessage;
-
-  /// No description provided for @levelAssessmentExitTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Leave the test?'**
-  String get levelAssessmentExitTitle;
-
-  /// No description provided for @levelAssessmentExitMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The test isn’t finished, so you won’t get a result yet.'**
-  String get levelAssessmentExitMessage;
-
-  /// No description provided for @levelAssessmentExitWithResultMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Your result so far will be saved.'**
-  String get levelAssessmentExitWithResultMessage;
-
-  /// No description provided for @levelAssessmentExitResultSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Test result saved'**
-  String get levelAssessmentExitResultSaved;
-
-  /// No description provided for @levelAssessmentExitSelfRatingSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Test not finished. Using your own estimate for now.'**
-  String get levelAssessmentExitSelfRatingSaved;
-
-  /// No description provided for @levelAssessmentExitLevelKept.
-  ///
-  /// In en, this message translates to:
-  /// **'Test not finished. Your level is unchanged.'**
-  String get levelAssessmentExitLevelKept;
-
-  /// No description provided for @levelAssessmentExitNotFinished.
-  ///
-  /// In en, this message translates to:
-  /// **'Test not finished. Your level isn’t set yet.'**
-  String get levelAssessmentExitNotFinished;
-
-  /// No description provided for @levelAssessmentResultTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your listening level'**
-  String get levelAssessmentResultTitle;
-
-  /// No description provided for @levelAssessmentMoreAccurate.
-  ///
-  /// In en, this message translates to:
-  /// **'Answer a few more questions for a more accurate result.'**
-  String get levelAssessmentMoreAccurate;
-
-  /// No description provided for @levelAssessmentSavedNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved as your English level. You can change it anytime in Me.'**
-  String get levelAssessmentSavedNote;
-
-  /// No description provided for @levelAssessmentContinue.
-  ///
-  /// In en, this message translates to:
-  /// **'Answer a few more'**
-  String get levelAssessmentContinue;
-
-  /// No description provided for @levelAssessmentReminderTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Find your English listening level'**
-  String get levelAssessmentReminderTitle;
-
-  /// No description provided for @levelAssessmentReminderMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen to a few short clips and answer multiple-choice questions. It takes about 3–5 minutes.'**
-  String get levelAssessmentReminderMessage;
 
   /// No description provided for @deleteKeepFavorites.
   ///
@@ -12958,209 +9154,161 @@ abstract class AppLocalizations {
   /// **'No words to write in this sentence'**
   String get dictationNoWords;
 
-  /// No description provided for @difficultyRangeLabel.
+  /// No description provided for @miniPlayerOpen.
   ///
   /// In en, this message translates to:
-  /// **'Difficulty level: {min} to {max}'**
-  String difficultyRangeLabel(String min, String max);
+  /// **'Mini Player'**
+  String get miniPlayerOpen;
 
-  /// No description provided for @communityCollectionVocabulary.
+  /// No description provided for @miniPlayerOpenFailed.
   ///
   /// In en, this message translates to:
-  /// **'{count} words'**
-  String communityCollectionVocabulary(String count);
+  /// **'Couldn’t switch to the mini player. Try again.'**
+  String get miniPlayerOpenFailed;
 
-  /// No description provided for @communityTagFilterTitle.
+  /// No description provided for @miniPlayerRestore.
   ///
   /// In en, this message translates to:
-  /// **'Filter by tag'**
-  String get communityTagFilterTitle;
+  /// **'Restore Window'**
+  String get miniPlayerRestore;
 
-  /// No description provided for @audioDetailKeyVocabulary.
+  /// No description provided for @miniPlayerSettings.
   ///
   /// In en, this message translates to:
-  /// **'Key vocabulary'**
-  String get audioDetailKeyVocabulary;
+  /// **'Mini player settings'**
+  String get miniPlayerSettings;
 
-  /// No description provided for @levelAssessmentDurationShort.
+  /// No description provided for @miniPlayerShowControls.
   ///
   /// In en, this message translates to:
-  /// **'3–5 min'**
-  String get levelAssessmentDurationShort;
+  /// **'Show playback controls'**
+  String get miniPlayerShowControls;
 
-  /// No description provided for @guidedLessonTitle.
+  /// No description provided for @miniPlayerCloseSettings.
   ///
   /// In en, this message translates to:
-  /// **'Listen closely'**
-  String get guidedLessonTitle;
+  /// **'Close mini player settings'**
+  String get miniPlayerCloseSettings;
 
-  /// No description provided for @guidedLessonPreparing.
+  /// No description provided for @miniPlayerShowSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Finding a sentence worth another listen…'**
-  String get guidedLessonPreparing;
+  /// **'Subtitles'**
+  String get miniPlayerShowSubtitle;
 
-  /// No description provided for @guidedLessonOfferTitle.
+  /// No description provided for @miniPlayerShowVideo.
   ///
   /// In en, this message translates to:
-  /// **'Replay a sentence you missed'**
-  String get guidedLessonOfferTitle;
+  /// **'Video'**
+  String get miniPlayerShowVideo;
 
-  /// No description provided for @guidedLessonOfferMessage.
+  /// No description provided for @miniPlayerOpacity.
   ///
   /// In en, this message translates to:
-  /// **'Take 1 minute to understand it fully'**
-  String get guidedLessonOfferMessage;
+  /// **'Opacity'**
+  String get miniPlayerOpacity;
 
-  /// No description provided for @guidedLessonListenTitle.
+  /// No description provided for @miniPlayerSubtitleSize.
   ///
   /// In en, this message translates to:
-  /// **'Listen Without Text'**
-  String get guidedLessonListenTitle;
+  /// **'Text size'**
+  String get miniPlayerSubtitleSize;
 
-  /// No description provided for @guidedLessonListenHint.
+  /// No description provided for @miniPlayerAutoSize.
   ///
   /// In en, this message translates to:
-  /// **'Try to understand the sentence without reading.'**
-  String get guidedLessonListenHint;
+  /// **'Auto'**
+  String get miniPlayerAutoSize;
 
-  /// No description provided for @guidedLessonShowGroupsTitle.
+  /// No description provided for @miniPlayerLoopSettings.
   ///
   /// In en, this message translates to:
-  /// **'Break it into chunks'**
-  String get guidedLessonShowGroupsTitle;
+  /// **'Loop settings'**
+  String get miniPlayerLoopSettings;
 
-  /// No description provided for @guidedLessonShowGroupsHint.
+  /// No description provided for @miniPlayerRewind.
   ///
   /// In en, this message translates to:
-  /// **'Tap “Chunks” to split the sentence into short parts.'**
-  String get guidedLessonShowGroupsHint;
+  /// **'Back 10 seconds'**
+  String get miniPlayerRewind;
 
-  /// No description provided for @guidedLessonGroupTitle.
+  /// No description provided for @miniPlayerFastForward.
   ///
   /// In en, this message translates to:
-  /// **'Listen one chunk at a time'**
-  String get guidedLessonGroupTitle;
+  /// **'Forward 10 seconds'**
+  String get miniPlayerFastForward;
 
-  /// No description provided for @guidedLessonGroupHint.
+  /// No description provided for @miniPlayerSubtitleColor.
   ///
   /// In en, this message translates to:
-  /// **'Tap this chunk to hear just that part.'**
-  String get guidedLessonGroupHint;
+  /// **'Color'**
+  String get miniPlayerSubtitleColor;
 
-  /// No description provided for @guidedLessonPlayGroup.
+  /// No description provided for @miniPlayerStyle.
   ///
   /// In en, this message translates to:
-  /// **'Play this chunk'**
-  String get guidedLessonPlayGroup;
+  /// **'Style'**
+  String get miniPlayerStyle;
 
-  /// No description provided for @guidedLessonGroupNoteUnderstood.
+  /// No description provided for @miniPlayerStyleLight.
   ///
   /// In en, this message translates to:
-  /// **'Got it, continue'**
-  String get guidedLessonGroupNoteUnderstood;
+  /// **'Light'**
+  String get miniPlayerStyleLight;
 
-  /// No description provided for @guidedLessonAnalysisTitle.
+  /// No description provided for @miniPlayerStyleDark.
   ///
   /// In en, this message translates to:
-  /// **'View Analysis'**
-  String get guidedLessonAnalysisTitle;
+  /// **'Dark'**
+  String get miniPlayerStyleDark;
 
-  /// No description provided for @guidedLessonAnalysisHint.
+  /// No description provided for @miniPlayerStyleAuto.
   ///
   /// In en, this message translates to:
-  /// **'Explore key vocabulary, listening challenges, and grammar.'**
-  String get guidedLessonAnalysisHint;
+  /// **'Auto'**
+  String get miniPlayerStyleAuto;
 
-  /// No description provided for @guidedLessonUnderstood.
+  /// No description provided for @miniPlayerColorDefault.
   ///
   /// In en, this message translates to:
-  /// **'Got it'**
-  String get guidedLessonUnderstood;
+  /// **'Default'**
+  String get miniPlayerColorDefault;
 
-  /// No description provided for @guidedLessonPlaybackFailed.
+  /// No description provided for @miniPlayerColorYellow.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t play the audio.'**
-  String get guidedLessonPlaybackFailed;
+  /// **'Yellow'**
+  String get miniPlayerColorYellow;
 
-  /// No description provided for @guidedLessonContinueWithoutAudio.
+  /// No description provided for @miniPlayerColorGreen.
   ///
   /// In en, this message translates to:
-  /// **'Continue without audio'**
-  String get guidedLessonContinueWithoutAudio;
+  /// **'Green'**
+  String get miniPlayerColorGreen;
 
-  /// No description provided for @guidedLessonCannotSkip.
+  /// No description provided for @miniPlayerColorBlue.
   ///
   /// In en, this message translates to:
-  /// **'Just a few taps left. Finish this sentence first.'**
-  String get guidedLessonCannotSkip;
+  /// **'Blue'**
+  String get miniPlayerColorBlue;
 
-  /// No description provided for @guidedLessonDoneTitle.
+  /// No description provided for @miniPlayerColorOrange.
   ///
   /// In en, this message translates to:
-  /// **'You’ve cracked this sentence!'**
-  String get guidedLessonDoneTitle;
+  /// **'Orange'**
+  String get miniPlayerColorOrange;
 
-  /// No description provided for @guidedLessonDoneMessage.
+  /// No description provided for @miniPlayerColorPink.
   ///
   /// In en, this message translates to:
-  /// **'You can work through any long sentence this way.'**
-  String get guidedLessonDoneMessage;
+  /// **'Pink'**
+  String get miniPlayerColorPink;
 
-  /// No description provided for @guidedLessonMethodsTitle.
+  /// No description provided for @favoritesItemReview.
   ///
   /// In en, this message translates to:
-  /// **'From one sentence to fluent conversation'**
-  String get guidedLessonMethodsTitle;
-
-  /// No description provided for @guidedLessonMethodListenTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Listen closely'**
-  String get guidedLessonMethodListenTitle;
-
-  /// No description provided for @guidedLessonMethodListenBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Break down long sentences and hear every part.'**
-  String get guidedLessonMethodListenBody;
-
-  /// No description provided for @guidedLessonMethodSpeakTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Repeat and retell'**
-  String get guidedLessonMethodSpeakTitle;
-
-  /// No description provided for @guidedLessonMethodSpeakBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn what you understand into what you can say.'**
-  String get guidedLessonMethodSpeakBody;
-
-  /// No description provided for @guidedLessonMethodReviewTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Spaced review'**
-  String get guidedLessonMethodReviewTitle;
-
-  /// No description provided for @guidedLessonMethodReviewBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Review just before you forget, so it sticks.'**
-  String get guidedLessonMethodReviewBody;
-
-  /// No description provided for @guidedLessonStartJourney.
-  ///
-  /// In en, this message translates to:
-  /// **'Start Your Learning Journey'**
-  String get guidedLessonStartJourney;
-
-  /// No description provided for @guidedLessonDoneEncouragement.
-  ///
-  /// In en, this message translates to:
-  /// **'A little practice each day steadily builds your listening and speaking.'**
-  String get guidedLessonDoneEncouragement;
+  /// **'Review'**
+  String get favoritesItemReview;
 }
 
 class _AppLocalizationsDelegate

@@ -71,13 +71,11 @@ class _AppNoticePresenterState extends State<AppNoticePresenter> {
   String _title(AppLocalizations l10n, AppNotice notice) =>
       switch (notice.message) {
         AppNoticeMessage.playbackFailed => l10n.playbackFailedTitle,
-        AppNoticeMessage.realtimeAsrUnavailable => l10n.transcriptionFailed,
       };
 
   String _message(AppLocalizations l10n, AppNotice notice) =>
       switch (notice.message) {
         AppNoticeMessage.playbackFailed => l10n.playbackFailedMessage,
-        AppNoticeMessage.realtimeAsrUnavailable => l10n.realtimeAsrUnavailable,
       };
 
   @override

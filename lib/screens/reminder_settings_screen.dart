@@ -17,7 +17,6 @@ import '../l10n/app_localizations.dart';
 import '../models/reminder_settings.dart';
 import '../providers/notification_permission_provider.dart';
 import '../providers/reminder_settings_provider.dart';
-import '../providers/push_provider.dart';
 import '../services/app_logger.dart';
 import '../services/notification_permission_service.dart';
 import '../theme/app_theme.dart';
@@ -132,9 +131,6 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final settings = ref.watch(reminderSettingsProvider);
-    // 检查完成前或 GMS 不可用时不展示推送开关，避免开关无法生效。
-    final isPushAvailable =
-        supportsPush && (ref.watch(fcmAvailableProvider).value ?? false);
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -213,55 +209,9 @@ class _ReminderSettingsScreenState extends ConsumerState<ReminderSettingsScreen>
             ),
           ),
           _DescriptionText(text: l10n.audioReviewReminderDescription),
-          if (isPushAvailable) ...[
-            const SizedBox(height: AppSpacing.l),
-            _SectionHeader(title: l10n.pushSection),
-            Card(child: _pushRow(l10n)),
-            _DescriptionText(text: l10n.pushDescription),
-          ],
         ],
       ),
     );
-  }
-
-  Widget _pushRow(AppLocalizations l10n) {
-    final subscription = ref.watch(pushProvider);
-    return Column(
-      children: [
-        _SwitchRow(
-          icon: Icons.notifications_outlined,
-          iconColor: Theme.of(context).colorScheme.primary,
-          title: l10n.pushToggle,
-          value: subscription.enabled,
-          onChanged: subscription.syncing
-              ? null
-              : (value) => _changePush(value),
-        ),
-        if (subscription.syncing) const LinearProgressIndicator(),
-        if (subscription.failed)
-          TextButton(
-            onPressed: () => _changePush(subscription.enabled),
-            child: Text(l10n.pushPending),
-          ),
-      ],
-    );
-  }
-
-  Future<void> _changePush(bool enabled) async {
-    if (enabled) {
-      await _refreshStatus();
-      if (!mounted) return;
-      if (_isNotificationBlocked) {
-        await _onOpenSystemSettings();
-        return;
-      }
-      if (_isNotificationCanRequest) await _onTurnOnNotification();
-      if (!mounted ||
-          _notificationState != NotificationPermissionState.granted) {
-        return;
-      }
-    }
-    await ref.read(pushProvider.notifier).update(enabled);
   }
 
   void _update(WidgetRef ref, ReminderSettings settings) {

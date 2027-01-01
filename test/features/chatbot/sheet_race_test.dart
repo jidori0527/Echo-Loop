@@ -19,14 +19,11 @@ import 'package:echo_loop/features/chatbot/services/ndjson_text_stream.dart';
 import 'package:echo_loop/features/chatbot/state/chat_session_state.dart';
 import 'package:echo_loop/features/chatbot/widgets/chat_view.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
-import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../helpers/mock_providers.dart';
 import 'widgets/chatbot_widget_harness.dart';
@@ -53,22 +50,7 @@ class _SlowApi implements ChatApi {
   void dispose() {}
 }
 
-class _FreeSub extends SubscriptionController {
-  @override
-  EntitlementState build() => const EntitlementState.free();
-}
-
-Session _session() => Session(
-  accessToken: 't',
-  tokenType: 'bearer',
-  user: const User(
-    id: 'u',
-    appMetadata: {},
-    userMetadata: {},
-    aud: 'authenticated',
-    createdAt: '2026-07-13T00:00:00.000Z',
-  ),
-);
+SelfHostedSession _session() => SelfHostedSession(accessToken: 't');
 
 const _config = ChatbotConfig(
   sessionId: 's1',
@@ -106,9 +88,8 @@ void main() {
         chatApiClientProvider.overrideWithValue(_SlowApi()),
         isAuthenticatedProvider.overrideWithValue(true),
         supabaseSessionProvider.overrideWithValue(
-          AsyncData<Session?>(_session()),
+          AsyncData<SelfHostedSession?>(_session()),
         ),
-        subscriptionControllerProvider.overrideWith(() => _FreeSub()),
         appSettingsProvider.overrideWith(() => TestAppSettings()),
         sharedPreferencesProvider.overrideWithValue(prefs),
       ]),

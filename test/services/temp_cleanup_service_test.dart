@@ -274,35 +274,4 @@ void main() {
     });
   });
 
-  group('cleanupStaleBaiduNetdiskTemp', () {
-    test('删除超过 minAge 的百度网盘半下载文件', () async {
-      final baiduDir = Directory('${fakeAppDataDir.path}/tmp/baidu_netdisk')
-        ..createSync(recursive: true);
-      final oldPart = File('${baiduDir.path}/old.mp4.part');
-      final oldMeta = File('${baiduDir.path}/old.mp4.part.meta.json');
-      oldPart.writeAsBytesSync(List.filled(1000, 0));
-      oldMeta.writeAsBytesSync(List.filled(100, 0));
-      final oldTime = DateTime.now().subtract(const Duration(days: 2));
-      oldPart.setLastModifiedSync(oldTime);
-      oldMeta.setLastModifiedSync(oldTime);
-
-      final result = await cleanupStaleBaiduNetdiskTemp();
-
-      expect(result.freedBytes, 1100);
-      expect(oldPart.existsSync(), false);
-      expect(oldMeta.existsSync(), false);
-    });
-
-    test('保留不足 minAge 的百度网盘半下载文件', () async {
-      final baiduDir = Directory('${fakeAppDataDir.path}/tmp/baidu_netdisk')
-        ..createSync(recursive: true);
-      final freshPart = File('${baiduDir.path}/fresh.mp4.part');
-      freshPart.writeAsBytesSync(List.filled(500, 0));
-
-      final result = await cleanupStaleBaiduNetdiskTemp();
-
-      expect(result.freedBytes, 0);
-      expect(freshPart.existsSync(), true);
-    });
-  });
 }

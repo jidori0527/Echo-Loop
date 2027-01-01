@@ -10,9 +10,9 @@ import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/subtitle_text_prefs.dart';
 import '../../../theme/app_theme.dart';
-import '../../subscription/models/ai_quota_rejection.dart';
-import '../../subscription/models/premium_feature.dart';
-import '../../subscription/utils/ai_quota_copy.dart';
+import '../../ai_support/ai_quota_rejection.dart';
+import '../../ai_support/premium_feature.dart';
+import '../../ai_support/ai_quota_copy.dart';
 import '../models/chat_message.dart';
 import '../models/chat_role.dart';
 import 'markdown_message.dart';
@@ -30,7 +30,7 @@ const String _iconQuote = 'assets/icon/chat/arrow-right-turn.svg';
 /// 单条气泡：user 右对齐纯文本气泡；assistant 左对齐 MarkdownMessage。
 /// - streaming 且 content 为空 → 显示「思考中」动画指示（三点跳动）；
 /// - error → 气泡内 inline 重试入口（onRetry）；
-/// - quotaBlocked → 气泡内 inline 升级入口（onUpgrade → openPaywall）；
+/// - quotaBlocked → 气泡内额度提示，不提供订阅入口；
 /// - authRequired → 气泡内 inline 登录入口（onSignIn → 登录引导弹窗）；
 /// - assistant done 态气泡下方常驻操作栏：复制 + 重新生成（左下）；
 /// - user 消息无常驻操作栏，长按（桌面右键）弹菜单：复制 + 编辑（编辑打开独立编辑页）；
@@ -44,7 +44,6 @@ class ChatMessageBubble extends StatelessWidget {
     super.key,
     required this.message,
     this.onRetry,
-    this.onUpgrade,
     this.onSignIn,
     this.onCopy,
     this.onEdit,
@@ -58,7 +57,6 @@ class ChatMessageBubble extends StatelessWidget {
   /// 学习内容字号偏好（助教回答与用户消息同比缩放）。
   final SubtitleTextPrefs textPrefs;
   final VoidCallback? onRetry; // 仅 error 态用
-  final VoidCallback? onUpgrade; // 仅 quotaBlocked 态用
   final VoidCallback? onSignIn; // 仅 authRequired 态用
   final void Function(String content)? onCopy;
   final VoidCallback? onEdit; // 仅 user done 态用
@@ -257,6 +255,17 @@ class ChatMessageBubble extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         markdown,
+        if (message.status == ChatMessageStatus.error &&
+            (message.errorMessage?.trim().isNotEmpty ?? false))
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+            child: Text(
+              message.errorMessage!.trim(),
+              style: textPrefs.applyTo(
+                TextStyle(color: theme.colorScheme.error, fontSize: 13),
+              ),
+            ),
+          ),
         if (message.status == ChatMessageStatus.error)
           _inlineAction(
             context,
@@ -361,15 +370,6 @@ class ChatMessageBubble extends StatelessWidget {
                 : aiQuotaMessageFor(l10n, message.quotaReason),
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
-          if (message.quotaRejection?.isPaidPlan != true &&
-              message.quotaReason !=
-                  AiQuotaRejectionReason.featureDisabled) ...[
-            const SizedBox(height: AppSpacing.s),
-            FilledButton(
-              onPressed: onUpgrade,
-              child: Text(l10n.aiQuotaExceededSubscribe),
-            ),
-          ],
         ],
       ),
     );

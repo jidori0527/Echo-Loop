@@ -12,9 +12,6 @@ import '../../providers/learning_settings_provider.dart';
 import '../../providers/study_stats_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/learning_progress_colors.dart';
-import '../../features/daily_goal_check_in/providers/daily_check_in_share_provider.dart';
-import '../../features/daily_goal_check_in/widgets/daily_check_in_share_dialog.dart';
-import '../../features/daily_goal_check_in/widgets/daily_check_in_share_icon.dart';
 import 'day_stage_breakdown_sheet.dart';
 import 'learned_word_forms_sheet.dart';
 
@@ -26,6 +23,9 @@ const kOutputColor = Color(0xFF10B981);
 
 /// 其它（思考、停顿等）主题色 — 灰色
 const kOtherColor = Color(0xFFD1D5DB);
+
+/// 今日卡片与本周柱状图并排显示所需的最小可用宽度
+const double _kTwoColumnMinWidth = 840;
 
 /// 学习统计头部组件
 ///
@@ -54,49 +54,64 @@ class StudyStatsHeader extends ConsumerWidget {
     return statsAsync.when(
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
-      data: (stats) => Column(
-        children: [
-          _TodayCard(
-            stats: stats,
-            goalMinutes: goalMinutes,
-            studyTimeService: ref.read(studyTimeServiceProvider),
-            onShareTap: ref.watch(dailyShareUserIdProvider) == null
-                ? null
-                : () => showDailyCheckInShareDialog(context, ref),
-            onStudyTimeTap: () => ref
-                .read(analyticsServiceProvider)
-                .track(Events.studyTimeViewed),
-          ),
-          if (showWeeklyChart && stats.dailySeconds.any((s) => s > 0)) ...[
-            const SizedBox(height: AppSpacing.s),
-            _WeeklyBarChart(
-              onCardTap: onOpenCalendar,
-              onHide: () => ref
-                  .read(learningSettingsProvider.notifier)
-                  .setShowWeeklyStudyChart(false),
-              weekTotalSeconds: stats.weekTotalSeconds,
-              dailyInputSeconds: stats.dailyInputSeconds,
-              dailyOutputSeconds: stats.dailyOutputSeconds,
-              dailyTotalSeconds: stats.dailySeconds,
-              onBarTap: (date) {
-                ref.read(analyticsServiceProvider).track(
-                  Events.dayBreakdownViewed,
-                  {
-                    EventParams.dateParam:
-                        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
-                  },
-                );
-                final service = ref.read(studyTimeServiceProvider);
-                showDayStageBreakdownSheet(
-                  context: context,
-                  date: date,
-                  studyTimeService: service,
-                );
-              },
-            ),
-          ],
-        ],
-      ),
+      data: (stats) {
+        final todayCard = _TodayCard(
+          stats: stats,
+          goalMinutes: goalMinutes,
+          studyTimeService: ref.read(studyTimeServiceProvider),
+          onStudyTimeTap: () =>
+              ref.read(analyticsServiceProvider).track(Events.studyTimeViewed),
+        );
+        if (!showWeeklyChart || !stats.dailySeconds.any((s) => s > 0)) {
+          return todayCard;
+        }
+        final weeklyChart = _WeeklyBarChart(
+          onCardTap: onOpenCalendar,
+          onHide: () => ref
+              .read(learningSettingsProvider.notifier)
+              .setShowWeeklyStudyChart(false),
+          weekTotalSeconds: stats.weekTotalSeconds,
+          dailyInputSeconds: stats.dailyInputSeconds,
+          dailyOutputSeconds: stats.dailyOutputSeconds,
+          dailyTotalSeconds: stats.dailySeconds,
+          onBarTap: (date) {
+            ref.read(analyticsServiceProvider).track(Events.dayBreakdownViewed, {
+              EventParams.dateParam:
+                  '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+            });
+            final service = ref.read(studyTimeServiceProvider);
+            showDayStageBreakdownSheet(
+              context: context,
+              date: date,
+              studyTimeService: service,
+            );
+          },
+        );
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < _kTwoColumnMinWidth) {
+              return Column(
+                children: [
+                  todayCard,
+                  const SizedBox(height: AppSpacing.s),
+                  weeklyChart,
+                ],
+              );
+            }
+            // 两张卡片并排时取较高者的高度对齐
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: todayCard),
+                  const SizedBox(width: AppSpacing.s),
+                  Expanded(child: weeklyChart),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -111,14 +126,12 @@ class _TodayCard extends StatelessWidget {
   final int goalMinutes;
   final StudyTimeService studyTimeService;
   final VoidCallback? onStudyTimeTap;
-  final VoidCallback? onShareTap;
 
   const _TodayCard({
     required this.stats,
     required this.goalMinutes,
     required this.studyTimeService,
     this.onStudyTimeTap,
-    this.onShareTap,
   });
 
   @override
@@ -131,6 +144,8 @@ class _TodayCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
+          // 双列时卡片被拉高，多出的高度均分到行间
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // 第一行：今日时长（点击弹出阶段总览）
             GestureDetector(
@@ -170,7 +185,6 @@ class _TodayCard extends StatelessWidget {
                     studiedSeconds: stats.todaySeconds,
                     goalMinutes: goalMinutes,
                     isCheckedIn: stats.isTodayCheckedIn,
-                    onShareTap: onShareTap,
                   ),
                 ],
               ),
@@ -280,19 +294,17 @@ class _TodayCard extends StatelessWidget {
 /// 今日卡片第一行右侧的每日目标状态
 ///
 /// 未打卡：「目标 N 分钟」+ 完成百分比徽章（进行中色浅底）。
-/// 已打卡：显示浅绿底状态胶囊；登录用户可点击分享今日学习卡片。
+/// 已打卡：显示浅绿底状态胶囊。
 /// 与时长同一行，避免占用额外高度。以打卡标记为准，之后调高目标仍保持已完成。
 class _DailyGoalSummary extends StatelessWidget {
   final int studiedSeconds;
   final int goalMinutes;
   final bool isCheckedIn;
-  final VoidCallback? onShareTap;
 
   const _DailyGoalSummary({
     required this.studiedSeconds,
     required this.goalMinutes,
     required this.isCheckedIn,
-    this.onShareTap,
   });
 
   /// 完成百分比，封顶 100，与进度条口径一致
@@ -309,22 +321,10 @@ class _DailyGoalSummary extends StatelessWidget {
     final palette = learningProgressPalette(theme.brightness);
 
     if (isCheckedIn) {
-      final pill = _buildPill(
+      return _buildPill(
         theme: theme,
         color: palette.completed,
         label: l10n.dailyGoalTodayCheckedIn,
-        trailing: onShareTap == null
-            ? null
-            : DailyCheckInShareIcon(color: palette.completed, size: 18),
-      );
-      if (onShareTap == null) return pill;
-      return Tooltip(
-        message: l10n.shareCardShare,
-        child: InkWell(
-          onTap: onShareTap,
-          borderRadius: BorderRadius.circular(999),
-          child: pill,
-        ),
       );
     }
 

@@ -17,6 +17,8 @@ import '../providers/package_info_provider.dart';
 import 'ai_http_client_adapter.dart';
 import 'app_logger.dart';
 import 'backend_dio.dart';
+import 'custom_ai_error.dart';
+import 'custom_ai_runtime.dart';
 import 'dictionary/dictionary_source.dart';
 import 'ndjson_object_stream.dart';
 import 'ndjson_stream.dart';
@@ -74,11 +76,14 @@ class SentenceAnalysisStreamFrame {
 }
 
 /// 句子解析流内错误（`{"__error":...}` 或行损坏）。
-class SentenceAnalysisStreamException implements Exception {
-  const SentenceAnalysisStreamException();
+class SentenceAnalysisStreamException implements Exception, AiErrorMessage {
+  const SentenceAnalysisStreamException([this.message]);
 
   @override
-  String toString() => 'SentenceAnalysisStreamException';
+  final String? message;
+
+  @override
+  String toString() => message ?? 'SentenceAnalysisStreamException';
 }
 
 /// AI 句子翻译流式协议帧。
@@ -96,11 +101,14 @@ class SentenceTranslationStreamFrame {
 }
 
 /// 句子翻译流内错误（`{"__error":...}` 或行损坏）。
-class SentenceTranslationStreamException implements Exception {
-  const SentenceTranslationStreamException();
+class SentenceTranslationStreamException implements Exception, AiErrorMessage {
+  const SentenceTranslationStreamException([this.message]);
 
   @override
-  String toString() => 'SentenceTranslationStreamException';
+  final String? message;
+
+  @override
+  String toString() => message ?? 'SentenceTranslationStreamException';
 }
 
 /// AI 意群拆分流式协议帧。
@@ -115,11 +123,14 @@ class SenseGroupsStreamFrame {
 }
 
 /// 意群拆分流内错误（`{"__error":...}` 或行损坏）。
-class SenseGroupsStreamException implements Exception {
-  const SenseGroupsStreamException();
+class SenseGroupsStreamException implements Exception, AiErrorMessage {
+  const SenseGroupsStreamException([this.message]);
 
   @override
-  String toString() => 'SenseGroupsStreamException';
+  final String? message;
+
+  @override
+  String toString() => message ?? 'SenseGroupsStreamException';
 }
 
 /// AI 句子翻译/解析 API 客户端
@@ -218,6 +229,8 @@ class SentenceAiApiClient {
         status: status,
         errorMap: errorMap,
       );
+      final customError = parseCustomAiError(errorMap, statusCode: status);
+      if (customError != null) throw customError;
       // 402（额度）等：抛带状态码的 DioException，由 provider 的 _callWithQuotaMapping
       // 映射为额度超限；其余非 200 一并作为 badResponse 上抛。
       throw DioException(
@@ -244,8 +257,8 @@ class SentenceAiApiClient {
           isFinal: f.isFinal,
         );
       }
-    } on NdjsonStreamException {
-      throw const SentenceTranslationStreamException();
+    } on NdjsonStreamException catch (error) {
+      throw SentenceTranslationStreamException(error.message);
     }
   }
 
@@ -292,6 +305,8 @@ class SentenceAiApiClient {
         status: status,
         errorMap: errorMap,
       );
+      final customError = parseCustomAiError(errorMap, statusCode: status);
+      if (customError != null) throw customError;
       // 402（额度）等：抛带状态码的 DioException，由 provider 的 _callWithQuotaMapping
       // 映射为额度超限；其余非 200 一并作为 badResponse 上抛。
       throw DioException(
@@ -318,8 +333,8 @@ class SentenceAiApiClient {
           isFinal: f.isFinal,
         );
       }
-    } on NdjsonStreamException {
-      throw const SentenceAnalysisStreamException();
+    } on NdjsonStreamException catch (error) {
+      throw SentenceAnalysisStreamException(error.message);
     }
   }
 
@@ -433,6 +448,8 @@ class SentenceAiApiClient {
         status: status,
         errorMap: errorMap,
       );
+      final customError = parseCustomAiError(errorMap, statusCode: status);
+      if (customError != null) throw customError;
       if (status == 400 && _isPhraseTooLong(errorMap)) {
         throw const DictionaryPhraseTooLongException();
       }
@@ -463,8 +480,8 @@ class SentenceAiApiClient {
       await for (final f in frames) {
         yield AiDictionaryStreamFrame(entry: f.value, isFinal: f.isFinal);
       }
-    } on NdjsonStreamException {
-      throw const DictionaryStreamException();
+    } on NdjsonStreamException catch (error) {
+      throw DictionaryStreamException(error.message);
     }
   }
 
@@ -540,6 +557,8 @@ class SentenceAiApiClient {
         status: status,
         errorMap: errorMap,
       );
+      final customError = parseCustomAiError(errorMap, statusCode: status);
+      if (customError != null) throw customError;
       // 402（额度）等：抛带状态码的 DioException，由 provider 的 _callWithQuotaMapping
       // 映射为额度超限；其余非 200 一并作为 badResponse 上抛。
       throw DioException(
@@ -562,8 +581,8 @@ class SentenceAiApiClient {
       await for (final f in frames) {
         yield SenseGroupsStreamFrame(result: f.value, isFinal: f.isFinal);
       }
-    } on NdjsonStreamException {
-      throw const SenseGroupsStreamException();
+    } on NdjsonStreamException catch (error) {
+      throw SenseGroupsStreamException(error.message);
     }
   }
 
@@ -705,6 +724,8 @@ class SentenceAiApiClient {
         status: status,
         errorMap: errorMap,
       );
+      final customError = parseCustomAiError(errorMap, statusCode: status);
+      if (customError != null) throw customError;
       throw DioException(
         requestOptions: response.requestOptions,
         response: Response(
@@ -743,8 +764,8 @@ class SentenceAiApiClient {
           isFinal: frame.isFinal,
         );
       }
-    } on NdjsonStreamException {
-      throw const RetellReviewStreamException();
+    } on NdjsonStreamException catch (error) {
+      throw RetellReviewStreamException(error.message);
     }
   }
 
@@ -766,7 +787,11 @@ class SentenceAiApiClient {
           '${_truncateStreamLog(line)}',
         );
       },
-    );
+    ).map((event) {
+      final meta = event['meta'];
+      if (meta is Map) CustomAiRuntimeStore.recordFromMeta(meta);
+      return event;
+    });
   }
 
   /// 单帧过长时截断，避免一条日志挤爆控制台和应用内环形缓冲。

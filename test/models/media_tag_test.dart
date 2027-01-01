@@ -1,4 +1,3 @@
-import 'package:echo_loop/features/community_collections/models/key_vocabulary.dart';
 import 'package:echo_loop/models/media_tag.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -35,20 +34,4 @@ void main() {
     );
   });
 
-  test('关键词汇解析释义，缺少释义时仍保留词条', () {
-    final items = KeyVocabulary.listFromJson([
-      {
-        'text': 'draw on something',
-        'type': 'phrase',
-        'translations': {
-          'zh-CN': {'definition': '利用某种资源或经验'},
-        },
-      },
-      {'text': 'intonation'},
-    ]);
-    expect(items.first.definitionFor('zh'), '利用某种资源或经验');
-    expect(items.last.text, 'intonation');
-    expect(items.last.definitionFor('zh'), isNull);
-    expect(KeyVocabulary.listFromJson(null), isEmpty);
-  });
 }

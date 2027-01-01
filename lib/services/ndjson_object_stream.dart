@@ -36,13 +36,14 @@ class StreamFrame<T> {
 
 /// 流内错误：收到 `{"__error":...}` 或行损坏时抛出。
 ///
-/// 业务侧可捕获后包装为各自的领域异常（如 `DictionaryStreamException`），
-/// 使通用层不感知具体业务语义。
+/// 携带后端错误帧里的可读说明（[message]），业务侧包装为各自领域异常后仍可展示。
 class NdjsonStreamException implements Exception {
-  const NdjsonStreamException();
+  const NdjsonStreamException([this.message]);
+
+  final String? message;
 
   @override
-  String toString() => 'NdjsonStreamException';
+  String toString() => message ?? 'NdjsonStreamException';
 }
 
 /// 把 NDJSON 事件流累积拼装为「逐帧完整对象」流。
@@ -57,7 +58,12 @@ Stream<StreamFrame<T>> accumulateNdjsonObject<T>(
   try {
     await for (final ev in events) {
       if (ev.containsKey('__error')) {
-        throw const NdjsonStreamException();
+        final rawError = ev['__error'];
+        throw NdjsonStreamException(
+          rawError is String && rawError.trim().isNotEmpty
+              ? rawError.trim()
+              : null,
+        );
       }
       if (ev['done'] == true) {
         yield StreamFrame(value: fromJson(acc), isFinal: true);

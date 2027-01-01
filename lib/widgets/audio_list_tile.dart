@@ -20,9 +20,9 @@ import '../providers/audio_library_provider.dart';
 import '../providers/collection_provider.dart';
 import '../providers/learning_progress_provider.dart';
 import '../providers/tag_provider.dart';
-import '../features/user_region/user_region_providers.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/audio_item_actions.dart';
+import '../utils/german_difficulty_analyzer.dart';
 import '../router/app_router.dart';
 import '../theme/app_theme.dart';
 import '../theme/list_item_text_styles.dart';
@@ -30,14 +30,11 @@ import 'common/transcript_cc_badge.dart';
 import 'common/app_menu_style.dart';
 import 'common/pinned_badge.dart';
 import '../features/collection_cover/collection_cover_store.dart';
-import '../features/community_collections/download/community_download_notifier.dart';
-import '../features/community_collections/data/community_collection_api.dart';
-import '../features/community_collections/models/community_collection_models.dart';
-import '../features/community_collections/widgets/community_difficulty_badge.dart';
 import 'guide_flow.dart';
 import 'learning_progress_bar.dart';
 import 'audio_artwork.dart';
 import 'audio_meta_line.dart';
+import 'german_cefr_badge.dart';
 import 'search_highlight_text.dart';
 import '../providers/transcription_task_provider.dart';
 import 'dialogs/text_input_dialog.dart';
@@ -142,13 +139,10 @@ class AudioListTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    // 难度是通用属性：只要有值就显示，不再区分是否仍关联社区合集。
-    final difficulty = CommunityDifficulty.fromCode(audioItem.difficulty);
-
-    // 左侧图标取封面所用的合集（社区 / 播客 / 设置了封面的本地合集）。
+    // 左侧图标取封面所用的合集（播客 / 设置了封面的本地合集）。
     final coverCollection = _coverCollection(ref);
-    final isChinaUser = ref.watch(isChinaUserProvider);
     final dataDirectoryPath = ref.watch(appDataDirectoryPathProvider).value;
+    final difficulty = GermanCefrLevel.fromCode(audioItem.difficulty);
 
     // 精确订阅学习进度
     final LearningProgress? progress = ref.watch(
@@ -218,7 +212,6 @@ class AudioListTile extends ConsumerWidget {
                         // 左侧图标，垂直居中
                         _buildCollectionLeading(
                           coverCollection,
-                          isChinaUser,
                           dataDirectoryPath,
                         ),
                         // 图标与标题间距保持紧凑，给标题让出空间。
@@ -333,7 +326,6 @@ class AudioListTile extends ConsumerWidget {
   /// 学习进度由列表项下方的进度条展示，这里不再使用进度环。
   Widget _buildCollectionLeading(
     Collection? coverCollection,
-    bool isChinaUser,
     String? dataDirectoryPath,
   ) {
     // 下架状态是内容级提示，不能被封面替换掉，沿用原有的云离线图标。
@@ -347,7 +339,6 @@ class AudioListTile extends ConsumerWidget {
     return buildCollectionAudioArtwork(
       audio: audioItem,
       coverCollection: coverCollection,
-      isChinaUser: isChinaUser,
       dataDirectoryPath: dataDirectoryPath,
       size: _kCollectionItemIconSize,
     );
@@ -364,6 +355,7 @@ class AudioListTile extends ConsumerWidget {
         ),
       );
       if (collection == null) return null;
+      // 保留旧社区合集的遗留封面展示，确保历史数据仍可正常浏览。
       final hasCover =
           collection.isCommunity ||
           collection.isPodcast ||
@@ -405,7 +397,7 @@ class AudioListTile extends ConsumerWidget {
     TranscriptionTaskState? transcriptionTask,
     double? downloadProgress,
     bool downloadQueued,
-    CommunityDifficulty? difficulty,
+    GermanCefrLevel? difficulty,
   ) {
     // 是否有进行中的转录任务
     final isTranscribing =
@@ -462,7 +454,7 @@ class AudioListTile extends ConsumerWidget {
               const SizedBox(width: 4),
             ],
             if (difficulty != null) ...[
-              CommunityDifficultyBadge(difficulty: difficulty),
+              GermanCefrBadge(level: difficulty),
               const SizedBox(width: 8),
             ],
             Flexible(
@@ -501,7 +493,7 @@ class AudioListTile extends ConsumerWidget {
                 _buildContentWarningBadge(theme, contentWarningLabel),
               if (audioItem.isCommunityUnavailable)
                 Text(
-                  l10n.communityFileUnavailable,
+                  l10n.sentenceAudioUnavailable,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.error,
                   ),
@@ -737,28 +729,15 @@ class AudioListTile extends ConsumerWidget {
         .isStarted(audioItem.id);
     final isPausedForMenu = progressForMenu?.isPaused ?? false;
 
-    // 社区合集音频：name / 字幕 / 合集归属 / 文件本体都由后端决定并在 sync 时回写，
-    // 因此隐藏 rename / manageSubtitles / manage / export / delete 这几项写操作，
-    // manageTags 也一并隐藏（社区内容场景下打 tag 诉求极低）。
-    // 仅保留 pin（纯本地 UI 偏好）+ resetProgress（学习进度重置）。
-    final isCommunity = audioItem.remoteAudioId != null;
-    // 订阅条目的文件名由网盘维护，下载到本地后也保留网盘来源。
-    final isCloudDriveFile =
-        audioItem.podcastEnclosureUrl?.startsWith('cloud://') == true;
     // 播客单集由 RSS feed 统一管理：单集是 feed 的占位行，删除后下次刷新会按
-    // guid 去重重新插回（_importEpisodes 只比对活跃音频的 guid，查不到已删行），
-    // 造成「删了又回来」。故与社区合集一致隐藏删除项，移除请退订整个播客合集。
+    // guid 去重重新插回，因此隐藏删除项，移除请退订整个播客合集。
     final isPodcastEpisode = audioItem.podcastEpisodeGuid != null;
     void onSelected(String value) {
       if (value == 'cancelDownload') {
-        if (isPodcastEpisode) {
+        if (isPodcastEpisode || audioItem.podcastEnclosureUrl != null) {
           ref
               .read(podcastDownloadControllerProvider.notifier)
               .cancel(audioItem.id);
-        } else if (isCommunity) {
-          unawaited(
-            ref.read(communityDownloadProvider.notifier).cancel(audioItem.id),
-          );
         }
       } else if (value == 'togglePin') {
         ref.read(audioLibraryProvider.notifier).togglePin(audioItem.id);
@@ -771,8 +750,6 @@ class AudioListTile extends ConsumerWidget {
         _showRenameDialog(context, ref);
       } else if (value == 'manageSubtitles') {
         showManageSubtitlesSheet(context, ref, audioItem);
-      } else if (value == 'updateCommunitySubtitle') {
-        unawaited(_handleUpdateCommunitySubtitle(context, ref, l10n));
       } else if (value == 'manage') {
         onManageCollections?.call();
       } else if (value == 'manageTags') {
@@ -856,7 +833,7 @@ class AudioListTile extends ConsumerWidget {
               ),
               label: l10n.mediaTrimMenu,
             ),
-          if (!isCommunity && !isCloudDriveFile)
+          if (!isPodcastEpisode)
             menuItem(
               value: 'rename',
               icon: const SvgActionIcon(
@@ -865,23 +842,15 @@ class AudioListTile extends ConsumerWidget {
               ),
               label: l10n.renameAudio,
             ),
-          if (!isCommunity)
-            menuItem(
-              value: 'manageSubtitles',
-              icon: const SvgActionIcon(
-                assetName: 'assets/icon/closed-captions.svg',
-                size: 20,
-              ),
-              label: l10n.exportSubtitleFile,
+          menuItem(
+            value: 'manageSubtitles',
+            icon: const SvgActionIcon(
+              assetName: 'assets/icon/closed-captions.svg',
+              size: 20,
             ),
-          if (isCommunity)
-            menuItem(
-              value: 'updateCommunitySubtitle',
-              icon: const Icon(Icons.sync, size: 20),
-              label: l10n.updateCommunitySubtitle,
-            ),
-          if (!isCommunity || audioItem.hasTranscript)
-            SubmenuButton(
+            label: l10n.exportSubtitleFile,
+          ),
+          SubmenuButton(
               menuStyle: menuStyle,
               style: appMenuButtonStyle(theme),
               leadingIcon: const SvgActionIcon(
@@ -889,19 +858,18 @@ class AudioListTile extends ConsumerWidget {
                 size: 20,
               ),
               menuChildren: [
-                if (!isCommunity)
-                  menuItem(
-                    value: 'export',
+                menuItem(
+                  value: 'export',
                     icon: audioItem.isVideo
                         ? const SvgActionIcon(
                             assetName: 'assets/icon/video-2.svg',
                             size: 20,
                           )
                         : const Icon(Icons.audio_file_outlined, size: 20),
-                    label: audioItem.isVideo
-                        ? l10n.exportVideo
-                        : l10n.exportAudio,
-                  ),
+                  label: audioItem.isVideo
+                      ? l10n.exportVideo
+                      : l10n.exportAudio,
+                ),
                 // 学习材料导出 PDF：只读派生内容（字幕+笔记），社区音频也可用，仅要求有字幕
                 if (audioItem.hasTranscript)
                   menuItem(
@@ -912,29 +880,27 @@ class AudioListTile extends ConsumerWidget {
               ],
               child: Text(l10n.audioMenuExport),
             ),
-          if (!isCommunity || hasProgress || isPodcastEpisode)
-            SubmenuButton(
+          SubmenuButton(
               menuStyle: menuStyle,
               style: appMenuButtonStyle(theme),
               leadingIcon: const Icon(Icons.more_horiz, size: 20),
               menuChildren: [
                 // 播客单集天然属于其 RSS 订阅合集，再加入本地自建合集属低频且易与
                 // 「管理订阅」语义混淆，故与社区音频一致隐藏此项。
-                if (!isCommunity && !isPodcastEpisode)
+                if (!isPodcastEpisode)
                   menuItem(
                     value: 'manage',
                     icon: const Icon(Icons.folder_outlined, size: 20),
                     label: l10n.manageCollections,
                   ),
-                if (!isCommunity)
-                  menuItem(
-                    value: 'manageTags',
-                    icon: const SvgActionIcon(
-                      assetName: 'assets/icon/tag.svg',
-                      size: 20,
-                    ),
-                    label: l10n.manageTags,
+                menuItem(
+                  value: 'manageTags',
+                  icon: const SvgActionIcon(
+                    assetName: 'assets/icon/tag.svg',
+                    size: 20,
                   ),
+                  label: l10n.manageTags,
+                ),
                 // 仅在已开始学习时显示「暂停 / 恢复」与「重置」
                 if (hasProgress)
                   menuItem(
@@ -960,7 +926,7 @@ class AudioListTile extends ConsumerWidget {
                     label: l10n.resetLearningProgress,
                     destructive: true,
                   ),
-                if (isPodcastEpisode && !isCloudDriveFile)
+                if (isPodcastEpisode)
                   menuItem(
                     value: 'podcastEpisodeInfo',
                     icon: const Icon(Icons.info_outline, size: 20),
@@ -969,9 +935,9 @@ class AudioListTile extends ConsumerWidget {
               ],
               child: Text(l10n.audioMenuMoreActions),
             ),
-          if ((!isCommunity && !isPodcastEpisode) || audioItem.isAudioReady)
+          if (!isPodcastEpisode || audioItem.isAudioReady)
             const Divider(height: 10),
-          if (!isCommunity && !isPodcastEpisode)
+          if (!isPodcastEpisode)
             menuItem(
               value: 'delete',
               icon: SvgActionIcon(
@@ -984,10 +950,8 @@ class AudioListTile extends ConsumerWidget {
                   : l10n.removeFromCollection,
               destructive: true,
             ),
-          // 社区/播客音频：item 由后端 / RSS 管理不可删除，但已下载的音频文件可回收。
-          // 「删除音频」仅删本地音频文件、把 audioPath 置空（列表重现下载按钮），
-          // 字幕/进度保留，随时可重新下载。
-          if ((isCommunity || isPodcastEpisode) && audioItem.isAudioReady)
+          // 播客音频：item 由 RSS 管理不可删除，但已下载的音频文件可回收。
+          if (isPodcastEpisode && audioItem.isAudioReady)
             menuItem(
               value: 'deleteDownload',
               icon: SvgActionIcon(
@@ -1035,33 +999,6 @@ class AudioListTile extends ConsumerWidget {
       context.push(AppRoutes.learningPlan(collectionId!, audioItem.id));
     } else {
       context.push(AppRoutes.audioLearningPlan(audioItem.id));
-    }
-  }
-
-  /// 与编辑字幕保存走同一条换字幕路径：收藏与学习断点按时间换算到新字幕，不清空，无需确认。
-  Future<void> _handleUpdateCommunitySubtitle(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-  ) async {
-    try {
-      final result = await ref
-          .read(communityDownloadProvider.notifier)
-          .updateTranscript(audioItemId: audioItem.id);
-      if (!context.mounted) return;
-      switch (result) {
-        case SubtitleUpdateResult.updated:
-          showMessageToast(context, l10n.communitySubtitleUpdated);
-        case SubtitleUpdateResult.notFound:
-        case SubtitleUpdateResult.notCommunity:
-          showMessageToast(context, l10n.communitySubtitleUpdateFailed);
-      }
-    } on CommunitySubtitleUnavailable {
-      if (!context.mounted) return;
-      showMessageToast(context, l10n.noTranscript);
-    } catch (_) {
-      if (!context.mounted) return;
-      showMessageToast(context, l10n.communitySubtitleUpdateFailed);
     }
   }
 

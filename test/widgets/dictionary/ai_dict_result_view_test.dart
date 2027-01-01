@@ -1,8 +1,9 @@
 import 'package:echo_loop/l10n/app_localizations.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 import 'package:echo_loop/models/dictionary/dictionary_lookup_result.dart';
 import 'package:echo_loop/providers/dictionary/lookup_controller.dart';
+import 'package:echo_loop/services/custom_ai_error.dart';
 import 'package:echo_loop/widgets/common/shimmer_placeholder.dart';
 import 'package:echo_loop/widgets/dictionary/ai_dict_result_view.dart';
 import 'package:flutter/material.dart';
@@ -93,30 +94,26 @@ MultiWordDictionaryEntry _multiEntry() => MultiWordDictionaryEntry(
 );
 
 void main() {
-  AiDictResultView view(SourceLookupState state, {VoidCallback? onUpgrade}) =>
-      AiDictResultView(
+  AiDictResultView view(SourceLookupState state) => AiDictResultView(
         state: state,
         onRetry: () {},
         onSignIn: () {},
-        onUpgrade: onUpgrade ?? () {},
       );
 
-  testWidgets('额度用尽态渲染升级引导卡并回调 onUpgrade', (tester) async {
-    var upgraded = false;
-    await tester.pumpWidget(
-      _wrap(
-        view(const LookupQuotaExceeded(), onUpgrade: () => upgraded = true),
-      ),
-    );
-    // 高亮升级按钮 + premium 图标（locale 无关）
+  testWidgets('额度用尽态渲染说明且不提供订阅升级入口', (tester) async {
+    await tester.pumpWidget(_wrap(view(const LookupQuotaExceeded())));
     expect(find.text("Not enough AI credits"), findsOneWidget);
-    expect(find.byType(FilledButton), findsOneWidget);
+    expect(
+      find.text(
+        "You've used up the free AI quota. Try again after it resets, or configure your own API key in AI settings.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(FilledButton), findsNothing);
     expect(find.byIcon(Icons.workspace_premium), findsOneWidget);
-    await tester.tap(find.byType(FilledButton));
-    expect(upgraded, isTrue);
   });
 
-  testWidgets('免费版禁用态渲染专属文案', (tester) async {
+  testWidgets('免费版禁用态渲染不可用文案且不提供升级入口', (tester) async {
     await tester.pumpWidget(
       _wrap(
         view(
@@ -127,14 +124,12 @@ void main() {
       ),
     );
 
+    expect(find.text('AI word analysis is unavailable'), findsOneWidget);
     expect(
-      find.text("The free plan doesn't support AI word analysis"),
+      find.text("This AI feature isn't available right now."),
       findsOneWidget,
     );
-    expect(
-      find.text('Upgrade to unlock this feature and more AI features.'),
-      findsOneWidget,
-    );
+    expect(find.byType(FilledButton), findsNothing);
   });
 
   testWidgets('Loaded 渲染词性/对应词/英文释义/例句/近义词 chip', (tester) async {
@@ -555,10 +550,30 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
+  testWidgets('自定义 AI 失败时直接展示网关返回的具体原因', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        view(
+          const LookupError(
+            CustomAiRequestException(
+              code: 'custom_ai_upstream_auth',
+              message: '自定义 AI 鉴权失败：HTTP 401',
+              statusCode: 502,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('自定义 AI 鉴权失败：HTTP 401'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
   testWidgets('词组过长显示提示且无重试按钮', (tester) async {
     await tester.pumpWidget(_wrap(view(const LookupPhraseTooLong())));
     expect(
-      find.text('The selected text is too long to look up. Try a shorter selection.'),
+      find.text(
+        'The selected text is too long to look up. Try a shorter selection.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Retry'), findsNothing);
@@ -646,9 +661,7 @@ void main() {
       etymology: '',
       learnerTips: const [],
     );
-    await tester.pumpWidget(
-      _wrap(view(LookupLoaded(AiDictResult(entry)))),
-    );
+    await tester.pumpWidget(_wrap(view(LookupLoaded(AiDictResult(entry)))));
     expect(
       find.text(
         'Definite article by case: Nom. die · Akk. die · Dat. der · Gen. der',

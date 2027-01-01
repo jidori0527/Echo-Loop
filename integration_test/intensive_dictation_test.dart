@@ -19,7 +19,6 @@ import 'package:drift/native.dart';
 import 'package:echo_loop/database/app_database.dart' as db;
 import 'package:echo_loop/database/enums.dart';
 import 'package:echo_loop/database/providers.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/dictation/domain/dictation_attempt.dart';
 import 'package:echo_loop/features/dictation/domain/sentence_practice_mode.dart';
 import 'package:echo_loop/features/dictation/providers/dictation_session_provider.dart';
@@ -27,7 +26,6 @@ import 'package:echo_loop/features/dictation/widgets/dictation_practice_view.dar
 import 'package:echo_loop/features/dictation/widgets/sentence_practice_mode_button.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart'
     show sharedPreferencesProvider;
-import 'package:echo_loop/features/user_preferences/data/local_user_preferences_store.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/models/intensive_listen_settings.dart';
@@ -120,8 +118,6 @@ void main() {
         mediaBackendFactoryProvider.overrideWithValue(
           () => MediaKitPlayerBackend(),
         ),
-        // 「听不太懂」会自动收藏，需要登录态。
-        isAuthenticatedProvider.overrideWithValue(true),
         analyticsOverride(),
         usageOverride(),
         ...studyTimeOverrides(),
@@ -257,14 +253,10 @@ void main() {
       expect(_activeText(find.byType(DictationPracticeView)), findsOneWidget);
       expect(player().currentSentenceIndex, 2);
 
-      // 模式与比例已写入会随账号同步的偏好文档。
+      // 模式与比例已写入本地偏好。
       final saved = intensiveListenPrefsFromPrefsSync(prefs).maybe(_slot);
       expect(saved?.practiceMode, SentencePracticeMode.fullDictation);
       expect(saved?.blankRatioPercent, 80);
-      expect(
-        LocalUserPreferencesStore(prefs).capture().toJson().toString(),
-        allOf(contains('practiceMode'), contains('blankRatioPercent')),
-      );
 
       // 最后一句：显示答案后点「完成」进入完成流程。
       expect(_activeText(find.text('显示答案')), findsOneWidget);

@@ -1,6 +1,4 @@
 import 'package:echo_loop/providers/practice_media_split_provider.dart';
-import 'package:echo_loop/features/rating_prompt/data/rating_prompt_task_completion_store.dart';
-import 'package:echo_loop/features/rating_prompt/rating_prompt_providers.dart';
 
 // 复述播放器页面 Widget 测试
 //
@@ -22,7 +20,6 @@ import 'package:echo_loop/widgets/common/shimmer_placeholder.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/providers/sentence_translation_provider.dart';
 import 'package:echo_loop/providers/audio_sentences_provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Session, User;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:echo_loop/models/speech_practice_models.dart';
 import 'package:echo_loop/screens/retell_player_screen.dart';
@@ -48,8 +45,7 @@ import 'package:echo_loop/services/sentence_ai_api_client.dart';
 import 'package:echo_loop/services/audio_playback_service.dart';
 import 'package:echo_loop/services/audio_preview_controller.dart';
 import 'package:echo_loop/theme/app_theme.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_availability.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'package:echo_loop/widgets/common/countdown_ring.dart';
 import 'package:echo_loop/widgets/common/playback_controls.dart';
 import 'package:echo_loop/widgets/common/recording_button.dart';
@@ -305,17 +301,7 @@ const _translationRetellingState = RetellPlayerState(
   ),
 );
 
-Session _session() => Session(
-  accessToken: 't',
-  tokenType: 'bearer',
-  user: const User(
-    id: 'u',
-    appMetadata: {},
-    userMetadata: {},
-    aud: 'authenticated',
-    createdAt: '2026-07-13T00:00:00.000Z',
-  ),
-);
+SelfHostedSession _session() => SelfHostedSession(accessToken: 't');
 
 /// 已登录且 AI 翻译已解锁。
 Future<List<Override>> _translationAvailableOverrides() async {
@@ -324,21 +310,10 @@ Future<List<Override>> _translationAvailableOverrides() async {
   return [
     sharedPreferencesProvider.overrideWithValue(prefs),
     isAuthenticatedProvider.overrideWithValue(true),
-    supabaseSessionProvider.overrideWithValue(AsyncData<Session?>(_session())),
+    supabaseSessionProvider.overrideWithValue(AsyncData<SelfHostedSession?>(_session())),
   ];
 }
 
-class _RecordingCompletionStore extends RatingPromptTaskCompletionStore {
-  _RecordingCompletionStore(super.preferences);
-
-  final List<DateTime> records = [];
-
-  @override
-  Future<bool> recordCompletion(DateTime time) {
-    records.add(time);
-    return super.recordCompletion(time);
-  }
-}
 
 void main() {
   /// 创建测试段落
@@ -470,7 +445,7 @@ void main() {
   }
 
   group('RetellPlayerScreen — SegmentedButton 位置', () {
-    testWidgets('AI 复述评估额度用尽时先提示，确认升级后才进入订阅页', (tester) async {
+    testWidgets('AI 复述评估额度用尽时先提示且不提供订阅入口', (tester) async {
       final reviewController = _ManualRetellReviewController();
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -479,7 +454,6 @@ void main() {
         createTestWidget(
           extraOverrides: [
             retellReviewEvaluationProvider.overrideWith(() => reviewController),
-            subscriptionAvailabilityProvider.overrideWithValue(true),
             subscriptionEntitlementOverride(pro: false),
             sharedPreferencesProvider.overrideWithValue(prefs),
           ],
@@ -498,7 +472,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text("The free plan doesn't support AI retell review"),
+        find.text("AI retell review is unavailable"),
         findsOneWidget,
       );
       expect(find.text('Paywall'), findsNothing);
@@ -506,7 +480,7 @@ void main() {
       await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
       expect(
-        find.text("The free plan doesn't support AI retell review"),
+        find.text("AI retell review is unavailable"),
         findsNothing,
       );
 
@@ -527,13 +501,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.text("The free plan doesn't support AI retell review"),
+        find.text("AI retell review is unavailable"),
         findsOneWidget,
       );
 
-      await tester.tap(find.text('Upgrade Now'));
+      expect(find.text('Upgrade Now'), findsNothing);
+      await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
-      expect(find.text('Paywall'), findsOneWidget);
+      expect(find.text('Paywall'), findsNothing);
     });
 
     testWidgets('SegmentedButton 存在且位于句子列表之后', (tester) async {
@@ -676,7 +651,7 @@ void main() {
           extraOverrides: [
             isAuthenticatedProvider.overrideWithValue(false),
             supabaseSessionProvider.overrideWithValue(
-              const AsyncData<Session?>(null),
+              const AsyncData<SelfHostedSession?>(null),
             ),
             sentenceTranslationProvider.overrideWith(
               (ref, target) => Stream.value('译文 ${target.sentenceIndex}'),
@@ -725,7 +700,7 @@ void main() {
           extraOverrides: [
             isAuthenticatedProvider.overrideWithValue(false),
             supabaseSessionProvider.overrideWithValue(
-              const AsyncData<Session?>(null),
+              const AsyncData<SelfHostedSession?>(null),
             ),
           ],
         ),
@@ -741,7 +716,7 @@ void main() {
       expect(find.text('Sign In'), findsNothing);
     });
 
-    testWidgets('看译文额度用尽：保持看译文，字幕位置提示订阅', (tester) async {
+    testWidgets('看译文额度用尽：保持看译文，字幕位置就地提示', (tester) async {
       late TestRetellPlayer player;
       await tester.pumpWidget(
         createTestWidget(
@@ -766,7 +741,9 @@ void main() {
         RetellPromptLanguage.translation,
       );
       expect(
-        find.text('Not enough AI credits. Tap to upgrade.'),
+        find.text(
+          "You've used up the free AI quota. Try again after it resets, or configure your own API key in AI settings.",
+        ),
         findsNWidgets(3),
       );
       expect(find.byType(AlertDialog), findsNothing);
@@ -843,121 +820,7 @@ void main() {
       verifyNever(() => notificationService.canShowPrompt());
     });
 
-    testWidgets('正常完成复述后记录任务完成，供评分提醒判断', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final store = _RecordingCompletionStore(
-        await SharedPreferences.getInstance(),
-      );
-      final testParagraphs = createTestParagraphs();
-      final initialState = RetellPlayerState(
-        currentParagraphIndex: 0,
-        totalParagraphs: testParagraphs.length,
-        phase: RetellPhase.listening,
-        isPlaying: true,
-        playingSentenceIndex: 0,
-        displayMode: RetellDisplayMode.showAll,
-        settings: const RetellSettings(keywordMethod: KeywordMethod.random),
-      );
-      final trackingPlayer = _TrackingRetellPlayer(
-        initialState,
-        testParagraphs,
-        const {},
-      );
 
-      await tester.pumpWidget(
-        createTestWidget(
-          playerState: initialState,
-          paragraphs: testParagraphs,
-          playerFactory: (_, __, ___) => trackingPlayer,
-          startAtHome: true,
-          extraOverrides: [
-            ratingPromptTaskCompletionStoreProvider.overrideWithValue(store),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Open player'));
-      await tester.pumpAndSettle();
-
-      trackingPlayer.emit(
-        trackingPlayer.state.copyWith(stepFinished: true, isPlaying: false),
-      );
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(store.records, isEmpty, reason: '未确认完成对话框前不记录');
-
-      // 步骤完成对话框的主按钮（末步骤为唯一的 FilledButton）。
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(Dialog),
-              matching: find.byType(FilledButton),
-            )
-            .last,
-      );
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        // 测试环境收尾阶段的 pop 会抛出 GoError，与本断言无关。
-        tester.takeException();
-      }
-      expect(store.records, hasLength(1));
-    });
-
-    testWidgets('自由练习完成后记录任务完成，供评分提醒判断', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final store = _RecordingCompletionStore(
-        await SharedPreferences.getInstance(),
-      );
-      final testParagraphs = createTestParagraphs();
-      final initialState = RetellPlayerState(
-        currentParagraphIndex: 0,
-        totalParagraphs: testParagraphs.length,
-        phase: RetellPhase.listening,
-        isPlaying: true,
-        playingSentenceIndex: 0,
-        displayMode: RetellDisplayMode.showAll,
-        settings: const RetellSettings(keywordMethod: KeywordMethod.random),
-      );
-      final trackingPlayer = _TrackingRetellPlayer(
-        initialState,
-        testParagraphs,
-        const {},
-      );
-
-      await tester.pumpWidget(
-        createTestWidget(
-          playerState: initialState,
-          paragraphs: testParagraphs,
-          playerFactory: (_, __, ___) => trackingPlayer,
-          startAtHome: true,
-          extraOverrides: [
-            ratingPromptTaskCompletionStoreProvider.overrideWithValue(store),
-            learningSessionProvider.overrideWith(
-              () => TestLearningSession(
-                const LearningSessionState(isFreePlay: true),
-              ),
-            ),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Open player'));
-      await tester.pumpAndSettle();
-
-      trackingPlayer.emit(
-        trackingPlayer.state.copyWith(stepFinished: true, isPlaying: false),
-      );
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(store.records, isEmpty, reason: '未确认完成对话框前不记录');
-
-      // 步骤完成对话框的主按钮（末步骤为唯一的 FilledButton）。
-      await tester.tap(find.text('Done'));
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        // 测试环境收尾阶段的 pop 会抛出 GoError，与本断言无关。
-        tester.takeException();
-      }
-      expect(store.records, hasLength(1));
-    });
 
     testWidgets('不同选中态下 SegmentedButton 总宽度保持不变', (tester) async {
       Future<double> pumpAndMeasure(RetellDisplayMode displayMode) async {

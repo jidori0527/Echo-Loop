@@ -6,8 +6,6 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:echo_loop/config/regional_service_endpoints.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
-import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
 import 'package:echo_loop/providers/pronunciation/pronunciation_providers.dart';
 import 'package:echo_loop/providers/short_audio_player_provider.dart';
 import 'package:echo_loop/services/pronunciation/local_audio_clip_player.dart';
@@ -122,26 +120,6 @@ const _notFound = ReliableDownloadException(
   statusCode: 404,
 );
 
-class _StubSubscriptionController extends SubscriptionController {
-  _StubSubscriptionController({
-    required this.initialState,
-    required this.stateAfterRefresh,
-  });
-
-  final EntitlementState initialState;
-  final EntitlementState stateAfterRefresh;
-  int refreshCalls = 0;
-
-  @override
-  EntitlementState build() => initialState;
-
-  @override
-  Future<void> refresh({bool force = false}) async {
-    refreshCalls++;
-    state = stateAfterRefresh;
-  }
-}
-
 /// 测试用预热所有者，区分不同页面的预热批次。
 const _owner = Object();
 
@@ -164,7 +142,6 @@ void main() {
     SentenceAudioRepository? sentenceRepository,
     WordAudioRepository? wordRepository,
     bool authenticated = true,
-    SubscriptionController? subscriptionController,
   }) {
     final router = RuntimeEndpointRouter(
       endpoints: const RegionalServiceEndpoints(
@@ -185,10 +162,6 @@ void main() {
           wordRepository ?? repository,
         ),
         isAuthenticatedProvider.overrideWithValue(authenticated),
-        if (subscriptionController != null)
-          subscriptionControllerProvider.overrideWith(
-            () => subscriptionController,
-          ),
         if (sentenceRepository != null)
           sentenceAudioRepositoryProvider.overrideWithValue(sentenceRepository),
         shortAudioPlayerProvider.overrideWithValue(
@@ -417,14 +390,6 @@ void main() {
       );
       final playback = container(
         sentenceRepository: repository,
-        subscriptionController: _StubSubscriptionController(
-          initialState: const EntitlementState(
-            status: EntitlementStatus.premium,
-          ),
-          stateAfterRefresh: const EntitlementState(
-            status: EntitlementStatus.premium,
-          ),
-        ),
       ).read(textPlaybackProvider.notifier);
 
       await Future.wait([
@@ -491,10 +456,6 @@ void main() {
       );
       final playback = container(
         sentenceRepository: repository,
-        subscriptionController: _StubSubscriptionController(
-          initialState: const EntitlementState.free(),
-          stateAfterRefresh: const EntitlementState.free(),
-        ),
       ).read(textPlaybackProvider.notifier);
 
       await playback.prewarmTexts([text], owner: _owner);
@@ -514,64 +475,4 @@ void main() {
     });
   });
 
-  group('sentence entitlement routing', () {
-    test('权益未知时等待确认，确认仍未知就不请求 Edge 或 API', () async {
-      final subscription = _StubSubscriptionController(
-        initialState: const EntitlementState.unknown(),
-        stateAfterRefresh: const EntitlementState.unknown(),
-      );
-      var edgeCalls = 0;
-      var apiCalls = 0;
-      final repository = SentenceAudioRepository(
-        downloader: cdn,
-        resolveCacheDir: () async => tempDir,
-        endpointRouter: RuntimeEndpointRouter(
-          endpoints: const RegionalServiceEndpoints(
-            globalApiBaseUrl: 'https://api.example.test',
-            chinaApiBaseUrl: '',
-            globalStaticCdnBaseUrl: 'https://cdn.example.test',
-            chinaStaticCdnBaseUrl: '',
-          ),
-        )..updateFromUserRegion(isChinaUser: false),
-        apiClient: SpeakSentenceApiClient(
-          Dio()
-            ..interceptors.add(
-              InterceptorsWrapper(
-                onRequest: (options, handler) {
-                  apiCalls++;
-                  handler.resolve(
-                    Response(
-                      requestOptions: options,
-                      data: {'audioUrl': 'https://cdn.example.test/audio.mp3'},
-                    ),
-                  );
-                },
-              ),
-            ),
-        ),
-        synthesizeEdge:
-            (
-              _, {
-              required outputDir,
-              required baseName,
-              required config,
-            }) async {
-              edgeCalls++;
-              return null;
-            },
-      );
-      final playback = container(
-        sentenceRepository: repository,
-        subscriptionController: subscription,
-      ).read(textPlaybackProvider.notifier);
-
-      final result = await playback.speakWithResult('This is a sentence.');
-
-      expect(result, AudioPlaybackResult.failed);
-      expect(subscription.refreshCalls, 1);
-      expect(cdn.requestCount, 0);
-      expect(edgeCalls, 0);
-      expect(apiCalls, 0);
-    });
-  });
 }

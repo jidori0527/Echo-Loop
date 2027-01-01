@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import '../user_sync/domain/sync_json.dart' show maxNaturalKeyBytes;
 import 'podcast_url_resolver.dart';
 
 /// 播客订阅的自然键，由创建时保存的输入地址派生。
+const maxNaturalKeyBytes = 2048;
 final class PodcastSyncKey {
   const PodcastSyncKey._(this.value, this.inputUrl);
 

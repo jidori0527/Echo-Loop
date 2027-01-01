@@ -8,9 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/daily_goal_check_in/providers/daily_check_in_share_provider.dart';
-
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart' show getTemporaryDirectory;
@@ -33,27 +30,11 @@ import '../providers/notification_permission_provider.dart';
 import '../providers/tag_provider.dart';
 import '../analytics/analytics_providers.dart';
 import '../analytics/models/event_names.dart';
-import '../config/app_store_config.dart';
-import '../config/client_distribution.dart';
-import '../features/auth/providers/auth_providers.dart';
-import '../features/auth/auth_display_provider.dart';
-import '../features/auth/screens/account_screen.dart';
-import '../features/user_sync/providers/user_sync_providers.dart';
-import '../features/user_sync/providers/user_sync_settings_providers.dart';
-import '../features/user_sync/widgets/user_sync_entry.dart';
-import '../features/level_assessment/widgets/assessment_reset_tile.dart';
-import '../features/profile/providers/user_profile_provider.dart';
-import '../features/profile/widgets/user_avatar.dart';
-import '../features/rating_prompt/presentation/rating_prompt_status_dialog.dart';
+import '../config/project_links.dart';
 import '../features/user_region/user_region_override.dart';
-import '../features/user_region/user_region_providers.dart';
 import '../features/user_region/widgets/user_region_override_tile.dart';
-import '../features/account_usage/ai_pace_presenter.dart';
-import '../features/subscription/models/ai_quota_rejection.dart';
-import '../features/subscription/widgets/ai_quota_exceeded_dialog.dart';
-import '../features/subscription/providers/subscription_availability.dart';
-import '../features/subscription/providers/subscription_controller.dart';
-import '../router/app_router.dart';
+import '../features/ai_support/ai_quota_rejection.dart';
+import '../features/ai_support/ai_quota_exceeded_dialog.dart';
 import '../features/onboarding_survey/providers/onboarding_survey_provider.dart';
 import '../services/app_network_image_cache.dart';
 import '../services/orphan_file_cleanup_service.dart';
@@ -89,7 +70,6 @@ import 'storage_browser_screen.dart';
 import 'download_tasks_screen.dart';
 import 'reminder_settings_screen.dart';
 import 'about_echo_loop_screen.dart';
-import '../services/runtime_endpoint_router.dart';
 import '../widgets/common/svg_action_icon.dart';
 import '../widgets/app_toast.dart';
 
@@ -100,22 +80,6 @@ const double _settingsMaterialIconExtent = 26;
 /// 德语版关闭演示模式：上游 demo 库是英文内容，且只用于截图/调试；
 /// 入口隐藏后普通用户不会再看到英文 Demo Content。
 const bool _kEnableDemoMode = false;
-
-/// 设置页“评价我们”入口是否展示。
-///
-/// iOS 保持原行为；Android 仅 Google Play 包展示，直装 APK 没有商店评价页。
-/// 渠道未注入（`null`）时同样隐藏，避免非商店构建误导用户去商店评价。
-@visibleForTesting
-bool showsRatingEntry(
-  TargetPlatform platform,
-  ClientDistribution? distribution,
-) {
-  return switch (platform) {
-    TargetPlatform.iOS => true,
-    TargetPlatform.android => distribution == ClientDistribution.play,
-    _ => false,
-  };
-}
 
 /// 设置页语音识别入口的后端摘要；不可用的平台选择明确标出不可用。
 @visibleForTesting
@@ -143,7 +107,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   int _devTapCount = 0;
   DateTime? _lastDevTap;
-  bool _resettingUserSync = false;
 
   @override
   Widget build(BuildContext context) {
@@ -153,12 +116,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final settingsController = ref.read(appSettingsProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: UserSyncShortcutTitle(title: l10n.profile)),
+      appBar: AppBar(title: Text(l10n.profile)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.m),
         children: [
-          _buildAccountSection(context, l10n),
-          const SizedBox(height: AppSpacing.m),
           _buildSection(
             context,
             title: l10n.appearance,
@@ -189,165 +150,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ],
       ),
-    );
-  }
-
-  /// 构建账号分组：登录入口 + 订阅入口（登录 item 下方）。
-  Widget _buildAccountSection(BuildContext context, AppLocalizations l10n) {
-    final session = ref.watch(supabaseSessionProvider).value;
-    final isChinaUser = ref.watch(isChinaUserProvider);
-    final isSignedIn = session != null;
-    final profile = ref.watch(userProfileProvider).value;
-    final accountSubtitle = session == null
-        ? null
-        : profile?.nickname ??
-              switch (authDisplayProviderForSession(session)) {
-                AuthDisplayProvider.apple => l10n.authSignedInWithApple,
-                AuthDisplayProvider.google => l10n.authSignedInWithGoogle,
-                AuthDisplayProvider.email ||
-                AuthDisplayProvider.unknown => compactAccountListIdentifier(
-                  session.user.email ?? session.user.id,
-                ),
-              };
-
-    return _buildSection(
-      context,
-      title: l10n.account,
-      children: [
-        ListTile(
-          leading: _buildAccountLeadingIcon(
-            context,
-            isSignedIn: isSignedIn,
-            avatarUrl: profile?.avatarUrl,
-          ),
-          title: _buildAccountTitle(context, l10n, isChinaUser: isChinaUser),
-          subtitle: accountSubtitle == null
-              ? null
-              : Text(
-                  accountSubtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                isSignedIn ? l10n.authSignedInStatus : l10n.authSignedOutStatus,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              const Icon(Icons.chevron_right),
-            ],
-          ),
-          onTap: () =>
-              context.push(isSignedIn ? AppRoutes.account : AppRoutes.login),
-        ),
-        // 当前平台未启用订阅（未注入 RC key）时隐藏入口。
-        if (ref.watch(subscriptionAvailabilityProvider))
-          _buildSubscriptionTile(context, l10n),
-      ],
-    );
-  }
-
-  /// 已登录时展示圆形头像（未设置头像时为默认圆形图标），未登录保持原有账号图标。
-  Widget _buildAccountLeadingIcon(
-    BuildContext context, {
-    required bool isSignedIn,
-    required String? avatarUrl,
-  }) {
-    if (!isSignedIn) {
-      return _settingsThemedSvgIcon(context, 'assets/icon/account-1.svg');
-    }
-    return UserAvatar(size: _settingsSvgIconExtent, avatarUrl: avatarUrl);
-  }
-
-  /// 账号标题；中国区路由启用时，地区标记紧跟在标题文字后面，不遮挡头像。
-  Widget _buildAccountTitle(
-    BuildContext context,
-    AppLocalizations l10n, {
-    required bool isChinaUser,
-  }) {
-    if (!isChinaUser) return Text(l10n.account);
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(l10n.account),
-        const SizedBox(width: AppSpacing.xs),
-        Tooltip(
-          message: l10n.chinaRoutingIndicatorTooltip,
-          child: ExcludeSemantics(
-            child: SvgPicture.asset(
-              'assets/icon/china_flag.svg',
-              width: 16,
-              height: 11,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// 构建订阅入口（账户分组内、登录 item 下方）。
-  ///
-  /// 保持简洁：只展示标题 + 状态徽章，详情（套餐、续费、管理）留给点击后的 Paywall。
-  /// 未订阅：右侧高亮金色「升级」徽章，提示开通会员。
-  /// 已订阅：右侧弱化「会员」描边徽章。
-  /// 点击统一进入 Paywall（其内部按 isPremium 区分购买页 / 管理订阅区）。
-  Widget _buildSubscriptionTile(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
-    final gold = AppTheme.premiumGold(theme.brightness);
-    final isPremium = ref.watch(subscriptionControllerProvider).isActive;
-    final upgradeBadgeBackground = AppTheme.premiumUpgradeBadgeBackground(
-      theme.brightness,
-    );
-    const upgradeBadgeTextColor = AppTheme.onPremiumUpgradeBadge;
-
-    return ListTile(
-      leading: _settingsSvgIcon('assets/icon/diamond.svg'),
-      title: Text(l10n.premiumEntryTitle),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (isPremium)
-            // 已订阅：弱化徽章（描边，不再金底高亮），不再上销。
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: gold.withValues(alpha: 0.6)),
-              ),
-              child: Text(
-                l10n.premiumEntryBadgeActive,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: gold,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            )
-          else
-            // 未订阅：与订阅页优惠条统一为高对比实底徽章，引导开通。
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: upgradeBadgeBackground,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                l10n.premiumEntryBadgeUpgrade,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: upgradeBadgeTextColor,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          const SizedBox(width: AppSpacing.xs),
-          const Icon(Icons.chevron_right),
-        ],
-      ),
-      onTap: () => context.push(AppRoutes.paywall),
     );
   }
 
@@ -582,33 +384,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     WidgetRef ref,
     AppLocalizations l10n,
   ) {
-    final isSyncAvailable = ref.watch(userSyncFeatureAvailableProvider);
-    final isSyncRunning = ref.watch(userSyncRunEnabledProvider);
     return _buildSection(
       context,
       title: l10n.storage,
       children: [
-        if (isSyncAvailable)
-          ListTile(
-            leading: _settingsMaterialIcon(Icons.sync_rounded),
-            title: Text(l10n.userSyncSettingsTitle),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  isSyncRunning
-                      ? l10n.userSyncSettingsOn
-                      : l10n.userSyncSettingsOff,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-            onTap: () => context.push(AppRoutes.userSyncSettings),
-          ),
         ListTile(
           leading: _settingsThemedSvgIcon(context, 'assets/icon/trash-bin.svg'),
           title: Text(l10n.clearCache),
@@ -624,7 +403,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     WidgetRef ref,
     AppLocalizations l10n,
   ) async {
-    final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -651,14 +429,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // 2. 清空内存缓存（句子 AI + AI 词典的 L1，否则清缓存后重查仍命中旧结果）
     ref.read(sentenceAiNotifierProvider).clearMemoryCache();
     ref.read(aiDictionarySourceProvider).clearMemoryCache();
-    if (container.exists(dailyCheckInShareProvider)) {
-      container.read(dailyCheckInShareProvider.notifier).clear();
-    }
-
-    if (container.exists(dailyShareBackgroundRepositoryProvider)) {
-      await container.read(dailyShareBackgroundRepositoryProvider).clear();
-    }
-
     // 3. 清理临时目录（录音 .caf 残留、Library/Caches 下 app 自建导出/导入临时目录）
     final result = await cleanupAllTempFiles();
 
@@ -754,32 +524,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       title: l10n.other,
       children: [
         ListTile(
-          leading: _settingsThemedSvgIcon(context, 'assets/icon/group.svg'),
-          title: Text(l10n.aboutCommunity),
+          leading: _settingsMaterialIcon(Icons.feedback_outlined),
+          title: Text(l10n.feedback),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () async {
-            final isZh = Localizations.localeOf(context).languageCode == 'zh';
-            final path = isZh ? '/zh-CN/social' : '/en/social';
-            final uri = runtimeEndpointRouter.apiUri(path);
-            await launchUrl(uri);
-          },
-        ),
-        if (showsRatingEntry(defaultTargetPlatform, clientDistribution))
-          ListTile(
-            leading: _settingsMaterialIcon(Icons.star_rounded),
-            title: Text(
-              defaultTargetPlatform == TargetPlatform.iOS
-                  ? l10n.rateOnAppStore
-                  : l10n.rateOnGooglePlay,
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => launchUrl(
-              defaultTargetPlatform == TargetPlatform.iOS
-                  ? appStoreReviewUri
-                  : googlePlayReviewUri,
-              mode: LaunchMode.externalApplication,
-            ),
+          onTap: () => launchUrl(
+            feedbackIssuesUri,
+            mode: LaunchMode.externalApplication,
           ),
+        ),
         ListTile(
           leading: SvgPicture.asset(
             'assets/icon/app-icon.svg',
@@ -881,7 +633,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context,
       settings.timeMachineDateTime,
     );
-    final syncAvailable = ref.watch(userSyncAvailableProvider);
     return _buildSection(
       context,
       title: l10n.developer,
@@ -903,20 +654,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             }
           },
         ),
-        if (syncAvailable)
-          ListTile(
-            leading: _emojiIcon('♻️'),
-            title: Text(l10n.userSyncResetStateTitle),
-            trailing: _resettingUserSync
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : null,
-            enabled: !_resettingUserSync,
-            onTap: () => _resetUserSyncState(context, ref, l10n),
-          ),
         UserRegionOverrideTile(leading: _emojiIcon('🌏')),
         ListTile(
           leading: _emojiIcon('🔧'),
@@ -951,7 +688,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: Text(l10n.resetOnboarding),
           onTap: () => _resetOnboarding(context, ref, l10n),
         ),
-        AssessmentResetTile(leading: _emojiIcon('🎧')),
         if (_kEnableDemoMode)
         ListTile(
           leading: _emojiIcon('🎭'),
@@ -975,16 +711,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onTap: () => _showDictionaryLookupDialog(context),
         ),
         ListTile(
-          leading: _emojiIcon('🌱'),
-          title: const Text('模拟 AI 高频使用提醒'),
-          subtitle: const Text('弹窗中的开关会同步修改学习设置'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => const AiPaceDialog(),
-          ),
-        ),
-        ListTile(
           leading: _emojiIcon('⏸️'),
           title: const Text('模拟 AI 暂时停用提醒'),
           subtitle: const Text('模拟 1 小时后恢复'),
@@ -997,15 +723,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               plan: 'plus',
               resetAt: DateTime.now().add(const Duration(hours: 1)),
             ),
-          ),
-        ),
-        ListTile(
-          leading: _emojiIcon('⭐'),
-          title: const Text('评价提醒状态'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => const RatingPromptStatusDialog(),
           ),
         ),
         ListTile(
@@ -1092,65 +809,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     if (!context.mounted) return;
     showMessageToast(context, l10n.resetOnboardingDone);
-  }
-
-  /// 清除当前账号的本机同步进度，便于重新验证首次同步流程。
-  Future<void> _resetUserSyncState(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-  ) async {
-    final overlayState = Overlay.of(context, rootOverlay: true);
-    final service = ref.read(userSyncServiceProvider);
-    final expectedUserId = service.activeUserId;
-    if (expectedUserId == null) return;
-    final pendingCount = await service.pendingCount();
-    if (!context.mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.userSyncResetStateTitle),
-        content: Text(
-          pendingCount == 0
-              ? l10n.userSyncResetStateMessage
-              : '${l10n.userSyncResetStateMessage}\n'
-                    '${l10n.userSyncResetStatePending(pendingCount)}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.userSyncResetStateConfirm),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _resettingUserSync = true);
-    try {
-      await service.resetSyncState(expectedUserId: expectedUserId);
-      if (!mounted) return;
-      showAppToast(
-        overlayState: overlayState,
-        message: l10n.userSyncResetStateDone,
-      );
-    } catch (error) {
-      AppLogger.log(
-        'UserSyncSession',
-        '开发者手动重置同步状态失败 errorType=${error.runtimeType}',
-      );
-      if (!mounted) return;
-      showAppToast(
-        overlayState: overlayState,
-        message: l10n.userSyncResetStateFailed,
-      );
-    } finally {
-      if (mounted) setState(() => _resettingUserSync = false);
-    }
   }
 
   /// 显示词典查询对话框

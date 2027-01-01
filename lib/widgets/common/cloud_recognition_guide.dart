@@ -9,8 +9,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/sign_in_required_dialog.dart';
-import '../../features/subscription/models/premium_feature.dart';
-import '../../features/subscription/widgets/ai_quota_exceeded_dialog.dart';
+import '../../features/ai_support/premium_feature.dart';
+import '../../features/ai_support/ai_quota_exceeded_dialog.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/speech_practice_models.dart';
 

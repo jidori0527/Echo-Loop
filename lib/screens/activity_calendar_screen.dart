@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../database/providers.dart';
-import '../features/daily_goal_check_in/providers/daily_check_in_share_provider.dart';
-import '../features/daily_goal_check_in/widgets/daily_check_in_share_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/learning_settings_provider.dart';
 import '../providers/monthly_study_records_provider.dart';
@@ -93,9 +91,6 @@ class _ActivityCalendarScreenState
                     goalMinutes: goalMinutes,
                     isCheckedIn:
                         currentMonthRecords[now.day]?.isCheckedIn ?? false,
-                    onShareTap: ref.watch(dailyShareUserIdProvider) == null
-                        ? null
-                        : () => showDailyCheckInShareDialog(context, ref),
                   ),
                   const SizedBox(height: AppSpacing.s),
                 ],

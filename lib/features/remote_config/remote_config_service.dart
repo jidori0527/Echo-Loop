@@ -160,7 +160,6 @@ class RemoteConfigService {
     AppLogger.log(
       _logTag,
       'fetch ok country=${config.context.countryCode} '
-      'cloudDriveImport=${config.features.cloudDriveImport.enabled} '
       'aiChatAssistant=${config.features.aiChatAssistant.enabled} '
       'defaultSettings=${config.defaultSettings.toJson()}',
     );

@@ -1,8 +1,8 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:echo_loop/database/app_database.dart';
-import 'package:echo_loop/features/user_sync/data/sync_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
@@ -22,16 +22,14 @@ void main() {
 
   test('v74→v75 新增推迟标记默认关闭并保留已有同步状态', () async {
     var database = open();
-    final repository = SyncRepository(
-      database: database,
-      createClientId: () => 'migration-client',
-    );
-    final client = await repository.getOrCreateClient('user-a');
-    await database.customStatement(
-      'UPDATE sync_client_states '
-      'SET first_sync_completed = 1, pull_cursor = 7 '
-      'WHERE user_id = ?',
-      ['user-a'],
+    await database.into(database.syncClientStates).insert(
+      SyncClientStatesCompanion.insert(
+        userId: 'user-a',
+        clientId: 'migration-client',
+        firstSyncCompleted: const Value(true),
+        pullCursor: const Value(7),
+        updatedAt: DateTime.utc(2026),
+      ),
     );
     await database.close();
 
@@ -44,10 +42,9 @@ void main() {
 
     database = open();
     addTearDown(database.close);
-    final migrated = await SyncRepository(database: database)
-        .requireClient(client.scope);
+    final migrated = await database.select(database.syncClientStates).getSingle();
 
-    expect(migrated.scope.clientId, 'migration-client');
+    expect(migrated.clientId, 'migration-client');
     expect(migrated.firstSyncCompleted, isTrue);
     expect(migrated.pullCursor, 7);
     expect(migrated.initialChoiceDeferred, isFalse);

@@ -174,6 +174,50 @@ void main() {
     expect(CustomAiConfigStore.profiles, isEmpty);
   });
 
+  test('可切回内置默认模型，重载后仍保持默认且配置不丢', () async {
+    await CustomAiConfigStore.load();
+    final a = await CustomAiConfigStore.saveProfile(
+      name: 'A 配置',
+      config: _configA,
+    );
+    final b = await CustomAiConfigStore.saveProfile(
+      name: 'B 配置',
+      config: _configB,
+    );
+    expect(CustomAiConfigStore.current?.model, 'model-b');
+
+    await CustomAiConfigStore.useDefault();
+    expect(CustomAiConfigStore.snapshot.isUsingDefault, isTrue);
+    expect(CustomAiConfigStore.current, isNull);
+    expect(CustomAiConfigStore.profiles.map((p) => p.id), [a.id, b.id]);
+
+    CustomAiConfigStore.debugReset();
+    await CustomAiConfigStore.load();
+    expect(CustomAiConfigStore.snapshot.isUsingDefault, isTrue);
+    expect(CustomAiConfigStore.current, isNull);
+    expect(CustomAiConfigStore.profiles, hasLength(2));
+
+    await CustomAiConfigStore.setActiveProfile(a.id);
+    expect(CustomAiConfigStore.current?.model, 'model-a');
+    expect(CustomAiConfigStore.snapshot.isUsingDefault, isFalse);
+  });
+
+  test('处于默认模型时以 activate:false 新增配置不会自动切换', () async {
+    await CustomAiConfigStore.load();
+    await CustomAiConfigStore.saveProfile(name: 'A 配置', config: _configA);
+    await CustomAiConfigStore.useDefault();
+
+    final b = await CustomAiConfigStore.saveProfile(
+      name: 'B 配置',
+      config: _configB,
+      activate: false,
+    );
+
+    expect(CustomAiConfigStore.snapshot.isUsingDefault, isTrue);
+    expect(CustomAiConfigStore.current, isNull);
+    expect(CustomAiConfigStore.profiles.map((p) => p.id), contains(b.id));
+  });
+
   test('clear 清空全部配置', () async {
     await CustomAiConfigStore.load();
     await CustomAiConfigStore.saveProfile(name: 'A', config: _configA);

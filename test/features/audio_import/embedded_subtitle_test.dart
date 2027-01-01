@@ -7,10 +7,6 @@ import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
 import 'package:echo_loop/features/audio_import/audio_import_service.dart';
 import 'package:echo_loop/features/audio_import/embedded_subtitle_extractor.dart';
 import 'package:echo_loop/features/audio_import/embedded_subtitle_provider.dart';
-import 'package:echo_loop/features/baidu_netdisk/data/baidu_netdisk_import_service.dart';
-import 'package:echo_loop/features/baidu_netdisk/models/cloud_drive_models.dart';
-import 'package:echo_loop/features/baidu_netdisk/providers/baidu_netdisk_import_tasks_provider.dart';
-import 'package:echo_loop/features/baidu_netdisk/providers/baidu_netdisk_providers.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/collection_provider.dart';
@@ -69,31 +65,6 @@ class _FakeImportService extends AudioImportService {
   );
 }
 
-class _FakeBaiduImportService implements BaiduNetdiskImportService {
-  _FakeBaiduImportService(this.item);
-
-  final AudioItem item;
-
-  @override
-  Future<Map<int, BaiduDownloadLink>> fetchDownloadLinks({
-    required List<CloudDriveEntry> entries,
-  }) async => const {};
-
-  @override
-  Future<AudioItem> importAudio({
-    required CloudDriveEntry entry,
-    CloudDriveEntry? subtitleEntry,
-    required AudioLibrary audioLibrary,
-    required AudioLibraryState Function() readAudioLibraryState,
-    CollectionList? collectionList,
-    CollectionState? Function()? readCollectionState,
-    String? collectionId,
-    required Map<int, BaiduDownloadLink> downloadLinks,
-    CancelToken? cancelToken,
-    BaiduNetdiskImportProgressCallback? onProgress,
-  }) async => item;
-}
-
 StreamInformation _stream(
   int index,
   String type,
@@ -110,25 +81,60 @@ StreamInformation _stream(
 
 void main() {
   group('selectEmbeddedSubtitleStream', () {
-    test('选中 m4a 内嵌的 mov_text 字幕轨', () {
+    test('选中 m4a 内嵌的德语 mov_text 字幕轨', () {
       expect(
         selectEmbeddedSubtitleStream([
           _stream(0, 'audio', 'aac'),
-          _stream(1, 'subtitle', 'mov_text'),
+          _stream(1, 'subtitle', 'mov_text', language: 'deu'),
         ]),
         1,
       );
     });
 
-    test('多条字幕优先英语，并跳过强制字幕和图形字幕', () {
+    test('多条字幕优先德语，并跳过强制字幕、英语与图形字幕', () {
       expect(
         selectEmbeddedSubtitleStream([
-          _stream(1, 'subtitle', 'hdmv_pgs_subtitle', language: 'eng'),
-          _stream(2, 'subtitle', 'subrip', language: 'chi'),
-          _stream(3, 'subtitle', 'subrip', language: 'eng', forced: 1),
-          _stream(4, 'subtitle', 'subrip', language: 'eng'),
+          _stream(1, 'subtitle', 'hdmv_pgs_subtitle', language: 'ger'),
+          _stream(2, 'subtitle', 'subrip', language: 'eng'),
+          _stream(3, 'subtitle', 'subrip', language: 'ger', forced: 1),
+          _stream(4, 'subtitle', 'subrip', language: 'deu'),
+          _stream(5, 'subtitle', 'ass', language: 'de-AT'),
         ]),
         4,
+      );
+    });
+
+    test('de/deu/ger/de-AT/de-CH 都识别为德语并按顺序选第一条', () {
+      for (final language in const [
+        'de',
+        'deu',
+        'ger',
+        'de-AT',
+        'de-CH',
+        'DE_ch',
+        'GER',
+      ]) {
+        expect(
+          selectEmbeddedSubtitleStream([
+            _stream(1, 'subtitle', 'subrip', language: 'eng'),
+            _stream(2, 'subtitle', 'subrip', language: language),
+          ]),
+          2,
+          reason: language,
+        );
+      }
+    });
+
+    test('无德语轨时不自动套用英语或未标注字幕', () {
+      expect(
+        selectEmbeddedSubtitleStream([
+          _stream(0, 'audio', 'aac'),
+          _stream(1, 'subtitle', 'mov_text', language: 'eng'),
+          _stream(2, 'subtitle', 'subrip', language: 'chi'),
+          _stream(3, 'subtitle', 'subrip', language: 'und'),
+          _stream(4, 'subtitle', 'subrip'),
+        ]),
+        isNull,
       );
     });
 
@@ -136,7 +142,7 @@ void main() {
       expect(
         selectEmbeddedSubtitleStream([
           _stream(0, 'audio', 'aac'),
-          _stream(1, 'subtitle', 'hdmv_pgs_subtitle'),
+          _stream(1, 'subtitle', 'hdmv_pgs_subtitle', language: 'ger'),
           _stream(2, 'data', 'bin_data'),
         ]),
         isNull,
@@ -175,9 +181,6 @@ void main() {
           audioImportServiceProvider.overrideWithValue(
             _FakeImportService(item),
           ),
-          baiduNetdiskImportServiceProvider.overrideWithValue(
-            _FakeBaiduImportService(item),
-          ),
         ]),
       );
       addTearDown(container.dispose);
@@ -196,6 +199,19 @@ void main() {
       final saved = container.read(audioLibraryProvider).audioItems.single;
       expect(saved.hasTranscript, isTrue);
       expect(saved.sentenceCount, 1);
+    });
+
+    test('提取返回 null（没有德语字幕）时不写入字幕也不套英语', () async {
+      final extractor = _FakeExtractor(() async => null);
+      final container = makeContainer(extractor);
+
+      final attached = await container.read(embeddedSubtitleAttacherProvider)(
+        item,
+      );
+
+      expect(extractor.callCount, 1);
+      expect(attached.hasTranscript, isFalse);
+      expect(dao.transcriptSrtStore, isEmpty);
     });
 
     test('已有字幕或来源另外提供字幕时不提取', () async {
@@ -261,26 +277,6 @@ void main() {
         container.read(audioImportControllerProvider),
         isA<AudioImportCompleted>(),
       );
-      expect(dao.transcriptSrtStore[item.id], contains('Hello world'));
-    });
-
-    test('百度网盘导入完成时已挂载内嵌字幕', () async {
-      final container = makeContainer(_FakeExtractor(() async => _srt));
-
-      final imported = await container.read(baiduImportItemRunnerProvider)(
-        entry: const CloudDriveEntry(
-          fsId: 1,
-          name: 'a.m4a',
-          path: '/a.m4a',
-          isDirectory: false,
-          size: 1,
-        ),
-        downloadLinks: const {},
-        cancelToken: CancelToken(),
-        onProgress: (_, _, _) {},
-      );
-
-      expect(imported.hasTranscript, isTrue);
       expect(dao.transcriptSrtStore[item.id], contains('Hello world'));
     });
 

@@ -3,17 +3,14 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  app_links
+  audio_service_win
   charset_converter
   connectivity_plus
-  desktop_webview_window
   ffmpeg_kit_flutter_new_min
   file_selector_windows
-  firebase_core
   flutter_inappwebview_windows
   flutter_secure_storage_windows
   flutter_timezone
-  gal
   media_kit_libs_windows_video
   media_kit_video
   permission_handler_windows
@@ -23,7 +20,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   share_plus
   url_launcher_windows
   window_manager
-  window_to_front
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

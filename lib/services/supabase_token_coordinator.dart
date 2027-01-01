@@ -3,8 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'app_logger.dart';
 
 /// Token Gate 可区分的失败原因。
@@ -44,50 +42,7 @@ abstract interface class AuthSessionSource {
   Future<void> refreshSession();
 }
 
-/// [GoTrueClient] 到 Token Gate 的生产适配器。
-class SupabaseAuthSessionSource implements AuthSessionSource {
-  SupabaseAuthSessionSource(this._auth);
-
-  final GoTrueClient _auth;
-
-  @override
-  AuthSessionSnapshot? get currentSession => _snapshot(_auth.currentSession);
-
-  @override
-  Stream<AuthSessionEvent> get onAuthStateChange => _auth.onAuthStateChange.map(
-    (state) => switch (state.event) {
-      AuthChangeEvent.tokenRefreshed => AuthSessionEvent.tokenRefreshed,
-      AuthChangeEvent.initialSession ||
-      AuthChangeEvent.userUpdated ||
-      AuthChangeEvent.mfaChallengeVerified => AuthSessionEvent.tokenRefreshed,
-      AuthChangeEvent.signedOut => AuthSessionEvent.signedOut,
-      AuthChangeEvent.signedIn => AuthSessionEvent.signedIn,
-      _ => AuthSessionEvent.identityReplaced,
-    },
-  );
-
-  @override
-  Future<void> refreshSession() async {
-    await _auth.refreshSession();
-  }
-
-  AuthSessionSnapshot? _snapshot(Session? session) {
-    if (session == null) return null;
-    final expiresAtSeconds = session.expiresAt;
-    return AuthSessionSnapshot(
-      userId: session.user.id,
-      accessToken: session.accessToken,
-      expiresAt: expiresAtSeconds == null
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(
-              expiresAtSeconds * 1000,
-              isUtc: true,
-            ),
-    );
-  }
-}
-
-/// 为所有需要 Supabase 登录的自建后端请求提供最新有效 access token。
+/// 为所有需要自建后端鉴权的请求提供最新有效 access token。
 class SupabaseTokenCoordinator {
   SupabaseTokenCoordinator(
     this._source, {
@@ -145,17 +100,6 @@ class SupabaseTokenCoordinator {
         'Token Gate 刷新失败: reason=timeout generation=$generation '
             'timeoutSeconds=${refreshWaitTimeout.inSeconds}',
       );
-      throw TokenGateException(TokenGateFailure.temporarilyUnavailable, error);
-    } on AuthException catch (error) {
-      final sessionCleared = _source.currentSession == null;
-      AppLogger.log(
-        'AuthToken',
-        'Token Gate 刷新失败: reason=authException generation=$generation '
-            'sessionCleared=$sessionCleared',
-      );
-      if (sessionCleared) {
-        throw TokenGateException(TokenGateFailure.notSignedIn, error);
-      }
       throw TokenGateException(TokenGateFailure.temporarilyUnavailable, error);
     } catch (error) {
       AppLogger.log(

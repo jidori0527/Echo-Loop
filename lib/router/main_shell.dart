@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/project_links.dart';
 import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 
 import '../l10n/app_localizations.dart';
@@ -18,13 +19,9 @@ import '../models/learning_progress.dart';
 import '../models/reminder_settings.dart';
 import '../analytics/analytics_providers.dart';
 import '../analytics/models/event_names.dart';
-import '../services/runtime_endpoint_router.dart';
 import '../database/providers.dart';
-import '../features/cloud_drive/cloud_subscriptions.dart';
 import '../features/podcast/podcast_refresh_controller.dart';
-import '../features/daily_goal_check_in/providers/daily_check_in_share_provider.dart';
 import '../features/daily_goal_check_in/providers/daily_goal_check_in_provider.dart';
-import '../features/daily_goal_check_in/widgets/daily_check_in_share_dialog.dart';
 import '../features/remote_config/remote_config_providers.dart';
 import '../features/user_region/user_region_providers.dart';
 import '../providers/app_update_provider.dart';
@@ -44,26 +41,21 @@ import '../providers/study_task_provider.dart';
 import '../providers/tag_provider.dart';
 import '../providers/time_provider.dart';
 import '../services/app_logger.dart';
-import '../services/temp_cleanup_service.dart';
 import '../services/startup_trace.dart';
 import '../services/app_update_launcher.dart';
 import '../services/review_reminder_service.dart';
 import '../services/review_reminder_time_calculator.dart';
 import '../screens/log_viewer_screen.dart';
 import '../providers/new_user_guide_provider.dart';
-import '../features/rating_prompt/rating_prompt_presentation_guard.dart';
-import '../features/rating_prompt/rating_prompt_request.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/app_update_dialog.dart';
 import '../widgets/notification_permission_dialog.dart';
 import '../widgets/common/prewarm_visibility.dart';
 import '../widgets/startup_splash_screen.dart';
-import 'app_router.dart' show AppRoutes, rootNavigatorKey, rootRouteObserver;
+import 'app_router.dart' show rootNavigatorKey, rootRouteObserver;
 import 'widgets/main_shell_destination.dart';
 import 'widgets/main_shell_navigation_rail.dart';
 import 'widgets/navigation_item_highlight.dart';
-import '../features/local_account/widgets/account_switch_gate.dart';
-import '../features/user_sync/widgets/user_sync_prompts.dart';
 
 /// 主导航壳组件 — 包含 NavigationRail / NavigationBar + 内容区域
 class MainShell extends ConsumerStatefulWidget {
@@ -114,22 +106,9 @@ class _MainShellState extends ConsumerState<MainShell>
     setState(() => _rootRouteVisible = false);
   }
 
-  /// 评分提醒只在学习和收藏首页检查；练习、计划、设置等路径不弹出。
-  static const _ratingPromptHomePaths = {AppRoutes.study, AppRoutes.favorites};
-
-  @override
-  void didUpdateWidget(MainShell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.navigationShell.currentIndex !=
-        widget.navigationShell.currentIndex) {
-      unawaited(_maybeRequestRatingOnHome());
-    }
-  }
-
   @override
   void didPopNext() {
     if (!mounted) return;
-    unawaited(_maybeRequestRatingAfterPop());
     if (_rootRouteVisible) return;
     AppLogger.log(
       'PrewarmVisibility',
@@ -139,33 +118,6 @@ class _MainShellState extends ConsumerState<MainShell>
     if (widget.navigationShell.currentIndex == 1) {
       unawaited(_finishFreePlayerSessionsThenRefreshStudyData());
     }
-  }
-
-  /// 从覆盖在主导航壳之上的页面返回时，等被弹出的路由退场动画结束后再检查。
-  Future<void> _maybeRequestRatingAfterPop() async {
-    final poppedRoute = rootRouteObserver.lastPoppedRoute;
-    if (poppedRoute is TransitionRoute<dynamic>) {
-      await poppedRoute.completed;
-    }
-    if (!mounted) return;
-    await _maybeRequestRatingOnHome();
-  }
-
-  /// 主导航壳可见、App 在前台且当前路径是学习或收藏首页时，才检查评分提醒。
-  ///
-  /// 练习页或计划页覆盖在主导航壳之上时，导航壳不是当前路由，因此学习过程中不会弹出。
-  /// 是否达标由协调器判定；达标且未在冷却期内才会请求一次。
-  Future<void> _maybeRequestRatingOnHome() async {
-    if (!mounted) return;
-    final path = GoRouter.of(context)
-        .routerDelegate
-        .currentConfiguration
-        .uri
-        .path;
-    if (!_ratingPromptHomePaths.contains(path)) return;
-    final presentation = RatingPromptPresentationGuard(context: context);
-    if (!presentation.canPresent) return;
-    await requestRatingOnHome(ref, canPresent: () => presentation.canPresent);
   }
 
   /// 返回 Study 前等待随心听页面完成后台收尾，再刷新统计数据。
@@ -196,13 +148,9 @@ class _MainShellState extends ConsumerState<MainShell>
     );
   }
 
-  /// 按社区入口的相同规则打开联系我们页面。
-  Future<void> _openContactUs() async {
-    ref.read(analyticsServiceProvider).track(Events.communityInviteTapped);
-    final isZh = Localizations.localeOf(context).languageCode == 'zh';
-    final path = isZh ? '/zh-CN/social' : '/en/social';
-    final uri = runtimeEndpointRouter.apiUri(path);
-    await launchUrl(uri);
+  /// 打开 origin Issues 反馈入口。
+  Future<void> _openFeedback() async {
+    await launchUrl(feedbackIssuesUri, mode: LaunchMode.externalApplication);
   }
 
   /// 预热学习页首屏所需数据：音频列表 + 学习进度。
@@ -216,10 +164,6 @@ class _MainShellState extends ConsumerState<MainShell>
   @override
   void initState() {
     super.initState();
-    _cloudTimer = Timer.periodic(
-      const Duration(minutes: 10),
-      (_) => unawaited(ref.read(cloudSubscriptionsProvider).refreshDue()),
-    );
     WidgetsBinding.instance.addObserver(this);
     activeStartupTrace?.mark('main_shell_init_state');
     // 缓存 controller，避免 dispose 阶段从已卸载的 ConsumerState ref 读取 provider。
@@ -284,9 +228,6 @@ class _MainShellState extends ConsumerState<MainShell>
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      // 冷启动即落在学习首页时也检查一次，覆盖“上次未弹出就被杀掉”的情况。
-      unawaited(_maybeRequestRatingOnHome());
-
       // 启动时同步系统通知权限状态到 SP，防止已授权设备误弹 pre-prompt
       ref
           .read(notificationPermissionServiceProvider)
@@ -345,7 +286,6 @@ class _MainShellState extends ConsumerState<MainShell>
         await ref.read(audioLibraryProvider.notifier).backfillTranscriptSrt();
         ref.read(audioLibraryProvider.notifier).backfillTranscriptStats();
         activeStartupTrace?.mark('study_bootstrap_success');
-        unawaited(_showHomePrompts());
       } catch (e, st) {
         // 启动预热失败：先落盘日志（崩溃/异常排查重度依赖落盘日志），再给用户反馈。
         AppLogger.log('StartupLoad', 'study bootstrap failed: $e');
@@ -478,10 +418,8 @@ class _MainShellState extends ConsumerState<MainShell>
     });
   }
 
-  late final Timer _cloudTimer;
   @override
   void dispose() {
-    _cloudTimer.cancel();
     WidgetsBinding.instance.removeObserver(this);
     if (_observedRoute != null) {
       rootRouteObserver.unsubscribe(this);
@@ -618,7 +556,6 @@ class _MainShellState extends ConsumerState<MainShell>
         'complete source=$source '
             'todayInputWords=${stats?.todayInputWords ?? 'unknown'}',
       );
-      unawaited(_showHomePrompts());
     } catch (error, stackTrace) {
       AppLogger.log(
         'StudyRefresh',
@@ -628,63 +565,10 @@ class _MainShellState extends ConsumerState<MainShell>
     }
   }
 
-  /// 学习首页可见且没有新手引导时，才适合弹出提醒或分享。
-  bool _canPresentOnStudyHome() =>
-      mounted &&
-      _rootRouteVisible &&
-      widget.navigationShell.currentIndex == 1 &&
-      GoRouter.of(context).routeInformationProvider.value.uri.path ==
-          '/study' &&
-      !ref.read(guideControllerProvider).isActive;
-
-  /// 进入首页或回前台时先等引导结束，再弹每日分享。
-  Future<void> _showHomePrompts() async {
-    if (!mounted) return;
-    await _maybeShowDailyShare();
-  }
-
-  /// 只由进入首页或回前台触发，图片准备完成本身不会补弹。
-  Future<void> _maybeShowDailyShare() async {
-    bool canPresent() => _canPresentOnStudyHome();
-    try {
-      String? skipReason;
-      if (!mounted) {
-        skipReason = '首页已销毁';
-      } else if (!_rootRouteVisible) {
-        skipReason = '其它页面或弹窗遮挡';
-      } else if (widget.navigationShell.currentIndex != 1 ||
-          GoRouter.of(context).routeInformationProvider.value.uri.path !=
-              '/study') {
-        skipReason = '当前不是学习首页';
-      } else if (ref.read(guideControllerProvider).isActive) {
-        skipReason = '新手引导正在展示';
-      } else if (ref.read(dailyShareUserIdProvider) == null) {
-        skipReason = '未登录';
-      } else if (WidgetsBinding.instance.lifecycleState != null &&
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
-        skipReason = '应用处于后台';
-      }
-      if (skipReason != null) {
-        AppLogger.log('DailyShare', '跳过自动分享弹窗：$skipReason');
-        return;
-      }
-      await showDailyCheckInShareDialog(
-        context,
-        ref,
-        automatic: true,
-        canPresent: canPresent,
-      );
-    } on Object catch (error, stackTrace) {
-      AppLogger.log('DailyShare', '首页分享展示检查失败: $error\n$stackTrace');
-    }
-  }
-
   /// App 回到前台回调：刷新学习数据 + 后台检查版本更新 + 同步通知权限
   void _onAppResume() {
-    unawaited(cleanupStaleDailyShareExportTemp());
     AppLogger.log('AppUpdate', 'onAppResume: trigger checkInBackground');
     unawaited(_refreshStudyData(source: 'app-resume'));
-    unawaited(_maybeRequestRatingOnHome());
     if (ref.read(thirdPartyStartupProvider).hasValue) {
       unawaited(ref.read(appUpdateProvider.notifier).checkInBackground());
     } else {
@@ -711,7 +595,6 @@ class _MainShellState extends ConsumerState<MainShell>
   /// 使用统一控制器静默刷新已订阅播客。
   Future<void> _refreshSubscribedPodcastsInBackground() async {
     try {
-      unawaited(ref.read(cloudSubscriptionsProvider).refreshDue());
       await ref.read(podcastRefreshControllerProvider).refreshIfStale();
     } catch (error, stackTrace) {
       AppLogger.log(
@@ -876,10 +759,6 @@ class _MainShellState extends ConsumerState<MainShell>
           body: Column(
             children: [
               if (startup.hasError) _buildStartupDegradedBanner(context, l10n),
-              if (startup.hasValue) ...[
-                AccountSwitchGate(enabled: _rootRouteVisible),
-                UserSyncPromptListener(enabled: _rootRouteVisible),
-              ],
               Expanded(
                 child: Row(
                   children: [
@@ -990,9 +869,9 @@ class _MainShellState extends ConsumerState<MainShell>
                   label: Text(l10n.retry),
                 ),
                 TextButton.icon(
-                  onPressed: _openContactUs,
-                  icon: const Icon(Icons.group_outlined),
-                  label: Text(l10n.startupLocalDataContactUs),
+                  onPressed: () => unawaited(_openFeedback()),
+                  icon: const Icon(Icons.feedback_outlined),
+                  label: Text(l10n.feedback),
                 ),
                 TextButton.icon(
                   onPressed: _openStartupLogs,

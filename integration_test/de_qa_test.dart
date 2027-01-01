@@ -13,8 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 
-import 'package:echo_loop/features/profile/domain/user_profile.dart';
-import 'package:echo_loop/features/profile/providers/user_profile_provider.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/learning_progress_provider.dart';
@@ -33,11 +31,6 @@ import 'package:echo_loop/widgets/manage_subtitles_sheet.dart';
 
 import 'helpers/de_qa_support.dart';
 
-class _EmptyUserProfileNotifier extends UserProfileNotifier {
-  @override
-  Future<UserProfile?> build() async => null;
-}
-
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   final showcase = deQaRegisterShowcaseView();
@@ -48,11 +41,7 @@ void main() {
     _useDeQaViewport(tester);
     final env = await DeQaEnvironment.create();
     addTearDown(env.dispose);
-    final container = env.createContainer(
-      extra: [
-        userProfileProvider.overrideWith(() => _EmptyUserProfileNotifier()),
-      ],
-    );
+    final container = env.createContainer();
     addTearDown(container.dispose);
 
     await tester.pumpWidget(

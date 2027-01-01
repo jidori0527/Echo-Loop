@@ -1,4 +1,3 @@
-import 'package:echo_loop/features/daily_goal_check_in/providers/daily_check_in_share_provider.dart';
 // 学习统计头部组件 Widget 测试
 //
 // 验证今日卡片、本周柱状图、词汇量 badge 的渲染和交互。
@@ -11,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/database/app_database.dart';
 import 'package:echo_loop/database/providers.dart';
-import 'package:echo_loop/features/daily_goal_check_in/widgets/daily_check_in_share_icon.dart';
 import 'package:echo_loop/widgets/study/study_stats_header.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart';
 import 'package:echo_loop/providers/study_stats_provider.dart';
@@ -53,14 +51,12 @@ void main() {
     Locale locale = const Locale('en'),
     AppDatabase? db,
     LearningSettings learningSettings = const LearningSettings(),
-    String? shareUserId,
     VoidCallback? onOpenCalendar,
   }) {
     final effectiveDb = db ?? testDb;
     return ProviderScope(
       overrides: dedupeOverrides([
         analyticsOverride(),
-        dailyShareUserIdProvider.overrideWithValue(shareUserId),
         appDatabaseProvider.overrideWithValue(effectiveDb),
         sharedPreferencesProvider.overrideWithValue(prefs),
         studyStatsProvider.overrideWith(() => _TestStudyStatsNotifier(stats)),
@@ -175,7 +171,7 @@ void main() {
       expect(bar.value, 1.0);
     });
 
-    testWidgets('未登录用户已打卡时显示状态胶囊，不显示分享入口', (tester) async {
+    testWidgets('已打卡时显示状态胶囊', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
           stats: const StudyStats(todaySeconds: 900, isTodayCheckedIn: true),
@@ -188,45 +184,12 @@ void main() {
       expect(find.text('Goal 10 min'), findsNothing);
       expect(find.text('100%'), findsNothing);
       expect(svgIcon('assets/icon/check-circle-3.svg'), findsNothing);
-      expect(find.byType(DailyCheckInShareIcon), findsNothing);
       final bar = tester.widget<LinearProgressIndicator>(
         find.byType(LinearProgressIndicator),
       );
       expect(bar.value, 1.0);
     });
 
-    testWidgets('登录用户的打卡状态胶囊同时包含分享图标并作为一个按钮', (tester) async {
-      await tester.pumpWidget(
-        createTestWidget(
-          stats: const StudyStats(todaySeconds: 900, isTodayCheckedIn: true),
-          learningSettings: const LearningSettings(dailyGoalMinutes: 10),
-          shareUserId: 'test-user',
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final shareButton = find
-          .ancestor(
-            of: find.byType(DailyCheckInShareIcon),
-            matching: find.byType(InkWell),
-          )
-          .first;
-      expect(
-        find.descendant(
-          of: shareButton,
-          matching: svgIcon('assets/icon/check-circle-3.svg'),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: shareButton,
-          matching: find.text('Checked in today'),
-        ),
-        findsOneWidget,
-      );
-      expect(tester.widget<InkWell>(shareButton).onTap, isNotNull);
-    });
   });
 
   group('StudyStatsHeader — 本周柱状图', () {
@@ -256,6 +219,33 @@ void main() {
       // 两张 Card：今日卡片 + 柱状图卡片
       expect(find.byType(Card), findsNWidgets(2));
     });
+
+    for (final (width, isTwoColumn) in [(1200.0, true), (400.0, false)]) {
+      testWidgets('宽度 $width 时两张卡片${isTwoColumn ? '并排等高' : '上下排列'}', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          createTestWidget(
+            stats: const StudyStats(dailySeconds: [0, 0, 0, 0, 0, 0, 600]),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final today = tester.getRect(find.byType(Card).first);
+        final weekly = tester.getRect(find.byType(Card).last);
+        if (isTwoColumn) {
+          expect(weekly.left, greaterThan(today.right));
+          expect(weekly.top, today.top);
+          expect(weekly.height, today.height);
+        } else {
+          expect(weekly.top, greaterThan(today.bottom));
+        }
+      });
+    }
 
     testWidgets('全零数据不显示柱状图卡片', (tester) async {
       await tester.pumpWidget(

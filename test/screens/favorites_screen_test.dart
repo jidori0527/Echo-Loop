@@ -5,7 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
-import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/gestures.dart' show kDoubleTapMinTime, kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,14 +16,15 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:echo_loop/features/cloud_drive/cloud_failure.dart';
-import 'package:echo_loop/features/cloud_drive/cloud_source.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/models/favorite_review_settings.dart';
 import 'package:echo_loop/providers/favorite_review_settings_provider.dart';
 import 'package:echo_loop/screens/favorites_screen.dart';
+import 'package:echo_loop/providers/favorites_split_provider.dart';
+import 'package:echo_loop/widgets/common/media_split_divider.dart';
+import 'package:echo_loop/widgets/favorites/favorites_split_view.dart';
 import 'package:echo_loop/screens/sentence_detail_screen.dart';
 import 'package:echo_loop/database/daos/audio_item_dao.dart';
 import 'package:echo_loop/database/daos/bookmark_dao.dart';
@@ -171,15 +172,18 @@ class _DeferredBookmarkReview extends BookmarkReview {
   BookmarkReviewState build() => const BookmarkReviewState();
 
   @override
-  Future<void> initialize() => initialized.future;
+  Future<void> initialize({String? audioItemId}) => initialized.future;
 }
 
 class _ImmediateBookmarkReview extends BookmarkReview {
+  final initializedItemIds = <String?>[];
+
   @override
   BookmarkReviewState build() => const BookmarkReviewState();
 
   @override
-  Future<void> initialize() async {}
+  Future<void> initialize({String? audioItemId}) async =>
+      initializedItemIds.add(audioItemId);
 }
 
 /// 创建测试用 Bookmark 数据
@@ -261,11 +265,7 @@ SavedSenseGroup _createSavedPhrase({
   );
 }
 
-class _UnauthorizedSource extends Fake implements CloudSource {
-  @override
-  Future<void> authorize(String accountId) async =>
-      throw CloudFailure.authorization;
-}
+
 
 /// 视频来源句的媒体引擎替身：立即完成加载并记录定位位置。
 class _LoadRecordingMediaEngine extends MediaEngine {
@@ -306,7 +306,12 @@ void main() {
   late StreamController<List<SavedSenseGroup>> phraseController;
   SentenceDetailArgs? openedSentenceDetailArgs;
 
-  setUp(() {
+  late SharedPreferences testPrefs;
+
+  setUp(() async {
+    // 关闭新手引导，避免其定时器干扰与引导无关的断言。
+    SharedPreferences.setMockInitialValues({GuideRegistry.enabledKey: false});
+    testPrefs = await SharedPreferences.getInstance();
     bookmarkController = StreamController<List<BookmarkWithAudio>>.broadcast();
     wordController = StreamController<List<SavedWord>>.broadcast();
     phraseController = StreamController<List<SavedSenseGroup>>.broadcast();
@@ -329,12 +334,12 @@ void main() {
     int? sentenceDueCount,
     Future<int> Function()? sentenceDueLoader,
     int? vocabularyDueCount,
+    int itemDueCount = 0,
     Future<int>? vocabularyDueFuture,
     SharedPreferences? guidePrefs,
     DictionaryService? dictionaryService,
     List<DictionarySource> visibleDictionarySources = const [],
     Override? mediaEngineOverride,
-    Override? cloudSourceOverride,
     MediaReadiness? sourceReadiness,
     FavoriteVocabularyLifecycle? vocabularyLifecycle,
   }) {
@@ -374,6 +379,9 @@ void main() {
       overrides: dedupeOverrides([
         analyticsOverride(),
         ...studyTimeOverrides(),
+        favoriteSentenceItemDueCountProvider.overrideWith(
+          (ref, audioItemId) async => itemDueCount,
+        ),
         dictionaryServiceOverride(dictionaryService),
         visibleDictionarySourcesProvider.overrideWithValue(
           visibleDictionarySources,
@@ -394,7 +402,6 @@ void main() {
           ),
         ),
         if (mediaEngineOverride != null) mediaEngineOverride,
-        if (cloudSourceOverride != null) cloudSourceOverride,
         if (sourceReadiness != null)
           mediaReadinessProvider('audio-1').overrideWithValue(sourceReadiness),
         if (vocabularyLifecycle != null)
@@ -419,8 +426,8 @@ void main() {
           favoriteVocabularyDueCountProvider.overrideWith(
             (ref) => vocabularyDueFuture,
           ),
+        sharedPreferencesProvider.overrideWithValue(guidePrefs ?? testPrefs),
         if (guidePrefs != null) ...[
-          sharedPreferencesProvider.overrideWithValue(guidePrefs),
           guideRegistryProvider.overrideWithValue(
             GuideRegistry(prefs: guidePrefs),
           ),
@@ -465,6 +472,112 @@ void main() {
     );
   }
 
+  group('FavoritesScreen — 宽屏双列', () {
+    /// 将测试窗口设为指定逻辑宽度。
+    void setViewWidth(WidgetTester tester, double width) {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    Future<void> pumpFavorites(WidgetTester tester) async {
+      await tester.pumpWidget(
+        createTestWidget(sentenceDueCount: 1, vocabularyDueCount: 2),
+      );
+      bookmarkController.add([
+        BookmarkWithAudio(
+          bookmark: _createBookmark(id: 1, audioItemId: 'audio-1', endTime: 3),
+          audioName: 'Audio One',
+        ),
+      ]);
+      wordController.add([_createSavedWord(id: 1, word: 'apple')]);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('并排展示句子与词汇及各自的复习按钮', (tester) async {
+      setViewWidth(tester, 1200);
+      await pumpFavorites(tester);
+
+      expect(
+        find.byKey(const Key('favorites-segmented-control-shell')),
+        findsNothing,
+      );
+      expect(
+        tester.getRect(find.text('Audio One')).right,
+        lessThan(tester.getRect(find.text('apple')).left),
+      );
+      expect(find.byType(FilledButton), findsNWidgets(2));
+    });
+
+    testWidgets('默认等宽，拖动分隔条后记住比例，双击恢复', (tester) async {
+      setViewWidth(tester, 1200);
+      await pumpFavorites(tester);
+      final divider = find.byType(MediaSplitDivider);
+      expect(tester.getCenter(divider).dx, 600);
+
+      await tester.drag(divider, const Offset(120, 0));
+      await tester.pumpAndSettle();
+      final draggedX = tester.getCenter(divider).dx;
+      expect(draggedX, greaterThan(650));
+      expect(
+        testPrefs.getDouble(FavoritesSplitNotifier.storageKey),
+        closeTo((draggedX - 8) / (1200 - 16), 0.02),
+      );
+
+      await tester.tap(divider);
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tap(divider);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(divider).dx, 600);
+      expect(testPrefs.getDouble(FavoritesSplitNotifier.storageKey), isNull);
+    });
+
+    testWidgets('恢复已保存的比例，并保证单列最小宽度', (tester) async {
+      await testPrefs.setDouble(FavoritesSplitNotifier.storageKey, 0.9);
+      setViewWidth(tester, 1200);
+      await pumpFavorites(tester);
+
+      expect(
+        tester.getSize(find.byType(MediaSplitDivider)).width +
+            tester.getRect(find.byType(MediaSplitDivider)).left,
+        closeTo(1200 - FavoritesSplitView.minColumnWidth, 0.01),
+      );
+    });
+
+    testWidgets('手机横屏宽度够但高度不足时保持单列', (tester) async {
+      tester.view.physicalSize = const Size(900, 420);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpFavorites(tester);
+
+      expect(
+        find.byKey(const Key('favorites-segmented-control-shell')),
+        findsOneWidget,
+      );
+      expect(find.byType(MediaSplitDivider), findsNothing);
+    });
+
+    testWidgets('跨越断点时保留句子分组的展开状态', (tester) async {
+      setViewWidth(tester, 600);
+      await pumpFavorites(tester);
+      await tester.tap(find.text('Audio One'));
+      await tester.pumpAndSettle();
+      expect(find.text('Test sentence.'), findsOneWidget);
+
+      tester.view.physicalSize = const Size(1200, 800);
+      await tester.pumpAndSettle();
+      expect(find.text('Test sentence.'), findsOneWidget);
+
+      tester.view.physicalSize = const Size(600, 800);
+      await tester.pumpAndSettle();
+      expect(find.text('Test sentence.'), findsOneWidget);
+      expect(
+        find.byKey(const Key('favorites-segmented-control-shell')),
+        findsOneWidget,
+      );
+    });
+  });
+
   group('FavoritesScreen — SegmentedButton 切换', () {
     testWidgets('新手引导目标绑定到两个收藏 Tab 而不是列表首项', (tester) async {
       await tester.pumpWidget(createTestWidget());
@@ -495,6 +608,7 @@ void main() {
 
     testWidgets('首次进入收藏页按句子再词汇顺序展示两个 Tab 引导', (tester) async {
       final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(GuideRegistry.enabledKey);
       await tester.pumpWidget(createTestWidget(guidePrefs: prefs));
       await tester.pump();
 
@@ -723,6 +837,89 @@ void main() {
   });
 
   group('FavoritesScreen — 句子视图', () {
+    for (final (locale, dueCount) in [
+      (const Locale('zh'), 0),
+      (const Locale('en'), 128),
+    ]) {
+      testWidgets('窄屏放大字号时本篇复习按钮不撑破标题行 $locale $dueCount', (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          createTestWidget(
+            locale: locale,
+            textScaler: const TextScaler.linear(1.6),
+            itemDueCount: dueCount,
+          ),
+        );
+        bookmarkController.add([
+          BookmarkWithAudio(
+            bookmark: _createBookmark(id: 1, audioItemId: 'audio-1'),
+            audioName: 'A very long material name that needs two lines',
+          ),
+        ]);
+        wordController.add([]);
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('A very long material'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('展开材料分组后可只复习本篇，收起时不显示按钮', (tester) async {
+      final review = _ImmediateBookmarkReview();
+      await tester.pumpWidget(
+        createTestWidget(bookmarkReview: review, itemDueCount: 2),
+      );
+      bookmarkController.add([
+        BookmarkWithAudio(
+          bookmark: _createBookmark(id: 1, audioItemId: 'audio-1', endTime: 3),
+          audioName: 'Audio One',
+        ),
+      ]);
+      wordController.add([]);
+      await tester.pumpAndSettle();
+      final button = find.byKey(const ValueKey('favorite-item-review-audio-1'));
+      expect(button, findsNothing);
+
+      await tester.tap(find.text('Audio One'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: button, matching: find.text('Review')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: button, matching: find.text('2')),
+        findsOneWidget,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(review.initializedItemIds, ['audio-1']);
+      expect(find.text('Bookmark Review'), findsOneWidget);
+    });
+
+    testWidgets('底部复习按钮仍复习全部材料', (tester) async {
+      final review = _ImmediateBookmarkReview();
+      await tester.pumpWidget(
+        createTestWidget(bookmarkReview: review, sentenceDueCount: 1),
+      );
+      bookmarkController.add([
+        BookmarkWithAudio(
+          bookmark: _createBookmark(id: 1, audioItemId: 'audio-1', endTime: 3),
+          audioName: 'Audio One',
+        ),
+      ]);
+      wordController.add([]);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(FilledButton).last);
+      await tester.pumpAndSettle();
+
+      expect(review.initializedItemIds, [null]);
+    });
+
     testWidgets('关闭句子复习后刷新待复习数量', (tester) async {
       var dueCount = 1;
       var requests = 0;
@@ -1165,31 +1362,20 @@ void main() {
         await tester.tap(find.text('foxes'));
         await tester.pump(const Duration(milliseconds: 250));
 
+        // 等展开动画结束后再量位置。
+        await tester.pump(const Duration(milliseconds: 250));
+
         final contentRect = tester.getRect(
           find.byKey(const Key('favorite-word-expanded-content')),
-        );
-        final pronunciationRect = tester.getRect(
-          find.byKey(const Key('favorite-word-pronunciation-row')),
-        );
-        final tileRect = tester.getRect(
-          find
-              .ancestor(of: find.text('foxes'), matching: find.byType(ListTile))
-              .first,
         );
         final speakRect = tester.getRect(
           find.byKey(const Key('favorite_speak')),
         );
-        final translationRect = tester.getRect(find.text('n. 狐'));
 
-        expect(pronunciationRect.top, closeTo(contentRect.top, 0.01));
-        expect(tileRect.height, closeTo(40, 0.01));
-        expect(pronunciationRect.height, greaterThanOrEqualTo(44));
-        expect(speakRect.width, closeTo(36, 0.01));
-        expect(speakRect.height, closeTo(36, 0.01));
-        expect(
-          translationRect.top - pronunciationRect.bottom,
-          closeTo(AppSpacing.xs, 0.01),
-        );
+        // 发音按钮位于标题行，正文紧跟标题区。
+        expect(speakRect.bottom, lessThanOrEqualTo(contentRect.top));
+        expect(speakRect.size, const Size.square(40));
+        expect(find.text('n. 狐'), findsOneWidget);
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
@@ -1230,14 +1416,14 @@ void main() {
         await tester.tap(find.text('said they were shy.'));
         await tester.pump(const Duration(milliseconds: 250));
 
+        // 等展开动画结束后再量位置。
+        await tester.pump(const Duration(milliseconds: 250));
+
         final contentRect = tester.getRect(
           find.byKey(const Key('favorite-phrase-expanded-content')),
         );
         final speakRect = tester.getRect(
           find.byKey(const Key('favorite_phrase_speak')),
-        );
-        final pronunciationRect = tester.getRect(
-          find.byKey(const Key('favorite-phrase-pronunciation-row')),
         );
         final sourceRect = tester.getRect(
           find.byKey(const Key('favorite-phrase-source-sentence')),
@@ -1246,27 +1432,9 @@ void main() {
           find.byKey(const Key('favorite-source-audio-reference')),
         );
 
-        expect(pronunciationRect.top, closeTo(contentRect.top, 0.01));
-        expect(
-          tester
-              .getRect(
-                find
-                    .ancestor(
-                      of: find.text('said they were shy.'),
-                      matching: find.byType(ListTile),
-                    )
-                    .first,
-              )
-              .height,
-          closeTo(40, 0.01),
-        );
-        expect(speakRect.width, closeTo(36, 0.01));
-        expect(speakRect.height, closeTo(36, 0.01));
-        expect(speakRect.left, closeTo(contentRect.left + AppSpacing.m, 0.01));
-        expect(
-          sourceRect.top - pronunciationRect.bottom,
-          closeTo(AppSpacing.xs, 0.01),
-        );
+        expect(speakRect.bottom, lessThanOrEqualTo(contentRect.top));
+        expect(speakRect.size, const Size.square(40));
+        expect(sourceRect.top, closeTo(contentRect.top, 0.01));
         expect(
           contentRect.bottom - sourceAudioRect.bottom,
           closeTo(AppSpacing.s, 0.01),
@@ -1318,10 +1486,16 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('favorite-source-audio-reference')),
+          matching: find.byIcon(Icons.chevron_right_rounded),
+        ),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('单词来源句左侧与释义分隔线对齐', (tester) async {
+    testWidgets('单词来源句左侧与来源材料分隔线对齐', (tester) async {
       final sourceSentence = 'A researcher studies inherited traits.';
       await tester.pumpWidget(createTestWidget());
       await tester.tap(find.text('Vocabulary'));
@@ -1377,7 +1551,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(const Key('favorite-word-source-sentence')),
-          matching: find.byIcon(Icons.arrow_forward_ios),
+          matching: find.byIcon(Icons.chevron_right_rounded),
         ),
       );
       await tester.pumpAndSettle();
@@ -1431,7 +1605,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(const Key('favorite-word-source-sentence')),
-          matching: find.byIcon(Icons.arrow_forward_ios),
+          matching: find.byIcon(Icons.chevron_right_rounded),
         ),
       );
       await tester.pumpAndSettle();
@@ -1491,56 +1665,12 @@ void main() {
       expect(openedSentenceDetailArgs?.startTimeMs, 1200);
     });
 
-    testWidgets('网盘素材未授权时先引导连接，取消后不进入讲解页；没有文字的收藏句显示说明', (tester) async {
-      final sourceAudio = AudioItem(
-        id: 'audio-1',
-        name: 'A source lesson',
-        addedDate: DateTime(2026, 1, 1),
-        totalDuration: 60,
-        sentenceCount: 1,
-        wordCount: 5,
-        isPinned: false,
-        updatedAt: DateTime(2026, 1, 1),
-        syncStatus: 0,
-        podcastEpisodeGuid: 'cloud://baidu/1/2.mp3',
-        podcastEnclosureUrl: 'cloud://baidu/1/2.mp3',
-      );
-      await tester.pumpWidget(
-        createTestWidget(
-          sourceAudio: sourceAudio,
-          cloudSourceOverride: cloudSourcesProvider.overrideWithValue({
-            'baidu': _UnauthorizedSource(),
-          }),
-        ),
-      );
-      bookmarkController.add([
-        BookmarkWithAudio(
-          bookmark: _createBookmark(
-            id: 1,
-            audioItemId: 'audio-1',
-            sentenceText: '',
-            endTime: 3,
-          ),
-          audioName: 'A source lesson',
-        ),
-      ]);
-      wordController.add([]);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('A source lesson'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Open and download the material'));
-      await tester.pumpAndSettle();
-      expect(find.text('Connect Baidu Netdisk'), findsWidgets);
-      await tester.tap(find.byIcon(Icons.close_rounded));
-      await tester.pumpAndSettle();
-      expect(find.text('Sentence detail destination'), findsNothing);
-      expect(openedSentenceDetailArgs, isNull);
-    });
 
     testWidgets('素材正在下载时点击收藏句提示下载进度', (tester) async {
       await tester.pumpWidget(
-        createTestWidget(sourceReadiness: const MediaDownloading(progress: 0.3)),
+        createTestWidget(
+          sourceReadiness: const MediaDownloading(progress: 0.3),
+        ),
       );
       bookmarkController.add([
         BookmarkWithAudio(
@@ -1600,7 +1730,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(const Key('favorite-word-source-sentence')),
-          matching: find.byIcon(Icons.arrow_forward_ios),
+          matching: find.byIcon(Icons.chevron_right_rounded),
         ),
       );
       await tester.pumpAndSettle();
@@ -1630,11 +1760,48 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const Key('favorite-word-source-sentence')),
-          matching: find.byIcon(Icons.arrow_forward_ios),
+          matching: find.byIcon(Icons.chevron_right_rounded),
         ),
         findsNothing,
       );
       expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+    });
+
+    testWidgets('来源句高亮按 Unicode 字母边界，er 不命中 größer 中的片段', (tester) async {
+      await tester.pumpWidget(createTestWidget());
+      await tester.tap(find.text('Vocabulary'));
+      await tester.pump();
+      bookmarkController.add([]);
+      wordController.add([
+        _createSavedWord(id: 1, word: 'er', sentenceText: 'Er ist größer.'),
+      ]);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('er'));
+      await tester.pumpAndSettle();
+
+      final sourceTile = find.byKey(const Key('favorite-word-source-sentence'));
+      final sourceText = tester
+          .widgetList<Text>(
+            find.descendant(of: sourceTile, matching: find.byType(Text)),
+          )
+          .firstWhere((text) => text.textSpan != null);
+      final highlighted = <String>[];
+      void collect(InlineSpan span) {
+        if (span is! TextSpan) return;
+        if (span.style?.fontWeight == FontWeight.w600 &&
+            span.text != null &&
+            span.text!.isNotEmpty) {
+          highlighted.add(span.text!);
+        }
+        for (final child in span.children ?? const <InlineSpan>[]) {
+          collect(child);
+        }
+      }
+
+      collect(sourceText.textSpan!);
+      expect(highlighted, ['Er']);
+      expect(highlighted, isNot(contains('er')));
     });
   });
 

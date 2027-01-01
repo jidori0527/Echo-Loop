@@ -3,12 +3,11 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:echo_loop/database/app_database.dart';
-import 'package:echo_loop/features/user_sync/data/sync_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
-  test('v71→v72 保留旧社区订阅及资料，新增同步表且重开不重置身份', () async {
+  test('v71→v72 保留旧社区订阅及资料，新增同步表且数据持久', () async {
     final directory = Directory.systemTemp.createTempSync('user_sync_v71_v72_');
     addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/echo_loop.db');
@@ -47,8 +46,6 @@ void main() {
     database = AppDatabase(
       NativeDatabase(file, setup: configureAppDatabaseConnection),
     );
-    final repository = SyncRepository(database: database);
-    final client = await repository.getOrCreateClient('user-a');
     expect(
       (await database.collectionDao.getByRemoteId('remote-1'))?.name,
       '旧版合集',
@@ -57,16 +54,35 @@ void main() {
       'audio-1',
     ]);
     expect((await database.audioItemDao.getById('audio-1'))?.name, '旧音频');
-    expect(await repository.pendingMutations(client.scope), isEmpty);
-    expect(await repository.authoritativeRecords(client.scope), isEmpty);
+    final syncTables = (await database
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type='table' "
+              "AND name IN ('sync_client_states','sync_mutations',"
+              "'sync_authoritative_records')",
+            )
+            .get())
+        .map((row) => row.read<String>('name'))
+        .toSet();
+    expect(syncTables, {
+      'sync_client_states',
+      'sync_mutations',
+      'sync_authoritative_records',
+    });
+    for (final table in ['sync_client_states', 'sync_mutations', 'sync_authoritative_records']) {
+      final count = await database
+          .customSelect('SELECT COUNT(*) AS c FROM $table')
+          .getSingle();
+      expect(count.read<int>('c'), 0);
+    }
     await database.close();
     database = AppDatabase(
       NativeDatabase(file, setup: configureAppDatabaseConnection),
     );
     addTearDown(database.close);
-    final reopened = await SyncRepository(database: database)
-        .getOrCreateClient('user-a');
-    expect(reopened.scope.clientId, client.scope.clientId);
+    expect(
+      (await database.collectionDao.getByRemoteId('remote-1'))?.name,
+      '旧版合集',
+    );
     final version = await database
         .customSelect('PRAGMA user_version')
         .getSingle();

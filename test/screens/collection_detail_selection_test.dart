@@ -63,14 +63,6 @@ void main() {
     createdDate: DateTime(2026, 1, 1),
   );
 
-  Collection communityCollection() => Collection(
-    id: 'c1',
-    name: 'Official',
-    createdDate: DateTime(2026, 1, 1),
-    source: CollectionSource.community,
-    remoteId: 'remote-1',
-  );
-
   Future<void> pumpScreen(
     WidgetTester tester, {
     required Collection collection,
@@ -296,10 +288,17 @@ void main() {
     expect(list.state.audioIdsMap['c2'], ['a2']);
   });
 
-  testWidgets('社区合集不启用多选（长按无效）', (tester) async {
+  testWidgets('播客订阅合集不启用多选（长按无效）', (tester) async {
+    final podcast = Collection(
+      id: 'c1',
+      name: 'Podcast',
+      createdDate: DateTime(2026, 1, 1),
+      source: CollectionSource.podcast,
+      podcastFeedUrl: 'https://example.com/feed.xml',
+    );
     await pumpScreen(
       tester,
-      collection: communityCollection(),
+      collection: podcast,
       items: [audio('a1')],
     );
 

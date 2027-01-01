@@ -16,7 +16,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/sign_in_required_dialog.dart';
-import '../../features/subscription/widgets/feature_gate.dart';
 import '../../models/dictionary/dict_speakable_texts.dart';
 import '../../providers/dictionary/dictionary_registry.dart';
 import '../../providers/dictionary/dictionary_settings_provider.dart';
@@ -331,11 +330,7 @@ class _DictionaryPanelState extends ConsumerState<DictionaryPanel> {
   }
 
   /// 本月免费额度用尽 → 打开订阅页；返回后重试（已订阅则放行，否则仍显示额度用尽）。
-  Future<void> _handleUpgrade(String word) async {
-    await openPaywall(context, ref);
-    if (!mounted) return;
-    ref.read(_controllerProvider(word).notifier).retry();
-  }
+
 
   DictionaryLookupControllerProvider _controllerProvider(String word) =>
       dictionaryLookupControllerProvider(
@@ -478,7 +473,6 @@ class _DictionaryPanelState extends ConsumerState<DictionaryPanel> {
         word: word,
         onRetry: notifier.retry,
         onSignIn: _openAiSignInPage,
-        onUpgrade: () => _handleUpgrade(lookupQuery),
       ),
     );
     if (isWeb) {
@@ -587,15 +581,20 @@ class _DictionaryPanelState extends ConsumerState<DictionaryPanel> {
   /// 滑入结束后套 AnimatedSize + AnimatedSwitcher，使切换数据源/切词时平滑过渡。
   Widget _buildContent(String sourceId, Widget content) {
     if (!_entered) return content;
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 200),
-      alignment: Alignment.topCenter,
-      child: AnimatedSwitcher(
+    // 宽度固定占满：AnimatedSize 只过渡高度，否则窗口缩放时宽度也会做动画，
+    // 居中对齐的内容随之左右抖动。
+    return SizedBox(
+      width: double.infinity,
+      child: AnimatedSize(
         duration: const Duration(milliseconds: 200),
-        // 切源与切词都触发过渡
-        child: KeyedSubtree(
-          key: ValueKey('$_normalizedWord|$sourceId'),
-          child: content,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          // 切源与切词都触发过渡
+          child: KeyedSubtree(
+            key: ValueKey('$_normalizedWord|$sourceId'),
+            child: content,
+          ),
         ),
       ),
     );

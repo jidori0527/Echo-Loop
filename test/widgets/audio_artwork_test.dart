@@ -63,17 +63,16 @@ void main() {
       );
     });
 
-    testWidgets('未下载的网盘视频显示视频图标', (tester) async {
+    testWidgets('未下载的远程视频显示视频图标', (tester) async {
       final artwork = buildCollectionAudioArtwork(
         audio: AudioItem(
           id: 'cloud-video',
           name: 'Exam time.mp4',
           audioPath: null,
-          podcastEnclosureUrl: 'cloud://baidu/925418573/12345.mp4',
+          podcastEnclosureUrl: 'https://cdn.example.com/12345.mp4',
           addedDate: DateTime(2026, 12, 17),
         ),
         coverCollection: null,
-        isChinaUser: true,
         dataDirectoryPath: null,
         size: 56,
       );
@@ -92,7 +91,6 @@ void main() {
       final url = resolveSubscribedArtworkUrl(
         audio: audio(podcastImageUrl: ' https://episode.png '),
         collection: subscribed(coverUrl: 'https://collection.png'),
-        isChinaUser: false,
       );
 
       expect(url, 'https://episode.png');
@@ -110,8 +108,7 @@ void main() {
             coverUrl: 'https://collection.png',
             podcastMetaJson: meta,
           ),
-          isChinaUser: false,
-        ),
+          ),
         'https://feed.png',
       );
       expect(
@@ -122,31 +119,25 @@ void main() {
             coverUrl: 'https://collection.png',
             podcastMetaJson: 'not json',
           ),
-          isChinaUser: false,
-        ),
+          ),
         'https://collection.png',
       );
     });
 
-    test('社区合集按地区选择中国镜像，无镜像时使用全球地址', () {
+    test('合集封面始终使用全球地址，不受地区镜像字段影响', () {
       final collection = subscribed(
         coverUrl: 'https://global.png',
         coverUrlChina: 'https://china.png',
       );
 
       expect(
-        resolveSubscribedArtworkUrl(
-          audio: audio(),
-          collection: collection,
-          isChinaUser: true,
-        ),
-        'https://china.png',
+        resolveSubscribedArtworkUrl(audio: audio(), collection: collection),
+        'https://global.png',
       );
       expect(
         resolveSubscribedArtworkUrl(
           audio: audio(),
           collection: subscribed(coverUrl: 'https://global.png'),
-          isChinaUser: true,
         ),
         'https://global.png',
       );

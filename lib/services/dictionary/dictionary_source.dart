@@ -8,6 +8,7 @@ library;
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../models/ai_error_message.dart';
 import '../../models/dictionary/dictionary_lookup_result.dart';
 
 /// 数据源需要登录态但未提供时抛出。
@@ -33,10 +34,14 @@ class DictionaryPhraseTooLongException implements Exception {
 ///
 /// 后端已发出 HTTP 200 后 LLM 中途失败，只能用末帧告知；由 controller 捕获
 /// 转普通 error 态（可重试），区别于取消（静默）与词组过长（不可重试）。
-class DictionaryStreamException implements Exception {
-  const DictionaryStreamException();
+class DictionaryStreamException implements Exception, AiErrorMessage {
+  const DictionaryStreamException([this.message]);
+
   @override
-  String toString() => 'DictionaryStreamException';
+  final String? message;
+
+  @override
+  String toString() => message ?? 'DictionaryStreamException';
 }
 
 /// 查词请求参数（聚合，避免接口参数膨胀）

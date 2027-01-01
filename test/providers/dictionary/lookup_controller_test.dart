@@ -2,10 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
-import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_identity.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart'
     show sharedPreferencesProvider;
 import 'package:echo_loop/features/usage/usage_event.dart';
@@ -22,14 +19,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../helpers/mock_providers.dart';
-
-class _FreeSubscription extends SubscriptionController {
-  @override
-  EntitlementState build() => const EntitlementState.free();
-}
 
 /// 记录 record 事件的 tracker 桩，用于断言成功计数是否被触发
 class _RecordingUsageTracker implements UsageTracker {
@@ -165,18 +156,7 @@ DictionaryLookupResult _result(String word) => WebDictResult(
   word: word,
 );
 
-Session _session(String accessToken) => Session(
-  accessToken: accessToken,
-  tokenType: 'bearer',
-  refreshToken: 'refresh-token',
-  user: User(
-    id: 'user-1',
-    appMetadata: const {},
-    userMetadata: const {},
-    aud: 'authenticated',
-    createdAt: '2026-08-30T00:00:00.000Z',
-  ),
-);
+SelfHostedSession _session(String accessToken) => SelfHostedSession(accessToken: accessToken);
 
 void main() {
   // 让 build() 里的 Future.microtask 跑完
@@ -192,7 +172,6 @@ void main() {
     Map<String, DictionarySource> sources, {
     String defaultId = 'a',
     bool authenticated = true,
-    String? userId,
   }) {
     final c = ProviderContainer(
       overrides: dedupeOverrides([
@@ -206,11 +185,6 @@ void main() {
           ),
         ),
         sharedPreferencesProvider.overrideWithValue(preferences),
-        subscriptionControllerProvider.overrideWith(_FreeSubscription.new),
-        if (userId != null)
-          subscriptionIdentityProvider.overrideWithValue(
-            SubscriptionIdentity(userId: userId),
-          ),
       ]),
     );
     addTearDown(c.dispose);
@@ -325,7 +299,7 @@ void main() {
   });
 
   test('登录成功后自动续跑当前 AI 查询，并使用最新 token', () async {
-    final authEvents = StreamController<Session?>.broadcast();
+    final authEvents = StreamController<SelfHostedSession?>.broadcast();
     addTearDown(authEvents.close);
     final ai = _AuthAwareAiSource(result: _aiResult('run'));
     final c = ProviderContainer(
@@ -341,7 +315,6 @@ void main() {
           );
         }),
         sharedPreferencesProvider.overrideWithValue(preferences),
-        subscriptionControllerProvider.overrideWith(_FreeSubscription.new),
         usageTrackerProvider.overrideWithValue(_RecordingUsageTracker()),
       ]),
     );
@@ -444,7 +417,6 @@ void main() {
     final container = makeContainer(
       {'ai': source},
       defaultId: 'ai',
-      userId: 'dictionary-user',
     );
     final controller = start(container, 'run');
     await pump();

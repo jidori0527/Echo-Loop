@@ -9,6 +9,8 @@ import 'package:echo_loop/features/chatbot/models/chat_message.dart';
 import 'package:echo_loop/features/chatbot/services/chat_api_client.dart';
 import 'package:echo_loop/features/chatbot/services/fake_chat_api_client.dart';
 import 'package:echo_loop/features/chatbot/services/ndjson_text_stream.dart';
+import 'package:echo_loop/services/custom_ai_error.dart';
+import 'package:echo_loop/services/custom_ai_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -24,6 +26,7 @@ void main() {
   late ChatApiClient client;
 
   setUp(() {
+    CustomAiRuntimeStore.debugReset();
     mockDio = MockDio();
     client = ChatApiClient.withDio(mockDio, streamLogPrint: (_) {});
   });
@@ -239,6 +242,91 @@ void main() {
     );
 
     expect(stream().toList(), throwsA(isA<ChatStreamException>()));
+  });
+
+  test('自定义 AI 明确拒绝时抛 CustomAiRequestException（非通用 DioException）', () async {
+    when(
+      () => mockDio.post<ResponseBody>(
+        endpoint,
+        data: any(named: 'data'),
+        options: any(named: 'options'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer(
+      (_) async => ndjsonResponse(
+        jsonEncode({
+          'error': '自定义 AI 上游鉴权失败：HTTP 401 密钥无效',
+          'code': 'custom_ai_upstream_auth',
+        }),
+        status: 502,
+      ),
+    );
+
+    await expectLater(
+      stream().toList(),
+      throwsA(
+        isA<CustomAiRequestException>()
+            .having((e) => e.code, 'code', 'custom_ai_upstream_auth')
+            .having((e) => e.statusCode, 'statusCode', 502)
+            .having((e) => e.message, 'message', contains('HTTP 401')),
+      ),
+    );
+  });
+
+  test('meta.ai 帧记录配置与实际模型，且不影响正文与 messageId', () async {
+    when(
+      () => mockDio.post<ResponseBody>(
+        endpoint,
+        data: any(named: 'data'),
+        options: any(named: 'options'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer(
+      (_) async => ndjsonResponse(
+        '${jsonEncode({
+          'meta': {
+            'ai': {'configuredModel': 'deepseek-chat', 'actualModel': 'deepseek-v3.2', 'provider': 'custom', 'cacheHit': false},
+          },
+        })}\n'
+        '${jsonEncode({
+          'meta': {'messageId': 'm1'},
+        })}\n'
+        '${jsonEncode({'delta': 'Hallo'})}\n'
+        '${jsonEncode({'done': true})}\n',
+      ),
+    );
+
+    final frames = await stream().toList();
+    expect(frames.last.text, 'Hallo');
+    expect(frames.last.messageId, 'm1');
+    expect(frames.last.isFinal, isTrue);
+    expect(CustomAiRuntimeStore.last?.configuredModel, 'deepseek-chat');
+    expect(CustomAiRuntimeStore.last?.actualModel, 'deepseek-v3.2');
+  });
+
+  test('流内 __error 保留具体错误文案', () async {
+    when(
+      () => mockDio.post<ResponseBody>(
+        endpoint,
+        data: any(named: 'data'),
+        options: any(named: 'options'),
+        cancelToken: any(named: 'cancelToken'),
+      ),
+    ).thenAnswer(
+      (_) async =>
+          ndjsonResponse('${jsonEncode({'__error': '自定义 AI 上游超时'})}\n'),
+    );
+
+    await expectLater(
+      stream().toList(),
+      throwsA(
+        isA<ChatStreamException>().having(
+          (e) => e.message,
+          'message',
+          '自定义 AI 上游超时',
+        ),
+      ),
+    );
   });
 
   group('FakeChatApiClient', () {

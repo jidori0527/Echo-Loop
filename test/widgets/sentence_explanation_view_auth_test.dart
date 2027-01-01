@@ -9,7 +9,7 @@ import 'package:drift/native.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
 import 'package:echo_loop/database/daos/audio_item_dao.dart';
 import 'package:echo_loop/database/daos/sentence_ai_cache_dao.dart';
@@ -17,12 +17,10 @@ import 'package:echo_loop/database/daos/saved_sense_group_dao.dart';
 import 'package:echo_loop/database/daos/saved_word_dao.dart';
 import 'package:echo_loop/database/app_database.dart';
 import 'package:echo_loop/database/providers.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
 import 'package:echo_loop/features/remote_config/remote_config_providers.dart';
-import 'package:echo_loop/features/subscription/models/premium_feature.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_availability.dart';
+import 'package:echo_loop/features/ai_support/premium_feature.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/models/audio_item.dart' show TranscriptSource;
 import 'package:echo_loop/models/sense_group_result.dart';
@@ -32,7 +30,6 @@ import 'package:echo_loop/models/sentence_ai_result.dart';
 import 'package:echo_loop/providers/audio_sentences_provider.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart';
 import 'package:echo_loop/providers/sentence_ai_provider.dart';
-import 'package:echo_loop/router/app_router.dart';
 import 'package:echo_loop/services/sentence_ai_api_client.dart';
 import 'package:echo_loop/widgets/practice/sentence_explanation_view.dart';
 import 'package:echo_loop/widgets/dictionary/dictionary_panel_host.dart';
@@ -286,18 +283,8 @@ class _SentenceExplanationScrollHostState
   }
 }
 
-Session testSession() {
-  return Session(
-    accessToken: 'test-access-token',
-    tokenType: 'bearer',
-    user: const User(
-      id: 'test-user',
-      appMetadata: {},
-      userMetadata: {},
-      aud: 'authenticated',
-      createdAt: '2026-07-13T00:00:00.000Z',
-    ),
-  );
+SelfHostedSession testSession() {
+  return SelfHostedSession(accessToken: 'test-access-token');
 }
 
 /// 材料行与字幕都不存在的 DAO。
@@ -386,15 +373,6 @@ void main() {
             );
           },
         ),
-        GoRoute(
-          path: AppRoutes.login,
-          builder: (context, state) => const Scaffold(body: Text('Login page')),
-        ),
-        GoRoute(
-          path: AppRoutes.paywall,
-          builder: (context, state) =>
-              const Scaffold(body: Text('Paywall page')),
-        ),
       ],
     );
 
@@ -411,11 +389,10 @@ void main() {
             autoShowAiSenseGroups: autoShowAiSenseGroups,
           ),
           supabaseSessionProvider.overrideWithValue(
-            AsyncData<Session?>(signedIn ? testSession() : null),
+            AsyncData<SelfHostedSession?>(signedIn ? testSession() : null),
           ),
           savedSenseGroupDaoProvider.overrideWithValue(savedSenseGroupDao),
           savedWordDaoProvider.overrideWithValue(savedWordDao),
-          subscriptionAvailabilityProvider.overrideWithValue(true),
           subscriptionEntitlementOverride(pro: false),
           ...extraOverrides,
         ]),
@@ -595,49 +572,6 @@ void main() {
     expect(aiNotifier.translationRequests, hasLength(1));
   });
 
-  for (final button in ['Translation', 'Analysis']) {
-    testWidgets('$button 超出额度后可打开订阅页', (tester) async {
-      final cacheDao = _MockCacheDao();
-      final savedSenseGroupDao = _MockSavedSenseGroupDao();
-      when(() => cacheDao.getByHash(any(), any()))
-          .thenAnswer((_) async => null);
-      when(savedSenseGroupDao.watchSavedPhraseTexts)
-          .thenAnswer((_) => Stream<Set<String>>.value(const {}));
-
-      final aiNotifier = _QuotaSentenceAiNotifier(
-        cacheDao: cacheDao,
-        apiClient: _NoopSentenceAiApiClient(),
-      );
-      await pumpAuthTestApp(
-        tester,
-        cacheDao: cacheDao,
-        savedSenseGroupDao: savedSenseGroupDao,
-        aiNotifier: aiNotifier,
-        signedIn: true,
-      );
-
-      final buttonKey = button == 'Translation' ? 'translation' : 'analysis';
-      await tester.tap(find.byKey(ValueKey(buttonKey)));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      const quotaTitle = 'Not enough AI credits';
-      expect(find.text(quotaTitle), findsOneWidget);
-      final dialogTitle = tester.widget<Text>(find.text(quotaTitle));
-      final dialogTheme = Theme.of(tester.element(find.byType(AlertDialog)));
-      expect(dialogTitle.style, dialogTheme.textTheme.titleLarge);
-      expect(find.text('Got it'), findsOneWidget);
-      expect(find.text('Upgrade Now'), findsOneWidget);
-      expect(find.text('Paywall page'), findsNothing);
-
-      await tester.tap(find.text('Upgrade Now'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text('Paywall page'), findsOneWidget);
-    });
-  }
-
   testWidgets('后端 limit=0 时句子 AI 弹窗显示免费版不支持文案', (tester) async {
     final cacheDao = _MockCacheDao();
     final savedSenseGroupDao = _MockSavedSenseGroupDao();
@@ -660,14 +594,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    expect(find.text('AI translation is unavailable'), findsOneWidget);
     expect(
-      find.text("The free plan doesn't support AI translation"),
+      find.text("This AI feature isn't available right now."),
       findsOneWidget,
     );
-    expect(
-      find.text('Upgrade to unlock this feature and more AI features.'),
-      findsOneWidget,
-    );
+    expect(find.text('Upgrade Now'), findsNothing);
   });
 
   testWidgets('手动点击超额弹窗关闭后，按钮可再次点击并再次弹窗', (tester) async {
@@ -1475,7 +1407,7 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(find.text("Not enough AI credits"), findsOneWidget);
     expect(find.text('Got it'), findsOneWidget);
-    expect(find.text('Upgrade Now'), findsOneWidget);
+    expect(find.text('Upgrade Now'), findsNothing);
   });
 
   testWidgets('默认自动显示翻译，但不自动解析或请求意群', (tester) async {

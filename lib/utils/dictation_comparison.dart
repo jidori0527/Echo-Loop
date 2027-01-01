@@ -1,6 +1,8 @@
 /// 听写训练：把用户输入与原文做词级 LCS 对齐，定位漏词 / 错词并给出变音提示。
 library;
 
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
 import '../models/german_region.dart';
 import 'german_region_variants.dart';
 
@@ -8,7 +10,8 @@ enum DictationWordStatus { correct, wrong, missing, extra }
 
 /// 听写判定严格程度：
 /// - [lenient] 只听懂即可：忽略大小写与 ß/ss 差异（旧行为）；
-/// - [standard] 德语正字法：区分大小写、变音字母与 ß/ss（瑞士允许 ss）；
+/// - [standard] 德语正字法：区分名词大小写、变音字母、组合字符与 ß/ss
+///   （瑞士允许 ss）；数字中的小数逗号 / 千分位不会被吞掉；
 /// - [exam] 在 standard 基础上还检查标点。
 enum DictationCheckMode { lenient, standard, exam }
 
@@ -69,108 +72,160 @@ class DictationResult {
   });
 
   bool get allCorrect =>
-      correctCount == expectedCount &&
-      extraCount == 0 &&
-      punctuationMatches;
+      correctCount == expectedCount && extraCount == 0 && punctuationMatches;
 }
 
+/// 听写切词结果，保留原始文本中的偏移，供逐词高亮使用。
+class DictationToken {
+  final String text;
+  final int start;
+  final int end;
+
+  const DictationToken({
+    required this.text,
+    required this.start,
+    required this.end,
+  });
+}
+
+/// 统一词法：
+/// 1. 英文缩写（U.S. / a.m.）作为一个词；
+/// 2. 带分隔符的数字（1,5 / 3,50 / 1,000 / 10:30）整体成词，分隔符不会被当成
+///    可随意丢弃的标点；
+/// 3. 其余字母 / 组合符号 / 数字串（允许内部撇号），连字符和标点是词边界；
+/// 4. 组合符号（如 u + U+0308）跟随所属词，随后用 NFC 归一。
 final RegExp _dictationToken = RegExp(
-  r"[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*",
+  r"(?:\p{L}\.)+\p{L}(?![\p{L}\p{M}\p{N}])\.?"
+  r"|\p{N}+(?:[.,:]\p{N}+)+"
+  r"|[\p{L}\p{M}\p{N}]+(?:['’‘ʼ＇`´][\p{L}\p{M}\p{N}]+)*",
   unicode: true,
 );
 
-List<String> tokenizeDictation(String text) => _dictationToken
-    .allMatches(text)
-    .map((m) => m.group(0)!)
-    .toList(growable: false);
+final RegExp _apostrophe = RegExp('[’‘ʼ＇`´]');
+final RegExp _abbreviation = RegExp(r'^(?:\p{L}\.)+\p{L}?$', unicode: true);
+final RegExp _thousandsComma = RegExp(r'^\d{1,3}(?:,\d{3})+$');
+final RegExp _thousandsDot = RegExp(r'^\d{1,3}(?:\.\d{3})+$');
+const Set<String> _umlautChars = {'ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß', 'ẞ'};
 
-/// 组合变音符 → 预组字符。iOS 某些键盘/输入源会产生分解形式
-/// （u + U+0308），外观与 ü 完全相同，必须先归一，否则危害视觉一致的字符
-/// 只得 20% 的分数。
-const Map<int, Map<String, String>> _combiningMarks = {
-  0x0308: {
-    'a': 'ä', 'o': 'ö', 'u': 'ü', 'A': 'Ä', 'O': 'Ö', 'U': 'Ü', 'y': 'ÿ',
-  },
-  0x0301: {
-    'a': 'á', 'e': 'é', 'i': 'í', 'o': 'ó', 'u': 'ú', 'y': 'ý',
-    'c': 'ć', 'n': 'ń', 's': 'ś', 'z': 'ź',
-    'A': 'Á', 'E': 'É', 'I': 'Í', 'O': 'Ó', 'U': 'Ú',
-    'C': 'Ć', 'N': 'Ń', 'S': 'Ś', 'Z': 'Ź',
-  },
-  0x0300: {'a': 'à', 'e': 'è', 'i': 'ì', 'o': 'ò', 'u': 'ù'},
-  0x0302: {'a': 'â', 'e': 'ê', 'i': 'î', 'o': 'ô', 'u': 'û'},
-  0x0303: {'a': 'ã', 'n': 'ñ', 'o': 'õ', 'A': 'Ã', 'N': 'Ñ', 'O': 'Õ'},
-  0x030A: {'a': 'å', 'A': 'Å'},
-  0x0327: {'c': 'ç', 'C': 'Ç'},
-};
-
-String _composeGermanDiacritics(String text) {
-  final buffer = StringBuffer();
-  for (final rune in text.runes) {
-    final mark = _combiningMarks[rune];
-    if (mark != null && buffer.isNotEmpty) {
-      final current = buffer.toString();
-      final last = current[current.length - 1];
-      final composed = mark[last];
-      if (composed != null) {
-        buffer.clear();
-        buffer.write(current.substring(0, current.length - 1));
-        buffer.write(composed);
-        continue;
-      }
-    }
-    buffer.writeCharCode(rune);
-  }
-  return buffer.toString();
+List<DictationToken> tokenizeDictationTokens(String text) {
+  return _dictationToken
+      .allMatches(text)
+      .map((match) {
+        return DictationToken(
+          text: match.group(0)!,
+          start: match.start,
+          end: match.end,
+        );
+      })
+      .toList(growable: false);
 }
 
-String _compareForm(
-  String word,
-  GermanRegion region,
-  DictationCheckMode mode,
-) {
-  final lower = word.toLowerCase();
+List<String> tokenizeDictation(String text) =>
+    tokenizeDictationTokens(text)
+        .map((token) => token.text)
+        .toList(growable: false);
+
+/// 把单个词转成用于比较的规范形式。
+///
+/// - 先做 NFC，避免分解字符（u + U+0308）与预组字符（ü）被当成不同的词；
+/// - 统一撇号写法；
+/// - 数字只在确实是千分位分组时去掉分隔符，1,5 / 3,50 保留逗号，
+///   因此不会与 15 / 350 等价；
+/// - [DictationCheckMode.lenient] 忽略大小写与 ß/ss；standard/exam 保留大小写，
+///   地区变体命中时按原词大小写形态套用规范词；
+/// - 瑞士地区把 ß 视为 ss。
+String dictationCompareForm(
+  String word, {
+  GermanRegion region = GermanRegion.germany,
+  DictationCheckMode mode = DictationCheckMode.lenient,
+}) {
+  var form = unorm.nfc(word).replaceAll(_apostrophe, "'");
+  if (_abbreviation.hasMatch(form)) {
+    form = form.replaceAll('.', '');
+  }
+  if (_thousandsComma.hasMatch(form)) {
+    form = form.replaceAll(',', '');
+  }
+  if (_thousandsDot.hasMatch(form)) {
+    form = form.replaceAll('.', '');
+  }
+  final lower = form.toLowerCase();
   final mapped = normalizeGermanRegionToken(lower, region);
   if (mode == DictationCheckMode.lenient) {
     return mapped.replaceAll('ß', 'ss');
   }
-  // standard/exam 保留大小写；地区变体命中时把规范词首字母按原词大写。
-  var form = word;
+  var result = form;
   if (mapped != lower) {
-    final isCapitalized =
-        word.isNotEmpty && word[0] != word[0].toLowerCase();
-    form = isCapitalized && mapped.isNotEmpty
-        ? mapped[0].toUpperCase() + mapped.substring(1)
-        : mapped;
+    result = _applyCapitalization(form, mapped);
   }
   if (region == GermanRegion.switzerland) {
-    return form.replaceAll('ß', 'ss');
+    result = result.replaceAll('ß', 'ss');
   }
-  return form;
+  return result;
+}
+
+String _applyCapitalization(String original, String mappedLower) {
+  if (mappedLower.isEmpty) return mappedLower;
+  final hasCasedLetters = original != original.toLowerCase();
+  final isAllUpper = hasCasedLetters && original == original.toUpperCase();
+  if (isAllUpper) return mappedLower.toUpperCase();
+  final first = original.isEmpty ? '' : original[0];
+  final startsUpper =
+      first.isNotEmpty &&
+      first == first.toUpperCase() &&
+      first != first.toLowerCase();
+  if (startsUpper) {
+    return mappedLower[0].toUpperCase() + mappedLower.substring(1);
+  }
+  return mappedLower;
 }
 
 String _foldUmlauts(
   String word,
   GermanRegion region,
   DictationCheckMode mode,
-) => _compareForm(word, region, mode)
+) => dictationCompareForm(word, region: region, mode: mode)
+    .replaceAll('ẞ', 'SS')
     .replaceAll('ß', 'ss')
+    .replaceAll('Ä', 'Ae')
+    .replaceAll('Ö', 'Oe')
+    .replaceAll('Ü', 'Ue')
     .replaceAll('ä', 'ae')
     .replaceAll('ö', 'oe')
     .replaceAll('ü', 'ue');
 
-/// 是否只是变音符号 / ß 的写法差异（如 ue ↔ ü、ss ↔ ß）。
+String _stripDiacritics(String word) {
+  final decomposed = unorm.nfd(word);
+  final buffer = StringBuffer();
+  for (final rune in decomposed.runes) {
+    if (rune >= 0x0300 && rune <= 0x036F) continue;
+    buffer.writeCharCode(rune);
+  }
+  return buffer.toString();
+}
+
+bool _hasUmlaut(String word) =>
+    word.runes.any((rune) => _umlautChars.contains(String.fromCharCode(rune)));
+
+/// 是否只是变音符号 / ß 的写法差异（如 ue ↔ ü、ss ↔ ß、u ↔ ü）。
 bool _isUmlautDiff(
   String expected,
   String typed,
   GermanRegion region,
   DictationCheckMode mode,
 ) {
-  final a = _compareForm(expected, region, mode);
-  final b = _compareForm(typed, region, mode);
-  return a != b &&
-      _foldUmlauts(expected, region, mode) ==
-          _foldUmlauts(typed, region, mode);
+  final a = dictationCompareForm(expected, region: region, mode: mode);
+  final b = dictationCompareForm(typed, region: region, mode: mode);
+  if (a == b) return false;
+  if (_foldUmlauts(expected, region, mode) ==
+      _foldUmlauts(typed, region, mode)) {
+    return true;
+  }
+  // 漏写变音符号（München → Munchen）也应给出变音提示；大小写差异不算，
+  // 避免把「Essen → essen」误报成变音问题。
+  return (a != b) &&
+      (_hasUmlaut(a) || _hasUmlaut(b)) &&
+      _stripDiacritics(a) == _stripDiacritics(b);
 }
 
 String _normalizePunctuation(String text) => text
@@ -187,9 +242,9 @@ String _normalizePunctuation(String text) => text
 List<String> _punctuationShape(String text) {
   final shape = <String>[];
   var cursor = 0;
-  for (final match in _dictationToken.allMatches(text)) {
-    shape.add(_normalizePunctuation(text.substring(cursor, match.start)));
-    cursor = match.end;
+  for (final token in tokenizeDictationTokens(text)) {
+    shape.add(_normalizePunctuation(text.substring(cursor, token.start)));
+    cursor = token.end;
   }
   shape.add(_normalizePunctuation(text.substring(cursor)));
   return shape;
@@ -201,25 +256,31 @@ DictationResult compareDictation(
   GermanRegion region = GermanRegion.germany,
   DictationCheckMode mode = DictationCheckMode.lenient,
 }) {
-  final normalizedExpected =
-      normalizeGermanRegionPhrases(_composeGermanDiacritics(expected), region);
-  final normalizedInput =
-      normalizeGermanRegionPhrases(_composeGermanDiacritics(input), region);
+  final normalizedExpected = normalizeGermanRegionPhrases(
+    unorm.nfc(expected),
+    region,
+  );
+  final normalizedInput = normalizeGermanRegionPhrases(
+    unorm.nfc(input),
+    region,
+  );
   final e = tokenizeDictation(normalizedExpected);
   final t = tokenizeDictation(normalizedInput);
   final n = e.length;
   final m = t.length;
 
+  String form(String word) =>
+      dictationCompareForm(word, region: region, mode: mode);
+  final eForms = [for (final word in e) form(word)];
+  final tForms = [for (final word in t) form(word)];
+
   // LCS 长度表（从尾往头）
   final dp = List.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
   for (var i = n - 1; i >= 0; i--) {
     for (var j = m - 1; j >= 0; j--) {
-      dp[i][j] = _compareForm(e[i], region, mode) ==
-              _compareForm(t[j], region, mode)
+      dp[i][j] = eForms[i] == tForms[j]
           ? dp[i + 1][j + 1] + 1
-          : (dp[i + 1][j] >= dp[i][j + 1]
-                ? dp[i + 1][j]
-                : dp[i][j + 1]);
+          : (dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1]);
     }
   }
 
@@ -228,8 +289,7 @@ DictationResult compareDictation(
   var i = 0;
   var j = 0;
   while (i < n && j < m) {
-    if (_compareForm(e[i], region, mode) ==
-        _compareForm(t[j], region, mode)) {
+    if (eForms[i] == tForms[j]) {
       pairs.add((i, j));
       i++;
       j++;

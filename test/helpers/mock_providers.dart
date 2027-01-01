@@ -14,9 +14,8 @@ import 'package:echo_loop/analytics/analytics_channel.dart';
 import 'package:echo_loop/analytics/analytics_providers.dart';
 import 'package:echo_loop/analytics/analytics_service.dart';
 import 'package:echo_loop/analytics/consent_manager.dart';
-import 'package:echo_loop/features/subscription/models/entitlement.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
-import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
+import 'package:echo_loop/features/ai_support/entitlement_provider.dart';
+import 'package:echo_loop/features/ai_support/entitlement_state.dart';
 import 'package:echo_loop/features/usage/usage_event.dart';
 import 'package:echo_loop/features/usage/usage_providers.dart';
 import 'package:echo_loop/features/usage/usage_tracker.dart';
@@ -179,28 +178,12 @@ Override analyticsOverride() {
   );
 }
 
-/// 固定权益态（默认 Pro）的 SubscriptionController 替身。
-///
-/// 让已登录用户在 widget 测试中视为「已解锁」，从而绕过 AI 功能的额度闸 /
-/// Paywall（额度闸本身由订阅模块单测覆盖）。不传 [state] 即为 Pro。
-class _FixedSubscriptionController extends SubscriptionController {
-  _FixedSubscriptionController(this._state);
-  final EntitlementState _state;
-  @override
-  EntitlementState build() => _state;
-}
-
-/// 返回把订阅权益固定为 [pro] 的 override（默认 Pro，已解锁全部付费能力）。
+/// 返回把权益态固定为 [pro] 的 override（默认 Pro，已解锁全部能力）。
 Override subscriptionEntitlementOverride({bool pro = true}) {
-  return subscriptionControllerProvider.overrideWith(
-    () => _FixedSubscriptionController(
-      pro
-          ? const EntitlementState(
-              status: EntitlementStatus.premium,
-              entitlement: Entitlement(isPremium: true),
-            )
-          : const EntitlementState.free(),
-    ),
+  return entitlementProvider.overrideWithValue(
+    pro
+        ? const EntitlementState(status: EntitlementStatus.premium)
+        : const EntitlementState.free(),
   );
 }
 
@@ -318,6 +301,7 @@ class TestAppUpdate extends AppUpdate {
 /// 测试用 TranscriptionTaskManager — 不执行真实转录
 class TestTranscriptionTaskManager extends TranscriptionTaskManager {
   final Map<String, TranscriptionTaskState> _initialState;
+  final List<String> startedAudioIds = [];
 
   TestTranscriptionTaskManager([this._initialState = const {}]);
 
@@ -331,7 +315,9 @@ class TestTranscriptionTaskManager extends TranscriptionTaskManager {
     required String accessToken,
     bool autoMergeShortSentences = false,
     bool force = false,
-  }) async {}
+  }) async {
+    startedAudioIds.add(audioItem.id);
+  }
 
   @override
   void cancelTranscription(String audioId) {

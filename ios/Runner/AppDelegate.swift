@@ -2,9 +2,7 @@ import AVFoundation
 import Darwin
 import Flutter
 import NaturalLanguage
-@_spi(PostHogInternal) import PostHog
 import Speech
-import StoreKit
 import UIKit
 import UserNotifications
 
@@ -1050,14 +1048,6 @@ private final class IOSAudioDecodeHandler: NSObject {
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // PostHog 必须在 Flutter 插件注册前完成 setup，原因有二：
-    // 1. SDK 需要在 didBecomeActive 通知到达前注册 NotificationCenter observer，
-    //    否则首次 Application Opened 必丢（observer 不追溯历史通知）。
-    // 2. posthog_flutter 插件自带的 plist 自动 init（initPlugin）不支持 sessionReplay 配置，
-    //    且 PostHog iOS SDK 二次 setup 是 no-op，会让 Dart 端 sessionReplay=true 失效。
-    // 因此 Info.plist 设置 com.posthog.posthog.AUTO_INIT=false 关闭插件自动 init，
-    // 这里直接用完整配置（含 sessionReplay）启动 SDK。
-    setupPostHogNative()
 
     // flutter_local_notifications 要求显式设置 delegate，
     // 否则通知点击回调不会转发到插件（iOS 端不会自动设置）。
@@ -1101,18 +1091,6 @@ private final class IOSAudioDecodeHandler: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
           respond(["ok": false, "reason": "timeout"])
         }
-      } else {
-        result(FlutterMethodNotImplemented)
-      }
-    }
-
-    let subscriptionManagementChannel = FlutterMethodChannel(
-      name: "top.echo-loop/subscription_management",
-      binaryMessenger: messenger
-    )
-    subscriptionManagementChannel.setMethodCallHandler { [weak self] (call, result) in
-      if call.method == "openManageSubscriptions" {
-        self?.openManageSubscriptions(result: result)
       } else {
         result(FlutterMethodNotImplemented)
       }
@@ -1167,86 +1145,4 @@ private final class IOSAudioDecodeHandler: NSObject {
     #endif
   }
 
-  /// 打开 iOS 系统订阅管理页。
-  ///
-  /// 使用 StoreKit 原生入口而不是浏览器 URL；Dart 侧会在本方法不可用或失败时回退
-  /// App Store 订阅管理链接，兼容旧系统与异常场景。
-  private func openManageSubscriptions(result: @escaping FlutterResult) {
-    guard #available(iOS 15.0, *) else {
-      result(FlutterError(
-        code: "unsupported",
-        message: "StoreKit subscription management requires iOS 15 or later",
-        details: nil
-      ))
-      return
-    }
-
-    let foregroundScene = UIApplication.shared.connectedScenes
-      .compactMap { $0 as? UIWindowScene }
-      .first { $0.activationState == .foregroundActive }
-
-    guard let scene = foregroundScene else {
-      result(FlutterError(
-        code: "no_scene",
-        message: "No foreground UIWindowScene for subscription management",
-        details: nil
-      ))
-      return
-    }
-
-    Task { @MainActor in
-      do {
-        try await AppStore.showManageSubscriptions(in: scene)
-        result(true)
-      } catch {
-        result(FlutterError(
-          code: "open_failed",
-          message: error.localizedDescription,
-          details: nil
-        ))
-      }
-    }
-  }
-
-  /// 从 Info.plist 读取 Project Token/Host，构造完整 PostHog 配置（含 Session Replay）并启动 SDK。
-  ///
-  /// 与 posthog_flutter 插件 initPlugin 的差异：插件版本不支持 sessionReplay 配置项，
-  /// 这里手动启用 sessionReplay=true 才能让 iOS 录制生效。
-  ///
-  /// 配置项需与 lib/analytics/channels/posthog_channel.dart 保持一致：
-  /// SDK 已 init 后 Dart 端二次 setup 是 no-op（PostHogSDK.swift:90-96），
-  /// 所以 personProfiles / flushAt / flushIntervalSeconds 必须在这里就设上。
-  private func setupPostHogNative() {
-    let bundle = Bundle.main
-    guard
-      let projectToken = bundle.object(forInfoDictionaryKey: "com.posthog.posthog.PROJECT_TOKEN") as? String,
-      !projectToken.isEmpty
-    else {
-      return
-    }
-    let host = (bundle.object(forInfoDictionaryKey: "com.posthog.posthog.POSTHOG_HOST") as? String)
-      ?? PostHogConfig.defaultHost
-    let captureLifecycle = (bundle.object(
-      forInfoDictionaryKey: "com.posthog.posthog.CAPTURE_APPLICATION_LIFECYCLE_EVENTS"
-    ) as? Bool) ?? true
-
-    // 必须在 PostHogSDK.shared.setup 之前设置：
-    // PostHogReplayIntegration.install() 内部立即调 start()，start() 用 isNotFlutter()
-    // （检查 postHogSdkName != "posthog-flutter"）决定是否启动原生 viewLayoutPublisher
-    // 截图通路。该判断只在 start() 中执行一次，订阅后无法撤销。如果此处不预设 sdkName，
-    // 默认值是 "posthog-ios"，会导致原生 + Dart PostHogWidget 同时发 $snapshot，重复采集。
-    postHogSdkName = "posthog-flutter"
-
-    let config = PostHogConfig(projectToken: projectToken, host: host)
-    config.captureScreenViews = false
-    config.captureApplicationLifecycleEvents = captureLifecycle
-    config.personProfiles = .always
-    config.flushAt = 5
-    config.flushIntervalSeconds = 3
-    config.sessionReplay = true
-    // Flutter 端走 dart:io HttpClient 而非 iOS URLSession，关闭网络遥测避免误报。
-    config.sessionReplayConfig.captureNetworkTelemetry = false
-
-    PostHogSDK.shared.setup(config)
-  }
 }

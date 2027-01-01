@@ -6,7 +6,11 @@ import 'package:ffmpeg_kit_flutter_new_min/return_code.dart';
 import 'package:path/path.dart' as p;
 
 import '../utils/app_data_dir.dart';
+import '../utils/embedded_subtitle_tracks.dart';
 import '../utils/subtitle_dialogue_dash.dart';
+
+export '../utils/embedded_subtitle_tracks.dart'
+    show isForcedSubtitleDisposition, isGermanLanguageCode, isTextSubtitleCodec;
 
 /// 容器内嵌字幕轨（区别于外挂 srt/ass 文件）。
 class EmbeddedSubtitleTrack {
@@ -16,7 +20,10 @@ class EmbeddedSubtitleTrack {
     required this.codec,
     this.language,
     this.title,
-  });
+    bool forced = false,
+    bool? isForced,
+  }) : forced = isForced ?? forced,
+       isForced = isForced ?? forced;
 
   /// ffprobe 的全局 stream index，`-map 0:<index>` 用它。
   final int streamIndex;
@@ -32,60 +39,45 @@ class EmbeddedSubtitleTrack {
   /// 流标签里的标题（如 `German SDH`），可能为 null。
   final String? title;
 
+  /// 是否为 only-forced 强制字幕轨（[forced] 是同一含义的简写）。
+  final bool forced;
+
+  /// 是否为 only-forced 强制字幕轨。
+  final bool isForced;
+
   bool get isText => isTextSubtitleCodec(codec);
 }
 
-/// 可直接转成文本 SRT 的字幕编码；图片字幕（PGS/DVD/DVB）不在其中。
-const Set<String> _textSubtitleCodecs = {
-  'subrip',
-  'srt',
-  'ass',
-  'ssa',
-  'webvtt',
-  'mov_text',
-  'text',
-  'microdvd',
-  'subviewer',
-  'subviewer1',
-  'sami',
-  'realtext',
-  'jacosub',
-  'mpl2',
-  'pjs',
-  'vplayer',
-  'stl',
-};
-
-/// 判断字幕编码是否属于文本字幕（可无损转 SRT）。
-bool isTextSubtitleCodec(String codec) =>
-    _textSubtitleCodecs.contains(codec.trim().toLowerCase());
-
-/// 德语语言标记（ISO 639-2/B `ger`、639-2/T `deu`、639-1 `de`）。
-const Set<String> _germanLanguageCodes = {'de', 'deu', 'ger'};
-
-/// 判断流标签里的语言代码是否为德语（大小写不敏感，兼容 `de-DE`/`de_DE`）。
-bool isGermanLanguageCode(String? language) {
-  final normalized = language?.trim().toLowerCase();
-  if (normalized == null || normalized.isEmpty) return false;
-  if (_germanLanguageCodes.contains(normalized)) return true;
-  final primary = normalized.split(RegExp(r'[-_]')).first;
-  return _germanLanguageCodes.contains(primary);
+/// 列出手动提取可选的文本字幕轨：跳过图片字幕（PGS/DVD/DVB）与强制字幕，
+/// 德语轨排在前面，其余保持原有顺序。
+///
+/// 手动提取允许用户在没有德语轨时选择其它语言的文本轨；自动导入不使用
+/// 这个列表，仍只提取德语轨。
+List<EmbeddedSubtitleTrack> selectManualTextTracks(
+  List<EmbeddedSubtitleTrack> tracks,
+) {
+  final german = <EmbeddedSubtitleTrack>[];
+  final others = <EmbeddedSubtitleTrack>[];
+  for (final track in tracks) {
+    if (!track.isText || track.isForced) continue;
+    if (isGermanLanguageCode(track.language)) {
+      german.add(track);
+    } else {
+      others.add(track);
+    }
+  }
+  return [...german, ...others];
 }
 
-/// 选择优先提取的文本字幕轨。
+/// 选择优先提取的文本字幕轨（手动提取仍需保留非德语文本轨兜底，
+/// 由用户主动触发时降级顺序：德语文本轨 > 第一条非强制文本轨 > null）。
 ///
-/// 降级顺序：德语文本轨 > 第一条文本轨 > null（无可用文本轨）。
-/// 图片字幕（PGS/DVD/DVB）始终跳过。
+/// 图片字幕（PGS/DVD/DVB）与强制字幕始终跳过。
 EmbeddedSubtitleTrack? selectPreferredTextTrack(
   List<EmbeddedSubtitleTrack> tracks,
 ) {
-  EmbeddedSubtitleTrack? firstText;
-  for (final track in tracks) {
-    if (!track.isText) continue;
-    firstText ??= track;
-    if (isGermanLanguageCode(track.language)) return track;
-  }
-  return firstText;
+  final candidates = selectManualTextTracks(tracks);
+  return candidates.isEmpty ? null : candidates.first;
 }
 
 /// 读取流标签字段，trim 后为空视为未标注。
@@ -140,6 +132,9 @@ class EmbeddedSubtitleExtractor {
           codec: (stream.getCodec() ?? '').toLowerCase(),
           language: _normalizeTagValue(tags?['language']),
           title: _normalizeTagValue(tags?['title']),
+          isForced: isForcedSubtitleDisposition(
+            stream.getProperty('disposition'),
+          ),
         ),
       );
       subtitleOrdinal += 1;
@@ -162,7 +157,21 @@ class EmbeddedSubtitleExtractor {
         detail: tracks.map((t) => t.codec).join(','),
       );
     }
+    return extractTrackSrt(mediaPath, textTrack, cacheKey: cacheKey);
+  }
 
+  /// 提取指定字幕轨为 SRT 文本。
+  ///
+  /// 调用方已通过 [probe] 拿到轨道时使用，避免再次执行 ffprobe；手动选择
+  /// 字幕轨的流程复用同一次探测结果。
+  Future<String> extractTrackSrt(
+    String mediaPath,
+    EmbeddedSubtitleTrack track, {
+    String? cacheKey,
+  }) async {
+    if (!track.isText) {
+      throw EmbeddedSubtitleException('no-text-track', detail: track.codec);
+    }
     final cacheRoot = await resolveAppCacheDirectory();
     final outputDir = Directory(p.join(cacheRoot.path, 'embedded_subtitles'));
     if (!await outputDir.exists()) {
@@ -183,7 +192,7 @@ class EmbeddedSubtitleExtractor {
       '-i',
       mediaPath,
       '-map',
-      '0:${textTrack.streamIndex}',
+      '0:${track.streamIndex}',
       '-c:s',
       'srt',
       outputPath,

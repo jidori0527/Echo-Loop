@@ -7,7 +7,6 @@ library;
 import 'dart:async';
 
 import 'package:echo_loop/l10n/app_localizations.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
 import 'package:echo_loop/models/retell_review_evaluation.dart';
 import 'package:echo_loop/providers/retell_review_evaluation_provider.dart';
 import 'package:echo_loop/services/audio_playback_service.dart';
@@ -593,7 +592,6 @@ void main() {
                 preview: preview,
                 onBeforePlayback: () async {},
                 onRetry: () async {},
-                onUpgrade: () async {},
                 onSignIn: () async {},
               ),
               child: const Text('open'),
@@ -645,7 +643,6 @@ void main() {
                 preview: preview,
                 onBeforePlayback: () => beforePlayback.future,
                 onRetry: () async {},
-                onUpgrade: () async {},
                 onSignIn: () async {},
               ),
               child: const Text('open'),
@@ -782,7 +779,6 @@ void main() {
                 preview: preview,
                 onBeforePlayback: () async {},
                 onRetry: () async => retried++,
-                onUpgrade: () async {},
                 onSignIn: () async {},
               ),
               child: const Text('open'),
@@ -817,9 +813,7 @@ void main() {
     expect(retried, 1);
   });
 
-  testWidgets('额度用尽给升级入口而不是重试', (tester) async {
-    // 重试必然再撞同一堵墙，还白跑一次本地转码与 2MB 上传，所以这里不能给重试。
-    var upgraded = 0;
+  testWidgets('自定义 AI 失败时优先展示具体原因而非通用文案', (tester) async {
     await tester.pumpWidget(
       wrap(
         Builder(
@@ -831,7 +825,6 @@ void main() {
                 preview: preview,
                 onBeforePlayback: () async {},
                 onRetry: () async {},
-                onUpgrade: () async => upgraded++,
                 onSignIn: () async {},
               ),
               child: const Text('open'),
@@ -844,7 +837,8 @@ void main() {
               const RetellReviewEvaluationState(
                 attemptKey: 'retell:a1:0',
                 phase: RetellReviewEvaluationPhase.failed,
-                errorCode: 'quota_exceeded',
+                errorCode: 'request_failed',
+                errorMessage: '自定义 AI 鉴权失败：HTTP 401，请检查 API Key',
               ),
             ),
           ),
@@ -855,62 +849,10 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text("Not enough AI credits"), findsOneWidget);
-    expect(find.text('Retry'), findsNothing);
-
-    await tester.tap(find.text('Upgrade Now'));
-    await tester.pumpAndSettle();
-
-    expect(upgraded, 1);
+    expect(find.text('自定义 AI 鉴权失败：HTTP 401，请检查 API Key'), findsOneWidget);
   });
 
-  testWidgets('付费套餐额度用尽不显示升级入口', (tester) async {
-    await tester.pumpWidget(
-      wrap(
-        Builder(
-          builder: (context) => Center(
-            child: TextButton(
-              onPressed: () => showRetellReviewSheet(
-                context,
-                recordingPath: '/tmp/retell.m4a',
-                preview: preview,
-                onBeforePlayback: () async {},
-                onRetry: () async {},
-                onUpgrade: () async {},
-                onSignIn: () async {},
-              ),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-        overrides: dedupeOverrides([
-          retellReviewEvaluationProvider.overrideWith(
-            () => _FixedReviewController(
-              RetellReviewEvaluationState(
-                attemptKey: 'retell:a1:0',
-                phase: RetellReviewEvaluationPhase.failed,
-                errorCode: 'quota_exceeded',
-                quotaRejection: AiQuotaRejection(
-                  plan: 'premium',
-                  resetAt: DateTime.utc(2026, 12, 31),
-                ),
-              ),
-            ),
-          ),
-        ]),
-      ),
-    );
 
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining('AI assistance is paused until'),
-      findsOneWidget,
-    );
-    expect(find.text('Upgrade Now'), findsNothing);
-    expect(find.text('Retry'), findsNothing);
-  });
 
   testWidgets('未登录给登录入口而不是重试', (tester) async {
     var signedIn = 0;
@@ -925,7 +867,6 @@ void main() {
                 preview: preview,
                 onBeforePlayback: () async {},
                 onRetry: () async {},
-                onUpgrade: () async {},
                 onSignIn: () async => signedIn++,
               ),
               child: const Text('open'),
@@ -970,7 +911,6 @@ void main() {
                 preview: preview,
                 onBeforePlayback: () async {},
                 onRetry: () async {},
-                onUpgrade: () async {},
                 onSignIn: () async {},
               ),
               child: const Text('open'),

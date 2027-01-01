@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../features/dictation/widgets/german_keyboard.dart';
 import '../../models/german_region.dart';
 import '../../services/wrong_words_store.dart';
 import '../../l10n/app_localizations.dart';
@@ -41,9 +42,8 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
   void _check() {
     final l10n = AppLocalizations.of(context)!;
     if (_controller.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.dictationPracticeBlank)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.dictationPracticeBlank)));
       return;
     }
     final result = compareDictation(
@@ -103,7 +103,8 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
-                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                    tooltip: MaterialLocalizations.of(context)
+                        .closeButtonTooltip,
                   ),
                 ],
               ),
@@ -129,8 +130,7 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
                   for (final mode in DictationCheckMode.values)
                     ChoiceChip(
                       label: Text(switch (mode) {
-                        DictationCheckMode.lenient =>
-                          l10n.dictationModeLenient,
+                        DictationCheckMode.lenient => l10n.dictationModeLenient,
                         DictationCheckMode.standard =>
                           l10n.dictationModeStandard,
                         DictationCheckMode.exam => l10n.dictationModeExam,
@@ -155,27 +155,35 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
                 label: Text(l10n.dictationPracticePlay),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _controller,
-                minLines: 2,
-                maxLines: 4,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  hintText: l10n.dictationPracticeInputHint,
-                  border: const OutlineInputBorder(),
+              GermanInputScope(
+                child: TextField(
+                  controller: _controller,
+                  minLines: 2,
+                  maxLines: 4,
+                  keyboardType: germanKeyboardConfig.keyboardType,
+                  textInputAction: TextInputAction.done,
+                  autocorrect: false,
+                  enableSuggestions: germanKeyboardConfig.enableSuggestions,
+                  hintLocales: kGermanHintLocales,
+                  smartQuotesType: SmartQuotesType.disabled,
+                  smartDashesType: SmartDashesType.disabled,
+                  decoration: InputDecoration(
+                    hintText: l10n.dictationPracticeInputHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (_) {
+                    // 答案被修改过，旧的判定结果立即作废（否则「先答对再改错」
+                    // 仍显示全对），检查按钮重新出现。
+                    if (_result != null) {
+                      setState(() => _result = null);
+                    } else {
+                      setState(() {});
+                    }
+                  },
+                  onSubmitted: (value) {
+                    if (_result == null && value.trim().isNotEmpty) _check();
+                  },
                 ),
-                onChanged: (_) {
-                  // 答案被修改过，旧的判定结果立即作废（否则「先答对再改错」
-                  // 仍显示全对），检查按钮重新出现。
-                  if (_result != null) {
-                    setState(() => _result = null);
-                  } else {
-                    setState(() {});
-                  }
-                },
-                onSubmitted: (value) {
-                  if (_result == null && value.trim().isNotEmpty) _check();
-                },
               ),
               const SizedBox(height: 12),
               if (result == null)

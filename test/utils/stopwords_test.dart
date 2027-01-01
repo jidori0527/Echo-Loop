@@ -54,27 +54,36 @@ void main() {
     });
   });
 
-  group('isStopword', () {
-    test('小写停用词返回 true', () {
-      expect(isStopword('the'), isTrue);
-      expect(isStopword('and'), isTrue);
-      expect(isStopword('with'), isTrue);
-      expect(isStopword('from'), isTrue);
-      expect(isStopword('have'), isTrue);
+  group('只使用德语停用词', () {
+    test('英语功能词与常见词不被误判为停用词', () {
+      for (final word in [
+        'the',
+        'and',
+        'with',
+        'from',
+        'have',
+        'Not',
+        'Still',
+        'also',
+        'Most',
+        'Mine',
+      ]) {
+        expect(isStopword(word), isFalse, reason: '$word 是英语词，不应被吞');
+      }
     });
 
-    test('大小写不敏感', () {
-      expect(isStopword('The'), isTrue);
-      expect(isStopword('AND'), isTrue);
-      expect(isStopword('With'), isTrue);
+    test('德语停用词大小写不敏感', () {
+      expect(isStopword('Der'), isTrue);
+      expect(isStopword('UND'), isTrue);
+      expect(isStopword('Mit'), isTrue);
     });
 
-    test('带标点的停用词也能识别', () {
-      expect(isStopword('the,'), isTrue);
-      expect(isStopword('and.'), isTrue);
-      expect(isStopword('"with"'), isTrue);
-      expect(isStopword('(from)'), isTrue);
-      expect(isStopword('the;'), isTrue);
+    test('带标点的德语停用词也能识别', () {
+      expect(isStopword('der,'), isTrue);
+      expect(isStopword('und.'), isTrue);
+      expect(isStopword('"mit"'), isTrue);
+      expect(isStopword('(von)'), isTrue);
+      expect(isStopword('der;'), isTrue);
     });
 
     test('非停用词返回 false', () {

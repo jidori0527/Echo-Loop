@@ -9,6 +9,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../models/ai_error_message.dart';
+import '../../../services/custom_ai_runtime.dart';
+
 /// 聊天流式帧：累计全文快照 + 是否末帧。
 @immutable
 class ChatTextFrame {
@@ -29,11 +32,14 @@ class ChatTextFrame {
 }
 
 /// 流内错误（{"__error":..} / 行损坏 / 空闲超时）。
-class ChatStreamException implements Exception {
-  const ChatStreamException();
+class ChatStreamException implements Exception, AiErrorMessage {
+  const ChatStreamException([this.message]);
 
   @override
-  String toString() => 'ChatStreamException';
+  final String? message;
+
+  @override
+  String toString() => message ?? 'ChatStreamException';
 }
 
 /// 把 NDJSON 事件流累积为「逐帧累计全文」流。
@@ -50,7 +56,14 @@ Stream<ChatTextFrame> accumulateNdjsonText(
   String? messageId;
   try {
     await for (final ev in events) {
-      if (ev.containsKey('__error')) throw const ChatStreamException();
+      if (ev.containsKey('__error')) {
+        final rawError = ev['__error'];
+        throw ChatStreamException(
+          rawError is String && rawError.trim().isNotEmpty
+              ? rawError.trim()
+              : null,
+        );
+      }
       if (ev['done'] == true) {
         yield ChatTextFrame(
           text: buffer.toString(),
@@ -60,9 +73,12 @@ Stream<ChatTextFrame> accumulateNdjsonText(
         return;
       }
       final meta = ev['meta'];
-      if (meta is Map && meta['messageId'] is String) {
-        messageId = meta['messageId'] as String;
-        continue;
+      if (meta is Map) {
+        if (meta['ai'] is Map) CustomAiRuntimeStore.recordFromMeta(meta);
+        if (meta['messageId'] is String) {
+          messageId = meta['messageId'] as String;
+          continue;
+        }
       }
       final delta = ev['delta'];
       if (delta is String) {
@@ -80,8 +96,8 @@ Stream<ChatTextFrame> accumulateNdjsonText(
     // 形态到达；自然结束却无 done = 服务端异常断流，消费方（controller）必须判
     // error，不得当成完成态。
   } on FormatException {
-    throw const ChatStreamException();
+    throw const ChatStreamException('流数据格式错误');
   } on TimeoutException {
-    throw const ChatStreamException();
+    throw const ChatStreamException('流式响应超时');
   }
 }

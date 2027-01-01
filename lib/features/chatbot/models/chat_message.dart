@@ -3,7 +3,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-import '../../subscription/models/ai_quota_rejection.dart';
+import '../../ai_support/ai_quota_rejection.dart';
 import '../follow_up.dart';
 import 'chat_role.dart';
 
@@ -41,6 +41,9 @@ class ChatMessage {
   /// 创建时间。
   final DateTime createdAt;
 
+  /// 失败时可展示的具体原因（自定义 AI 配置无效 / 上游拒绝等）；null 用通用文案。
+  final String? errorMessage;
+
   /// false = 仅展示、不发后端（greeting 用）。
   final bool includeInHistory;
 
@@ -60,6 +63,7 @@ class ChatMessage {
     this.quotaRejection,
     this.includeInHistory = true,
     this.quote,
+    this.errorMessage,
   });
 
   /// 构造一条已发出的用户消息（status=done）。[quote] 为追问引用原文（可选）。
@@ -109,6 +113,7 @@ class ChatMessage {
     ChatMessageStatus? status,
     AiQuotaRejectionReason? quotaReason,
     AiQuotaRejection? quotaRejection,
+    String? errorMessage,
   }) => ChatMessage(
     id: id,
     role: role,
@@ -119,6 +124,7 @@ class ChatMessage {
     createdAt: createdAt,
     includeInHistory: includeInHistory,
     quote: quote,
+    errorMessage: errorMessage ?? this.errorMessage,
   );
 
   /// 序列化为后端历史条目（仅 role/content）。

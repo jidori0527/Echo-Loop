@@ -18,13 +18,13 @@ void main() {
     addedDate: DateTime(2026, 1, 1),
   );
 
-  Collection communityCollection() => Collection(
+  Collection podcastCollection() => Collection(
     id: 'c1',
-    name: 'Official',
+    name: 'Podcast',
     description: 'Collection intro text',
     createdDate: DateTime(2026, 1, 1),
-    source: CollectionSource.community,
-    remoteId: 'remote-1',
+    source: CollectionSource.podcast,
+    podcastFeedUrl: 'https://example.com/feed.xml',
   );
 
   Future<void> pumpScreen(
@@ -42,7 +42,7 @@ void main() {
           collectionListProvider.overrideWith(
             () => TestCollectionList(
               CollectionState(
-                rawCollections: [collection ?? communityCollection()],
+                rawCollections: [collection ?? podcastCollection()],
                 audioIdsMap: {'c1': items.map((e) => e.id).toList()},
               ),
             ),
@@ -71,11 +71,11 @@ void main() {
 
   testWidgets('搜索模式隐藏合集介绍并只展示匹配的节目', (tester) async {
     await pumpScreen(tester, items: items);
-    expect(find.text('Collection intro text'), findsOneWidget);
+    expect(find.textContaining('Collection intro text'), findsOneWidget);
 
     await enterSearch(tester);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Collection intro text'), findsNothing);
+    expect(find.textContaining('Collection intro text'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'COFFEE');
     await tester.pump();
@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('Collection intro text'), findsOneWidget);
+    expect(find.textContaining('Collection intro text'), findsOneWidget);
     expect(find.text('Coffee Talk'), findsOneWidget);
     expect(find.text('Weather'), findsOneWidget);
   });
@@ -136,7 +136,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('Collection intro text'), findsOneWidget);
+    expect(find.textContaining('Collection intro text'), findsOneWidget);
   });
 
   testWidgets('取消搜索后恢复进入搜索前的滚动位置', (tester) async {

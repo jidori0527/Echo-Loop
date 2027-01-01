@@ -35,7 +35,7 @@ void main() {
 
       final session = await container.read(supabaseSessionProvider.future);
       expect(session, isNotNull);
-      expect(session!.user.id, 'self-hosted-user');
+      expect(session!.accessToken, isNotEmpty);
       expect(container.read(isAuthenticatedProvider), isTrue);
     });
 

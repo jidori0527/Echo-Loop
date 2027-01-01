@@ -24,10 +24,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/auth/providers/auth_providers.dart';
-import '../../features/subscription/models/ai_quota_rejection.dart';
-import '../../features/subscription/providers/subscription_controller.dart';
-import '../../features/subscription/state/entitlement_state.dart';
+import '../../features/ai_support/ai_quota_rejection.dart';
 
 import '../../models/speech_practice_models.dart';
 import '../german_region_provider.dart';
@@ -38,7 +35,6 @@ import '../../services/speech_practice_matcher.dart';
 import '../../services/speech_practice_platform.dart';
 import '../../services/listen_repeat_rating_transcriber.dart';
 import '../../services/listen_repeat_transcription_client.dart';
-import '../../services/realtime_asr_client.dart';
 import '../../services/speech_vad_pipeline.dart';
 
 /// 等待开口最大时长
@@ -286,10 +282,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
   // ── 配置 ──
   bool _isManualMode = false;
 
-  /// 本回合转录是否交给云端；开始录音时取设置快照，录音中途切换不影响当前回合。
-  RealtimeAsrCaptureSession? _realtimeCapture;
-  AiQuotaRejection? _realtimeQuotaRejection;
-  StreamSubscription<String>? _realtimeTranscriptSub;
+  /// Silero VAD 管线与事件订阅（仅做静音检测/尾部裁剪，不接实时转写）。
   SpeechVadPipeline? _vadPipeline;
   StreamSubscription<SpeechPracticeEvent>? _vadEventSub;
 
@@ -306,7 +299,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       _cancelAllTimers();
       ++_roundGeneration;
       _eventSub?.cancel();
-      unawaited(_closeRealtimeAsr());
+      unawaited(_disposeVad());
       final service = _recordingService;
       if (service != null) unawaited(service.dispose());
     });
@@ -372,6 +365,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     }
     _recordingService = null;
     final cleanup = _enqueueCleanup(() async {
+      await _disposeVad();
       await _eventSub?.cancel();
       _eventSub = null;
       if (existingService != null) {
@@ -395,12 +389,8 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     await cleanup;
     if (generation != _roundGeneration) return;
 
-    // 德语版：自建网关没有实时 WebSocket ASR（/realtime-session 回 503），
-    // 录音结束后统一走同步云端转写（/api/v1/evaluate-listen-repeat）。
-    if (generation != _roundGeneration) {
-      await _closeRealtimeAsr();
-      return;
-    }
+    // 跟读默认走自建同步云端转写（/api/v1/evaluate-listen-repeat）；仅 iOS
+    // 选择「系统识别」后端时才使用 Apple 设备端识别。
     final backend = ref.read(speechPracticeBackendProvider);
     AppLogger.log(
       'SpeechRec',
@@ -437,7 +427,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       }
       state = state.copyWith(permissions: service.permissions);
     } on SpeechPracticePlatformException catch (error) {
-      await _closeRealtimeAsr();
+      await _disposeVad();
       if (generation != _roundGeneration || error.code == 'cancelled') return;
       AppLogger.log('SpeechRec', '└ 录音启动失败: ${error.code} → idle');
       state = state.copyWith(
@@ -450,7 +440,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       );
       return;
     } catch (error, stackTrace) {
-      await _closeRealtimeAsr();
+      await _disposeVad();
       if (generation != _roundGeneration) return;
       AppLogger.log('SpeechRec', '└ 录音启动异常: $error\n$stackTrace');
       state = state.copyWith(
@@ -524,7 +514,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
         await service.dispose();
       }
     });
-    await _closeRealtimeAsr();
+    await _disposeVad();
     if (generation != _roundGeneration) return;
   }
 
@@ -558,7 +548,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
         await service.dispose();
       }
     });
-    await _closeRealtimeAsr();
+    await _disposeVad();
   }
 
   /// 完全重置（页面 dispose 时调用）
@@ -633,6 +623,8 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       effectiveDurationMs: effectiveDurationMs,
       vadPipeline: _vadPipeline,
     );
+    // 裁剪已完成，VAD 管线本回合不再使用，立即释放。
+    await _disposeVad();
     if (!_isCurrentRound(generation, promptId)) {
       await service.cancelRecording();
       return;
@@ -641,7 +633,6 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     AppLogger.log('SpeechRec', '│ backend=${backend.runtimeType}');
 
     if (stopResult.errorCode != null || filePath == null || filePath.isEmpty) {
-      await _closeRealtimeAsr();
       AppLogger.log('SpeechRec', '✗ 停止录音失败: ${stopResult.errorCode}');
       state = state.copyWith(
         phase: SpeechRecordingPhase.idle,
@@ -784,7 +775,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
 
   /// 云端转录评估：录音上传后端识别，成功后计算覆盖率。
   ///
-  /// 失败时保留录音并给出对应状态，由页面引导订阅或登录，不回退到平台实时转录结果。
+  /// 失败时保留录音并给出对应状态，由页面引导订阅或登录，不回退到平台识别结果。
   Future<void> _evaluateWithCloudTranscript({
     required String promptId,
     required String referenceText,
@@ -830,22 +821,6 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
         errorMessage: error.toString(),
       );
     }
-  }
-
-  /// 实时识别不可用时保留录音。连接失败已由全局通知提示，这里不再重复文案。
-  void _finishWithRealtimeFailure({
-    required String promptId,
-    required String filePath,
-  }) {
-    final quotaRejection = _realtimeQuotaRejection;
-    _finishWithCloudFailure(
-      promptId: promptId,
-      filePath: filePath,
-      status: quotaRejection == null
-          ? SpeechPracticeAttemptStatus.error
-          : SpeechPracticeAttemptStatus.quotaExceeded,
-      quotaRejection: quotaRejection,
-    );
   }
 
   /// 云端转录失败时保留录音，回到 idle 并写入失败状态。
@@ -900,9 +875,8 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       return;
     }
     // 停录后仍需交付队列中的尾音，但不能让迟到的语音事件重新启动计时器。
+    // 实时转写已移除，VAD 输出的音频分块不再有消费者，直接丢弃。
     if (fromVad && event.type == SpeechPracticeEventType.realtimeAudioChunk) {
-      final chunk = event.audioChunk;
-      if (chunk != null) _realtimeCapture?.addAudio(chunk);
       return;
     }
     if (_isStopping) return;
@@ -916,7 +890,7 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       _isStopping = true;
       _cancelAllTimers();
       unawaited(_recordingService?.cancelRecording());
-      unawaited(_closeRealtimeAsr());
+      unawaited(_disposeVad());
       state = state.copyWith(
         phase: SpeechRecordingPhase.idle,
         currentAttempt: SpeechPracticeAttempt(promptId: promptId).copyWith(
@@ -943,91 +917,13 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     }
   }
 
-  Future<void> _openRealtimeAsrIfEntitled(
-    int generation,
-    String promptId,
-  ) async {
-    final accessToken = ref.read(supabaseSessionProvider).value?.accessToken;
-    if (accessToken == null || accessToken.isEmpty) return;
-    try {
-      if (ref.read(subscriptionControllerProvider).status !=
-          EntitlementStatus.premium) {
-        AppLogger.log(
-          'SpeechRec',
-          'ASR 路径=synchronous entitlement=free_or_unknown',
-        );
-        return;
-      }
-      final connectionFuture = ref
-          .read(realtimeAsrRepositoryProvider)
-          .openSession(
-            feature: RealtimeAsrFeature.listenRepeat,
-            accessToken: accessToken,
-          );
-      final capture = RealtimeAsrCaptureSession(
-        connectionFuture: connectionFuture,
-        onFailure: (error) {
-          AppLogger.log('SpeechRec', '实时识别失败 code=${error.code}');
-          if (!_isCurrentRound(generation, promptId)) return;
-          final quotaRejection = error.quotaRejection;
-          if (quotaRejection != null) {
-            _realtimeQuotaRejection = quotaRejection;
-            if (!quotaRejection.isPaidPlan) {
-              ref.read(entitlementQuotaDivergenceHandlerProvider)(
-                'listenRepeat',
-              );
-            }
-          }
-          // 识别只影响评分：录音继续，停止后仍保留可回放的录音。
-        },
-      );
-      _realtimeCapture = capture;
-      unawaited(
-        capture.ready
-            .then((_) {
-              if (!_isCurrentRound(generation, promptId)) {
-                unawaited(capture.cancel());
-                return;
-              }
-              _realtimeTranscriptSub = capture.transcripts.listen(
-                (transcript) {
-                  if (!_isCurrentRound(generation, promptId) || _isStopping) {
-                    return;
-                  }
-                  _handlePartialTranscript(
-                    SpeechPracticeEvent(
-                      type: SpeechPracticeEventType.partialTranscriptUpdated,
-                      promptId: promptId,
-                      transcript: transcript,
-                    ),
-                    generation,
-                  );
-                },
-                onError: (Object error) => AppLogger.log(
-                  'SpeechRec',
-                  '实时转录事件失败: ${error.runtimeType}',
-                ),
-              );
-            })
-            .catchError((Object _) {}),
-      );
-      AppLogger.log('SpeechRec', 'ASR 路径=realtime entitlement=premium');
-    } on Object catch (error) {
-      AppLogger.log('SpeechRec', '实时会话启动异常: ${error.runtimeType}');
-    }
-  }
-
-  Future<void> _closeRealtimeAsr() async {
+  /// 释放本回合的 Silero VAD 管线与事件订阅。
+  Future<void> _disposeVad() async {
     await _vadEventSub?.cancel();
     _vadEventSub = null;
     final vadPipeline = _vadPipeline;
     _vadPipeline = null;
     if (vadPipeline != null) await vadPipeline.dispose();
-    await _realtimeTranscriptSub?.cancel();
-    _realtimeTranscriptSub = null;
-    final capture = _realtimeCapture;
-    _realtimeCapture = null;
-    if (capture != null) await capture.cancel();
   }
 
   void _handlePartialTranscript(SpeechPracticeEvent event, int generation) {

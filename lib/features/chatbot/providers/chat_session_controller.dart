@@ -16,8 +16,9 @@ import '../../../analytics/analytics_providers.dart';
 import '../../../analytics/models/event_names.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../services/app_logger.dart';
+import '../../../services/custom_ai_error.dart';
 import '../../auth/providers/auth_providers.dart';
-import '../../subscription/models/ai_quota_rejection.dart';
+import '../../ai_support/ai_quota_rejection.dart';
 import '../models/chat_message.dart';
 import '../models/chat_role.dart';
 import '../models/chatbot_config.dart';
@@ -225,6 +226,9 @@ class ChatSessionController extends _$ChatSessionController {
         status,
         quotaReason: quotaRejection?.reason ?? AiQuotaRejectionReason.exhausted,
         quotaRejection: quotaRejection,
+        errorMessage: status == ChatMessageStatus.error
+            ? aiErrorMessage(e)
+            : null,
       );
     }
   }
@@ -284,6 +288,7 @@ class ChatSessionController extends _$ChatSessionController {
     ChatMessageStatus status, {
     AiQuotaRejectionReason quotaReason = AiQuotaRejectionReason.exhausted,
     AiQuotaRejection? quotaRejection,
+    String? errorMessage,
   }) {
     final target = state.messages.where((m) => m.id == id).firstOrNull;
     final removeEmpty =
@@ -300,6 +305,7 @@ class ChatSessionController extends _$ChatSessionController {
             status: status,
             quotaReason: quotaReason,
             quotaRejection: quotaRejection,
+            errorMessage: errorMessage,
           ),
         );
       }

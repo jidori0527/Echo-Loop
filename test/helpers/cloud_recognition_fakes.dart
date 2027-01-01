@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Session;
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'package:echo_loop/services/listen_repeat_transcription_client.dart';
 import 'package:echo_loop/services/retell_review_audio_preparer.dart';
 
@@ -56,10 +56,6 @@ class UnusedAudioPreparer implements RetellReviewAudioPreparer {
 }
 
 /// 已登录会话替身，只提供 access token。
-class FakeSession implements Session {
-  @override
-  String get accessToken => 'test-access-token';
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+class FakeSession extends SelfHostedSession {
+  const FakeSession() : super(accessToken: 'test-access-token');
 }

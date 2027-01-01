@@ -2,7 +2,7 @@
 ///
 /// 真实 FFmpeg、真实数据库（内存 SQLite）、真实导入面板与磁盘文件，只替换系统文件
 /// 选择器和下载队列。素材由 FFmpeg 现场生成，覆盖：
-/// - m4a 多条字幕时选英语轨，视频 mkv 的样式字幕只保留文字；
+/// - m4a 多条字幕时选德语轨（无德语不自动套英语），视频 mkv 的样式字幕只保留文字；
 /// - 同名外部字幕优先；没有字幕轨时正常导入；
 /// - 链接导入。
 ///
@@ -46,9 +46,9 @@ import '../test/helpers/mock_providers.dart';
 
 const _captureKey = ValueKey('embedded-subtitle-capture');
 
-const _englishSrt =
-    '1\n00:00:00,500 --> 00:00:01,500\nHello world\n\n'
-    '2\n00:00:02,000 --> 00:00:03,000\nGood morning\n';
+const _germanSrt =
+    '1\n00:00:00,500 --> 00:00:01,500\nHallo Welt\n\n'
+    '2\n00:00:02,000 --> 00:00:03,000\nGuten Morgen\n';
 const _chineseSrt = '1\n00:00:00,500 --> 00:00:01,500\n你好\n';
 
 const _styledAss = '''
@@ -272,10 +272,10 @@ void main() {
     return item;
   }
 
-  testWidgets('m4a 有多条内嵌字幕：选英语轨入库，日志完整', (tester) async {
+  testWidgets('m4a 有多条内嵌字幕：选德语轨入库，日志完整', (tester) async {
     final path = await generateMedia('multi.m4a', [
       ('srt', _chineseSrt, 'chi'),
-      ('srt', _englishSrt, 'eng'),
+      ('srt', _germanSrt, 'deu'),
     ]);
 
     final item = await importThroughDialog(tester, [
@@ -288,20 +288,20 @@ void main() {
         for (final s in sentences)
           (s.text, s.startTime.inMilliseconds, s.endTime.inMilliseconds),
       ],
-      [('Hello world', 500, 1500), ('Good morning', 2000, 3000)],
+      [('Hallo Welt', 500, 1500), ('Guten Morgen', 2000, 3000)],
     );
     expect(item.sentenceCount, 2);
     final logs = embeddedLogs();
     expect(logs, hasLength(4), reason: logs.join('\n'));
     expect(logs[0], startsWith('条目=${item.id} 开始 文件='));
-    expect(logs[1], allOf(contains('字幕轨=2 选中=2'), contains('2:mov_text/eng')));
+    expect(logs[1], allOf(contains('字幕轨=2 选中=2'), contains('2:mov_text/deu')));
     expect(logs[2], contains('提取完成'));
     expect(logs[3], startsWith('条目=${item.id} 结束 结果=已入库'));
   });
 
   testWidgets('mkv 视频的 ASS 样式字幕：只保留文字', (tester) async {
     final path = await generateMedia('styled.mkv', [
-      ('ass', _styledAss, 'eng'),
+      ('ass', _styledAss, 'ger'),
     ]);
 
     final item = await importThroughDialog(tester, [
@@ -316,7 +316,7 @@ void main() {
 
   testWidgets('同时选了同名字幕文件：用字幕文件，不提取内嵌字幕', (tester) async {
     final path = await generateMedia('paired.m4a', [
-      ('srt', _englishSrt, 'eng'),
+      ('srt', _germanSrt, 'deu'),
     ]);
     final external = File(p.join(sources.path, 'paired.srt'));
     await external.writeAsString(
@@ -344,9 +344,22 @@ void main() {
     expect(embeddedLogs().last, contains('结束 结果=无可用字幕轨'));
   });
 
+  testWidgets('只有英语字幕轨：不自动套英文，导入为无字幕素材', (tester) async {
+    final path = await generateMedia('english-only.m4a', [
+      ('srt', _germanSrt, 'eng'),
+    ]);
+
+    final item = await importThroughDialog(tester, [
+      path,
+    ], expectSubtitle: false);
+
+    expect(await savedSentences(item.id), isEmpty);
+    expect(embeddedLogs().last, contains('结果=无可用字幕轨'));
+  });
+
   testWidgets('链接导入：下载后提取内嵌字幕', (tester) async {
     final path = await generateMedia('remote.m4a', [
-      ('srt', _englishSrt, 'eng'),
+      ('srt', _germanSrt, 'deu'),
     ]);
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));
@@ -376,8 +389,8 @@ void main() {
 
     expect(item?.hasTranscript, isTrue);
     expect((await savedSentences(item!.id)).map((s) => s.text), [
-      'Hello world',
-      'Good morning',
+      'Hallo Welt',
+      'Guten Morgen',
     ]);
     expectNoTempFiles();
     // 后台内容检测会写回素材，等它结束再释放数据库，并确认没有丢掉字幕标记。

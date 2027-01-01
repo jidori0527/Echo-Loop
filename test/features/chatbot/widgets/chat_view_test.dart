@@ -23,7 +23,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../../../helpers/mock_providers.dart';
@@ -64,17 +63,7 @@ class _CancelAwareApi implements ChatApi {
   void dispose() {}
 }
 
-Session _session() => Session(
-  accessToken: 't',
-  tokenType: 'bearer',
-  user: const User(
-    id: 'u',
-    appMetadata: {},
-    userMetadata: {},
-    aud: 'authenticated',
-    createdAt: '2026-07-13T00:00:00.000Z',
-  ),
-);
+SelfHostedSession _session() => SelfHostedSession(accessToken: 't');
 
 void main() {
   // ChatSessionController 收尾时读取 AI 额度存储，其依赖的 sharedPreferences 需在测试中覆盖。
@@ -92,7 +81,7 @@ void main() {
     ),
     chatApiClientProvider.overrideWithValue(api),
     isAuthenticatedProvider.overrideWithValue(true),
-    supabaseSessionProvider.overrideWithValue(AsyncData<Session?>(_session())),
+    supabaseSessionProvider.overrideWithValue(AsyncData<SelfHostedSession?>(_session())),
     appSettingsProvider.overrideWith(() => TestAppSettings()),
     sharedPreferencesProvider.overrideWithValue(prefs),
     subscriptionEntitlementOverride(pro: false),

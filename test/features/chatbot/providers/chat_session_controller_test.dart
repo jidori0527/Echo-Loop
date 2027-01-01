@@ -13,14 +13,14 @@ import 'package:echo_loop/features/chatbot/providers/chat_session_controller.dar
 import 'package:echo_loop/features/chatbot/services/chat_api_client.dart';
 import 'package:echo_loop/features/chatbot/services/ndjson_text_stream.dart';
 import 'package:echo_loop/features/chatbot/state/chat_session_state.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
-import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
+import 'package:echo_loop/features/ai_support/entitlement_provider.dart';
+import 'package:echo_loop/features/ai_support/entitlement_state.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
+import 'package:echo_loop/services/custom_ai_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../helpers/mock_providers.dart';
 
@@ -57,24 +57,7 @@ class _ScriptApi implements ChatApi {
 
 /// 记录 consume 调用次数的试用计数替身。
 
-class _FixedSubscription extends SubscriptionController {
-  _FixedSubscription(this._state);
-  final EntitlementState _state;
-  @override
-  EntitlementState build() => _state;
-}
-
-Session _session() => Session(
-  accessToken: 'test-token',
-  tokenType: 'bearer',
-  user: const User(
-    id: 'u',
-    appMetadata: {},
-    userMetadata: {},
-    aud: 'authenticated',
-    createdAt: '2026-07-13T00:00:00.000Z',
-  ),
-);
+SelfHostedSession _session() => SelfHostedSession(accessToken: 'test-token');
 
 const _config = ChatbotConfig(
   sessionId: 's1',
@@ -109,11 +92,9 @@ void main() {
         chatApiClientProvider.overrideWithValue(api),
         isAuthenticatedProvider.overrideWithValue(authenticated),
         supabaseSessionProvider.overrideWithValue(
-          AsyncData<Session?>(hasSession ? _session() : null),
+          AsyncData<SelfHostedSession?>(hasSession ? _session() : null),
         ),
-        subscriptionControllerProvider.overrideWith(
-          () => _FixedSubscription(subscription),
-        ),
+        entitlementProvider.overrideWithValue(subscription),
         appSettingsProvider.overrideWith(
           () =>
               TestAppSettings(const AppSettingsState(nativeLanguage: 'zh-CN')),
@@ -247,6 +228,33 @@ void main() {
     await ctrl(c).send('hi');
     expect(st(c).messages.last.status, ChatMessageStatus.error);
     expect(st(c).status, ChatSessionStatus.idle);
+  });
+
+  test('流内错误文案写入该条 errorMessage，供气泡明确展示', () async {
+    final api = _ScriptApi(
+      (_) =>
+          Stream<ChatTextFrame>.error(const ChatStreamException('自定义 AI 上游超时')),
+    );
+    final c = await make(api);
+    await ctrl(c).send('hi');
+    expect(st(c).messages.last.status, ChatMessageStatus.error);
+    expect(st(c).messages.last.errorMessage, '自定义 AI 上游超时');
+  });
+
+  test('自定义 AI 明确拒绝 → error 且保留具体原因', () async {
+    final api = _ScriptApi(
+      (_) => Stream<ChatTextFrame>.error(
+        const CustomAiRequestException(
+          code: 'custom_ai_upstream_auth',
+          message: '自定义 AI 鉴权失败：HTTP 401',
+          statusCode: 502,
+        ),
+      ),
+    );
+    final c = await make(api);
+    await ctrl(c).send('hi');
+    expect(st(c).messages.last.status, ChatMessageStatus.error);
+    expect(st(c).messages.last.errorMessage, '自定义 AI 鉴权失败：HTTP 401');
   });
 
   test('自然结束无 done 且非用户停止 → 该条 error 可重试', () async {
@@ -582,7 +590,7 @@ void main() {
 ///
 /// Riverpod 3：无监听者的 StreamProvider 会被暂停、不再投递事件，裸 `read(.future)`
 /// 会永远挂起。先挂一个监听，保证 provider 保持活跃直到首值落定。
-Future<Session?> _sessionFuture(ProviderContainer container) {
+Future<SelfHostedSession?> _sessionFuture(ProviderContainer container) {
   container.listen(supabaseSessionProvider, (_, __) {});
   return container.read(supabaseSessionProvider.future);
 }

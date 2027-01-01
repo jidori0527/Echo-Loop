@@ -72,15 +72,16 @@ void main() {
       expect(find.text(l10n.checkForUpdate), findsOneWidget);
     });
 
-    testWidgets('应用信息区包含条款、隐私、源码入口', (tester) async {
+    testWidgets('应用信息区仅保留隐私说明与源码入口，不显示不适用条款', (tester) async {
       await pumpAbout(tester);
 
-      expect(find.text(l10n.termsOfService), findsOneWidget);
+      expect(find.text(l10n.termsOfService), findsNothing);
       expect(find.text(l10n.privacyPolicy), findsOneWidget);
       expect(find.text(l10n.viewSourceCode), findsOneWidget);
+      expect(find.text(l10n.feedback), findsOneWidget);
     });
 
-    testWidgets('隐私政策改为应用内说明，含上游隐私政策入口', (tester) async {
+    testWidgets('隐私政策改为应用内说明，不再提供上游外链', (tester) async {
       await pumpAbout(tester);
 
       await tester.ensureVisible(find.text(l10n.privacyPolicy));
@@ -88,7 +89,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.privacyPolicyLocalNote), findsOneWidget);
-      expect(find.text(l10n.privacyPolicyUpstreamAction), findsOneWidget);
+      expect(find.text(l10n.privacyPolicyUpstreamAction), findsNothing);
       expect(find.text(l10n.ok), findsOneWidget);
     });
 

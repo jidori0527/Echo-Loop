@@ -8,7 +8,6 @@ import '../../models/audio_item.dart';
 import '../../providers/audio_library_provider.dart';
 import '../../utils/app_data_dir.dart';
 import '../audio_import/audio_import_provider.dart';
-import '../community_collections/download/community_download_notifier.dart';
 import '../../providers/download_provider.dart';
 import '../../services/resource_download_registry.dart';
 import 'media_readiness.dart';
@@ -49,9 +48,6 @@ MediaReadiness mediaReadiness(Ref ref, String audioItemId) {
   );
   if (item == null) return const MediaItemMissing();
 
-  final community = ref.watch(
-    communityDownloadProvider.select((states) => states[audioItemId]),
-  );
   final podcast = ref.watch(
     podcastDownloadControllerProvider.select((states) => states[audioItemId]),
   );
@@ -65,7 +61,6 @@ MediaReadiness mediaReadiness(Ref ref, String audioItemId) {
 
   return resolveMediaReadiness(
     item: item,
-    communityDownload: community,
     podcastDownload: podcast,
     fileExists: fileExists,
     isQueued: _isQueued(ref, item),
@@ -102,9 +97,6 @@ MediaDownloadSnapshot? mediaDownloadSnapshot(Ref ref, String audioItemId) {
   if (item == null) return null;
   return downloadSnapshotFor(
     item: item,
-    communityDownload: ref.watch(
-      communityDownloadProvider.select((states) => states[audioItemId]),
-    ),
     podcastDownload: ref.watch(
       podcastDownloadControllerProvider.select((states) => states[audioItemId]),
     ),

@@ -30,8 +30,6 @@ import 'package:echo_loop/features/memory_scheduler/domain/memory_subject_ref.da
 import 'package:echo_loop/features/memory_scheduler/providers/memory_scheduler_providers.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart'
     show sharedPreferencesProvider;
-import 'package:echo_loop/features/rating_prompt/data/rating_prompt_task_completion_store.dart';
-import 'package:echo_loop/features/rating_prompt/rating_prompt_providers.dart';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
 import 'package:echo_loop/features/user_region/user_region_bootstrapper.dart';
 import 'package:echo_loop/features/user_region/user_region_providers.dart';
@@ -49,7 +47,6 @@ import 'package:echo_loop/theme/app_theme.dart';
 import 'package:echo_loop/utils/app_data_dir.dart';
 import 'package:echo_loop/utils/time_format.dart';
 import 'package:echo_loop/widgets/bookmark_review/bookmark_review_settings_sheet.dart';
-import 'package:echo_loop/features/user_preferences/data/local_user_preferences_store.dart';
 import 'package:ffmpeg_kit_flutter_new_min/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_min/return_code.dart';
 import 'package:flutter/material.dart';
@@ -290,9 +287,6 @@ void main() {
           analyticsOverride(),
           usageOverride(),
           dictionaryServiceOverride(),
-          ratingPromptTaskCompletionStoreProvider.overrideWithValue(
-            RatingPromptTaskCompletionStore(prefs),
-          ),
           userRegionBootstrapProvider.overrideWith(
             (ref) async => const UserRegionBootstrapResult(
               isChinaUser: false,
@@ -406,14 +400,6 @@ void main() {
     ) as Map<String, Object?>;
     expect(saved['advanceMode'], 'auto');
     expect(saved['autoAdvanceDelaySeconds'], 1);
-    // 设置项随收藏复习偏好整体进入多设备同步文档。
-    final syncedReview =
-        LocalUserPreferencesStore(prefs).capture().preferences['review']
-            as Map<String, Object?>;
-    final syncedFavorites = syncedReview['favorites'] as Map<String, Object?>;
-    expect(syncedFavorites['advanceMode'], 'auto');
-    expect(syncedFavorites['autoAdvanceDelaySeconds'], 1);
-
     // 打开设置时还是手动模式；切换后本卡没有新的播放结束，不会开始倒计时。
     expect(hasLog('autoAdvance.takeover reason=settings'), isFalse);
     await settle(tester, const Duration(milliseconds: 1600));

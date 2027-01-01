@@ -12,7 +12,6 @@ import '../features/manual_order/collection_list_preferences.dart';
 import '../features/manual_order/collection_order_key.dart';
 import '../features/manual_order/manual_order.dart';
 import '../features/user_preferences/domain/user_preferences_sync_events.dart';
-import '../features/community_collections/models/community_collection_models.dart';
 import '../models/collection.dart';
 import '../services/app_logger.dart';
 import 'audio_library_provider.dart';

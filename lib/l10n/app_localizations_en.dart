@@ -13,9 +13,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get about => 'About';
 
   @override
-  String get aboutCommunity => 'Join Community';
-
-  @override
   String get account => 'Account';
 
   @override
@@ -75,9 +72,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiNoAnalysis => 'No AI analysis available';
 
   @override
-  String get aiQuotaExceededCta => 'Upgrade to Premium';
-
-  @override
   String get aiQuotaExceededDismiss => 'Got it';
 
   @override
@@ -85,15 +79,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiQuotaExceededMessage =>
-      'Upgrade to continue using this AI feature.';
-
-  @override
-  String get aiQuotaExceededSubscribe => 'Upgrade Now';
-
-  @override
-  String aiQuotaExceededTitle(String feature) {
-    return 'This month\'s free $feature quota is used up';
-  }
+      'You\'ve used up the free AI quota. Try again after it resets, or configure your own API key in AI settings.';
 
   @override
   String get aiQuotaFeatureAnalysis => 'AI sentence analysis';
@@ -128,32 +114,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiQuotaFeatureWordAnalysis => 'AI word analysis';
 
   @override
-  String get aiQuotaPaidGenericTitle => 'High AI usage this period';
-
-  @override
-  String get aiQuotaPaidMessage => 'Please try again later.';
-
-  @override
   String aiQuotaPaidResetMessage(String resetDate) {
     return 'AI assistance is paused until $resetDate.';
   }
 
   @override
-  String aiQuotaPaidTitle(String feature) {
-    return 'High usage of $feature this period';
-  }
-
-  @override
-  String get aiQuotaUnsupportedGenericTitle =>
-      'The free plan doesn\'t support this AI feature';
+  String get aiQuotaUnsupportedGenericTitle => 'This AI feature is unavailable';
 
   @override
   String get aiQuotaUnsupportedMessage =>
-      'Upgrade to unlock this feature and more AI features.';
+      'This AI feature isn\'t available right now.';
 
   @override
   String aiQuotaUnsupportedTitle(String feature) {
-    return 'The free plan doesn\'t support $feature';
+    return '$feature is unavailable';
   }
 
   @override
@@ -210,96 +184,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance & Sound';
 
   @override
-  String get asrBackendOffline => 'Echo Loop AI';
-
-  @override
-  String get asrBackendOfflineDescription =>
-      'Use the app\'s AI model. It works offline after downloading';
-
-  @override
-  String get asrBackendPlatform => 'Apple AI';
-
-  @override
-  String get asrBackendPlatformDescription =>
-      'Use the built-in system speech recognition.No download needed';
-
-  @override
-  String get asrDeleteAllModelsConfirm =>
-      'Delete all downloaded Echo Loop speech recognition models? You can re-download them anytime.';
-
-  @override
-  String get asrDownloadModel => 'Download model';
-
-  @override
-  String asrDownloadedModelsDesc(String size) {
-    return 'Not in use · $size';
-  }
-
-  @override
-  String get asrDownloadedModelsTitle => 'Downloaded speech recognition models';
-
-  @override
-  String get asrEngine => 'Speech Engine';
-
-  @override
-  String get asrModelAccurateDescription =>
-      'More accurate, but larger and slower.';
-
-  @override
-  String get asrModelBalancedDescription => 'Balanced accuracy and speed.';
-
-  @override
-  String asrModelDownloadEstimate(String size) {
-    return 'Estimated download: ~$size';
-  }
-
-  @override
-  String asrModelDownloadFailedMessage(String size) {
-    return 'The download did not finish. Estimated download: ~$size';
-  }
-
-  @override
-  String get asrModelDownloadFailedTitle =>
-      'Speech Recognition Model Download Failed';
-
-  @override
-  String asrModelDownloadProgress(String progress) {
-    return '$progress complete';
-  }
-
-  @override
-  String get asrModelDownloadRequiredTitle =>
-      'Speech Recognition Model Required';
-
-  @override
-  String get asrModelDownloadSettingsHint =>
-      'You can also choose another speech recognition model in Settings.';
-
-  @override
-  String asrModelDownloadingMessage(String size) {
-    return 'Estimated download: ~$size';
-  }
-
-  @override
-  String get asrModelDownloadingTitle => 'Downloading Speech Recognition Model';
-
-  @override
-  String get asrModelFastDescription => 'Fastest. Best for low-end devices.';
-
-  @override
-  String audioBelongsToCollections(String names) {
-    return 'Also in: $names';
-  }
-
-  @override
   String get audioClipboardNoValidLink =>
       'Clipboard does not have a valid link';
 
   @override
   String get audioContentDamagedWarning => 'Audio issue';
-
-  @override
-  String get audioContentEmptyWarning => 'Possibly empty';
 
   @override
   String get audioContentSilentWarning => 'Possibly silent';
@@ -313,9 +202,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioDetailDescription => 'Description';
 
   @override
-  String get audioDetailDifficulty => 'Difficulty';
-
-  @override
   String get audioDetailNoDescription => 'No description yet';
 
   @override
@@ -326,9 +212,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get audioDownloadInProgress => 'Downloading';
-
-  @override
-  String get audioDownloaded => 'Downloaded';
 
   @override
   String get audioDownloading => 'Downloading';
@@ -396,13 +279,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioNotDownloaded => 'Not downloaded';
 
   @override
-  String get audioNotInOtherCollections =>
-      'Not in any other collection — safe to delete.';
-
-  @override
-  String get audioQueued => 'Queued';
-
-  @override
   String get audioReviewReminderDescription =>
       'Get notified when it\'s time to review, helping you stay on track';
 
@@ -439,151 +315,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioUrlUnsupported => 'This link is not a supported audio format';
 
   @override
-  String get authAppleAccount => 'Apple account';
-
-  @override
-  String authCheckEmailMessage(String email) {
-    return 'We sent a 6-digit code to $email.';
-  }
-
-  @override
-  String get authCheckEmailTitle => 'Check your email';
-
-  @override
-  String get authContinueWithApple => 'Continue with Apple';
-
-  @override
-  String get authContinueWithEmail => 'Continue with Email Code';
-
-  @override
-  String get authContinueWithGoogle => 'Continue with Google';
-
-  @override
-  String get authEmailInvalid => 'Enter a valid email';
-
-  @override
-  String get authEmailLabel => 'Email';
-
-  @override
-  String get authEmailOtpAutoCreateHint =>
-      'First-time use will create your account automatically.';
-
-  @override
-  String get authEmailOtpDescription =>
-      'Enter your email and we will send a one-time code.';
-
-  @override
-  String get authEmailRequired => 'Enter your email';
-
-  @override
-  String get authEmailUnavailable => 'Email unavailable';
-
-  @override
-  String get authGoogleAccount => 'Google account';
-
-  @override
-  String get authGoogleServicesOutdated =>
-      'Google services are outdated. Please update and try again.';
-
-  @override
-  String get authGoogleUnavailable =>
-      'Google sign-in is unavailable on this device. Use an email code instead.';
-
-  @override
-  String get authOtpHelpText => 'Check spam if you do not see the email.';
-
-  @override
-  String get authOtpIncorrectOrExpired =>
-      'Verification code is incorrect or expired.';
-
-  @override
-  String get authOtpInvalid => 'Enter a valid 6-digit code';
-
-  @override
-  String get authOtpLabel => '6-digit code';
-
-  @override
-  String get authOtpRequired => 'Enter the 6-digit code';
-
-  @override
-  String get authOtpResent => 'A new code has been sent.';
-
-  @override
-  String get authPasswordLabel => 'Password';
-
-  @override
-  String get authPasswordRequired => 'Enter your password';
-
-  @override
-  String get authPasswordTooShort => 'Password must be at least 6 characters';
-
-  @override
-  String get authPrivacyPolicy => 'Privacy Policy';
-
-  @override
-  String get authResendOtpButton => 'Resend code';
-
-  @override
-  String authResendOtpCountdown(int seconds) {
-    return '${seconds}s until resend';
-  }
-
-  @override
-  String get authSendOtpButton => 'Send Code';
-
-  @override
-  String get authSendingOtp => 'Sending code';
-
-  @override
   String get authSignInButton => 'Sign In';
-
-  @override
-  String get authSignInTitle => 'Sign in to Echo Loop';
-
-  @override
-  String get authSignOut => 'Sign Out';
-
-  @override
-  String get authSignedInStatus => 'Signed in';
-
-  @override
-  String get authSignedInWithApple => 'Signed in with Apple';
-
-  @override
-  String get authSignedInWithGoogle => 'Signed in with Google';
-
-  @override
-  String get authSignedOutStatus => 'Signed out';
-
-  @override
-  String get authSigningIn => 'Signing in';
-
-  @override
-  String get authTermsAgreementPrefix => 'I have read and agree to the';
-
-  @override
-  String get authTermsContinuationPrefix => 'By continuing, you agree to the';
-
-  @override
-  String get authTermsJoiner => ' and ';
-
-  @override
-  String get authTermsOfService => 'Terms of Service';
-
-  @override
-  String get authUnavailable => 'Authentication is not configured yet.';
-
-  @override
-  String get authUnknownError => 'Something went wrong. Try again.';
-
-  @override
-  String get authVerifyOtpButton => 'Continue';
-
-  @override
-  String get authVerifyingOtp => 'Verifying';
-
-  @override
-  String get autoCompletedNoDifficultReview => '0 saved sentence, skipped';
 
   @override
   String get autoMergeShortSentences => 'Merge short sentences';
@@ -656,110 +388,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backgroundDownloadRunningTitle => 'Downloading';
-
-  @override
-  String get backupAndRestore => 'Backup & Restore';
-
-  @override
-  String get backupData => 'Back Up';
-
-  @override
-  String backupFailed(String error) {
-    return 'Backup failed: $error';
-  }
-
-  @override
-  String get backupFileCount => 'Media files';
-
-  @override
-  String get backupFileName => 'File name';
-
-  @override
-  String get backupReadyTitle => 'Backup file is ready';
-
-  @override
-  String get backupSize => 'Total size';
-
-  @override
-  String get backupTime => 'Backup time';
-
-  @override
-  String get backupVersion => 'App version';
-
-  @override
-  String baiduDisconnectActiveMessage(int count) {
-    return '$count file(s) are downloading or queued. Disconnecting will cancel them.';
-  }
-
-  @override
-  String get baiduDisconnectActiveTitle => 'Imports in progress';
-
-  @override
-  String get baiduImportDuplicate => 'Already exists';
-
-  @override
-  String baiduImportedToCollections(String names) {
-    return 'Imported to: $names';
-  }
-
-  @override
-  String get baiduImportedToLibrary => 'Imported to library';
-
-  @override
-  String get baiduNetdisk => 'Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskAccountTitle => 'Baidu Netdisk account';
-
-  @override
-  String get baiduNetdiskAccountTooltip => 'Baidu Netdisk account';
-
-  @override
-  String get baiduNetdiskAllFiles => 'All Files';
-
-  @override
-  String get baiduNetdiskClearSelectionAction => 'Clear';
-
-  @override
-  String get baiduNetdiskConnectAction => 'Connect Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskConnectDescription =>
-      'Authorize Echo Loop to browse your Baidu Netdisk and import selected media files.';
-
-  @override
-  String get baiduNetdiskConnectTitle => 'Connect Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskDisconnect => 'Disconnect Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskImportFailed => 'Baidu Netdisk import failed.';
-
-  @override
-  String get baiduNetdiskLoadingFiles => 'Loading Baidu Netdisk files...';
-
-  @override
-  String get baiduNetdiskMembership => 'Membership';
-
-  @override
-  String get baiduNetdiskNetdiskName => 'Netdisk nickname';
-
-  @override
-  String get baiduNetdiskSelectAllAction => 'Select';
-
-  @override
-  String get baiduNetdiskUnavailable => 'Not provided';
-
-  @override
-  String get baiduNetdiskUsername => 'Baidu username';
-
-  @override
-  String get baiduNetdiskWaitingAuthorization =>
-      'Waiting for Baidu authorization...';
-
-  @override
-  String get baiduSubtitleUnmatched => 'No matching audio file';
 
   @override
   String get blindListenAppBarTitle => 'Listen without subtitles';
@@ -963,13 +591,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatEditTitle => 'Edit message';
 
   @override
-  String get chatEmptyGreeting => 'Ask me anything about this sentence.';
-
-  @override
   String get chatErrorGenerate => 'Generation failed. Tap to retry.';
-
-  @override
-  String get chatErrorNetwork => 'Network unavailable. Tap to retry.';
 
   @override
   String get chatFollowUp => 'Ask AI';
@@ -1024,17 +646,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatThinking => 'Thinking…';
 
   @override
-  String get chatUpgrade => 'Upgrade';
-
-  @override
   String get checkForUpdate => 'Check for Updates';
 
   @override
   String get checkUpdateFailed => 'Check failed, please check your network';
-
-  @override
-  String get chinaRoutingIndicatorTooltip =>
-      'Using China region service routing';
 
   @override
   String get clearCache => 'Clear Cache';
@@ -1053,9 +668,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String clearCacheSuccessWithSize(String size) {
     return 'Cache cleared, freed $size';
   }
-
-  @override
-  String get collapseSidebar => 'Collapse sidebar';
 
   @override
   String get collection => 'Collection';
@@ -1107,26 +719,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collectionsTab => 'Collections';
 
   @override
-  String get communityBadge => 'Shared';
-
-  @override
   String get communityCollectionAdded => 'Added';
-
-  @override
-  String communityCollectionAuthor(String nickname) {
-    return 'By $nickname';
-  }
-
-  @override
-  String get communityCollectionDeprecated =>
-      'This collection has been removed. You can still use the local copy.';
-
-  @override
-  String get communityCollectionEmpty => 'This collection has no audio yet';
-
-  @override
-  String get communityCollectionRefreshFailed =>
-      'Sync failed. Pull down to retry.';
 
   @override
   String get communityCollectionShowLess => 'Less';
@@ -1135,42 +728,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityCollectionShowMore => 'More';
 
   @override
-  String get communityCollectionSignInRequiredMessage =>
-      'Sign in to add shared collections to My Collections and sync new files.';
-
-  @override
   String get communityCollectionSignInRequiredTitle =>
       'Sign in to add collections';
-
-  @override
-  String get communityCollectionUnknownAuthor => 'Unknown author';
-
-  @override
-  String get communityCollectionUnknownUploader => 'Unknown uploader';
-
-  @override
-  String communityCollectionUploader(String nickname) {
-    return 'Uploaded by $nickname';
-  }
-
-  @override
-  String get communityDeprecatedBadge => 'Removed';
-
-  @override
-  String get communityFileUnavailable =>
-      'This file was removed from the shared collection';
-
-  @override
-  String communityFilesRemoved(int count) {
-    return '$count files were removed from shared collections';
-  }
-
-  @override
-  String get communitySubtitleUpdateFailed =>
-      'Subtitles update failed, please retry';
-
-  @override
-  String get communitySubtitleUpdated => 'Subtitles updated';
 
   @override
   String get completeFirstStudy => 'First Round Complete';
@@ -1211,9 +770,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createTag => 'Create Tag';
 
   @override
-  String get dailyGoalAchievedTitle => 'Daily goal achieved!';
-
-  @override
   String dailyGoalCompletedToast(int minutes) {
     return 'Today\'s $minutes-minute study goal is complete!';
   }
@@ -1252,42 +808,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAudio => 'Delete Audio';
 
   @override
-  String deleteAudioConfirm(String name) {
-    return 'Permanently delete \"$name\"?';
-  }
-
-  @override
-  String deleteAudioConfirmKeepFile(String name) {
-    return 'Are you sure you want to delete \"$name\"? The audio file is shared by other entries and will be kept.';
-  }
-
-  @override
   String get deleteCollection => 'Delete Collection';
-
-  @override
-  String deleteCollectionConfirm(String name) {
-    return 'Are you sure you want to delete \"$name\"?';
-  }
-
-  @override
-  String get deleteCollectionDeleteAudioHint =>
-      'Materials in this collection and their learning records will also be deleted. Materials that are also in other collections won\'t be affected.';
-
-  @override
-  String deleteModel(String size) {
-    return 'Delete Model ($size)';
-  }
-
-  @override
-  String get deleteModelAction => 'Delete Model';
-
-  @override
-  String deleteModelConfirmMessage(String size) {
-    return 'This will free up $size of storage space.';
-  }
-
-  @override
-  String get deleteModelConfirmTitle => 'Delete Model?';
 
   @override
   String get deleteSentence => 'Delete sentence';
@@ -1472,12 +993,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discardSubtitleEditsTitle => 'Discard changes?';
 
   @override
-  String get discoverCommunityCollections => 'Discover Resources';
-
-  @override
-  String get discoverEmpty => 'No curated collections yet';
-
-  @override
   String get discoverEntrySubtitleA =>
       'Podcasts, news, slow German, kids\' shows...';
 
@@ -1485,13 +1000,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoverEntryTitleA => 'Discover Resources';
 
   @override
-  String get discoverLoadFailed => 'Failed to load, tap to retry';
-
-  @override
   String get discoverPodcastEmpty => 'No curated podcasts yet';
-
-  @override
-  String get discoverPodcastEntryTitle => 'Apple Podcasts';
 
   @override
   String get discoverRetry => 'Retry';
@@ -1507,13 +1016,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadAndImportAudio => 'Download and Import';
-
-  @override
-  String get downloadCancel => 'Cancel Download';
-
-  @override
-  String get downloadErrorCorrupted =>
-      'Downloaded file verification failed. Please retry.';
 
   @override
   String get downloadErrorNetwork =>
@@ -1545,9 +1047,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadSubtitleFailed => 'Failed to download subtitles';
 
   @override
-  String get downloadSuccess => 'Download complete';
-
-  @override
   String duplicateExistingFileName(String name) {
     return 'Duplicate file name: $name';
   }
@@ -1572,20 +1071,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get edgeTtsUnavailableDismiss => 'OK';
-
-  @override
-  String get edgeTtsUnavailableNetworkMessage =>
-      'You\'re offline. Edge Online Voice needs an internet connection. Check your network and try again, or choose another speech engine in Settings.';
-
-  @override
-  String get edgeTtsUnavailableServiceMessage =>
-      'Edge Online Voice is temporarily unavailable. You can choose another speech engine in Settings.';
-
-  @override
-  String get edgeTtsUnavailableTitle => 'Edge Online Voice unavailable';
-
-  @override
   String get editCollection => 'Edit';
 
   @override
@@ -1604,17 +1089,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get embeddedSubtitleNoTextTrack =>
-      'No convertible text subtitle track found (it may be image-based)';
+      'No convertible text subtitle track found (forced and image-based subtitles are skipped)';
 
   @override
   String get emptyCollection => 'This collection has no content yet';
 
   @override
   String get enableAutoScroll => 'Enable auto-scroll';
-
-  @override
-  String get enrollFailed =>
-      'Failed to add, please check your network and retry';
 
   @override
   String get enrollSucceeded => 'Added to My Collections';
@@ -1662,16 +1143,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exitReviewDifficultPracticeTitle => 'Exit Practice?';
 
   @override
-  String get expandSidebar => 'Expand sidebar';
-
-  @override
   String get exportAudio => 'Export Audio';
 
   @override
   String get exportAudioFile => 'Audio';
-
-  @override
-  String get exportData => 'Export Data';
 
   @override
   String get exportPdf => 'Export PDF';
@@ -1690,21 +1165,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportVideoFile => 'Video';
-
-  @override
-  String get exportingDatabase => 'Exporting database...';
-
-  @override
-  String get exportingMedia => 'Exporting media files...';
-
-  @override
-  String get exportingPacking => 'Packing backup file...';
-
-  @override
-  String get exportingPreferences => 'Exporting preferences...';
-
-  @override
-  String get exportingResources => 'Backing up offline dictionaries...';
 
   @override
   String get extractEmbeddedSubtitle => 'Extract embedded subtitles';
@@ -1776,9 +1236,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get favorites => 'Saved';
-
-  @override
-  String get favoritesAiLookup => 'AI';
 
   @override
   String favoritesBookmarkCount(int count) {
@@ -2075,9 +1532,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get importAudioFromCloudDrive => 'Import from Cloud Drive';
-
-  @override
   String get importAudioFromFile => 'Import from Files';
 
   @override
@@ -2096,23 +1550,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get importIncompatible =>
-      'This backup was created with a newer version of the app. Please update the app first.';
-
-  @override
-  String get importInvalidFile => 'Invalid backup file';
-
-  @override
-  String get importSuccess => 'Import complete';
-
-  @override
   String get importing => 'Importing...';
-
-  @override
-  String get importingDatabase => 'Restoring database...';
-
-  @override
-  String get importingExtracting => 'Extracting backup...';
 
   @override
   String importingFileProgress(int current, int total, String name) {
@@ -2120,19 +1558,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get importingMedia => 'Restoring media files...';
-
-  @override
-  String get importingPreferences => 'Restoring preferences...';
-
-  @override
-  String get importingResources => 'Restoring offline dictionaries...';
-
-  @override
   String get infiniteRepeat => 'Infinite ∞';
-
-  @override
-  String get inputWordsShort => 'Input';
 
   @override
   String get insertWordAfter => 'Insert word after';
@@ -2254,12 +1680,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get intervalTime => 'Interval Duration';
-
-  @override
-  String get joinCommunity => 'Join Community';
-
-  @override
-  String get joinCommunityInviteSubtitle => 'Learn, ask, and share';
 
   @override
   String get language => 'App Language';
@@ -2434,13 +1854,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listenAndRepeatRatingPerfect => 'Perfect!';
 
   @override
-  String get listenAndRepeatRatingSubtitle =>
-      'When off, recordings are kept but recognition and scoring are skipped';
-
-  @override
-  String get listenAndRepeatRatingToggle => 'Show rating after each repeat';
-
-  @override
   String get listenAndRepeatRecognitionAuthRequired =>
       'Sign in to use cloud recognition. Recording saved.';
 
@@ -2504,34 +1917,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in to use cloud recognition';
 
   @override
-  String listenTimeWords(String time, String words) {
-    return 'Listen: $time · $words';
-  }
-
-  @override
-  String get localCollectionBadge => 'Local';
-
-  @override
-  String get localSpeechRecognition => 'Local Speech Recognition';
-
-  @override
-  String get localTranscriptionDecoding => 'Decoding audio...';
-
-  @override
-  String get localTranscriptionForegroundHint =>
-      'Keep the app open and on-screen until it finishes — transcription pauses if you switch apps or lock the screen.';
-
-  @override
-  String localTranscriptionModelRequiredMessage(String modelName) {
-    return 'On-device transcription requires downloading the $modelName speech model once (offline afterwards).';
-  }
-
-  @override
-  String localTranscriptionProgressPercent(int percent) {
-    return '$percent% done';
-  }
-
-  @override
   String get localUpload => 'Local Upload';
 
   @override
@@ -2566,10 +1951,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lookupSignInRequiredTitle => 'Sign in to look up words';
 
   @override
-  String get lookupWordlistUnavailable =>
-      'Word list unavailable. You can still look up words directly.';
-
-  @override
   String get loopCount => 'Loop Count';
 
   @override
@@ -2581,9 +1962,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String loopIntervalValue(int seconds) {
     return '${seconds}s';
   }
-
-  @override
-  String get loopSettings => 'Loop Settings';
 
   @override
   String get manageCollections => 'Manage Collections';
@@ -2904,17 +2282,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaTrimZoomOut => 'Zoom out';
 
   @override
-  String get mediaTrimZoomToClip => 'Zoom to clip';
-
-  @override
   String get mergeWithNextSentence => 'Merge with next';
 
   @override
   String get mergeWithPreviousSentence => 'Merge with previous';
-
-  @override
-  String get mixedLanguageNotSupported =>
-      'Mixed-language audio is not supported yet';
 
   @override
   String get monthlyActiveDays => 'Active days';
@@ -2935,11 +2306,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthlyTotal => 'Total';
-
-  @override
-  String multipleAudioAdded(int count) {
-    return '$count items added';
-  }
 
   @override
   String get myLibrary => 'My Library';
@@ -3036,12 +2402,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationPromptTitleLearning => 'Review while it\'s fresh';
 
   @override
-  String get offlineTranscription => 'On-Device Transcription';
-
-  @override
-  String get offlineTranscriptionSubtitle => 'Offline, private, no sign-in';
-
-  @override
   String get ok => 'OK';
 
   @override
@@ -3084,9 +2444,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingPermissionsNotification => 'Notifications';
-
-  @override
-  String get onboardingPermissionsSpeech => 'Speech recognition';
 
   @override
   String get onboardingQ1OptionContent => 'Videos and podcasts';
@@ -3219,9 +2576,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingSummarySourceLabel => 'Source';
 
   @override
-  String get outputWordsShort => 'Output';
-
-  @override
   String overdueDays(int count) {
     return 'Due ${count}d ago';
   }
@@ -3294,9 +2648,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pdfExportReminderTitle => 'The PDF is your review notes';
 
   @override
-  String get pdfExporting => 'Generating PDF…';
-
-  @override
   String pdfMetaDuration(String duration) {
     return 'Duration $duration';
   }
@@ -3339,22 +2690,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pdfShare => 'Share';
 
   @override
-  String get permanentlyDeleteAudio => 'Permanently delete the audio(s)';
-
-  @override
-  String get permanentlyDeleteAudioHint =>
-      'Remove the audio(s) from all collections.';
-
-  @override
-  String permanentlyDeleteBatch(int count) {
-    return 'Permanently delete $count audio';
-  }
-
-  @override
-  String get permanentlyDeleteBatchHint =>
-      'Remove the audio(s) from all collections.';
-
-  @override
   String get pickAudioFileFailed => 'Failed to select audio file';
 
   @override
@@ -3382,9 +2717,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackMode => 'Playback Mode';
 
   @override
-  String get playbackSection => 'Playback';
-
-  @override
   String get playbackSettings => 'Playback Settings';
 
   @override
@@ -3408,26 +2740,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get podcastAppleLink => 'Apple Podcasts';
 
   @override
-  String get podcastAudioType => 'Audio Type';
-
-  @override
-  String get podcastAuthor => 'Author';
-
-  @override
-  String get podcastCollectionBadge => 'Podcast';
-
-  @override
   String get podcastDetails => 'Details';
 
   @override
   String get podcastEnclosureUrl => 'Audio URL';
-
-  @override
-  String get podcastEnrollNeededMessage =>
-      'Add this podcast to My Collections, then you can download and learn this episode.';
-
-  @override
-  String get podcastEnrollNeededTitle => 'Add Podcast First';
 
   @override
   String get podcastEpisodeGuid => 'GUID';
@@ -3440,15 +2756,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This podcast source is blocking automated access on the current network. Try again later or switch to a different network.';
 
   @override
-  String get podcastFeedInfo => 'Feed Info';
-
-  @override
   String get podcastFeedUrl => 'RSS URL';
-
-  @override
-  String podcastLastRefreshed(String time) {
-    return 'Last refreshed: $time';
-  }
 
   @override
   String get podcastOpenLinkFailed => 'Could not open link';
@@ -3481,9 +2789,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get podcastRefreshFeed => 'Refresh Feed';
-
-  @override
   String get podcastSearchEmpty => 'No podcasts found';
 
   @override
@@ -3491,9 +2796,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get podcastSearchHint => 'Search podcasts or paste a link';
-
-  @override
-  String get podcastShowLess => 'Less';
 
   @override
   String get podcastShowMore => 'More';
@@ -3508,13 +2810,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get podcastSubscribeThisLink => 'Subscribe to this link';
-
-  @override
   String get podcastSubscribing => 'Fetching podcast feed…';
-
-  @override
-  String get podcastTitle => 'Title';
 
   @override
   String get podcastTranscriptReminderConfirm => 'Got it';
@@ -3531,26 +2827,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get podcastUnsubscribe => 'Unsubscribe';
 
   @override
-  String get podcastUnsubscribeConfirmMessage =>
-      'This removes the podcast, its unshared episodes, downloaded audio and transcripts, and related learning records. Saved words and chunks are kept.';
-
-  @override
-  String podcastUnsubscribeConfirmTitle(String name) {
-    return 'Unsubscribe from $name?';
-  }
-
-  @override
-  String get podcastUrlHint =>
-      'https://podcasts.apple.com/... or https://…/feed.xml';
-
-  @override
-  String get podcastUrlLabel => 'Apple Podcasts or RSS URL';
-
-  @override
   String get practiceAddMark => 'Re-mark';
-
-  @override
-  String get practiceAgain => 'Practice Again';
 
   @override
   String get practiceControlModeAuto => 'Auto';
@@ -3560,285 +2837,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get practiceRemoveMark => 'Unmark';
-
-  @override
-  String get premiumActive => 'You\'re already on the Premium plan.';
-
-  @override
-  String get premiumAlreadyEntitledSyncFailed =>
-      'An active subscription was found, but syncing failed. Tap Restore Purchases in the top-right corner.';
-
-  @override
-  String get premiumBenefitAiAssistant => 'AI Chat Assistant';
-
-  @override
-  String get premiumBenefitAnalysis => 'AI Sentence Analysis';
-
-  @override
-  String get premiumBenefitPrioritySupport => 'Priority Support';
-
-  @override
-  String get premiumBenefitRetellReview => 'AI Retelling Assessment';
-
-  @override
-  String get premiumBenefitSenseGroups => 'AI Sentence Chunking';
-
-  @override
-  String get premiumBenefitTranscription => 'AI Subtitle Generation';
-
-  @override
-  String get premiumBenefitTranslation => 'AI Translation';
-
-  @override
-  String get premiumBenefitWordAnalysis => 'AI Vocabulary Explanation';
-
-  @override
-  String get premiumBuyOneYear => 'Buy one year';
-
-  @override
-  String get premiumCheckingEntitlement => 'Checking your membership status…';
-
-  @override
-  String get premiumCurrentPlan => 'Current plan';
-
-  @override
-  String get premiumEntitlementCheckFailed =>
-      'We couldn\'t confirm your membership status. Retry before purchasing.';
-
-  @override
-  String get premiumEntitlementUpdated =>
-      'Your membership status has been updated.';
-
-  @override
-  String get premiumEntryBadgeActive => 'Premium';
-
-  @override
-  String get premiumEntryBadgeUpgrade => 'Upgrade';
-
-  @override
-  String get premiumEntryTitle => 'Subscription';
-
-  @override
-  String premiumExpiresOn(String date) {
-    return 'Expires on $date';
-  }
-
-  @override
-  String premiumIntroFirstMonth(String price) {
-    return 'First month $price';
-  }
-
-  @override
-  String premiumIntroFirstYear(String price) {
-    return 'First year $price';
-  }
-
-  @override
-  String get premiumLifetimeAccessNote => 'Lifetime access, no renewal needed';
-
-  @override
-  String get premiumLoginRequired => 'Please sign in before subscribing.';
-
-  @override
-  String get premiumManage => 'Manage Subscription';
-
-  @override
-  String get premiumNoPlans =>
-      'No plans available right now. Please try again later.';
-
-  @override
-  String get premiumOfferPeriodMonth => 'month';
-
-  @override
-  String get premiumOfferPeriodYear => 'year';
-
-  @override
-  String premiumOfferThen(String intro, String renewal) {
-    return '$intro, then $renewal';
-  }
-
-  @override
-  String get premiumOneTimeYearAccess =>
-      'One payment, 1 year of access, no auto-renewal';
-
-  @override
-  String premiumPerMonthEquivalent(String price) {
-    return '≈ $price/mo';
-  }
-
-  @override
-  String get premiumPeriodLifetime => 'Lifetime';
-
-  @override
-  String get premiumPeriodMonthly => 'Monthly';
-
-  @override
-  String get premiumPeriodYearly => 'Yearly';
-
-  @override
-  String get premiumPeriodYearlyOneTime => '1 year · One-time';
-
-  @override
-  String get premiumPlanGeneric => 'Membership';
-
-  @override
-  String get premiumPlanLifetime => 'Lifetime membership';
-
-  @override
-  String get premiumPlanMonthly => 'Monthly membership';
-
-  @override
-  String get premiumPlanYearly => 'Annual membership';
-
-  @override
-  String get premiumPlanYearlyOneTime => 'One-year membership';
-
-  @override
-  String get premiumPriceSuffixFirstMonth => '/first mo';
-
-  @override
-  String get premiumPriceSuffixFirstYear => '/first yr';
-
-  @override
-  String get premiumPriceSuffixLifetime => 'One-time';
-
-  @override
-  String get premiumPriceSuffixMonth => '/mo';
-
-  @override
-  String get premiumPriceSuffixYear => '/yr';
-
-  @override
-  String get premiumPrivacyShort => 'Privacy';
-
-  @override
-  String get premiumPurchaseFailed => 'Purchase failed. Please try again.';
-
-  @override
-  String get premiumPurchaseLoginRequired =>
-      'Please sign in before purchasing.';
-
-  @override
-  String get premiumPurchasePendingSync =>
-      'Purchase successful. Your membership is syncing and will activate shortly.';
-
-  @override
-  String get premiumRefresh => 'Refresh';
-
-  @override
-  String get premiumRefreshStatus => 'Refresh premium status';
-
-  @override
-  String premiumRenewalPricePerMonth(String price) {
-    return '$price/mo';
-  }
-
-  @override
-  String premiumRenewalPricePerPeriod(String price) {
-    return '$price';
-  }
-
-  @override
-  String premiumRenewalPricePerYear(String price) {
-    return '$price/yr';
-  }
-
-  @override
-  String premiumRenewsOn(String date) {
-    return 'Renews on $date';
-  }
-
-  @override
-  String get premiumRestore => 'Restore Purchases';
-
-  @override
-  String get premiumRestoreAccountMismatch =>
-      'This subscription is linked to another Echo Loop account. Sign in to the original account and try again.';
-
-  @override
-  String get premiumRestoreLoginRequired =>
-      'Please sign in before restoring purchases.';
-
-  @override
-  String get premiumRestoreNone => 'No purchases found to restore.';
-
-  @override
-  String get premiumRestored => 'Purchases restored.';
-
-  @override
-  String premiumSavePercent(int percent) {
-    return 'Save $percent%';
-  }
-
-  @override
-  String premiumSpecialOfferIntro(String intro, String renewal) {
-    return 'Early-bird offer: $intro, then $renewal';
-  }
-
-  @override
-  String premiumSpecialOfferPercent(int percent, String period) {
-    return 'Early-bird offer: $percent% off your first $period';
-  }
-
-  @override
-  String premiumStartTrial(int days) {
-    return 'Start $days-day free trial';
-  }
-
-  @override
-  String get premiumStatusActive => 'Active';
-
-  @override
-  String get premiumStatusExpiring => 'Expiring';
-
-  @override
-  String get premiumStatusFixedTerm => 'One-time purchase';
-
-  @override
-  String get premiumStatusLifetime => 'Lifetime';
-
-  @override
-  String get premiumSubscribe => 'Subscribe';
-
-  @override
-  String get premiumTagline => 'Enjoy AI. Learn worry-free.';
-
-  @override
-  String get premiumTermsShort => 'Terms';
-
-  @override
-  String get premiumTitle => 'Echo Loop Premium';
-
-  @override
-  String premiumTryFreeThen(int days, String renewal) {
-    return 'Try free for $days days, then $renewal';
-  }
-
-  @override
-  String get premiumUnavailableOnPlatform =>
-      'Subscriptions are not yet available on this platform';
-
-  @override
-  String get premiumUseStoreCheckout => 'Continue with store payment';
-
-  @override
-  String get premiumUseWebCheckoutFallback =>
-      'Store payment not working? Use web checkout';
-
-  @override
-  String premiumValidUntil(String date) {
-    return 'Valid until $date';
-  }
-
-  @override
-  String get premiumWebCheckoutCta => 'Continue to secure checkout';
-
-  @override
-  String get premiumWebOpenFailed =>
-      'Couldn\'t open the checkout page. Please try again.';
-
-  @override
-  String get premiumWebVerifying => 'Waiting for payment to be confirmed…';
 
   @override
   String get previousSentence => 'Previous Sentence';
@@ -3854,54 +2852,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicyUpstreamAction => 'View upstream privacy policy';
 
   @override
-  String processingFileOf(int current, int total) {
-    return 'Processing $current of $total...';
-  }
-
-  @override
   String get profile => 'Profile';
-
-  @override
-  String get profileAvatar => 'Avatar';
-
-  @override
-  String get profileChangeAvatar => 'Change avatar';
-
-  @override
-  String get profileCropTitle => 'Crop avatar';
 
   @override
   String get profileImageUnsupported =>
       'This image can\'t be used. Try a JPEG, PNG or WebP photo.';
-
-  @override
-  String get profileLoadFailed => 'Couldn\'t load your profile. Tap to retry.';
-
-  @override
-  String get profileNickname => 'Nickname';
-
-  @override
-  String get profileNicknameEmpty => 'Nickname can\'t be empty';
-
-  @override
-  String get profileNicknameHint => '1–30 characters';
-
-  @override
-  String get profileNicknameInvalid =>
-      'Nickname can\'t contain line breaks or control characters';
-
-  @override
-  String get profileNicknameTooLong => 'Nickname can be up to 30 characters';
-
-  @override
-  String get profileRemoveAvatar => 'Remove avatar';
-
-  @override
-  String get profileSaveFailed =>
-      'Couldn\'t save your profile. Please try again.';
-
-  @override
-  String get profileSection => 'Profile';
 
   @override
   String get pronunciationPlay => 'Play pronunciation';
@@ -3919,16 +2874,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get rateUs => 'Rate Us';
-
-  @override
   String readyToReview(int count) {
     return 'Ready to Review ($count)';
   }
-
-  @override
-  String get realtimeAsrUnavailable =>
-      'Real-time transcription could not connect. Please try again.';
 
   @override
   String recentCompletions(int count) {
@@ -3976,39 +2924,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeBookmark => 'Remove bookmark';
 
   @override
-  String get removeCommunityConfirmConfirm => 'Remove';
-
-  @override
-  String get removeCommunityConfirmMessage =>
-      'All media files, their subtitles, and learning records in this collection will be deleted. This cannot be undone.';
-
-  @override
-  String removeCommunityConfirmTitle(String name) {
-    return 'Remove \"$name\"?';
-  }
-
-  @override
   String get removeFile => 'Remove';
 
   @override
   String get removeFromCollection => 'Delete';
-
-  @override
-  String removeFromCollectionBatch(int count) {
-    return 'Remove $count from collection';
-  }
-
-  @override
-  String get removeFromCollectionBatchHint =>
-      'Only remove from this collection; the audio files are kept.';
-
-  @override
-  String removeFromCollectionConfirm(String name) {
-    return 'Delete \"$name\"?';
-  }
-
-  @override
-  String get removeFromMyCollections => 'Remove from My Collections';
 
   @override
   String get renameAudio => 'Rename';
@@ -4055,24 +2974,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get resetOnboardingDone =>
       'Onboarding reset; please restart the app to retake the survey';
-
-  @override
-  String get restoreData => 'Restore';
-
-  @override
-  String restoreFailed(String error) {
-    return 'Restore failed: $error';
-  }
-
-  @override
-  String get restoreOverwriteAction => 'Overwrite & Restore';
-
-  @override
-  String get restoreOverwriteMessage =>
-      'This will overwrite learning data, settings, audio files, subtitles, and dictionaries on this device. This action cannot be undone.';
-
-  @override
-  String get restoreOverwriteTitle => 'Overwrite and restore all data?';
 
   @override
   String get resumeFromSentenceStartDisabledDescription =>
@@ -4214,9 +3115,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retellBriefingTitle => 'Listen & Retell';
 
   @override
-  String get retellCompleteFreePlay => 'Practice Complete';
-
-  @override
   String get retellCompleteTitle => 'Listen & Retell Complete';
 
   @override
@@ -4252,9 +3150,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retellKeywordMethodAi => 'AI';
-
-  @override
-  String get retellKeywordMethodAiComingSoon => 'Coming soon';
 
   @override
   String get retellKeywordMethodOff => 'Off';
@@ -4304,13 +3199,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get retellPromptLanguageTranslationDesc =>
       'Shows the AI translation instead of the German text, so you can retell in German from the translation.';
-
-  @override
-  String get retellRatingSubtitle =>
-      'When off, your recording can still be played back, but scores aren\'t shown';
-
-  @override
-  String get retellRatingToggle => 'Show rating after each retelling';
 
   @override
   String get retellRepeatCount => 'Repeat per segment';
@@ -4603,13 +3491,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectDifficulty => 'How difficult was this?';
 
   @override
-  String get selectDifficultyRequired => 'Select a difficulty to continue';
-
-  @override
   String get selectLanguage => 'Select Language';
-
-  @override
-  String get selectTranscript => 'Select Subtitles (Optional)';
 
   @override
   String selectedCount(int count) {
@@ -4620,37 +3502,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get senseGroupLoadFailed => 'Chunking failed, please retry';
 
   @override
-  String get senseGroupLoading => 'Chunking...';
-
-  @override
-  String get senseGroupNotAvailable =>
-      'Chunk playback isn\'t available for this audio yet';
-
-  @override
-  String get senseGroupSave => 'Save';
-
-  @override
-  String get senseGroupSaved => 'Saved';
-
-  @override
   String get senseGroupSignInRequiredMessage =>
       'Please sign in before using AI features.';
 
   @override
   String get senseGroupSignInRequiredTitle => 'Sign in to use AI features';
-
-  @override
-  String get senseGroupSingleGroup => 'This sentence is a single chunk';
-
-  @override
-  String get senseGroupSplit => 'Split into Chunks';
-
-  @override
-  String get senseGroupSyntheticTimingNoticeMessage =>
-      'Playback timing for this chunk is estimated from your uploaded subtitles and may be inaccurate.';
-
-  @override
-  String get senseGroupSyntheticTimingNoticeTitle => 'Timing may be inaccurate';
 
   @override
   String get sentenceAudioUnavailable =>
@@ -4697,10 +3553,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Translation failed. Tap to retry.';
 
   @override
-  String get sentenceTranslationQuotaExceeded =>
-      'Not enough AI credits. Tap to upgrade.';
-
-  @override
   String get settings => 'Settings';
 
   @override
@@ -4710,53 +3562,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String shadowingPassInfo(int count) {
     return 'Practiced ${count}x';
   }
-
-  @override
-  String get shareCardActionFailed =>
-      'Could not complete the action. Please try again.';
-
-  @override
-  String get shareCardChange => 'Try another';
-
-  @override
-  String get shareCardNoAlternative => 'No other cards are available.';
-
-  @override
-  String get shareCardNoCards =>
-      'No share cards are available right now. Please try again later.';
-
-  @override
-  String get shareCardNotSignedIn => 'Sign in to share your card.';
-
-  @override
-  String get shareCardPermissionDenied =>
-      'Allow photo access in system settings to save your card.';
-
-  @override
-  String get shareCardPreparationFailed =>
-      'Could not prepare your card. Retrying; please try again shortly.';
-
-  @override
-  String get shareCardPreparing =>
-      'Your card is being prepared. Please try again shortly.';
-
-  @override
-  String get shareCardSave => 'Save';
-
-  @override
-  String get shareCardSaveDesktop => 'Save image';
-
-  @override
-  String get shareCardSaved => 'Image saved';
-
-  @override
-  String get shareCardShare => 'Share';
-
-  @override
-  String get shareCardTitle => 'Today’s Moment';
-
-  @override
-  String get shortcutKey => 'Shortcut';
 
   @override
   String get showPlaybackSpeedButtonSubtitle =>
@@ -4783,9 +3588,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showWeeklyChartToggle => 'Show weekly study chart';
 
   @override
-  String get signInSection => 'Sign-in';
-
-  @override
   String silenceSkipped(int seconds) {
     return 'Skipped ${seconds}s of silence';
   }
@@ -4806,12 +3608,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get singleSentenceMode => 'Intensive Listening';
-
-  @override
-  String get singleSentenceModeDesc => 'Show only current sentence';
-
-  @override
-  String get skipCountdown => 'Skip';
 
   @override
   String get skipSilenceDescription => 'Skip long silences between sentences';
@@ -4836,12 +3632,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sleepTimerOff => 'Turn off timer';
 
   @override
-  String get sleepTimerRemaining => 'Time remaining';
-
-  @override
-  String get sortAudio => 'Sort';
-
-  @override
   String get sortByDateAsc => 'oldest First';
 
   @override
@@ -4860,9 +3650,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortByOriginalDateDesc => 'Latest Released';
 
   @override
-  String get sortCollections => 'Sort';
-
-  @override
   String get sortDefault => 'Default';
 
   @override
@@ -4870,43 +3657,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get soundSettings => 'Sound';
-
-  @override
-  String speakTimeWords(String time, String words) {
-    return 'Speak: $time · $words';
-  }
-
-  @override
-  String get speakingPracticeSection => 'Speaking practice';
-
-  @override
-  String speechModelApproxSize(String size) {
-    return '~$size';
-  }
-
-  @override
-  String get speechModelDownloadFailed => 'Download failed. Tap to retry.';
-
-  @override
-  String speechModelDownloading(String progress) {
-    return 'Downloading... $progress';
-  }
-
-  @override
-  String speechModelReady(String size) {
-    return 'Ready · $size';
-  }
-
-  @override
-  String speechModelSize(String size) {
-    return 'Model size: ~$size';
-  }
-
-  @override
-  String get speechModelStatusNeedsDownload => 'Download';
-
-  @override
-  String get speechModelStatusReady => 'Ready';
 
   @override
   String get speechPermActionGrant => 'Grant';
@@ -4935,12 +3685,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Record your speech for pronunciation evaluation';
 
   @override
-  String get speechPermItemSpeech => 'Speech Recognition';
-
-  @override
-  String get speechPermItemSpeechDesc => 'Detect mispronounced words';
-
-  @override
   String get speechPermRestrictedHint =>
       'Recording is restricted on this device by parental controls or MDM.';
 
@@ -4958,31 +3702,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speechRecognition => 'Speech Recognition';
 
   @override
-  String get speechRecognitionDescription =>
-      'Speech recognition powers practice ratings and future local transcription. Choose the model that fits your device.';
-
-  @override
-  String get speechRecognitionDisabled => 'Disabled';
-
-  @override
-  String get speechRecognitionEnabled => 'Enabled';
-
-  @override
-  String get speechRecognitionNotConfigured => 'Not configured';
-
-  @override
-  String get speechRecognitionNotEnabled =>
-      'Voice recognition not enabled. Enable in Settings.';
-
-  @override
-  String get speechRecognitionRequiredMessage =>
-      'Speech recognition is used to automatically evaluate your pronunciation and retelling. A model download is required before starting.';
-
-  @override
   String get splitSentenceHere => 'Split sentence here';
-
-  @override
-  String get stageBlindListen => 'Listen without subtitles';
 
   @override
   String get stageBookmarkReview => 'Sentence Review';
@@ -5004,30 +3724,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stageBreakdownSpeakShort => 'Speak';
 
   @override
-  String stageBreakdownTitle(String date) {
-    return '$date';
-  }
-
-  @override
-  String get stageBreakdownToday => ' (Today)';
-
-  @override
   String get stageBreakdownTotal => 'Total';
 
   @override
   String get stageFlashcard => 'Vocabulary Review';
-
-  @override
-  String get stageIntensiveListen => 'Listen sentence by sentence';
-
-  @override
-  String get stageListenAndRepeat => 'Listen & Repeat';
-
-  @override
-  String get stageRetell => 'Listen & Retell';
-
-  @override
-  String get stageReviewDifficultPractice => 'Full-text practice';
 
   @override
   String get startButton => 'Start';
@@ -5040,9 +3740,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startTranscription => 'Start Transcription';
-
-  @override
-  String get startupLocalDataContactUs => 'Contact us';
 
   @override
   String get startupLocalDataErrorMessage =>
@@ -5119,9 +3816,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get study => 'Study';
-
-  @override
-  String get studyComingSoon => 'Study features coming soon';
 
   @override
   String get studyDurationNoRecords => 'No study records';
@@ -5366,8 +4060,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Uploaded audio was not found. Please retry.';
 
   @override
-  String get transcriptionErrorCompressedFileTooLarge =>
-      'Compressed file still exceeds 25MB';
+  String transcriptionErrorCompressedFileTooLarge(int maxMb) {
+    return 'Compressed file still exceeds ${maxMb}MB';
+  }
 
   @override
   String get transcriptionErrorAudioExtractionFailed =>
@@ -5397,11 +4092,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transcriptionErrorTimeout => 'Request timed out, please retry';
 
   @override
-  String transcriptionErrorTooLong(int maxMin) {
-    return 'Audio too long (max $maxMin minutes)';
-  }
-
-  @override
   String get transcriptionErrorUnknown =>
       'Please check the audio and try again later';
 
@@ -5409,10 +4099,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transcriptionFailed => 'Transcription failed';
 
   @override
-  String get transcriptionModelTier => 'Recognition model';
+  String get transcriptionProcessing => 'Transcribing...';
 
   @override
-  String get transcriptionProcessing => 'Transcribing...';
+  String transcriptionSegmentProgress(int current, int total) {
+    return 'Segment $current of $total';
+  }
 
   @override
   String get transcriptionSignInRequiredMessage =>
@@ -5434,151 +4126,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transcriptionUploading => 'Uploading...';
-
-  @override
-  String get ttsAccent => 'Accent';
-
-  @override
-  String get ttsAccentHint =>
-      '(German edition: grouped by female / male voice)';
-
-  @override
-  String get ttsAccentUk => 'German (male)';
-
-  @override
-  String get ttsAccentUs => 'German (female)';
-
-  @override
-  String get ttsCancelDownload => 'Cancel';
-
-  @override
-  String get ttsDeleteModel => 'Delete model';
-
-  @override
-  String get ttsDeleteModelConfirm =>
-      'Delete the Echo Loop voice model? You can re-download it anytime.';
-
-  @override
-  String get ttsDownloadModel => 'Download model';
-
-  @override
-  String ttsDownloadedModelsDesc(String size) {
-    return 'Not in use · $size';
-  }
-
-  @override
-  String get ttsDownloadedModelsTitle => 'Downloaded Echo Loop models';
-
-  @override
-  String get ttsEngine => 'Speech Engine';
-
-  @override
-  String get ttsEngineEchoLoop => 'Echo Loop AI (Advanced)';
-
-  @override
-  String get ttsEngineEchoLoopDescription =>
-      'Best sound quality. Needs a model download; recommended for high-performance devices.';
-
-  @override
-  String get ttsEngineEdge => 'Edge TTS';
-
-  @override
-  String get ttsEngineEdgeDescription =>
-      'Uses Microsoft Neural voices for natural speech. Requires an internet connection.';
-
-  @override
-  String get ttsEnginePiper => 'Echo Loop AI (Balanced)';
-
-  @override
-  String get ttsEnginePiperDescription =>
-      'Natural, smooth sound. Needs a model download; recommended for mid-range devices.';
-
-  @override
-  String get ttsEnginePlatform => 'System Speech';
-
-  @override
-  String get ttsEnginePlatformApple => 'Apple AI';
-
-  @override
-  String get ttsEnginePlatformDescription =>
-      'Built into your device. Fast, no download required, average quality.';
-
-  @override
-  String get ttsModel => 'Model';
-
-  @override
-  String ttsModelDownloadEstimate(Object size) {
-    return 'Estimated download: ~$size';
-  }
-
-  @override
-  String ttsModelDownloadFailedMessage(Object size) {
-    return 'The download did not finish. Estimated download: ~$size';
-  }
-
-  @override
-  String get ttsModelDownloadFailedTitle =>
-      'Speech Synthesis Model Download Failed';
-
-  @override
-  String get ttsModelDownloadIntro =>
-      'This voice needs a one-time model download.';
-
-  @override
-  String ttsModelDownloadProgress(Object progress) {
-    return '$progress complete';
-  }
-
-  @override
-  String get ttsModelDownloadRequiredTitle => 'Speech Synthesis Model Required';
-
-  @override
-  String get ttsModelDownloadSettingsHint =>
-      'You can also choose another speech model in Settings.';
-
-  @override
-  String ttsModelDownloadingMessage(Object size) {
-    return 'Estimated download: ~$size';
-  }
-
-  @override
-  String get ttsModelDownloadingTitle => 'Downloading Speech Synthesis Model';
-
-  @override
-  String get ttsModelHighQuality => 'High quality';
-
-  @override
-  String get ttsModelHighQualityDescription =>
-      'Best sound at acceptable speed. About 300 MB.';
-
-  @override
-  String get ttsModelLite => 'Lightweight';
-
-  @override
-  String get ttsModelLiteDescription =>
-      'Small and memory-friendly for low-end devices, but slower. About 100 MB.';
-
-  @override
-  String get ttsModelNotDownloaded => 'Not downloaded';
-
-  @override
-  String get ttsModelRecommended => 'Recommended';
-
-  @override
-  String get ttsSettings => 'Text-to-Speech';
-
-  @override
-  String get ttsSettingsDescription =>
-      'Choose the speech engine and accent used when reading words and example sentences aloud.';
-
-  @override
-  String get ttsVoice => 'Voice';
-
-  @override
-  String get ttsVoiceFemale => 'Female';
-
-  @override
-  String get ttsVoiceMale => 'Male';
 
   @override
   String get unclearAutoSaveDialogConfirm => 'Got it';
@@ -5638,16 +4185,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get updateCommunitySubtitle => 'Update Subtitles';
-
-  @override
-  String get updateCommunitySubtitleConfirm => 'Update subtitles?';
-
-  @override
-  String get updateCommunitySubtitleWarning =>
-      'Updating subtitles means replacing the local subtitles and clearing all saved sentences and learning progress of this media.';
-
-  @override
   String get updateLater => 'Later';
 
   @override
@@ -5662,66 +4199,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uploadTranscript => 'Upload Subtitles';
 
   @override
-  String get usageEntrySubtitle => 'See progress for each feature';
-
-  @override
-  String get usageEntryTitle => 'AI usage';
-
-  @override
-  String get usageFeatureAnalyze => 'AI Analysis';
-
-  @override
-  String get usageFeatureChat => 'AI Chat';
-
-  @override
-  String get usageFeatureDictionary => 'AI Lookup';
-
-  @override
-  String get usageFeatureListenRepeat => 'Cloud recognition';
-
-  @override
-  String get usageFeatureRetellReview => 'AI Retell Review';
-
-  @override
-  String get usageFeatureSenseGroups => 'AI Chunking';
-
-  @override
-  String get usageFeatureTranscription => 'AI Transcription';
-
-  @override
-  String get usageFeatureTranslate => 'AI Translation';
-
-  @override
-  String get usageFeatureTts => 'AI Text-to-Speech';
-
-  @override
-  String get usageLoadFailed => 'Couldn\'t load usage. Tap to retry.';
-
-  @override
-  String usageMonthlyQuota(String month) {
-    return '$month quota';
-  }
-
-  @override
-  String usagePercentLabel(String percent) {
-    return '$percent%';
-  }
-
-  @override
-  String get usagePlanFree => 'Free plan';
-
-  @override
-  String usageResetsOn(String date) {
-    return 'Resets $date';
-  }
-
-  @override
-  String get usageTitle => 'Usage & limits';
-
-  @override
-  String get usageUnlimited => 'Unlimited';
-
-  @override
   String get version => 'Version';
 
   @override
@@ -5732,15 +4209,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoLoading => 'Loading video…';
-
-  @override
-  String get videoLoopSentence => 'Sentence loop';
-
-  @override
-  String get videoLoopWhole => 'Loop all';
-
-  @override
-  String get videoNoTranscript => 'No transcript';
 
   @override
   String get videoRetry => 'Retry';
@@ -5793,21 +4261,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wholeTextLoop => 'loop entire media';
 
   @override
-  String get wordAiAnalysis => 'AI Analysis';
-
-  @override
-  String get wordAiCollocations => 'Collocations';
-
-  @override
-  String get wordAiContextMeaning => 'Contextual Meaning';
-
-  @override
-  String get wordAiUsage => 'Usage Notes';
-
-  @override
-  String get wordAiWordFamily => 'Word Family';
-
-  @override
   String wordCountLabel(int count) {
     return '$count words';
   }
@@ -5821,16 +4274,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wordHighlightTitle => 'Highlight Words During Playback';
-
-  @override
-  String get wordSplitBeforeAction => 'Split';
-
-  @override
-  String get wordTimestampsNotFound =>
-      'Word-level timestamps not found. Please restart the app to retry.';
-
-  @override
-  String get writeFeedback => 'Write Feedback';
 
   @override
   String get germanVoiceSpeaker => 'German Voice';
@@ -5899,46 +4342,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get aiQuotaCurrentPlan => 'Current plan';
-
-  @override
-  String get aiQuotaPlusPlan => 'Plus plan';
-
-  @override
-  String get aiQuotaPlanUnknown => 'Plan unconfirmed';
-
-  @override
   String get aiQuotaNextReset => 'Next reset';
-
-  @override
-  String get aiQuotaViewUsage => 'View usage';
-
-  @override
-  String get aiQuotaFreePlanLimitMessage =>
-      'Upgrade to Plus for more AI credits.';
 
   @override
   String get aiQuotaWaitForResetMessage =>
       'You can use AI again after your credits reset.';
-
-  @override
-  String get premiumBenefitRealtimeSpeechRecognition =>
-      'Real-Time Speech Recognition';
-
-  @override
-  String get premiumBenefitPronunciationEvaluation => 'AI Shadowing Assessment';
-
-  @override
-  String get usageCurrentDay => 'Today';
-
-  @override
-  String get usageCurrentWeek => 'Current Week';
-
-  @override
-  String get usageCurrentMonth => 'Current Month';
-
-  @override
-  String get importCloudSubtitle => 'Import from cloud drive';
 
   @override
   String get importVideoFromGallery => 'Import from Gallery';
@@ -5949,97 +4357,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pickVideoFailed =>
       'Could not read the video. Check photo library access and try again.';
-
-  @override
-  String get cloudBadge => 'Cloud';
-
-  @override
-  String get cloudConnectHint =>
-      'Choose a folder to create a collection. New audio and video appear automatically. Files download only when you tap them.';
-
-  @override
-  String get cloudCreate => 'Create from Cloud Drive';
-
-  @override
-  String get cloudSubscribe => 'Subscribe to this folder';
-
-  @override
-  String get cloudRefreshHint => 'Double-click the title to refresh';
-
-  @override
-  String get cloudEmpty => 'No audio or video in this folder yet';
-
-  @override
-  String get cloudError => 'Could not read the cloud folder. Try again later.';
-
-  @override
-  String get cloudConnected => 'Connected';
-
-  @override
-  String get cloudDisconnected => 'Disconnected';
-
-  @override
-  String get cloudBoundAccount => 'Linked account';
-
-  @override
-  String get cloudLoginHint =>
-      'Sign in to Baidu Netdisk with the account below. A different account cannot replace it.';
-
-  @override
-  String get cloudDisconnectHint =>
-      'All Baidu Netdisk collections on this device will stop syncing. Downloaded files will stay on this device.';
-
-  @override
-  String get cloudDisconnectFailed => 'Could not disconnect. Try again.';
-
-  @override
-  String get cloudWrongLogin =>
-      'Wrong account. Sign in with the account below.';
-
-  @override
-  String get cloudReconnect =>
-      'Connect the Baidu Netdisk account used to create this collection.';
-
-  @override
-  String get cloudNetwork =>
-      'Could not connect to the drive. Check your network and retry.';
-
-  @override
-  String get cloudMissingFolder =>
-      'Folder not found. Check whether it was moved or deleted.';
-
-  @override
-  String get cloudRateLimited => 'Too many requests. Try again later.';
-
-  @override
-  String get cloudAccountChanged =>
-      'Switch back to the account used to create this collection.';
-
-  @override
-  String get cloudAuthFailed =>
-      'Authorization incomplete. Reconnect Baidu Netdisk.';
-
-  @override
-  String get cloudRemove =>
-      'Remove local records and downloads? Cloud files will be kept.';
-
-  @override
-  String get premiumFairUseNote =>
-      'Fair use limits apply to prevent abuse and ensure a reliable experience for everyone. Normal learning is unaffected.';
-
-  @override
-  String get aiQuotaFreePlan => 'Free plan';
-
-  @override
-  String get aiQuotaPaceTitle => 'Use AI explanations on demand';
-
-  @override
-  String get aiQuotaPaceBody =>
-      'AI assistance has been used frequently lately. Turn off automatic display for items you use less often to reduce AI requests. You can still open them manually.';
-
-  @override
-  String get aiQuotaPaceHint =>
-      'Automatic display is off in Learning Settings. You can still open AI explanations manually.';
 
   @override
   String get aiQuotaPauseTitle => 'AI assistance is taking a short break';
@@ -6058,9 +4375,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiQuotaPausedRecording =>
       'Cloud recognition is paused. Your recording has been saved.';
-
-  @override
-  String get premiumBenefitMultiDeviceSync => 'Multi-device sync';
 
   @override
   String get collectionContentLoading => 'Loading content…';
@@ -6115,40 +4429,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedback => 'Feedback & Suggestions';
 
   @override
-  String get feedbackHint =>
-      'Share your suggestions or describe any issues you\'ve encountered.';
-
-  @override
-  String get feedbackAdd => 'Add attachments';
-
-  @override
-  String get feedbackPrivacy => 'Up to 10 attachments, 100 MB in total.';
-
-  @override
-  String get feedbackLogin => 'Sign in to send feedback';
-
-  @override
-  String get feedbackSubmit => 'Send feedback';
-
-  @override
-  String get feedbackSubmitting => 'Submitting…';
-
-  @override
-  String get feedbackSuccess => 'Thanks for your feedback!';
-
-  @override
-  String get feedbackFailed => 'Submission failed. Please try again.';
-
-  @override
-  String get feedbackInvalid => 'Check file access, count and size.';
-
-  @override
-  String get rateOnAppStore => 'Rate on the App Store';
-
-  @override
-  String get rateOnGooglePlay => 'Rate on Google Play';
-
-  @override
   String get favoriteSignInRequiredTitle => 'Sign in to save favorites';
 
   @override
@@ -6173,226 +4453,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Replaced by gap playback for video and audio, so silence is not skipped';
 
   @override
-  String get userSyncTitle => 'Enable sync';
-
-  @override
-  String get userSyncDeferredSetupHint => 'Continue later from Settings.';
-
-  @override
-  String get userSyncStartFromSettings => 'Start sync';
-
-  @override
-  String get userSyncResetStateTitle => 'Reset sync state';
-
-  @override
-  String get userSyncResetStateMessage =>
-      'This clears sync progress and pending uploads on this device, keeps local data, and starts sync setup again. Changes that have not reached the cloud will be lost.';
-
-  @override
-  String get userSyncResetStateConfirm => 'Reset';
-
-  @override
-  String get userSyncResetStateDone =>
-      'Sync state reset. Sync is initializing again.';
-
-  @override
-  String get userSyncResetStateFailed =>
-      'Could not reset sync state. Check the logs.';
-
-  @override
-  String get userSyncScope =>
-      'Subscriptions and learning data for shared collections, podcasts, and cloud drive collections sync; local collections do not. Connect the cloud drive on each device to download its files.';
-
-  @override
-  String get userSyncCloud => 'Use cloud subscriptions';
-
-  @override
-  String get userSyncMerge => 'Merge both';
-
-  @override
-  String get userSyncLocal => 'Use this device';
-
-  @override
-  String get userSyncStart => 'Start syncing';
-
-  @override
-  String get userSyncLater => 'Later';
-
-  @override
-  String get userSyncFailed =>
-      'Sync failed. Retry, or update the app if the protocol is unsupported.';
-
-  @override
-  String get userSyncCollectionPending => 'Shared collection (details pending)';
-
-  @override
-  String get userSyncSettingsTitle => 'Multi-device sync';
-
-  @override
-  String get userSyncSettingsOn => 'On';
-
-  @override
-  String get userSyncSettingsOff => 'Off';
-
-  @override
-  String get userSyncMasterSwitchTitle => 'Sync across devices';
-
-  @override
-  String get userSyncMasterSwitchSubtitle =>
-      'Sync data across devices signed in to the same account';
-
-  @override
-  String get userSyncMembersOnlySubtitle =>
-      'A Plus feature. Upgrade to sync across your devices';
-
-  @override
-  String get userSyncMembersOnlyTitle => 'Multi-device sync is a Plus feature';
-
-  @override
-  String get userSyncMembersOnlyMessage =>
-      'Upgrade to Plus to sync subscriptions, favorites, learning progress, and study time across your devices.';
-
-  @override
-  String get userSyncViewMembership => 'See Plus';
-
-  @override
-  String get userSyncSignInRequiredTitle => 'Sign in to sync';
-
-  @override
-  String get userSyncSignInRequiredMessage =>
-      'Multi-device sync requires an account.';
-
-  @override
-  String get userSyncMembershipPaused =>
-      'Your Plus membership has ended, so sync is paused. It resumes when you renew.';
-
-  @override
-  String get userSyncContentSection => 'What to sync';
-
-  @override
-  String get userSyncCategoryCollections => 'Subscribed collections';
-
-  @override
-  String get userSyncCategoryCollectionsSubtitle =>
-      'Shared collections, podcasts, and cloud drive collections';
-
-  @override
-  String get userSyncCategoryFavorites => 'Favorites';
-
-  @override
-  String get userSyncCategoryFavoritesSubtitle =>
-      'Sentences, words, phrases, and their review progress';
-
-  @override
-  String get userSyncCategoryLearningProgress => 'Learning progress';
-
-  @override
-  String get userSyncCategoryStudyTime => 'Study time';
-
-  @override
-  String get userSyncContentFooter =>
-      'Audio and saved sentences in local collections are not synced.';
-
-  @override
-  String get userSyncStatusSection => 'Status';
-
-  @override
-  String get userSyncNeverSynced => 'Not synced yet';
-
-  @override
-  String get userSyncNow => 'Sync now';
-
-  @override
-  String get userSyncSyncingNow => 'Syncing…';
-
-  @override
-  String get userSyncRetrying => 'Sync failed. Retrying automatically.';
-
-  @override
-  String get userSyncSignInExpired =>
-      'Your sign-in has expired. Please sign in again.';
-
-  @override
-  String get userSyncSignOutPendingMessage =>
-      'Some learning data hasn\'t synced to the cloud yet. We recommend syncing before you sign out.';
-
-  @override
-  String get userSyncSyncAndSignOut => 'Sync and sign out';
-
-  @override
-  String get userSyncSignOutDirectly => 'Sign out anyway';
-
-  @override
-  String get userSyncSignOutSyncFailed =>
-      'Sync didn\'t finish. Check your connection and try again.';
-
-  @override
-  String get authWelcomeBackTitle => 'Welcome back';
-
-  @override
   String get authWelcomeBackSubtitle => 'Sign in to continue learning German';
-
-  @override
-  String get authLastSignedInAccount => 'Last signed-in account';
-
-  @override
-  String get authContinueSignIn => 'Continue';
-
-  @override
-  String get authUseAnotherAccount => 'Use another account';
-
-  @override
-  String get authSwitchAccountTitle => 'Sign in with another account';
-
-  @override
-  String get authSwitchAccountMessage =>
-      'Continuing will clear all learning data on this device. Any data not synced to the cloud will be permanently lost. This action cannot be undone. You can then sign in with another account.';
-
-  @override
-  String get authSwitchAccountConfirm => 'Erase and continue';
-
-  @override
-  String get authAccountMismatchTitle => 'Switch account';
-
-  @override
-  String authAccountMismatchMessage(String account) {
-    return 'This account is different from the one you last signed in with ($account). Continuing will erase all learning data on this device and restore it to a fresh install. This cannot be undone.';
-  }
-
-  @override
-  String get authAccountMismatchConfirm => 'Erase and continue';
-
-  @override
-  String get authAccountMismatchCancel => 'Cancel sign-in';
-
-  @override
-  String get authResettingLocalData => 'Erasing data on this device…';
-
-  @override
-  String get authResetLocalDataDone =>
-      'Switched accounts. Data on this device was erased.';
-
-  @override
-  String get authResetLocalDataFailed =>
-      'Couldn\'t erase data on this device. Signed out of the new account; please try again.';
-
-  @override
-  String userSyncLastSynced(String time) {
-    return 'Last synced: $time';
-  }
-
-  @override
-  String get pushSection => 'Push notifications on this device';
-
-  @override
-  String get pushToggle => 'Receive push notifications';
-
-  @override
-  String get pushDescription =>
-      'Allow study reminders and special offers on this device.';
-
-  @override
-  String get pushPending => 'Change pending. Tap to retry.';
 
   @override
   String get sortManual => 'Manual Order';
@@ -6403,15 +4464,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get manualOrderSaveFailed =>
       'Couldn\'t save the new order. Please try again.';
-
-  @override
-  String userSyncResetStatePending(int count) {
-    return '$count unsent changes will be discarded.';
-  }
-
-  @override
-  String get userSyncIdentityHalted =>
-      'Sync is paused because this device\'s sync records do not match the cloud. Local data and unsent changes are kept.';
 
   @override
   String get listenAndRepeatAutoPlaybackPromptTitle =>
@@ -6481,6 +4533,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String subtitleHistoryMeta(int sentences, int words) {
     return '$sentences sentences · $words words';
   }
+
+  @override
+  String get chooseSubtitleTrack => 'Choose subtitle track';
+
+  @override
+  String get chooseSubtitleTrackHint =>
+      'Pick the text subtitle track to extract. German tracks are listed first; image-based and forced subtitles are skipped.';
+
+  @override
+  String get subtitleTrackUnknownLanguage => 'Unknown language';
+
+  @override
+  String get subtitleTrackUntitled => 'Untitled';
 
   @override
   String customAiSavedSwitch(String label) {
@@ -6594,6 +4659,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customAiSaveAndSwitch => 'Save & switch';
+
+  @override
+  String get customAiDefaultProfile => 'Built-in default model';
+
+  @override
+  String get customAiDefaultProfileHint =>
+      'Use the built-in default model; no custom API key is sent';
+
+  @override
+  String get customAiSwitchedDefault =>
+      'Switched back to the built-in default model';
+
+  @override
+  String get customAiTestConnection => 'Test connection';
+
+  @override
+  String get customAiTesting => 'Testing…';
+
+  @override
+  String customAiTestSuccess(int ms) {
+    return 'Connected ($ms ms)';
+  }
+
+  @override
+  String get customAiConfiguredModel => 'Configured model';
+
+  @override
+  String get customAiActualModel => 'Actual returned model';
+
+  @override
+  String get customAiActualModelUnknown =>
+      'Endpoint did not return a model name';
+
+  @override
+  String get customAiActualModelDifferent => 'differs from configured';
+
+  @override
+  String customAiLastActualModel(String model) {
+    return 'Last actual model: $model';
+  }
+
+  @override
+  String get customAiNoActualModelYet => 'No actual model reported yet';
+
+  @override
+  String customAiConnectivityFailed(String message) {
+    return 'Connection test failed: $message';
+  }
 
   @override
   String get settingsDefaultModel => 'Default model';
@@ -6800,48 +4913,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Recording evaluation failed, please retry';
 
   @override
-  String get cancellationSurveyTitle => 'Why did you turn off auto-renewal?';
-
-  @override
-  String cancellationSurveyBody(String date) {
-    return 'Your membership stays active until $date.';
-  }
-
-  @override
-  String get cancellationSurveyAvoidAutoRenew =>
-      'I just don\'t want auto-renewal';
-
-  @override
-  String get cancellationSurveyTooExpensive => 'It\'s too expensive';
-
-  @override
-  String get cancellationSurveyLowUsage => 'I haven\'t been using it much';
-
-  @override
-  String get cancellationSurveyMissingFeature =>
-      'It\'s missing features or content I need';
-
-  @override
-  String get cancellationSurveyBadExperience =>
-      'I ran into problems or it\'s hard to use';
-
-  @override
-  String get cancellationSurveyOther => 'Other';
-
-  @override
-  String get cancellationSurveyCommentHint => 'Anything to add? (optional)';
-
-  @override
-  String get cancellationSurveySkip => 'Skip';
-
-  @override
-  String get cancellationSurveySubmit => 'Submit';
-
-  @override
-  String get premiumWebConfirmTimeout =>
-      'Payment not confirmed yet. If you\'ve paid, your membership will activate shortly. Please don\'t pay again.';
-
-  @override
   String deleteConfirmTitle(String name) {
     return 'Delete \"$name\"?';
   }
@@ -6865,9 +4936,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get feedbackEmailHint => 'You can also email us';
-
-  @override
   String get senseGroupWordTimestampsMissing =>
       'The imported subtitles have no word-level timestamps, so chunks can\'t be played. Try cloud transcription.';
 
@@ -6887,14 +4955,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone.';
 
   @override
-  String get authBrowserSignInPending => 'Finish signing in with your browser';
-
-  @override
   String get subtitleSplitAtCursor => 'Split at cursor';
-
-  @override
-  String get removeCloudCollectionHint =>
-      'Learning records and saved sentences and vocabulary will also be deleted. This cannot be undone. Files in your cloud drive won\'t be affected.';
 
   @override
   String get mediaNotDownloadedTapToDownload =>
@@ -6906,253 +4967,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get favoriteSentenceTextPending =>
       'Open and download the material and its subtitles to show this sentence';
-
-  @override
-  String get authEraseLocalDataFailed =>
-      'Couldn\'t erase data on this device. Please try again.';
-
-  @override
-  String get englishLevelTitle => 'English level';
-
-  @override
-  String englishLevelRange(String low, String high) {
-    return '$low–$high';
-  }
-
-  @override
-  String get englishLevelCurrent => 'Current level';
-
-  @override
-  String get englishLevelNotSet => 'Not set';
-
-  @override
-  String get englishLevelNotSetTitle => 'No English level yet';
-
-  @override
-  String get englishLevelNotSetHint =>
-      'Test your listening level to find material that suits you.';
-
-  @override
-  String get englishLevelSourceAssessment => 'From your listening test';
-
-  @override
-  String get englishLevelSourceManual => 'Set by you';
-
-  @override
-  String get englishLevelSourceSelfAssessment => 'Based on your own estimate';
-
-  @override
-  String englishLevelLastAssessed(String date) {
-    return 'Last tested: $date';
-  }
-
-  @override
-  String get englishLevelSetManually => 'Set manually';
-
-  @override
-  String get englishLevelManualTitle => 'Choose your level';
-
-  @override
-  String get englishLevelManualHint =>
-      'Pick the description closest to what you can understand by ear.';
-
-  @override
-  String englishLevelUpdated(String level) {
-    return 'English level set to $level';
-  }
-
-  @override
-  String get englishLevelTakeTest => 'Take the test';
-
-  @override
-  String get englishLevelPreA1Description =>
-      'Can barely understand spoken English';
-
-  @override
-  String get englishLevelA1Description =>
-      'Can only understand simple words and short sentences';
-
-  @override
-  String get englishLevelA2Description =>
-      'Can understand slow, simple everyday conversations';
-
-  @override
-  String get englishLevelB1Description =>
-      'Can understand the main points of familiar topics';
-
-  @override
-  String get englishLevelB2Description =>
-      'Can understand fairly complex conversations and extended speech';
-
-  @override
-  String get englishLevelC1PlusDescription =>
-      'Can understand complex and unfamiliar topics, including details and implied meanings';
-
-  @override
-  String get levelAssessmentTitle => 'Listening test';
-
-  @override
-  String get levelAssessmentStart => 'Start test';
-
-  @override
-  String get levelAssessmentRestart => 'Retake test';
-
-  @override
-  String get levelAssessmentSelfRatingTitle => 'First, rate your own listening';
-
-  @override
-  String get levelAssessmentSelfRatingHint =>
-      'How much spoken English do you usually understand? Pick the closest option.';
-
-  @override
-  String get levelAssessmentSelfRatingNext => 'Continue';
-
-  @override
-  String get levelAssessmentIntroTitle => 'How the test works';
-
-  @override
-  String get levelAssessmentIntroListen => 'Listen without subtitles';
-
-  @override
-  String get levelAssessmentIntroListenDetail =>
-      'Clips are about 5–20 seconds. You can play each one twice.';
-
-  @override
-  String get levelAssessmentIntroAnswer => 'Answer one question';
-
-  @override
-  String get levelAssessmentIntroAnswerDetail =>
-      'Didn’t understand? Choose “I didn’t catch it” instead of guessing.';
-
-  @override
-  String get levelAssessmentIntroTime => 'Takes about 3–5 minutes';
-
-  @override
-  String get levelAssessmentExampleLabel => 'Sample question';
-
-  @override
-  String get levelAssessmentExampleQuestion =>
-      'How is the speaker getting to work today?';
-
-  @override
-  String get levelAssessmentExampleOptionWalk => 'On foot';
-
-  @override
-  String get levelAssessmentExampleOptionBus => 'By bus';
-
-  @override
-  String get levelAssessmentExampleOptionCar => 'By car';
-
-  @override
-  String get levelAssessmentRatingUnsure => 'I’m not sure about my level';
-
-  @override
-  String get levelAssessmentUsePreA1 => 'Use this level';
-
-  @override
-  String get levelAssessmentTestAnyway => 'Take the test anyway';
-
-  @override
-  String get levelAssessmentPlay => 'Play audio';
-
-  @override
-  String get levelAssessmentPlaying => 'Playing…';
-
-  @override
-  String levelAssessmentPlaysLeft(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count plays left',
-      one: '1 play left',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get levelAssessmentPlaysUsed => 'No plays left';
-
-  @override
-  String get levelAssessmentPlaybackFailed =>
-      'Couldn’t play the audio. Tap to try again; this play wasn’t counted.';
-
-  @override
-  String get levelAssessmentListenFirst =>
-      'The question appears after you’ve listened once.';
-
-  @override
-  String get levelAssessmentUnsure => 'I didn’t catch it';
-
-  @override
-  String get levelAssessmentNext => 'Next';
-
-  @override
-  String get levelAssessmentLoading => 'Loading question';
-
-  @override
-  String get levelAssessmentLoadFailed =>
-      'Couldn’t load the question. Check your connection and try again.';
-
-  @override
-  String get levelAssessmentViewResult => 'See result';
-
-  @override
-  String get levelAssessmentKeepGoing => 'Keep going';
-
-  @override
-  String get levelAssessmentOfferTitle => 'Your result is ready';
-
-  @override
-  String get levelAssessmentOfferMessage =>
-      'Answer a few more questions for a more accurate result.';
-
-  @override
-  String get levelAssessmentExitTitle => 'Leave the test?';
-
-  @override
-  String get levelAssessmentExitMessage =>
-      'The test isn’t finished, so you won’t get a result yet.';
-
-  @override
-  String get levelAssessmentExitWithResultMessage =>
-      'Your result so far will be saved.';
-
-  @override
-  String get levelAssessmentExitResultSaved => 'Test result saved';
-
-  @override
-  String get levelAssessmentExitSelfRatingSaved =>
-      'Test not finished. Using your own estimate for now.';
-
-  @override
-  String get levelAssessmentExitLevelKept =>
-      'Test not finished. Your level is unchanged.';
-
-  @override
-  String get levelAssessmentExitNotFinished =>
-      'Test not finished. Your level isn’t set yet.';
-
-  @override
-  String get levelAssessmentResultTitle => 'Your listening level';
-
-  @override
-  String get levelAssessmentMoreAccurate =>
-      'Answer a few more questions for a more accurate result.';
-
-  @override
-  String get levelAssessmentSavedNote =>
-      'Saved as your English level. You can change it anytime in Me.';
-
-  @override
-  String get levelAssessmentContinue => 'Answer a few more';
-
-  @override
-  String get levelAssessmentReminderTitle =>
-      'Find your English listening level';
-
-  @override
-  String get levelAssessmentReminderMessage =>
-      'Listen to a few short clips and answer multiple-choice questions. It takes about 3–5 minutes.';
 
   @override
   String get deleteKeepFavorites => 'Delete, keep saved items';
@@ -7366,119 +5180,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictationNoWords => 'No words to write in this sentence';
 
   @override
-  String difficultyRangeLabel(String min, String max) {
-    return 'Difficulty level: $min to $max';
-  }
+  String get miniPlayerOpen => 'Mini Player';
 
   @override
-  String communityCollectionVocabulary(String count) {
-    return '$count words';
-  }
+  String get miniPlayerOpenFailed =>
+      'Couldn’t switch to the mini player. Try again.';
 
   @override
-  String get communityTagFilterTitle => 'Filter by tag';
+  String get miniPlayerRestore => 'Restore Window';
 
   @override
-  String get audioDetailKeyVocabulary => 'Key vocabulary';
+  String get miniPlayerSettings => 'Mini player settings';
 
   @override
-  String get levelAssessmentDurationShort => '3–5 min';
+  String get miniPlayerShowControls => 'Show playback controls';
 
   @override
-  String get guidedLessonTitle => 'Listen closely';
+  String get miniPlayerCloseSettings => 'Close mini player settings';
 
   @override
-  String get guidedLessonPreparing =>
-      'Finding a sentence worth another listen…';
+  String get miniPlayerShowSubtitle => 'Subtitles';
 
   @override
-  String get guidedLessonOfferTitle => 'Replay a sentence you missed';
+  String get miniPlayerShowVideo => 'Video';
 
   @override
-  String get guidedLessonOfferMessage => 'Take 1 minute to understand it fully';
+  String get miniPlayerOpacity => 'Opacity';
 
   @override
-  String get guidedLessonListenTitle => 'Listen Without Text';
+  String get miniPlayerSubtitleSize => 'Text size';
 
   @override
-  String get guidedLessonListenHint =>
-      'Try to understand the sentence without reading.';
+  String get miniPlayerAutoSize => 'Auto';
 
   @override
-  String get guidedLessonShowGroupsTitle => 'Break it into chunks';
+  String get miniPlayerLoopSettings => 'Loop settings';
 
   @override
-  String get guidedLessonShowGroupsHint =>
-      'Tap “Chunks” to split the sentence into short parts.';
+  String get miniPlayerRewind => 'Back 10 seconds';
 
   @override
-  String get guidedLessonGroupTitle => 'Listen one chunk at a time';
+  String get miniPlayerFastForward => 'Forward 10 seconds';
 
   @override
-  String get guidedLessonGroupHint => 'Tap this chunk to hear just that part.';
+  String get miniPlayerSubtitleColor => 'Color';
 
   @override
-  String get guidedLessonPlayGroup => 'Play this chunk';
+  String get miniPlayerStyle => 'Style';
 
   @override
-  String get guidedLessonGroupNoteUnderstood => 'Got it, continue';
+  String get miniPlayerStyleLight => 'Light';
 
   @override
-  String get guidedLessonAnalysisTitle => 'View Analysis';
+  String get miniPlayerStyleDark => 'Dark';
 
   @override
-  String get guidedLessonAnalysisHint =>
-      'Explore key vocabulary, listening challenges, and grammar.';
+  String get miniPlayerStyleAuto => 'Auto';
 
   @override
-  String get guidedLessonUnderstood => 'Got it';
+  String get miniPlayerColorDefault => 'Default';
 
   @override
-  String get guidedLessonPlaybackFailed => 'Couldn’t play the audio.';
+  String get miniPlayerColorYellow => 'Yellow';
 
   @override
-  String get guidedLessonContinueWithoutAudio => 'Continue without audio';
+  String get miniPlayerColorGreen => 'Green';
 
   @override
-  String get guidedLessonCannotSkip =>
-      'Just a few taps left. Finish this sentence first.';
+  String get miniPlayerColorBlue => 'Blue';
 
   @override
-  String get guidedLessonDoneTitle => 'You’ve cracked this sentence!';
+  String get miniPlayerColorOrange => 'Orange';
 
   @override
-  String get guidedLessonDoneMessage =>
-      'You can work through any long sentence this way.';
+  String get miniPlayerColorPink => 'Pink';
 
   @override
-  String get guidedLessonMethodsTitle =>
-      'From one sentence to fluent conversation';
-
-  @override
-  String get guidedLessonMethodListenTitle => 'Listen closely';
-
-  @override
-  String get guidedLessonMethodListenBody =>
-      'Break down long sentences and hear every part.';
-
-  @override
-  String get guidedLessonMethodSpeakTitle => 'Repeat and retell';
-
-  @override
-  String get guidedLessonMethodSpeakBody =>
-      'Turn what you understand into what you can say.';
-
-  @override
-  String get guidedLessonMethodReviewTitle => 'Spaced review';
-
-  @override
-  String get guidedLessonMethodReviewBody =>
-      'Review just before you forget, so it sticks.';
-
-  @override
-  String get guidedLessonStartJourney => 'Start Your Learning Journey';
-
-  @override
-  String get guidedLessonDoneEncouragement =>
-      'A little practice each day steadily builds your listening and speaking.';
+  String get favoritesItemReview => 'Review';
 }

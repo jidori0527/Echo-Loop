@@ -193,7 +193,7 @@ class RealtimeAsrSessionService {
   Future<RealtimeAsrSession> createSession({
     required RealtimeAsrFeature feature,
     required String accessToken,
-    String language = 'en',
+    String language = 'de',
   }) async {
     final path = switch (feature) {
       RealtimeAsrFeature.retellReview =>
@@ -266,7 +266,7 @@ class RealtimeAsrRepository {
   Future<RealtimeAsrConnection> openSession({
     required RealtimeAsrFeature feature,
     required String accessToken,
-    String language = 'en',
+    String language = 'de',
   }) async {
     for (var attempt = 0; attempt < 2; attempt++) {
       try {

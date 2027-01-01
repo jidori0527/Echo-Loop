@@ -42,7 +42,7 @@ final class SubtitleTextPrefsNotifierProvider
 }
 
 String _$subtitleTextPrefsNotifierHash() =>
-    r'c6e96e3f492abd6950e23d1cde34599a88af05c6';
+    r'c2929a1b00d7864eba4218f9ef31ea665d7ef1a5';
 
 abstract class _$SubtitleTextPrefsNotifier
     extends $Notifier<SubtitleTextPrefs> {

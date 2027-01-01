@@ -8,8 +8,6 @@ import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
 import 'package:echo_loop/providers/download_provider.dart';
 import 'package:echo_loop/services/resource_download_registry.dart';
-import 'package:echo_loop/features/community_collections/download/download_progress.dart'
-    show communityResourceKey;
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/utils/app_data_dir.dart';

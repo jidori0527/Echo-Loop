@@ -15,7 +15,7 @@ import 'package:showcaseview/showcaseview.dart';
 /// 测试窗口尺寸（模拟平板/手机横向尺寸）
 const _kTestWindowSize = Size(1200, 800);
 
-Future<void> testExecutable(FutureOr<void> testMain()) async {
+Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
 
   // 全局提供纯 Dart 的偏好实现，避免未显式注入 provider 的测试访问真实平台通道。
@@ -27,8 +27,13 @@ Future<void> testExecutable(FutureOr<void> testMain()) async {
     // 测试不依赖原生播放器时无需阻断整个测试进程。
   }
 
-  // 设置测试窗口大小
+  // 设置测试窗口大小。
+  // 全局配置里没有 tester 上下文，只能用 binding.window 的测试专用 setter；
+  // Flutter 已把它标记为 deprecated（迁移到 tester.view 需要逐用例设置），
+  // 这里显式 ignore 并在下方说明，避免全量 6512 个用例各自改窗口尺寸。
+  // ignore: deprecated_member_use
   binding.window.physicalSizeTestValue = _kTestWindowSize;
+  // ignore: deprecated_member_use
   binding.window.devicePixelRatioTestValue = 1.0;
 
   // 注册 ShowcaseView 控制器（测试环境全局一次）

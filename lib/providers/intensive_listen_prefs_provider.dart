@@ -101,6 +101,15 @@ class IntensiveListenPrefsNotifier
   Future<void> setPracticeMode(String slot, SentencePracticeMode value) =>
       updateSlot(slot, prefsFor(slot).copyWith(practiceMode: value));
 
+  /// 读取跟读入口范围；缺省为全文（德语版默认整篇跟读）。
+  ListenAndRepeatScope listenAndRepeatScopeFor(String slot) =>
+      prefsFor(slot).listenAndRepeatScope ?? ListenAndRepeatScope.fullText;
+
+  Future<void> setListenAndRepeatScope(
+    String slot,
+    ListenAndRepeatScope value,
+  ) => updateSlot(slot, prefsFor(slot).copyWith(listenAndRepeatScope: value));
+
   Future<void> setBlankRatioPercent(String slot, int value) =>
       updateSlot(slot, prefsFor(slot).copyWith(blankRatioPercent: value));
 

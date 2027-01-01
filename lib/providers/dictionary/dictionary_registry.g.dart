@@ -58,7 +58,7 @@ final class DictionaryServiceProvider
   }
 }
 
-String _$dictionaryServiceHash() => r'2de16940502508a3e7d0a205ff703b79cd7f5d7a';
+String _$dictionaryServiceHash() => r'25eeb90fbff4a923d48b870f96809811fb5ff38f';
 
 /// 本地（在线）词典源
 
@@ -225,12 +225,12 @@ final class WebDictionarySourcesProvider
 String _$webDictionarySourcesHash() =>
     r'2d51291451c037ca1136580e5ed1375f3175b35c';
 
-/// 全部数据源（顺序即默认排列/回退优先级）
+/// 全部数据源（顺序即默认排列/回退优先级，德语优先网页德语助手/Duden，其次本地离线，再次AI）
 
 @ProviderFor(dictionarySources)
 final dictionarySourcesProvider = DictionarySourcesProvider._();
 
-/// 全部数据源（顺序即默认排列/回退优先级）
+/// 全部数据源（顺序即默认排列/回退优先级，德语优先网页德语助手/Duden，其次本地离线，再次AI）
 
 final class DictionarySourcesProvider
     extends
@@ -240,7 +240,7 @@ final class DictionarySourcesProvider
           List<DictionarySource>
         >
     with $Provider<List<DictionarySource>> {
-  /// 全部数据源（顺序即默认排列/回退优先级）
+  /// 全部数据源（顺序即默认排列/回退优先级，德语优先网页德语助手/Duden，其次本地离线，再次AI）
   DictionarySourcesProvider._()
     : super(
         from: null,
@@ -275,7 +275,7 @@ final class DictionarySourcesProvider
   }
 }
 
-String _$dictionarySourcesHash() => r'11248e4d2910146de80f1a65cf9a4e23048a91a4';
+String _$dictionarySourcesHash() => r'498441d735822915c871e74c5fef43686483c408';
 
 /// id → source 查找表
 

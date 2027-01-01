@@ -28,6 +28,7 @@ import '../models/sentence.dart';
 import '../models/word_highlight_binding.dart';
 import '../providers/learning_plan_provider.dart';
 import '../providers/learning_progress_provider.dart';
+import '../providers/subtitle_text_prefs_provider.dart';
 import '../providers/learning_settings_provider.dart';
 import '../providers/audio_library_provider.dart';
 import '../providers/learning_session/blind_listen_player_provider.dart';
@@ -755,6 +756,9 @@ class _BlindListenPlayerScreenState
                       audioItemId: widget.audioItemId,
                       bookmarkedSentenceIndices:
                           playerState.bookmarkedSentenceIndices,
+                      allSentences: ref
+                          .watch(subtitleTextPrefsProvider)
+                          .showTranslationBelow,
                     )
                   : null,
               guideTargetLocalIdx: guideTargetLocalIdx,

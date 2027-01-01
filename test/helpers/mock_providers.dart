@@ -330,6 +330,7 @@ class TestTranscriptionTaskManager extends TranscriptionTaskManager {
     String language, {
     required String accessToken,
     bool autoMergeShortSentences = false,
+    bool force = false,
   }) async {}
 
   @override

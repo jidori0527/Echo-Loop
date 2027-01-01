@@ -23,6 +23,7 @@ import '../../models/favorites_export/favorites_export_options.dart';
 import '../../models/sentence.dart';
 import '../../utils/text_normalize.dart';
 import '../source_sentence_anchor.dart';
+import '../custom_ai_config.dart';
 import '../pdf_export/common/pdf_ai_cache.dart';
 import '../pdf_export/common/pdf_transcript.dart';
 import 'favorites_export_definitions.dart';
@@ -53,20 +54,14 @@ class FavoritesExportLoader {
   final LocalDictCacheReader _readLocalDict;
 
   FavoritesExportLoader({
-    required AudioItemDao audioItemDao,
-    required BookmarkDao bookmarkDao,
-    required SavedWordDao savedWordDao,
-    required SavedSenseGroupDao savedSenseGroupDao,
-    required SentenceAiCacheDao aiCacheDao,
-    required AiDictionaryCacheReader readAiEntry,
-    required LocalDictCacheReader readLocalDict,
-  }) : _audioItemDao = audioItemDao,
-       _bookmarkDao = bookmarkDao,
-       _savedWordDao = savedWordDao,
-       _savedSenseGroupDao = savedSenseGroupDao,
-       _aiCacheDao = aiCacheDao,
-       _readAiEntry = readAiEntry,
-       _readLocalDict = readLocalDict;
+    required this._audioItemDao,
+    required this._bookmarkDao,
+    required this._savedWordDao,
+    required this._savedSenseGroupDao,
+    required this._aiCacheDao,
+    required this._readAiEntry,
+    required this._readLocalDict,
+  });
 
   /// 按选项聚合导出文档；未选中的内容类别不读取对应数据
   Future<FavoritesExportDocument> load(
@@ -76,12 +71,14 @@ class FavoritesExportLoader {
     final sentenceGroups = options.includeSentences
         ? await _loadSentenceGroups(
             includeTranslation: options.includeTranslation,
+            includeSourceAudio: options.includeSourceAudio,
             targetLanguage: targetLanguage,
           )
         : const <FavoriteSentenceGroup>[];
     final vocabulary = options.includeWords
         ? await _loadVocabulary(
             includeDefinition: options.includeDefinition,
+            includeSourceAudio: options.includeSourceAudio,
             targetLanguage: targetLanguage,
           )
         : const <FavoriteVocabularyEntry>[];
@@ -96,6 +93,7 @@ class FavoritesExportLoader {
   /// 收藏句子按来源材料分组，组序与 DAO 返回的材料名序一致
   Future<List<FavoriteSentenceGroup>> _loadSentenceGroups({
     required bool includeTranslation,
+    required bool includeSourceAudio,
     required String targetLanguage,
   }) async {
     final bookmarks = await _bookmarkDao.getAllWithAudioName();
@@ -127,6 +125,14 @@ class FavoritesExportLoader {
               FavoriteSentence(
                 text: item.bookmark.sentenceText,
                 translation: translations[item.bookmark.id],
+                audio: includeSourceAudio
+                    ? _audioClip(
+                        sourcePath: source?.audioPath,
+                        startMs: (item.bookmark.startTime * 1000).round(),
+                        endMs: (item.bookmark.endTime * 1000).round(),
+                        prefix: 'sentence',
+                      )
+                    : null,
               ),
           ],
         ),
@@ -180,14 +186,18 @@ class FavoritesExportLoader {
     return translations;
   }
 
-  /// 翻译缓存键：前句 + 本句 + 后句的上下文哈希（与运行时 getTranslationStream 一致）
+  /// 翻译缓存键：前句 + 本句 + 后句的上下文哈希 + 当前 AI 模型指纹
+  /// （与运行时 getTranslationStream 一致）
   String _translationHash(List<Sentence> sentences, int position) {
-    return translationContextHash(
-      sentences[position].text,
-      previous: position > 0 ? sentences[position - 1].text : null,
-      next: position < sentences.length - 1
-          ? sentences[position + 1].text
-          : null,
+    return withAiModelTag(
+      translationContextHash(
+        sentences[position].text,
+        previous: position > 0 ? sentences[position - 1].text : null,
+        next: position < sentences.length - 1
+            ? sentences[position + 1].text
+            : null,
+      ),
+      customAiCacheTag(),
     );
   }
 
@@ -196,6 +206,7 @@ class FavoritesExportLoader {
   /// 收藏词汇平铺，按词形字母序（不区分大小写）
   Future<List<FavoriteVocabularyEntry>> _loadVocabulary({
     required bool includeDefinition,
+    required bool includeSourceAudio,
     required String targetLanguage,
   }) async {
     final words = await _savedWordDao.getAll();
@@ -208,6 +219,8 @@ class FavoritesExportLoader {
           isPhrase: false,
           audioItemId: word.audioItemId,
           sentenceText: word.sentenceText,
+          startMs: word.sentenceStartMs,
+          endMs: word.sentenceEndMs,
         ),
       for (final group in groups)
         VocabularySeed(
@@ -216,6 +229,8 @@ class FavoritesExportLoader {
           isPhrase: true,
           audioItemId: group.audioItemId,
           sentenceText: group.sentenceText,
+          startMs: group.groupStartMs ?? group.sentenceStartMs,
+          endMs: group.groupEndMs ?? group.sentenceEndMs,
         ),
     ]..sort((a, b) => a.term.toLowerCase().compareTo(b.term.toLowerCase()));
 
@@ -235,8 +250,17 @@ class FavoritesExportLoader {
           definition: definitions[seed.key]?.definition,
           example: definitions[seed.key]?.example,
           sourceSentence: nonEmptyOrNull(seed.sentenceText),
+          formsHint: definitions[seed.key]?.formsHint,
           sourceName: sources[seed.audioItemId]?.name,
           sourceMedia: _mediaOf(sources[seed.audioItemId]),
+          audio: includeSourceAudio
+              ? _audioClip(
+                  sourcePath: sources[seed.audioItemId]?.audioPath,
+                  startMs: seed.startMs,
+                  endMs: seed.endMs,
+                  prefix: seed.isPhrase ? 'phrase' : 'word',
+                )
+              : null,
         ),
     ];
   }
@@ -251,7 +275,9 @@ class FavoritesExportLoader {
     final result = <String, WordDefinition>{};
     for (final seed in seeds) {
       final entry = await _readAiEntry(
-        seed.lookupKey,
+        // AI 词典缓存保留大小写（Essen 餐 / essen 吃）；不能用小写收藏键
+        // 去读缓存，否则会把动词释义套到名词卡片上。
+        seed.term,
         targetLanguage: targetLanguage,
       );
       final definition = entry == null ? null : definitionFromAiEntry(entry);
@@ -282,5 +308,24 @@ class FavoritesExportLoader {
     return mediaTypeForPath(source.audioPath) == MediaType.video
         ? FavoriteSourceMedia.video
         : FavoriteSourceMedia.audio;
+  }
+
+  /// 生成音频片段描述；缺素材路径或时间区间无效时返回 null
+  FavoriteAudioClip? _audioClip({
+    required String? sourcePath,
+    required int? startMs,
+    required int? endMs,
+    required String prefix,
+  }) {
+    if (sourcePath == null || sourcePath.isEmpty) return null;
+    if (startMs == null || endMs == null || endMs <= startMs) return null;
+    final digest = hashText('$prefix|$sourcePath|$startMs|$endMs')
+        .substring(0, 12);
+    return FavoriteAudioClip(
+      sourcePath: sourcePath,
+      startMs: startMs,
+      endMs: endMs,
+      fileName: 'el_${prefix}_$digest.m4a',
+    );
   }
 }

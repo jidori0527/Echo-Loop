@@ -90,15 +90,12 @@ class PodcastPreviewService {
   final Map<String, _PodcastPreviewCacheEntry> _cacheByFeedUrl = {};
 
   PodcastPreviewService({
-    required Dio dio,
-    required PodcastUrlResolver resolver,
-    required PodcastFeedParser parser,
+    required this._dio,
+    required this._resolver,
+    required this._parser,
     RefreshCoordinator<String, PodcastPreviewData>? refreshCoordinator,
     DateTime Function()? now,
-  }) : _dio = dio,
-       _resolver = resolver,
-       _parser = parser,
-       _refresh =
+  }) : _refresh =
            refreshCoordinator ??
            RefreshCoordinator<String, PodcastPreviewData>(
              now: now ?? DateTime.now,

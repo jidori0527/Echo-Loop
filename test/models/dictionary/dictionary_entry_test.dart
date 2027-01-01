@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -187,6 +189,173 @@ void main() {
         'pronunciation': {'uk': 'test', 'us': ''},
       });
       expect(entry.isEmpty, isFalse);
+    });
+  });
+
+  group('WordForm.fromJson', () {
+    test('兼容网关 label+value：Haus 冠词、第二格与复数', () {
+      final entry = DictionaryEntry.fromJson({
+        'headword': 'Haus',
+        'forms': [
+          {'label': 'Artikel', 'value': 'das'},
+          {'label': 'Genitiv', 'value': 'des Hauses'},
+          {'label': 'Plural', 'value': 'die Häuser'},
+        ],
+      });
+
+      expect(entry.forms.map((f) => f.label).toList(), [
+        'Artikel',
+        'Genitiv',
+        'Plural',
+      ]);
+      expect(entry.forms.map((f) => f.form).toList(), [
+        'das',
+        'des Hauses',
+        'die Häuser',
+      ]);
+    });
+
+    test('兼容网关 label+value：warten 动词变位与介词', () {
+      final entry = DictionaryEntry.fromJson({
+        'headword': 'warten',
+        'forms': [
+          {'label': 'Präsens (er/sie/es)', 'value': 'wartet'},
+          {'label': 'Präteritum', 'value': 'wartete'},
+          {'label': 'Partizip II', 'value': 'gewartet'},
+          {'label': 'Präposition', 'value': 'auf'},
+        ],
+      });
+
+      expect(entry.forms.map((f) => (f.label, f.form)).toList(), [
+        ('Präsens (er/sie/es)', 'wartet'),
+        ('Präteritum', 'wartete'),
+        ('Partizip II', 'gewartet'),
+        ('Präposition', 'auf'),
+      ]);
+    });
+
+    test('兼容网关 label+value：schön 比较级与最高级', () {
+      final entry = DictionaryEntry.fromJson({
+        'headword': 'schön',
+        'forms': [
+          {'label': 'Komparativ', 'value': 'schöner'},
+          {'label': 'Superlativ', 'value': 'am schönsten'},
+        ],
+      });
+
+      expect(entry.forms.map((f) => f.form).toList(), [
+        'schöner',
+        'am schönsten',
+      ]);
+      expect(entry.forms.map((f) => f.label).toList(), [
+        'Komparativ',
+        'Superlativ',
+      ]);
+    });
+
+    test('优先使用非空有效 form，旧格式保持可用', () {
+      final preferred = WordForm.fromJson({
+        'form': 'ging',
+        'label': 'Präteritum',
+        'value': 'geht',
+      });
+      expect(preferred.form, 'ging');
+      expect(preferred.label, 'Präteritum');
+
+      final legacy = WordForm.fromJson({'form': 'ran', 'label': '过去式'});
+      expect(legacy.form, 'ran');
+      expect(legacy.label, '过去式');
+
+      final padded = WordForm.fromJson({'form': '  ran  ', 'label': '过去式'});
+      expect(padded.form, 'ran');
+    });
+
+    test('form 空白或类型无效时回退 value，非字符串不会被强转', () {
+      expect(
+        WordForm.fromJson({'form': '   ', 'label': 'Artikel', 'value': 'das'})
+            .form,
+        'das',
+      );
+      expect(
+        WordForm.fromJson({
+          'form': 123,
+          'label': 'Präteritum',
+          'value': 'wartete',
+        }).form,
+        'wartete',
+      );
+      expect(
+        WordForm.fromJson({'form': false, 'label': 'Artikel', 'value': 456})
+            .form,
+        '',
+      );
+      expect(
+        WordForm.fromJson({
+          'label': 'Plural',
+          'value': ['die Häuser'],
+        }).form,
+        '',
+      );
+      expect(WordForm.fromJson({'label': 'Plural', 'value': '   '}).form, '');
+
+      final badLabel = WordForm.fromJson({'label': 7, 'value': 'das'});
+      expect(badLabel.form, 'das');
+      expect(badLabel.label, '');
+    });
+
+    test('缓存往返：网关 label+value 仍按 form/label 旧格式保存并在读回后保留', () {
+      final entry = DictionaryEntry.fromJson({
+        'headword': 'schön',
+        'forms': [
+          {'label': 'Komparativ', 'value': 'schöner'},
+          {'label': 'Superlativ', 'value': 'am schönsten'},
+        ],
+      });
+
+      final encoded = entry.toJson();
+      expect(encoded['forms'], [
+        {'form': 'schöner', 'label': 'Komparativ'},
+        {'form': 'am schönsten', 'label': 'Superlativ'},
+      ]);
+
+      final cached = DictionaryEntry.fromJson(
+        jsonDecode(jsonEncode(encoded)) as Map<String, dynamic>,
+      );
+      expect(cached.forms.map((f) => f.form).toList(), [
+        'schöner',
+        'am schönsten',
+      ]);
+      expect(cached.forms.map((f) => f.label).toList(), [
+        'Komparativ',
+        'Superlativ',
+      ]);
+    });
+
+    test('类型无效的 value 经缓存往返仍为空串，不生成伪词形', () {
+      final entry = DictionaryEntry.fromJson({
+        'headword': 'Haus',
+        'forms': [
+          {'label': 'Artikel', 'value': 123},
+        ],
+      });
+
+      final cached = DictionaryEntry.fromJson(
+        jsonDecode(jsonEncode(entry.toJson())) as Map<String, dynamic>,
+      );
+      expect(cached.forms.single.form, '');
+      expect(cached.forms.single.label, 'Artikel');
+    });
+
+    test('仅含空白或无效词形的条目不视为有可展示内容', () {
+      final entry = DictionaryEntry.fromJson({
+        'headword': 'Haus',
+        'forms': [
+          {'label': 'Artikel', 'value': '   '},
+          {'label': 'Plural', 'value': 456},
+        ],
+      });
+
+      expect(entry.isEmpty, isTrue);
     });
   });
 

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/features/podcast/podcast_feed_parser.dart';
+import 'package:xml/xml.dart';
 
 /// 构造只含一个 episode 的 RSS，[transcriptTags] 原样插入 item 中。
 String _feedWithTranscripts(String transcriptTags) =>
@@ -123,6 +124,58 @@ void main() {
       );
 
       expect(result.episodes.single.transcriptUrl, isNull);
+    });
+
+    test('多份字幕时德语版优先：英文排前也选德语 vtt', () {
+      final result = parser.parse(
+        _feedWithTranscripts(
+          '<podcast:transcript url="https://e.com/en.vtt" '
+          'type="text/vtt" language="en"/>'
+          '<podcast:transcript url="https://e.com/de.vtt" '
+          'type="text/vtt" language="de-DE"/>'
+          '<podcast:transcript url="https://e.com/fr.vtt" '
+          'type="text/vtt" language="fr"/>',
+        ),
+        feedUrl: feedUrl,
+      );
+
+      final episode = result.episodes.single;
+      expect(episode.transcriptUrl, 'https://e.com/de.vtt');
+      expect(episode.transcriptFormat, 'vtt');
+    });
+
+    test('德语版格式不支持时跳过，仍回退到第一条受支持字幕', () {
+      final result = parser.parse(
+        _feedWithTranscripts(
+          '<podcast:transcript url="https://e.com/de.json" '
+          'type="application/json" language="de"/>'
+          '<podcast:transcript url="https://e.com/en.srt" '
+          'type="application/srt" language="en"/>',
+        ),
+        feedUrl: feedUrl,
+      );
+
+      expect(result.episodes.single.transcriptUrl, 'https://e.com/en.srt');
+    });
+
+    test('isGermanTranscriptTag 识别 de / de-DE / ger / lang 属性', () {
+      final document = XmlDocument.parse(
+        '<item>'
+        '<podcast:transcript language="de"/>'
+        '<podcast:transcript language="DE-de"/>'
+        '<podcast:transcript language="ger"/>'
+        '<podcast:transcript lang="de_AT"/>'
+        '<podcast:transcript language="en"/>'
+        '</item>',
+      );
+      final tags = document.findAllElements('podcast:transcript').toList();
+      expect(tags.map(isGermanTranscriptTag).toList(), [
+        true,
+        true,
+        true,
+        true,
+        false,
+      ]);
     });
 
     test('没有字幕标签时 transcriptUrl 为 null，音频解析不受影响', () {

@@ -17,10 +17,9 @@ abstract interface class BaiduOAuthLauncher {
 class UrlLauncherBaiduOAuthLauncher implements BaiduOAuthLauncher {
   /// 构造浏览器启动器。
   const UrlLauncherBaiduOAuthLauncher({
-    TargetPlatform? platform,
-    Future<bool> Function(Uri uri, LaunchMode mode)? launch,
-  }) : _platform = platform,
-       _launch = launch;
+    this._platform,
+    this._launch,
+  });
 
   final TargetPlatform? _platform;
   final Future<bool> Function(Uri uri, LaunchMode mode)? _launch;
@@ -49,9 +48,10 @@ class UrlLauncherBaiduOAuthLauncher implements BaiduOAuthLauncher {
     try {
       final launch = _launch;
       if (launch != null) {
-        return launch(uri, mode);
+        // 必须 await：否则 try 只包住 Future 的创建，异步抛出的异常会逃过 catch。
+        return await launch(uri, mode);
       }
-      return launchUrl(uri, mode: mode);
+      return await launchUrl(uri, mode: mode);
     } catch (_) {
       return false;
     }

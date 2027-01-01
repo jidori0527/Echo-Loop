@@ -108,12 +108,16 @@ void main() {
       }
     });
 
-    test('已知限制：词首尾的非 ASCII 字母被剥掉，词中间的不受影响', () {
-      expect(normalizeWord('café'), 'caf');
-      expect(normalizeWord('résumé'), 'résum');
+    test('德语变音/重音字母在词首尾也不被剥掉', () {
+      expect(normalizeWord('café'), 'café');
+      expect(normalizeWord('résumé'), 'résumé');
       expect(normalizeWord('naïve'), 'naïve');
-      // 仍可查（含 ASCII 字母），只是查的是被剥过的词形。
+      expect(normalizeWord('Über'), 'über');
+      expect(normalizeWord('Öl'), 'öl');
+      expect(normalizeWord('süß'), 'süß');
+      // 仍可查且查的是完整德语词形。
       expect(hasDictionaryLookupContent('café'), isTrue);
+      expect(hasDictionaryLookupContent('Über'), isTrue);
     });
   });
 
@@ -167,8 +171,8 @@ void main() {
       expect(hitTexts('See e.g., the appendix.', words: {'e.g.'}), ['e.g']);
     });
 
-    test('重音字母不被修边截断（café 经归一化 caf 命中后完整标记）', () {
-      expect(hitTexts('a café, nearby', words: {'caf'}), ['café']);
+    test('重音字母不被修边截断（café 经归一化后完整命中）', () {
+      expect(hitTexts('a café, nearby', words: {'café'}), ['café']);
     });
 
     test('多词收藏词命中（滑动窗口，区间横跨词间空白）', () {

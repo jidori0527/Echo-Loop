@@ -8,6 +8,7 @@ import UIKit
 /// 放在应用工具栏上方，避免压住 Flutter `AppBar` 的左上角按钮。
 /// 旧系统（iOS 26 以下）不调用该方法，行为保持不变。
 class SceneDelegate: FlutterSceneDelegate {
+  #if compiler(>=6.2)  // Xcode 26 / iOS 26 SDK 才有 WindowingControlStyle；Xcode 16 直接跳过
   /// 返回窗口控件样式：`.minimal` 使控件位于工具栏上方。
   @available(iOS 26.0, *)
   override func preferredWindowingControlStyle(
@@ -15,4 +16,5 @@ class SceneDelegate: FlutterSceneDelegate {
   ) -> UIWindowScene.WindowingControlStyle {
     return .minimal
   }
+  #endif
 }

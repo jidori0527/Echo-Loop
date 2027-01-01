@@ -146,12 +146,15 @@ class FakeAudioLibrary extends AudioLibrary {
   }
 
   @override
-  Future<void> removeAudioItem(String id) async {
-    await removeAudioItems({id});
+  Future<void> removeAudioItem(String id, {bool keepFavorites = false}) async {
+    await removeAudioItems({id}, keepFavorites: keepFavorites);
   }
 
   @override
-  Future<void> removeAudioItems(Set<String> ids) async {
+  Future<void> removeAudioItems(
+    Set<String> ids, {
+    bool keepFavorites = false,
+  }) async {
     state = state.copyWith(
       audioItems: state.audioItems
           .where((item) => !ids.contains(item.id))

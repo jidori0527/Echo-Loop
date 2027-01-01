@@ -248,7 +248,10 @@ class _LookupDetailViewState extends ConsumerState<LookupDetailView> {
     if (!await ensureSignedInForFavorite(context: context, ref: ref)) return;
     await ref
         .read(savedWordListProvider.notifier)
-        .saveWord(word: normalizedWord);
+        .saveWord(
+          word: normalizedWord,
+          displayText: normalizeDictionaryQueryForPrompt(widget.query),
+        );
   }
 
   /// 额度用尽后打开订阅页，返回后重试当前查询。

@@ -30,7 +30,11 @@ class AppUpdateLauncher {
   Future<bool> _tryLaunch(String? url) async {
     if (url == null || url.isEmpty) return false;
     try {
-      return launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      // 必须 await：否则 try 只包住 Future 的创建，异步抛出的异常会逃过 catch。
+      return await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {
       return false;
     }

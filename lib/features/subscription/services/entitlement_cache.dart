@@ -65,8 +65,8 @@ class CachedEntitlement {
 /// 权益缓存读写。副作用（secure_storage）通过构造注入，便于测试替换。
 class EntitlementCache {
   EntitlementCache({
-    FlutterSecureStorage storage = const FlutterSecureStorage(),
-  }) : _storage = storage;
+    this._storage = const FlutterSecureStorage(),
+  });
 
   final FlutterSecureStorage _storage;
 

@@ -31,6 +31,7 @@ class ListenAndRepeatSessionState extends RepeatFlowState {
     super.intervalDuration,
     super.recordingPath,
     super.recordingScore,
+    super.recordingPassed,
     super.isReviewPlaybackActive,
     super.flowToken,
     super.controlMode,
@@ -58,6 +59,7 @@ class ListenAndRepeatSessionState extends RepeatFlowState {
       intervalDuration: flow.intervalDuration,
       recordingPath: flow.recordingPath,
       recordingScore: flow.recordingScore,
+      recordingPassed: flow.recordingPassed,
       isReviewPlaybackActive: flow.isReviewPlaybackActive,
       flowToken: flow.flowToken,
       controlMode: flow.controlMode,
@@ -80,6 +82,7 @@ class ListenAndRepeatSessionState extends RepeatFlowState {
     Duration? intervalDuration,
     Object? recordingPath = _noChange,
     Object? recordingScore = _noChange,
+    Object? recordingPassed = _noChange,
     bool? isReviewPlaybackActive,
     int? flowToken,
     RepeatControlMode? controlMode,
@@ -103,6 +106,9 @@ class ListenAndRepeatSessionState extends RepeatFlowState {
       recordingScore: identical(recordingScore, _noChange)
           ? this.recordingScore
           : recordingScore as double?,
+      recordingPassed: identical(recordingPassed, _noChange)
+          ? this.recordingPassed
+          : recordingPassed as bool?,
       isReviewPlaybackActive:
           isReviewPlaybackActive ?? this.isReviewPlaybackActive,
       flowToken: flowToken ?? this.flowToken,

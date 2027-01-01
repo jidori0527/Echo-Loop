@@ -1,8 +1,7 @@
 /// 手动查词页（全屏）。
 ///
-/// 顶部搜索框自动聚焦；输入时用本地词表做前缀建议，空输入显示最近查询。
-/// 查询一律走词典 API：词表只负责建议，不限制用户只能查词表内的词。
-/// 词表在页面存活期间加载，退出即释放（见 [wordlistProvider]）。
+/// 顶部搜索框自动聚焦；空输入显示最近查询。
+/// 查询一律走词典 API。德语版不使用英文拼写词表做前缀建议（见 _buildSuggestions）。
 library;
 
 import 'dart:async';
@@ -17,11 +16,10 @@ import '../features/chatbot/widgets/sentence_chat_button.dart';
 import '../features/auth/sign_in_required_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/dictionary/lookup_history_provider.dart';
-import '../providers/dictionary/wordlist_provider.dart';
 import '../services/app_logger.dart';
 import '../providers/saved_word_provider.dart';
-import '../services/dictionary/wordlist_index.dart';
 import '../theme/app_theme.dart';
+import '../utils/german_input_assist.dart';
 import '../utils/text_normalize.dart';
 import '../widgets/common/search_app_bar.dart';
 import '../widgets/common/svg_action_icon.dart';
@@ -104,14 +102,14 @@ class _DictionaryLookupScreenState
   }
 
   /// 每次提交查询都记入历史，包括词表与词典均未收录的词（用户期望「搜过的都在这里」）。
-  /// 同词只刷新时间，写入失败不影响查询结果展示。
+  /// 传入已清洗但保留大小写的查询词，DAO 按 normalizeWord 去重并更新为最近输入；
+  /// 写入失败不影响查询结果展示。
   void _recordHistory(String query) {
-    final normalizedWord = normalizeWord(query);
     unawaited(
       ref
           .read(lookupHistoryDaoProvider)
-          .record(normalizedWord, DateTime.now())
-          .then((_) => AppLogger.log('Lookup', '写入查词历史 词="$normalizedWord"'))
+          .record(query, DateTime.now())
+          .then((_) => AppLogger.log('Lookup', '写入查词历史 词="$query"'))
           .catchError((Object error) {
             AppLogger.log('Lookup', '写入查词历史失败: $error');
           }),
@@ -161,8 +159,6 @@ class _DictionaryLookupScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    // 进入页面即开始加载词表；页面退出后无监听者，autoDispose 释放引用。
-    ref.watch(wordlistProvider);
     final isShowingDetail = _lookedUpQuery != null && !_focusNode.hasFocus;
     final lookedUpQuery = _lookedUpQuery;
 
@@ -196,12 +192,99 @@ class _DictionaryLookupScreenState
       ),
       body: DictionaryPanelHost(
         handleBackButton: true,
-        child: isShowingDetail && lookedUpQuery != null
-            ? LookupDetailView(
-                key: ValueKey(lookedUpQuery),
-                query: lookedUpQuery,
-              )
-            : _buildSuggestionsOrHistory(theme, l10n),
+        child: Column(
+          children: [
+            if (!isShowingDetail && _focusNode.hasFocus)
+              _buildGermanInputAssist(theme),
+            Expanded(
+              child: isShowingDetail && lookedUpQuery != null
+                  ? LookupDetailView(
+                      key: ValueKey(lookedUpQuery),
+                      query: lookedUpQuery,
+                    )
+                  : _buildSuggestionsOrHistory(theme, l10n),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 编辑态德语输入辅助：变音快捷键与可选的转写建议片。
+  /// 用 TextFieldTapRegion 包住，点击辅助条不会抢走输入框焦点。
+  Widget _buildGermanInputAssist(ThemeData theme) {
+    final variants = germanTransliterationAlternatives(_controller.text);
+    return TextFieldTapRegion(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.m,
+          vertical: AppSpacing.xs,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              key: const Key('german-umlaut-bar'),
+              height: 34,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: germanQuickChars.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 6),
+                itemBuilder: (context, index) {
+                  final ch = germanQuickChars[index];
+                  return Material(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                    child: InkWell(
+                      key: Key('german-umlaut-$ch'),
+                      canRequestFocus: false,
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () {
+                        setState(() {
+                          _lookedUpQuery = null;
+                          _controller.value = insertGermanChar(
+                            _controller.value,
+                            ch,
+                          );
+                        });
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 11),
+                        child: Center(
+                          child: Text(
+                            ch,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            if (variants.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final candidate in variants)
+                      ActionChip(
+                        key: Key('german-variant-$candidate'),
+                        tooltip: candidate,
+                        label: Text(candidate),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () =>
+                            _openLookup(candidate, source: '德语变音建议'),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -231,44 +314,13 @@ class _DictionaryLookupScreenState
     if (_controller.text.trim().isEmpty) {
       return _buildHistory(theme, l10n);
     }
-    return _buildSuggestions(theme, l10n);
+    return _buildSuggestions();
   }
 
-  Widget _buildSuggestions(ThemeData theme, AppLocalizations l10n) {
-    final wordlist = ref.watch(wordlistProvider);
-    final WordlistIndex? index = wordlist.value;
-    final suggestions = index?.suggest(_controller.text) ?? const <String>[];
-    if (suggestions.isEmpty) {
-      // 无建议不阻止回车查询；仅在词表加载失败时提示用户建议不可用。
-      if (!wordlist.hasError) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.all(AppSpacing.m),
-        child: Text(
-          l10n.lookupWordlistUnavailable,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      );
-    }
-    return ListView.builder(
-      key: const Key('dictionary-lookup-suggestions'),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: suggestions.length,
-      itemBuilder: (context, index) {
-        final word = suggestions[index];
-        return ListTile(
-          leading: SvgActionIcon(
-            assetName: 'assets/icon/search.svg',
-            size: 20,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          title: Text(word),
-          onTap: () => _openLookup(word, source: '建议点击'),
-        );
-      },
-    );
+  Widget _buildSuggestions() {
+    // 德语版：上游的拼写补全词表是英文 SCOWL，已随资源一并移除；
+    // 不用于德语查词，故不加载、不提示。
+    return const SizedBox.shrink();
   }
 
   Widget _buildHistory(ThemeData theme, AppLocalizations l10n) {

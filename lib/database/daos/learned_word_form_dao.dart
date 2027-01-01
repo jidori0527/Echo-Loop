@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../utils/german_forms.dart';
 import '../app_database.dart';
 import '../tables/learned_word_forms.dart';
 
@@ -39,6 +40,7 @@ class LearnedWordFormDao extends DatabaseAccessor<AppDatabase>
         await into(learnedWordForms).insert(
           LearnedWordFormsCompanion(
             wordForm: Value(entry.key),
+            lemma: Value(germanLemma(entry.key)),
             firstLearnedAt: Value(entry.value),
           ),
           mode: InsertMode.insertOrIgnore,
@@ -54,6 +56,16 @@ class LearnedWordFormDao extends DatabaseAccessor<AppDatabase>
       learnedWordForms,
     )..addColumns([countExp])).getSingle();
     return row.read(countExp) ?? 0;
+  }
+
+  /// 获取累计唯一词元数（启发式归一去重）；词元列为空的行按原词形计。
+  Future<int> countLemmas() async {
+    final rows = await customSelect(
+      'SELECT COUNT(DISTINCT COALESCE(NULLIF(lemma, \'\'), word_form)) AS c'
+      ' FROM learned_word_forms',
+    ).get();
+    if (rows.isEmpty) return 0;
+    return rows.single.read<int>('c');
   }
 
   /// 获取指定时间范围内首次学习的词形数。

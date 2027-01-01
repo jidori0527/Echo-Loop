@@ -32,6 +32,7 @@ Future<void> showListenAndRepeatBriefingSheet({
   required int playCount,
   required Duration? difficultEstimatedDuration,
   required Duration? fullTextEstimatedDuration,
+  ListenAndRepeatScope defaultScope = ListenAndRepeatScope.fullText,
   double defaultPlaybackSpeed = 1.0,
   BriefingPauseChoice defaultPause = const BriefingPauseChoice.smart(),
   required void Function(
@@ -42,6 +43,7 @@ Future<void> showListenAndRepeatBriefingSheet({
   onStartPractice,
   void Function(double playbackSpeed, BriefingPauseChoice pause)?
   onSelectionChanged,
+  void Function(ListenAndRepeatScope scope)? onScopeChanged,
   VoidCallback? onSkip,
 }) {
   return showModalBottomSheet(
@@ -56,10 +58,12 @@ Future<void> showListenAndRepeatBriefingSheet({
       playCount: playCount,
       difficultEstimatedDuration: difficultEstimatedDuration,
       fullTextEstimatedDuration: fullTextEstimatedDuration,
+      defaultScope: defaultScope,
       defaultPlaybackSpeed: defaultPlaybackSpeed,
       defaultPause: defaultPause,
       onStartPractice: onStartPractice,
       onSelectionChanged: onSelectionChanged,
+      onScopeChanged: onScopeChanged,
       onSkip: onSkip,
     ),
   );
@@ -81,6 +85,9 @@ class ListenAndRepeatBriefingSheet extends StatefulWidget {
   /// 全文范围下的预估练习时长。
   final Duration? fullTextEstimatedDuration;
 
+  /// 默认跟读范围（德语版默认全文）。
+  final ListenAndRepeatScope defaultScope;
+
   /// 默认播放速度
   final double defaultPlaybackSpeed;
 
@@ -99,6 +106,9 @@ class ListenAndRepeatBriefingSheet extends StatefulWidget {
   final void Function(double playbackSpeed, BriefingPauseChoice pause)?
   onSelectionChanged;
 
+  /// 用户切换范围时立即回调，用于持久化范围和清理当前入口断点。
+  final void Function(ListenAndRepeatScope scope)? onScopeChanged;
+
   /// 跳过当前任务回调，提供时显示「跳过」按钮
   final VoidCallback? onSkip;
 
@@ -109,10 +119,12 @@ class ListenAndRepeatBriefingSheet extends StatefulWidget {
     required this.playCount,
     this.difficultEstimatedDuration,
     this.fullTextEstimatedDuration,
+    this.defaultScope = ListenAndRepeatScope.fullText,
     this.defaultPlaybackSpeed = 1.0,
     this.defaultPause = const BriefingPauseChoice.smart(),
     required this.onStartPractice,
     this.onSelectionChanged,
+    this.onScopeChanged,
     this.onSkip,
   });
 
@@ -125,7 +137,7 @@ class _ListenAndRepeatBriefingSheetState
     extends State<ListenAndRepeatBriefingSheet> {
   late double _playbackSpeed = widget.defaultPlaybackSpeed;
   late BriefingPauseChoice _pause = widget.defaultPause;
-  ListenAndRepeatScope _scope = ListenAndRepeatScope.difficultOnly;
+  late ListenAndRepeatScope _scope = widget.defaultScope;
 
   int get _selectedSentenceCount => switch (_scope) {
     ListenAndRepeatScope.fullText => widget.fullTextCount,
@@ -255,6 +267,7 @@ class _ListenAndRepeatBriefingSheetState
               onChanged: (value) {
                 if (value == null || value == _scope) return;
                 setState(() => _scope = value);
+                widget.onScopeChanged?.call(value);
               },
             ),
           ),

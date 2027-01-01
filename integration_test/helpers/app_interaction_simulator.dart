@@ -13,11 +13,16 @@ final class AppInteractionSimulator {
   AppInteractionSimulator(this.tester);
 
   final WidgetTester tester;
-  int _logStartIndex = 0;
+  int? _logStartIndex;
+
+  /// 在启动前记录日志基线，使启动前已发生的业务事件也纳入后续核验。
+  void markLogBaseline() {
+    _logStartIndex = AppLogger.instance.entries.length;
+  }
 
   /// 启动 App 并等待首屏异步任务进入稳定状态。
   Future<void> launch(Widget app) async {
-    _logStartIndex = AppLogger.instance.entries.length;
+    _logStartIndex ??= AppLogger.instance.entries.length;
     AppLogger.log('IntegrationSimulator', 'event=launch');
     await tester.pumpWidget(app);
     await settle();
@@ -102,7 +107,8 @@ final class AppInteractionSimulator {
   /// 获取本次启动之后产生的日志快照，供业务测试核对事件顺序和值。
   List<LogEntry> get logsSinceLaunch {
     final entries = AppLogger.instance.entries;
-    if (_logStartIndex >= entries.length) return const [];
-    return entries.sublist(_logStartIndex);
+    final start = _logStartIndex ?? 0;
+    if (start >= entries.length) return const [];
+    return entries.sublist(start);
   }
 }

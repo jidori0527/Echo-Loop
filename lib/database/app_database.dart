@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:sqlite3/common.dart' as sqlite3;
 
 import '../utils/app_data_dir.dart';
+import '../utils/german_forms.dart';
 
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,6 +42,7 @@ import 'tables/memory_review_events.dart';
 import 'tables/memory_review_queue_entries.dart';
 import 'tables/video_subtitle_masks.dart';
 import 'tables/user_sync.dart';
+import 'tables/subtitle_versions.dart';
 import '../models/study_stage.dart';
 import 'daos/audio_item_dao.dart';
 import 'daos/collection_dao.dart';
@@ -93,6 +95,7 @@ part 'app_database.g.dart';
     SyncClientStates,
     SyncMutations,
     SyncAuthoritativeRecords,
+    SubtitleVersions,
   ],
   daos: [
     AudioItemDao,
@@ -119,8 +122,13 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  /// 当前 schema 版本（静态访问，供迁移测试断言）
-  static const currentSchemaVersion = 83;
+  /// 当前 schema 版本（静态访问，供迁移测试断言）。
+  ///
+  /// 编号已对齐上游：上游 v79=合集手动排序、v80=清理字符推算词级时间戳、
+  /// v81=收藏显示文本。德语版的 lemma 列占用了 v79，所以德语版独有的
+  /// v79 保留给 lemma，上游三项顺延为 v80 / v81 / v82；v83 双边各自加了
+  /// 字幕版本表与社区统计，合并后统一到 v84（from<84 幂等补齐双方列/表）。
+  static const currentSchemaVersion = 84;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -139,6 +147,9 @@ class AppDatabase extends _$AppDatabase {
         await _ensurePodcastColumns();
         // v73 网盘订阅列在部分已升级数据库中可能缺失，启动时幂等补齐。
         await _ensureCloudSubscriptionColumns();
+        // 上游 v81 与德语版同号不同迁移：上游库升级到 v83 会跳过 lemma 补列，
+        // 打开时幂等补齐并回填（已到 v83 的坏库同样自愈）。
+        await _ensureLearnedWordFormColumns();
       },
       onUpgrade: (Migrator m, int from, int to) async {
         // v51→v52：增加整数毫秒字段，保留旧秒字段兼容历史查询。
@@ -957,6 +968,7 @@ class AppDatabase extends _$AppDatabase {
           }
         }
         // v73→v74：把既有学习时长迁移到本机拥有者行，保持升级后的合计不变。
+        // 德语版同时补网盘来源三列，并为已学词形加 lemma 列（存量行回填）。
         if (from < 74) {
           if (!await _tableExists('study_time_owner_records')) {
             await m.createTable(studyTimeOwnerRecords);
@@ -972,9 +984,47 @@ class AppDatabase extends _$AppDatabase {
               await customStatement(copyStageTotalsToLocalOwnerSql);
             }
           }
+          for (final column in [
+            'cloud_provider',
+            'cloud_account_id',
+            'cloud_folder_path',
+          ]) {
+            await _addColumnIfNotExists('collections', column, 'TEXT');
+          }
+          await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
+          if (await _tableExists('learned_word_forms')) {
+            final rows = await customSelect(
+              'SELECT id, word_form FROM learned_word_forms WHERE lemma IS NULL',
+            ).get();
+            for (final row in rows) {
+              await customUpdate(
+                'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
+                variables: [
+                  Variable<String>(germanLemma(row.read<String>('word_form'))),
+                  Variable<int>(row.read<int>('id')),
+                ],
+                updates: {learnedWordForms},
+              );
+            }
+          }
         }
         // v74→v75：记录用户是否已推迟首次同步提示。
         if (from < 75) {
+          // 德语版 v74 与上游 v74 同号不同表：补建拥有者表并迁移（幂等）。
+          if (!await _tableExists('study_time_owner_records')) {
+            await m.createTable(studyTimeOwnerRecords);
+          }
+          final ownerRows = await customSelect(
+            'SELECT 1 FROM study_time_owner_records LIMIT 1',
+          ).get();
+          if (ownerRows.isEmpty) {
+            if (await _tableExists('daily_study_records')) {
+              await customStatement(copyTotalsToLocalOwnerSql);
+            }
+            if (await _tableExists('daily_stage_study_records')) {
+              await customStatement(copyStageTotalsToLocalOwnerSql);
+            }
+          }
           await _addColumnIfNotExists(
             'sync_client_states',
             'initial_choice_deferred',
@@ -1038,29 +1088,44 @@ class AppDatabase extends _$AppDatabase {
         if (from < 78) {
           await _ensureSyncTables(m);
         }
-        // v78→v79：合集内文件支持手动排序。
+        // v78→v79：德语版 lemma 列（上游同版本号 v79 是 item_order_mode，被 lemma 占用）。
         if (from < 79) {
+          await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
+          if (await _tableExists('learned_word_forms')) {
+            final rows = await customSelect(
+              'SELECT id, word_form FROM learned_word_forms WHERE lemma IS NULL',
+            ).get();
+            for (final row in rows) {
+              await customUpdate(
+                'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
+                variables: [
+                  Variable<String>(germanLemma(row.read<String>('word_form'))),
+                  Variable<int>(row.read<int>('id')),
+                ],
+                updates: {learnedWordForms},
+              );
+            }
+          }
+        }
+        // v79→v80：合集内文件支持手动排序（= 上游 v79 的内容，德语版顺延到 80）。
+        if (from < 80) {
           await _addColumnIfNotExists(
             'collections',
             'item_order_mode',
             "TEXT NOT NULL DEFAULT 'automatic'",
           );
         }
-        // v79→v80：导入字幕与旧版设备转录的词级时间戳都是按字符长度推算的，不再使用；
-        // 清除后，这两类素材中留存的词级时间戳只会来自字幕文件本身。
-        // 0 / 2 为 TranscriptSource.local / device；AI 转录（1）与来源未知的行不动。
-        if (from < 80 && await _tableExists('audio_items')) {
+        // v80→v81：清除按字符长度推算的词级时间戳（= 上游 v80；留存的只来自字幕文件）。
+        // 0 / 2 = local / device；AI 转录（1）与来源未知的行不动。
+        if (from < 81 && await _tableExists('audio_items')) {
           await customStatement(
             'UPDATE audio_items SET word_timestamps_json = NULL '
             'WHERE transcript_source IN (0, 2)',
           );
         }
-        // v80→v81：收藏单词与词组支持编辑显示文本。
-        if (from < 81) {
-          await _addColumnIfNotExists('saved_words', 'display_text', 'TEXT');
-        }
-        // v81→v82：缓存社区文件的内容标签与关键词汇。
+        // v81→v82：收藏显示文本 + 社区文件内容标签/关键词汇。
         if (from < 82) {
+          await _addColumnIfNotExists('saved_words', 'display_text', 'TEXT');
           await _addColumnIfNotExists(
             'audio_items',
             'community_tags_json',
@@ -1072,8 +1137,11 @@ class AppDatabase extends _$AppDatabase {
             'TEXT',
           );
         }
-        // v82→v83：缓存社区合集的词汇量与难度区间。
+        // v82→v83：字幕历史版本表 + 社区合集词汇量/难度区间。
         if (from < 83) {
+          if (!await _tableExists('subtitle_versions')) {
+            await m.createTable(subtitleVersions);
+          }
           await _addColumnIfNotExists(
             'collections',
             'vocabulary_count',
@@ -1081,6 +1149,29 @@ class AppDatabase extends _$AppDatabase {
           );
           await _addColumnIfNotExists('collections', 'difficulty_min', 'TEXT');
           await _addColumnIfNotExists('collections', 'difficulty_max', 'TEXT');
+        }
+        // v83→v84：双边 v83 分叉的幂等补齐（德语版库与上游库都能收敛到同一 schema）。
+        if (from < 84) {
+          await _addColumnIfNotExists(
+            'audio_items',
+            'community_tags_json',
+            'TEXT',
+          );
+          await _addColumnIfNotExists(
+            'audio_items',
+            'key_vocabulary_json',
+            'TEXT',
+          );
+          await _addColumnIfNotExists(
+            'collections',
+            'vocabulary_count',
+            'INTEGER',
+          );
+          await _addColumnIfNotExists('collections', 'difficulty_min', 'TEXT');
+          await _addColumnIfNotExists('collections', 'difficulty_max', 'TEXT');
+          if (!await _tableExists('subtitle_versions')) {
+            await m.createTable(subtitleVersions);
+          }
         }
       },
     );
@@ -1714,6 +1805,33 @@ class AppDatabase extends _$AppDatabase {
       'cloud_folder_path',
     ]) {
       await _addColumnIfNotExists('collections', column, 'TEXT');
+    }
+  }
+
+  /// 确保已学词形表有 lemma 列并回填存量词元。
+  ///
+  /// 德语版 v79 给 learned_word_forms 加 lemma 用的是 `from < 74`，上游库
+  /// 从 v81 升到 v83 时该分支不会执行，countLemmas 会报 no such column: lemma。
+  /// 这里不依赖升级回调，每次打开都做一次幂等检查。
+  Future<void> _ensureLearnedWordFormColumns() async {
+    if (!await _tableExists('learned_word_forms')) return;
+    await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
+    // 不仅补 NULL：词元启发式规则收紧后（如 Küchen/Kuchen 不再合并），
+    // 旧版本写入的 lemma 也要按当前规则重算，否则同一单词会被拆成两个统计单元。
+    final rows = await customSelect(
+      'SELECT id, word_form, lemma FROM learned_word_forms',
+    ).get();
+    for (final row in rows) {
+      final expected = germanLemma(row.read<String>('word_form'));
+      if (row.read<String?>('lemma') == expected) continue;
+      await customUpdate(
+        'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
+        variables: [
+          Variable<String>(expected),
+          Variable<int>(row.read<int>('id')),
+        ],
+        updates: {learnedWordForms},
+      );
     }
   }
 

@@ -41,12 +41,10 @@ bool _isDictionaryHeadwordKey(String key) => !key.contains(' ');
 /// 在线词典服务
 class DictionaryService {
   DictionaryService({
-    required DictionaryCacheDao cacheDao,
-    required Dio dio,
-    required String dictId,
-  }) : _cacheDao = cacheDao,
-       _dio = dio,
-       _dictId = dictId;
+    required this._cacheDao,
+    required this._dio,
+    required this._dictId,
+  });
 
   final DictionaryCacheDao _cacheDao;
   final Dio _dio;

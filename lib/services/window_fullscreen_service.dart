@@ -84,8 +84,7 @@ class WindowManagerFullscreenController implements WindowFullscreenController {
 
 /// macOS 窗口全屏桥接。
 class WindowFullscreenService implements WindowFullscreenController {
-  WindowFullscreenService({MethodChannel channel = _defaultChannel})
-    : _channel = channel {
+  WindowFullscreenService({this._channel = _defaultChannel}) {
     _channel.setMethodCallHandler(_handlePlatformCall);
   }
 

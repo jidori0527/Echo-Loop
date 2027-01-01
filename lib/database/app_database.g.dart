@@ -8990,23 +8990,23 @@ class $SavedWordsTable extends SavedWords
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
-  static const VerificationMeta _memorySubjectIdMeta = const VerificationMeta(
-    'memorySubjectId',
-  );
-  @override
-  late final GeneratedColumn<String> memorySubjectId = GeneratedColumn<String>(
-    'memory_subject_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
   static const VerificationMeta _displayTextMeta = const VerificationMeta(
     'displayText',
   );
   @override
   late final GeneratedColumn<String> displayText = GeneratedColumn<String>(
     'display_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _memorySubjectIdMeta = const VerificationMeta(
+    'memorySubjectId',
+  );
+  @override
+  late final GeneratedColumn<String> memorySubjectId = GeneratedColumn<String>(
+    'memory_subject_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -9159,8 +9159,8 @@ class $SavedWordsTable extends SavedWords
   List<GeneratedColumn> get $columns => [
     id,
     word,
-    memorySubjectId,
     displayText,
+    memorySubjectId,
     audioItemId,
     sentenceText,
     sentenceStartMs,
@@ -9197,21 +9197,21 @@ class $SavedWordsTable extends SavedWords
     } else if (isInserting) {
       context.missing(_wordMeta);
     }
-    if (data.containsKey('memory_subject_id')) {
-      context.handle(
-        _memorySubjectIdMeta,
-        memorySubjectId.isAcceptableOrUnknown(
-          data['memory_subject_id']!,
-          _memorySubjectIdMeta,
-        ),
-      );
-    }
     if (data.containsKey('display_text')) {
       context.handle(
         _displayTextMeta,
         displayText.isAcceptableOrUnknown(
           data['display_text']!,
           _displayTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('memory_subject_id')) {
+      context.handle(
+        _memorySubjectIdMeta,
+        memorySubjectId.isAcceptableOrUnknown(
+          data['memory_subject_id']!,
+          _memorySubjectIdMeta,
         ),
       );
     }
@@ -9329,13 +9329,13 @@ class $SavedWordsTable extends SavedWords
         DriftSqlType.string,
         data['${effectivePrefix}word'],
       )!,
-      memorySubjectId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}memory_subject_id'],
-      ),
       displayText: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}display_text'],
+      ),
+      memorySubjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}memory_subject_id'],
       ),
       audioItemId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -9401,15 +9401,13 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   /// 单词原形（小写，lemmatized），全局唯一
   final String word;
 
+  /// 用户编辑后的展示文本（null 时展示原形）；与上游 v81 列对齐
+  final String? displayText;
+
   /// 稳定关联 FSRS 调度快照的业务主体 ID（不可变 UUID）。
   ///
   /// 与 [word] 解耦：调度身份不依赖可编辑/可合并的展示文本。
   final String? memorySubjectId;
-
-  /// 用户编辑后的显示文本；从未编辑过时为空，显示 [word]。
-  ///
-  /// 只影响展示、朗读和查词；去重、正文标记与同步仍以 [word] 为键。
-  final String? displayText;
 
   /// 来源音频 ID，FK → audio_items，删除素材时收藏先随之删除，置空仅作兜底
   final String? audioItemId;
@@ -9449,8 +9447,8 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   const SavedWord({
     required this.id,
     required this.word,
-    this.memorySubjectId,
     this.displayText,
+    this.memorySubjectId,
     this.audioItemId,
     this.sentenceText,
     this.sentenceStartMs,
@@ -9469,11 +9467,11 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['word'] = Variable<String>(word);
-    if (!nullToAbsent || memorySubjectId != null) {
-      map['memory_subject_id'] = Variable<String>(memorySubjectId);
-    }
     if (!nullToAbsent || displayText != null) {
       map['display_text'] = Variable<String>(displayText);
+    }
+    if (!nullToAbsent || memorySubjectId != null) {
+      map['memory_subject_id'] = Variable<String>(memorySubjectId);
     }
     if (!nullToAbsent || audioItemId != null) {
       map['audio_item_id'] = Variable<String>(audioItemId);
@@ -9506,12 +9504,12 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return SavedWordsCompanion(
       id: Value(id),
       word: Value(word),
-      memorySubjectId: memorySubjectId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(memorySubjectId),
       displayText: displayText == null && nullToAbsent
           ? const Value.absent()
           : Value(displayText),
+      memorySubjectId: memorySubjectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(memorySubjectId),
       audioItemId: audioItemId == null && nullToAbsent
           ? const Value.absent()
           : Value(audioItemId),
@@ -9547,8 +9545,8 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return SavedWord(
       id: serializer.fromJson<int>(json['id']),
       word: serializer.fromJson<String>(json['word']),
-      memorySubjectId: serializer.fromJson<String?>(json['memorySubjectId']),
       displayText: serializer.fromJson<String?>(json['displayText']),
+      memorySubjectId: serializer.fromJson<String?>(json['memorySubjectId']),
       audioItemId: serializer.fromJson<String?>(json['audioItemId']),
       sentenceText: serializer.fromJson<String?>(json['sentenceText']),
       sentenceStartMs: serializer.fromJson<int?>(json['sentenceStartMs']),
@@ -9569,8 +9567,8 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'word': serializer.toJson<String>(word),
-      'memorySubjectId': serializer.toJson<String?>(memorySubjectId),
       'displayText': serializer.toJson<String?>(displayText),
+      'memorySubjectId': serializer.toJson<String?>(memorySubjectId),
       'audioItemId': serializer.toJson<String?>(audioItemId),
       'sentenceText': serializer.toJson<String?>(sentenceText),
       'sentenceStartMs': serializer.toJson<int?>(sentenceStartMs),
@@ -9589,8 +9587,8 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   SavedWord copyWith({
     int? id,
     String? word,
-    Value<String?> memorySubjectId = const Value.absent(),
     Value<String?> displayText = const Value.absent(),
+    Value<String?> memorySubjectId = const Value.absent(),
     Value<String?> audioItemId = const Value.absent(),
     Value<String?> sentenceText = const Value.absent(),
     Value<int?> sentenceStartMs = const Value.absent(),
@@ -9606,10 +9604,10 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   }) => SavedWord(
     id: id ?? this.id,
     word: word ?? this.word,
+    displayText: displayText.present ? displayText.value : this.displayText,
     memorySubjectId: memorySubjectId.present
         ? memorySubjectId.value
         : this.memorySubjectId,
-    displayText: displayText.present ? displayText.value : this.displayText,
     audioItemId: audioItemId.present ? audioItemId.value : this.audioItemId,
     sentenceText: sentenceText.present ? sentenceText.value : this.sentenceText,
     sentenceStartMs: sentenceStartMs.present
@@ -9633,12 +9631,12 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return SavedWord(
       id: data.id.present ? data.id.value : this.id,
       word: data.word.present ? data.word.value : this.word,
-      memorySubjectId: data.memorySubjectId.present
-          ? data.memorySubjectId.value
-          : this.memorySubjectId,
       displayText: data.displayText.present
           ? data.displayText.value
           : this.displayText,
+      memorySubjectId: data.memorySubjectId.present
+          ? data.memorySubjectId.value
+          : this.memorySubjectId,
       audioItemId: data.audioItemId.present
           ? data.audioItemId.value
           : this.audioItemId,
@@ -9677,8 +9675,8 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
     return (StringBuffer('SavedWord(')
           ..write('id: $id, ')
           ..write('word: $word, ')
-          ..write('memorySubjectId: $memorySubjectId, ')
           ..write('displayText: $displayText, ')
+          ..write('memorySubjectId: $memorySubjectId, ')
           ..write('audioItemId: $audioItemId, ')
           ..write('sentenceText: $sentenceText, ')
           ..write('sentenceStartMs: $sentenceStartMs, ')
@@ -9699,8 +9697,8 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
   int get hashCode => Object.hash(
     id,
     word,
-    memorySubjectId,
     displayText,
+    memorySubjectId,
     audioItemId,
     sentenceText,
     sentenceStartMs,
@@ -9720,8 +9718,8 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
       (other is SavedWord &&
           other.id == this.id &&
           other.word == this.word &&
-          other.memorySubjectId == this.memorySubjectId &&
           other.displayText == this.displayText &&
+          other.memorySubjectId == this.memorySubjectId &&
           other.audioItemId == this.audioItemId &&
           other.sentenceText == this.sentenceText &&
           other.sentenceStartMs == this.sentenceStartMs &&
@@ -9739,8 +9737,8 @@ class SavedWord extends DataClass implements Insertable<SavedWord> {
 class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   final Value<int> id;
   final Value<String> word;
-  final Value<String?> memorySubjectId;
   final Value<String?> displayText;
+  final Value<String?> memorySubjectId;
   final Value<String?> audioItemId;
   final Value<String?> sentenceText;
   final Value<int?> sentenceStartMs;
@@ -9756,8 +9754,8 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   const SavedWordsCompanion({
     this.id = const Value.absent(),
     this.word = const Value.absent(),
-    this.memorySubjectId = const Value.absent(),
     this.displayText = const Value.absent(),
+    this.memorySubjectId = const Value.absent(),
     this.audioItemId = const Value.absent(),
     this.sentenceText = const Value.absent(),
     this.sentenceStartMs = const Value.absent(),
@@ -9774,8 +9772,8 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   SavedWordsCompanion.insert({
     this.id = const Value.absent(),
     required String word,
-    this.memorySubjectId = const Value.absent(),
     this.displayText = const Value.absent(),
+    this.memorySubjectId = const Value.absent(),
     this.audioItemId = const Value.absent(),
     this.sentenceText = const Value.absent(),
     this.sentenceStartMs = const Value.absent(),
@@ -9794,8 +9792,8 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   static Insertable<SavedWord> custom({
     Expression<int>? id,
     Expression<String>? word,
-    Expression<String>? memorySubjectId,
     Expression<String>? displayText,
+    Expression<String>? memorySubjectId,
     Expression<String>? audioItemId,
     Expression<String>? sentenceText,
     Expression<int>? sentenceStartMs,
@@ -9812,8 +9810,8 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (word != null) 'word': word,
-      if (memorySubjectId != null) 'memory_subject_id': memorySubjectId,
       if (displayText != null) 'display_text': displayText,
+      if (memorySubjectId != null) 'memory_subject_id': memorySubjectId,
       if (audioItemId != null) 'audio_item_id': audioItemId,
       if (sentenceText != null) 'sentence_text': sentenceText,
       if (sentenceStartMs != null) 'sentence_start_ms': sentenceStartMs,
@@ -9832,8 +9830,8 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
   SavedWordsCompanion copyWith({
     Value<int>? id,
     Value<String>? word,
-    Value<String?>? memorySubjectId,
     Value<String?>? displayText,
+    Value<String?>? memorySubjectId,
     Value<String?>? audioItemId,
     Value<String?>? sentenceText,
     Value<int?>? sentenceStartMs,
@@ -9850,8 +9848,8 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
     return SavedWordsCompanion(
       id: id ?? this.id,
       word: word ?? this.word,
-      memorySubjectId: memorySubjectId ?? this.memorySubjectId,
       displayText: displayText ?? this.displayText,
+      memorySubjectId: memorySubjectId ?? this.memorySubjectId,
       audioItemId: audioItemId ?? this.audioItemId,
       sentenceText: sentenceText ?? this.sentenceText,
       sentenceStartMs: sentenceStartMs ?? this.sentenceStartMs,
@@ -9876,11 +9874,11 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
     if (word.present) {
       map['word'] = Variable<String>(word.value);
     }
-    if (memorySubjectId.present) {
-      map['memory_subject_id'] = Variable<String>(memorySubjectId.value);
-    }
     if (displayText.present) {
       map['display_text'] = Variable<String>(displayText.value);
+    }
+    if (memorySubjectId.present) {
+      map['memory_subject_id'] = Variable<String>(memorySubjectId.value);
     }
     if (audioItemId.present) {
       map['audio_item_id'] = Variable<String>(audioItemId.value);
@@ -9926,8 +9924,8 @@ class SavedWordsCompanion extends UpdateCompanion<SavedWord> {
     return (StringBuffer('SavedWordsCompanion(')
           ..write('id: $id, ')
           ..write('word: $word, ')
-          ..write('memorySubjectId: $memorySubjectId, ')
           ..write('displayText: $displayText, ')
+          ..write('memorySubjectId: $memorySubjectId, ')
           ..write('audioItemId: $audioItemId, ')
           ..write('sentenceText: $sentenceText, ')
           ..write('sentenceStartMs: $sentenceStartMs, ')
@@ -11073,6 +11071,15 @@ class $LearnedWordFormsTable extends LearnedWordForms
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _lemmaMeta = const VerificationMeta('lemma');
+  @override
+  late final GeneratedColumn<String> lemma = GeneratedColumn<String>(
+    'lemma',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _firstLearnedAtMeta = const VerificationMeta(
     'firstLearnedAt',
   );
@@ -11086,7 +11093,7 @@ class $LearnedWordFormsTable extends LearnedWordForms
         requiredDuringInsert: true,
       );
   @override
-  List<GeneratedColumn> get $columns => [id, wordForm, firstLearnedAt];
+  List<GeneratedColumn> get $columns => [id, wordForm, lemma, firstLearnedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -11109,6 +11116,12 @@ class $LearnedWordFormsTable extends LearnedWordForms
       );
     } else if (isInserting) {
       context.missing(_wordFormMeta);
+    }
+    if (data.containsKey('lemma')) {
+      context.handle(
+        _lemmaMeta,
+        lemma.isAcceptableOrUnknown(data['lemma']!, _lemmaMeta),
+      );
     }
     if (data.containsKey('first_learned_at')) {
       context.handle(
@@ -11138,6 +11151,10 @@ class $LearnedWordFormsTable extends LearnedWordForms
         DriftSqlType.string,
         data['${effectivePrefix}word_form'],
       )!,
+      lemma: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lemma'],
+      ),
       firstLearnedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}first_learned_at'],
@@ -11158,11 +11175,15 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
   /// 统一清洗后的小写词形，全局唯一
   final String wordForm;
 
+  /// 启发式词元（germanLemma 折叠结果）；存量行迁移时回填。
+  final String? lemma;
+
   /// 首次学习时间
   final DateTime firstLearnedAt;
   const LearnedWordForm({
     required this.id,
     required this.wordForm,
+    this.lemma,
     required this.firstLearnedAt,
   });
   @override
@@ -11170,6 +11191,9 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['word_form'] = Variable<String>(wordForm);
+    if (!nullToAbsent || lemma != null) {
+      map['lemma'] = Variable<String>(lemma);
+    }
     map['first_learned_at'] = Variable<DateTime>(firstLearnedAt);
     return map;
   }
@@ -11178,6 +11202,9 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     return LearnedWordFormsCompanion(
       id: Value(id),
       wordForm: Value(wordForm),
+      lemma: lemma == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lemma),
       firstLearnedAt: Value(firstLearnedAt),
     );
   }
@@ -11190,6 +11217,7 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     return LearnedWordForm(
       id: serializer.fromJson<int>(json['id']),
       wordForm: serializer.fromJson<String>(json['wordForm']),
+      lemma: serializer.fromJson<String?>(json['lemma']),
       firstLearnedAt: serializer.fromJson<DateTime>(json['firstLearnedAt']),
     );
   }
@@ -11199,6 +11227,7 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'wordForm': serializer.toJson<String>(wordForm),
+      'lemma': serializer.toJson<String?>(lemma),
       'firstLearnedAt': serializer.toJson<DateTime>(firstLearnedAt),
     };
   }
@@ -11206,16 +11235,19 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
   LearnedWordForm copyWith({
     int? id,
     String? wordForm,
+    Value<String?> lemma = const Value.absent(),
     DateTime? firstLearnedAt,
   }) => LearnedWordForm(
     id: id ?? this.id,
     wordForm: wordForm ?? this.wordForm,
+    lemma: lemma.present ? lemma.value : this.lemma,
     firstLearnedAt: firstLearnedAt ?? this.firstLearnedAt,
   );
   LearnedWordForm copyWithCompanion(LearnedWordFormsCompanion data) {
     return LearnedWordForm(
       id: data.id.present ? data.id.value : this.id,
       wordForm: data.wordForm.present ? data.wordForm.value : this.wordForm,
+      lemma: data.lemma.present ? data.lemma.value : this.lemma,
       firstLearnedAt: data.firstLearnedAt.present
           ? data.firstLearnedAt.value
           : this.firstLearnedAt,
@@ -11227,45 +11259,52 @@ class LearnedWordForm extends DataClass implements Insertable<LearnedWordForm> {
     return (StringBuffer('LearnedWordForm(')
           ..write('id: $id, ')
           ..write('wordForm: $wordForm, ')
+          ..write('lemma: $lemma, ')
           ..write('firstLearnedAt: $firstLearnedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, wordForm, firstLearnedAt);
+  int get hashCode => Object.hash(id, wordForm, lemma, firstLearnedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is LearnedWordForm &&
           other.id == this.id &&
           other.wordForm == this.wordForm &&
+          other.lemma == this.lemma &&
           other.firstLearnedAt == this.firstLearnedAt);
 }
 
 class LearnedWordFormsCompanion extends UpdateCompanion<LearnedWordForm> {
   final Value<int> id;
   final Value<String> wordForm;
+  final Value<String?> lemma;
   final Value<DateTime> firstLearnedAt;
   const LearnedWordFormsCompanion({
     this.id = const Value.absent(),
     this.wordForm = const Value.absent(),
+    this.lemma = const Value.absent(),
     this.firstLearnedAt = const Value.absent(),
   });
   LearnedWordFormsCompanion.insert({
     this.id = const Value.absent(),
     required String wordForm,
+    this.lemma = const Value.absent(),
     required DateTime firstLearnedAt,
   }) : wordForm = Value(wordForm),
        firstLearnedAt = Value(firstLearnedAt);
   static Insertable<LearnedWordForm> custom({
     Expression<int>? id,
     Expression<String>? wordForm,
+    Expression<String>? lemma,
     Expression<DateTime>? firstLearnedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (wordForm != null) 'word_form': wordForm,
+      if (lemma != null) 'lemma': lemma,
       if (firstLearnedAt != null) 'first_learned_at': firstLearnedAt,
     });
   }
@@ -11273,11 +11312,13 @@ class LearnedWordFormsCompanion extends UpdateCompanion<LearnedWordForm> {
   LearnedWordFormsCompanion copyWith({
     Value<int>? id,
     Value<String>? wordForm,
+    Value<String?>? lemma,
     Value<DateTime>? firstLearnedAt,
   }) {
     return LearnedWordFormsCompanion(
       id: id ?? this.id,
       wordForm: wordForm ?? this.wordForm,
+      lemma: lemma ?? this.lemma,
       firstLearnedAt: firstLearnedAt ?? this.firstLearnedAt,
     );
   }
@@ -11291,6 +11332,9 @@ class LearnedWordFormsCompanion extends UpdateCompanion<LearnedWordForm> {
     if (wordForm.present) {
       map['word_form'] = Variable<String>(wordForm.value);
     }
+    if (lemma.present) {
+      map['lemma'] = Variable<String>(lemma.value);
+    }
     if (firstLearnedAt.present) {
       map['first_learned_at'] = Variable<DateTime>(firstLearnedAt.value);
     }
@@ -11302,6 +11346,7 @@ class LearnedWordFormsCompanion extends UpdateCompanion<LearnedWordForm> {
     return (StringBuffer('LearnedWordFormsCompanion(')
           ..write('id: $id, ')
           ..write('wordForm: $wordForm, ')
+          ..write('lemma: $lemma, ')
           ..write('firstLearnedAt: $firstLearnedAt')
           ..write(')'))
         .toString();
@@ -18736,6 +18781,612 @@ class SyncAuthoritativeRecordsCompanion
   }
 }
 
+class $SubtitleVersionsTable extends SubtitleVersions
+    with TableInfo<$SubtitleVersionsTable, SubtitleVersion> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SubtitleVersionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _audioItemIdMeta = const VerificationMeta(
+    'audioItemId',
+  );
+  @override
+  late final GeneratedColumn<String> audioItemId = GeneratedColumn<String>(
+    'audio_item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _transcriptSrtMeta = const VerificationMeta(
+    'transcriptSrt',
+  );
+  @override
+  late final GeneratedColumn<String> transcriptSrt = GeneratedColumn<String>(
+    'transcript_srt',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wordTimestampsJsonMeta =
+      const VerificationMeta('wordTimestampsJson');
+  @override
+  late final GeneratedColumn<String> wordTimestampsJson =
+      GeneratedColumn<String>(
+        'word_timestamps_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _sentenceCountMeta = const VerificationMeta(
+    'sentenceCount',
+  );
+  @override
+  late final GeneratedColumn<int> sentenceCount = GeneratedColumn<int>(
+    'sentence_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _wordCountMeta = const VerificationMeta(
+    'wordCount',
+  );
+  @override
+  late final GeneratedColumn<int> wordCount = GeneratedColumn<int>(
+    'word_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _transcriptSourceMeta = const VerificationMeta(
+    'transcriptSource',
+  );
+  @override
+  late final GeneratedColumn<int> transcriptSource = GeneratedColumn<int>(
+    'transcript_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transcriptLanguageMeta =
+      const VerificationMeta('transcriptLanguage');
+  @override
+  late final GeneratedColumn<String> transcriptLanguage =
+      GeneratedColumn<String>(
+        'transcript_language',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    audioItemId,
+    transcriptSrt,
+    wordTimestampsJson,
+    sentenceCount,
+    wordCount,
+    transcriptSource,
+    transcriptLanguage,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'subtitle_versions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SubtitleVersion> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('audio_item_id')) {
+      context.handle(
+        _audioItemIdMeta,
+        audioItemId.isAcceptableOrUnknown(
+          data['audio_item_id']!,
+          _audioItemIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_audioItemIdMeta);
+    }
+    if (data.containsKey('transcript_srt')) {
+      context.handle(
+        _transcriptSrtMeta,
+        transcriptSrt.isAcceptableOrUnknown(
+          data['transcript_srt']!,
+          _transcriptSrtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transcriptSrtMeta);
+    }
+    if (data.containsKey('word_timestamps_json')) {
+      context.handle(
+        _wordTimestampsJsonMeta,
+        wordTimestampsJson.isAcceptableOrUnknown(
+          data['word_timestamps_json']!,
+          _wordTimestampsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sentence_count')) {
+      context.handle(
+        _sentenceCountMeta,
+        sentenceCount.isAcceptableOrUnknown(
+          data['sentence_count']!,
+          _sentenceCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('word_count')) {
+      context.handle(
+        _wordCountMeta,
+        wordCount.isAcceptableOrUnknown(data['word_count']!, _wordCountMeta),
+      );
+    }
+    if (data.containsKey('transcript_source')) {
+      context.handle(
+        _transcriptSourceMeta,
+        transcriptSource.isAcceptableOrUnknown(
+          data['transcript_source']!,
+          _transcriptSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transcript_language')) {
+      context.handle(
+        _transcriptLanguageMeta,
+        transcriptLanguage.isAcceptableOrUnknown(
+          data['transcript_language']!,
+          _transcriptLanguageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SubtitleVersion map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SubtitleVersion(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      audioItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_item_id'],
+      )!,
+      transcriptSrt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transcript_srt'],
+      )!,
+      wordTimestampsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}word_timestamps_json'],
+      ),
+      sentenceCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sentence_count'],
+      )!,
+      wordCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}word_count'],
+      )!,
+      transcriptSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}transcript_source'],
+      ),
+      transcriptLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transcript_language'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SubtitleVersionsTable createAlias(String alias) {
+    return $SubtitleVersionsTable(attachedDatabase, alias);
+  }
+}
+
+class SubtitleVersion extends DataClass implements Insertable<SubtitleVersion> {
+  final int id;
+
+  /// 关联的音频条目 id（audio_items.id）。
+  final String audioItemId;
+
+  /// 该版本的字幕完整 SRT 文本。
+  final String transcriptSrt;
+
+  /// 该版本的字幕词级时间戳 JSON（可能为空，如编辑后无词级数据）。
+  final String? wordTimestampsJson;
+
+  /// 该版本的句子数（恢复时同步回 audio_items）。
+  final int sentenceCount;
+
+  /// 该版本的单词数（恢复时同步回 audio_items）。
+  final int wordCount;
+
+  /// 该版本的字幕来源：0=local, 1=ai（可能为空）。
+  final int? transcriptSource;
+
+  /// 该版本的字幕语言（如 'de' / 'multi'，可能为空）。
+  final String? transcriptLanguage;
+
+  /// 快照创建时间（UTC）。
+  final DateTime createdAt;
+  const SubtitleVersion({
+    required this.id,
+    required this.audioItemId,
+    required this.transcriptSrt,
+    this.wordTimestampsJson,
+    required this.sentenceCount,
+    required this.wordCount,
+    this.transcriptSource,
+    this.transcriptLanguage,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['audio_item_id'] = Variable<String>(audioItemId);
+    map['transcript_srt'] = Variable<String>(transcriptSrt);
+    if (!nullToAbsent || wordTimestampsJson != null) {
+      map['word_timestamps_json'] = Variable<String>(wordTimestampsJson);
+    }
+    map['sentence_count'] = Variable<int>(sentenceCount);
+    map['word_count'] = Variable<int>(wordCount);
+    if (!nullToAbsent || transcriptSource != null) {
+      map['transcript_source'] = Variable<int>(transcriptSource);
+    }
+    if (!nullToAbsent || transcriptLanguage != null) {
+      map['transcript_language'] = Variable<String>(transcriptLanguage);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SubtitleVersionsCompanion toCompanion(bool nullToAbsent) {
+    return SubtitleVersionsCompanion(
+      id: Value(id),
+      audioItemId: Value(audioItemId),
+      transcriptSrt: Value(transcriptSrt),
+      wordTimestampsJson: wordTimestampsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(wordTimestampsJson),
+      sentenceCount: Value(sentenceCount),
+      wordCount: Value(wordCount),
+      transcriptSource: transcriptSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transcriptSource),
+      transcriptLanguage: transcriptLanguage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transcriptLanguage),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SubtitleVersion.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SubtitleVersion(
+      id: serializer.fromJson<int>(json['id']),
+      audioItemId: serializer.fromJson<String>(json['audioItemId']),
+      transcriptSrt: serializer.fromJson<String>(json['transcriptSrt']),
+      wordTimestampsJson: serializer.fromJson<String?>(
+        json['wordTimestampsJson'],
+      ),
+      sentenceCount: serializer.fromJson<int>(json['sentenceCount']),
+      wordCount: serializer.fromJson<int>(json['wordCount']),
+      transcriptSource: serializer.fromJson<int?>(json['transcriptSource']),
+      transcriptLanguage: serializer.fromJson<String?>(
+        json['transcriptLanguage'],
+      ),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'audioItemId': serializer.toJson<String>(audioItemId),
+      'transcriptSrt': serializer.toJson<String>(transcriptSrt),
+      'wordTimestampsJson': serializer.toJson<String?>(wordTimestampsJson),
+      'sentenceCount': serializer.toJson<int>(sentenceCount),
+      'wordCount': serializer.toJson<int>(wordCount),
+      'transcriptSource': serializer.toJson<int?>(transcriptSource),
+      'transcriptLanguage': serializer.toJson<String?>(transcriptLanguage),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SubtitleVersion copyWith({
+    int? id,
+    String? audioItemId,
+    String? transcriptSrt,
+    Value<String?> wordTimestampsJson = const Value.absent(),
+    int? sentenceCount,
+    int? wordCount,
+    Value<int?> transcriptSource = const Value.absent(),
+    Value<String?> transcriptLanguage = const Value.absent(),
+    DateTime? createdAt,
+  }) => SubtitleVersion(
+    id: id ?? this.id,
+    audioItemId: audioItemId ?? this.audioItemId,
+    transcriptSrt: transcriptSrt ?? this.transcriptSrt,
+    wordTimestampsJson: wordTimestampsJson.present
+        ? wordTimestampsJson.value
+        : this.wordTimestampsJson,
+    sentenceCount: sentenceCount ?? this.sentenceCount,
+    wordCount: wordCount ?? this.wordCount,
+    transcriptSource: transcriptSource.present
+        ? transcriptSource.value
+        : this.transcriptSource,
+    transcriptLanguage: transcriptLanguage.present
+        ? transcriptLanguage.value
+        : this.transcriptLanguage,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SubtitleVersion copyWithCompanion(SubtitleVersionsCompanion data) {
+    return SubtitleVersion(
+      id: data.id.present ? data.id.value : this.id,
+      audioItemId: data.audioItemId.present
+          ? data.audioItemId.value
+          : this.audioItemId,
+      transcriptSrt: data.transcriptSrt.present
+          ? data.transcriptSrt.value
+          : this.transcriptSrt,
+      wordTimestampsJson: data.wordTimestampsJson.present
+          ? data.wordTimestampsJson.value
+          : this.wordTimestampsJson,
+      sentenceCount: data.sentenceCount.present
+          ? data.sentenceCount.value
+          : this.sentenceCount,
+      wordCount: data.wordCount.present ? data.wordCount.value : this.wordCount,
+      transcriptSource: data.transcriptSource.present
+          ? data.transcriptSource.value
+          : this.transcriptSource,
+      transcriptLanguage: data.transcriptLanguage.present
+          ? data.transcriptLanguage.value
+          : this.transcriptLanguage,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubtitleVersion(')
+          ..write('id: $id, ')
+          ..write('audioItemId: $audioItemId, ')
+          ..write('transcriptSrt: $transcriptSrt, ')
+          ..write('wordTimestampsJson: $wordTimestampsJson, ')
+          ..write('sentenceCount: $sentenceCount, ')
+          ..write('wordCount: $wordCount, ')
+          ..write('transcriptSource: $transcriptSource, ')
+          ..write('transcriptLanguage: $transcriptLanguage, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    audioItemId,
+    transcriptSrt,
+    wordTimestampsJson,
+    sentenceCount,
+    wordCount,
+    transcriptSource,
+    transcriptLanguage,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SubtitleVersion &&
+          other.id == this.id &&
+          other.audioItemId == this.audioItemId &&
+          other.transcriptSrt == this.transcriptSrt &&
+          other.wordTimestampsJson == this.wordTimestampsJson &&
+          other.sentenceCount == this.sentenceCount &&
+          other.wordCount == this.wordCount &&
+          other.transcriptSource == this.transcriptSource &&
+          other.transcriptLanguage == this.transcriptLanguage &&
+          other.createdAt == this.createdAt);
+}
+
+class SubtitleVersionsCompanion extends UpdateCompanion<SubtitleVersion> {
+  final Value<int> id;
+  final Value<String> audioItemId;
+  final Value<String> transcriptSrt;
+  final Value<String?> wordTimestampsJson;
+  final Value<int> sentenceCount;
+  final Value<int> wordCount;
+  final Value<int?> transcriptSource;
+  final Value<String?> transcriptLanguage;
+  final Value<DateTime> createdAt;
+  const SubtitleVersionsCompanion({
+    this.id = const Value.absent(),
+    this.audioItemId = const Value.absent(),
+    this.transcriptSrt = const Value.absent(),
+    this.wordTimestampsJson = const Value.absent(),
+    this.sentenceCount = const Value.absent(),
+    this.wordCount = const Value.absent(),
+    this.transcriptSource = const Value.absent(),
+    this.transcriptLanguage = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  SubtitleVersionsCompanion.insert({
+    this.id = const Value.absent(),
+    required String audioItemId,
+    required String transcriptSrt,
+    this.wordTimestampsJson = const Value.absent(),
+    this.sentenceCount = const Value.absent(),
+    this.wordCount = const Value.absent(),
+    this.transcriptSource = const Value.absent(),
+    this.transcriptLanguage = const Value.absent(),
+    required DateTime createdAt,
+  }) : audioItemId = Value(audioItemId),
+       transcriptSrt = Value(transcriptSrt),
+       createdAt = Value(createdAt);
+  static Insertable<SubtitleVersion> custom({
+    Expression<int>? id,
+    Expression<String>? audioItemId,
+    Expression<String>? transcriptSrt,
+    Expression<String>? wordTimestampsJson,
+    Expression<int>? sentenceCount,
+    Expression<int>? wordCount,
+    Expression<int>? transcriptSource,
+    Expression<String>? transcriptLanguage,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (audioItemId != null) 'audio_item_id': audioItemId,
+      if (transcriptSrt != null) 'transcript_srt': transcriptSrt,
+      if (wordTimestampsJson != null)
+        'word_timestamps_json': wordTimestampsJson,
+      if (sentenceCount != null) 'sentence_count': sentenceCount,
+      if (wordCount != null) 'word_count': wordCount,
+      if (transcriptSource != null) 'transcript_source': transcriptSource,
+      if (transcriptLanguage != null) 'transcript_language': transcriptLanguage,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  SubtitleVersionsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? audioItemId,
+    Value<String>? transcriptSrt,
+    Value<String?>? wordTimestampsJson,
+    Value<int>? sentenceCount,
+    Value<int>? wordCount,
+    Value<int?>? transcriptSource,
+    Value<String?>? transcriptLanguage,
+    Value<DateTime>? createdAt,
+  }) {
+    return SubtitleVersionsCompanion(
+      id: id ?? this.id,
+      audioItemId: audioItemId ?? this.audioItemId,
+      transcriptSrt: transcriptSrt ?? this.transcriptSrt,
+      wordTimestampsJson: wordTimestampsJson ?? this.wordTimestampsJson,
+      sentenceCount: sentenceCount ?? this.sentenceCount,
+      wordCount: wordCount ?? this.wordCount,
+      transcriptSource: transcriptSource ?? this.transcriptSource,
+      transcriptLanguage: transcriptLanguage ?? this.transcriptLanguage,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (audioItemId.present) {
+      map['audio_item_id'] = Variable<String>(audioItemId.value);
+    }
+    if (transcriptSrt.present) {
+      map['transcript_srt'] = Variable<String>(transcriptSrt.value);
+    }
+    if (wordTimestampsJson.present) {
+      map['word_timestamps_json'] = Variable<String>(wordTimestampsJson.value);
+    }
+    if (sentenceCount.present) {
+      map['sentence_count'] = Variable<int>(sentenceCount.value);
+    }
+    if (wordCount.present) {
+      map['word_count'] = Variable<int>(wordCount.value);
+    }
+    if (transcriptSource.present) {
+      map['transcript_source'] = Variable<int>(transcriptSource.value);
+    }
+    if (transcriptLanguage.present) {
+      map['transcript_language'] = Variable<String>(transcriptLanguage.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubtitleVersionsCompanion(')
+          ..write('id: $id, ')
+          ..write('audioItemId: $audioItemId, ')
+          ..write('transcriptSrt: $transcriptSrt, ')
+          ..write('wordTimestampsJson: $wordTimestampsJson, ')
+          ..write('sentenceCount: $sentenceCount, ')
+          ..write('wordCount: $wordCount, ')
+          ..write('transcriptSource: $transcriptSource, ')
+          ..write('transcriptLanguage: $transcriptLanguage, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -18789,6 +19440,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncMutationsTable syncMutations = $SyncMutationsTable(this);
   late final $SyncAuthoritativeRecordsTable syncAuthoritativeRecords =
       $SyncAuthoritativeRecordsTable(this);
+  late final $SubtitleVersionsTable subtitleVersions = $SubtitleVersionsTable(
+    this,
+  );
   late final AudioItemDao audioItemDao = AudioItemDao(this as AppDatabase);
   late final CollectionDao collectionDao = CollectionDao(this as AppDatabase);
   late final BookmarkDao bookmarkDao = BookmarkDao(this as AppDatabase);
@@ -18865,6 +19519,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncClientStates,
     syncMutations,
     syncAuthoritativeRecords,
+    subtitleVersions,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -24781,8 +25436,8 @@ typedef $$SentenceAiCacheTableProcessedTableManager =
 typedef $$SavedWordsTableCreateCompanionBuilder = SavedWordsCompanion Function({
   Value<int> id,
   required String word,
-  Value<String?> memorySubjectId,
   Value<String?> displayText,
+  Value<String?> memorySubjectId,
   Value<String?> audioItemId,
   Value<String?> sentenceText,
   Value<int?> sentenceStartMs,
@@ -24799,8 +25454,8 @@ typedef $$SavedWordsTableCreateCompanionBuilder = SavedWordsCompanion Function({
 typedef $$SavedWordsTableUpdateCompanionBuilder = SavedWordsCompanion Function({
   Value<int> id,
   Value<String> word,
-  Value<String?> memorySubjectId,
   Value<String?> displayText,
+  Value<String?> memorySubjectId,
   Value<String?> audioItemId,
   Value<String?> sentenceText,
   Value<int?> sentenceStartMs,
@@ -24856,13 +25511,13 @@ class $$SavedWordsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get memorySubjectId => $composableBuilder(
-    column: $table.memorySubjectId,
+  ColumnFilters<String> get displayText => $composableBuilder(
+    column: $table.displayText,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get displayText => $composableBuilder(
-    column: $table.displayText,
+  ColumnFilters<String> get memorySubjectId => $composableBuilder(
+    column: $table.memorySubjectId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -24964,13 +25619,13 @@ class $$SavedWordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get memorySubjectId => $composableBuilder(
-    column: $table.memorySubjectId,
+  ColumnOrderings<String> get displayText => $composableBuilder(
+    column: $table.displayText,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get displayText => $composableBuilder(
-    column: $table.displayText,
+  ColumnOrderings<String> get memorySubjectId => $composableBuilder(
+    column: $table.memorySubjectId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -25068,13 +25723,13 @@ class $$SavedWordsTableAnnotationComposer
   GeneratedColumn<String> get word =>
       $composableBuilder(column: $table.word, builder: (column) => column);
 
-  GeneratedColumn<String> get memorySubjectId => $composableBuilder(
-    column: $table.memorySubjectId,
+  GeneratedColumn<String> get displayText => $composableBuilder(
+    column: $table.displayText,
     builder: (column) => column,
   );
 
-  GeneratedColumn<String> get displayText => $composableBuilder(
-    column: $table.displayText,
+  GeneratedColumn<String> get memorySubjectId => $composableBuilder(
+    column: $table.memorySubjectId,
     builder: (column) => column,
   );
 
@@ -25181,8 +25836,8 @@ class $$SavedWordsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> word = const Value.absent(),
-                Value<String?> memorySubjectId = const Value.absent(),
                 Value<String?> displayText = const Value.absent(),
+                Value<String?> memorySubjectId = const Value.absent(),
                 Value<String?> audioItemId = const Value.absent(),
                 Value<String?> sentenceText = const Value.absent(),
                 Value<int?> sentenceStartMs = const Value.absent(),
@@ -25198,8 +25853,8 @@ class $$SavedWordsTableTableManager
               }) => SavedWordsCompanion(
                 id: id,
                 word: word,
-                memorySubjectId: memorySubjectId,
                 displayText: displayText,
+                memorySubjectId: memorySubjectId,
                 audioItemId: audioItemId,
                 sentenceText: sentenceText,
                 sentenceStartMs: sentenceStartMs,
@@ -25217,8 +25872,8 @@ class $$SavedWordsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required String word,
-                Value<String?> memorySubjectId = const Value.absent(),
                 Value<String?> displayText = const Value.absent(),
+                Value<String?> memorySubjectId = const Value.absent(),
                 Value<String?> audioItemId = const Value.absent(),
                 Value<String?> sentenceText = const Value.absent(),
                 Value<int?> sentenceStartMs = const Value.absent(),
@@ -25234,8 +25889,8 @@ class $$SavedWordsTableTableManager
               }) => SavedWordsCompanion.insert(
                 id: id,
                 word: word,
-                memorySubjectId: memorySubjectId,
                 displayText: displayText,
+                memorySubjectId: memorySubjectId,
                 audioItemId: audioItemId,
                 sentenceText: sentenceText,
                 sentenceStartMs: sentenceStartMs,
@@ -25907,12 +26562,14 @@ typedef $$LearnedWordFormsTableCreateCompanionBuilder =
     LearnedWordFormsCompanion Function({
       Value<int> id,
       required String wordForm,
+      Value<String?> lemma,
       required DateTime firstLearnedAt,
     });
 typedef $$LearnedWordFormsTableUpdateCompanionBuilder =
     LearnedWordFormsCompanion Function({
       Value<int> id,
       Value<String> wordForm,
+      Value<String?> lemma,
       Value<DateTime> firstLearnedAt,
     });
 
@@ -25932,6 +26589,11 @@ class $$LearnedWordFormsTableFilterComposer
 
   ColumnFilters<String> get wordForm => $composableBuilder(
     column: $table.wordForm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lemma => $composableBuilder(
+    column: $table.lemma,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -25960,6 +26622,11 @@ class $$LearnedWordFormsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get lemma => $composableBuilder(
+    column: $table.lemma,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get firstLearnedAt => $composableBuilder(
     column: $table.firstLearnedAt,
     builder: (column) => ColumnOrderings(column),
@@ -25980,6 +26647,9 @@ class $$LearnedWordFormsTableAnnotationComposer
 
   GeneratedColumn<String> get wordForm =>
       $composableBuilder(column: $table.wordForm, builder: (column) => column);
+
+  GeneratedColumn<String> get lemma =>
+      $composableBuilder(column: $table.lemma, builder: (column) => column);
 
   GeneratedColumn<DateTime> get firstLearnedAt => $composableBuilder(
     column: $table.firstLearnedAt,
@@ -26026,20 +26696,24 @@ class $$LearnedWordFormsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> wordForm = const Value.absent(),
+                Value<String?> lemma = const Value.absent(),
                 Value<DateTime> firstLearnedAt = const Value.absent(),
               }) => LearnedWordFormsCompanion(
                 id: id,
                 wordForm: wordForm,
+                lemma: lemma,
                 firstLearnedAt: firstLearnedAt,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required String wordForm,
+                Value<String?> lemma = const Value.absent(),
                 required DateTime firstLearnedAt,
               }) => LearnedWordFormsCompanion.insert(
                 id: id,
                 wordForm: wordForm,
+                lemma: lemma,
                 firstLearnedAt: firstLearnedAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -30414,6 +31088,303 @@ typedef $$SyncAuthoritativeRecordsTableProcessedTableManager =
       SyncAuthoritativeRecordRow,
       PrefetchHooks Function({bool userId})
     >;
+typedef $$SubtitleVersionsTableCreateCompanionBuilder =
+    SubtitleVersionsCompanion Function({
+      Value<int> id,
+      required String audioItemId,
+      required String transcriptSrt,
+      Value<String?> wordTimestampsJson,
+      Value<int> sentenceCount,
+      Value<int> wordCount,
+      Value<int?> transcriptSource,
+      Value<String?> transcriptLanguage,
+      required DateTime createdAt,
+    });
+typedef $$SubtitleVersionsTableUpdateCompanionBuilder =
+    SubtitleVersionsCompanion Function({
+      Value<int> id,
+      Value<String> audioItemId,
+      Value<String> transcriptSrt,
+      Value<String?> wordTimestampsJson,
+      Value<int> sentenceCount,
+      Value<int> wordCount,
+      Value<int?> transcriptSource,
+      Value<String?> transcriptLanguage,
+      Value<DateTime> createdAt,
+    });
+
+class $$SubtitleVersionsTableFilterComposer
+    extends Composer<_$AppDatabase, $SubtitleVersionsTable> {
+  $$SubtitleVersionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioItemId => $composableBuilder(
+    column: $table.audioItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transcriptSrt => $composableBuilder(
+    column: $table.transcriptSrt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get wordTimestampsJson => $composableBuilder(
+    column: $table.wordTimestampsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sentenceCount => $composableBuilder(
+    column: $table.sentenceCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wordCount => $composableBuilder(
+    column: $table.wordCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get transcriptSource => $composableBuilder(
+    column: $table.transcriptSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transcriptLanguage => $composableBuilder(
+    column: $table.transcriptLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SubtitleVersionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SubtitleVersionsTable> {
+  $$SubtitleVersionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioItemId => $composableBuilder(
+    column: $table.audioItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transcriptSrt => $composableBuilder(
+    column: $table.transcriptSrt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get wordTimestampsJson => $composableBuilder(
+    column: $table.wordTimestampsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sentenceCount => $composableBuilder(
+    column: $table.sentenceCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wordCount => $composableBuilder(
+    column: $table.wordCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get transcriptSource => $composableBuilder(
+    column: $table.transcriptSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transcriptLanguage => $composableBuilder(
+    column: $table.transcriptLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SubtitleVersionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SubtitleVersionsTable> {
+  $$SubtitleVersionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get audioItemId => $composableBuilder(
+    column: $table.audioItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get transcriptSrt => $composableBuilder(
+    column: $table.transcriptSrt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get wordTimestampsJson => $composableBuilder(
+    column: $table.wordTimestampsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sentenceCount => $composableBuilder(
+    column: $table.sentenceCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get wordCount =>
+      $composableBuilder(column: $table.wordCount, builder: (column) => column);
+
+  GeneratedColumn<int> get transcriptSource => $composableBuilder(
+    column: $table.transcriptSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get transcriptLanguage => $composableBuilder(
+    column: $table.transcriptLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$SubtitleVersionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SubtitleVersionsTable,
+          SubtitleVersion,
+          $$SubtitleVersionsTableFilterComposer,
+          $$SubtitleVersionsTableOrderingComposer,
+          $$SubtitleVersionsTableAnnotationComposer,
+          $$SubtitleVersionsTableCreateCompanionBuilder,
+          $$SubtitleVersionsTableUpdateCompanionBuilder,
+          (
+            SubtitleVersion,
+            BaseReferences<
+              _$AppDatabase,
+              $SubtitleVersionsTable,
+              SubtitleVersion
+            >,
+          ),
+          SubtitleVersion,
+          PrefetchHooks Function()
+        > {
+  $$SubtitleVersionsTableTableManager(
+    _$AppDatabase db,
+    $SubtitleVersionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SubtitleVersionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SubtitleVersionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SubtitleVersionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> audioItemId = const Value.absent(),
+                Value<String> transcriptSrt = const Value.absent(),
+                Value<String?> wordTimestampsJson = const Value.absent(),
+                Value<int> sentenceCount = const Value.absent(),
+                Value<int> wordCount = const Value.absent(),
+                Value<int?> transcriptSource = const Value.absent(),
+                Value<String?> transcriptLanguage = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SubtitleVersionsCompanion(
+                id: id,
+                audioItemId: audioItemId,
+                transcriptSrt: transcriptSrt,
+                wordTimestampsJson: wordTimestampsJson,
+                sentenceCount: sentenceCount,
+                wordCount: wordCount,
+                transcriptSource: transcriptSource,
+                transcriptLanguage: transcriptLanguage,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String audioItemId,
+                required String transcriptSrt,
+                Value<String?> wordTimestampsJson = const Value.absent(),
+                Value<int> sentenceCount = const Value.absent(),
+                Value<int> wordCount = const Value.absent(),
+                Value<int?> transcriptSource = const Value.absent(),
+                Value<String?> transcriptLanguage = const Value.absent(),
+                required DateTime createdAt,
+              }) => SubtitleVersionsCompanion.insert(
+                id: id,
+                audioItemId: audioItemId,
+                transcriptSrt: transcriptSrt,
+                wordTimestampsJson: wordTimestampsJson,
+                sentenceCount: sentenceCount,
+                wordCount: wordCount,
+                transcriptSource: transcriptSource,
+                transcriptLanguage: transcriptLanguage,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SubtitleVersionsTable, SubtitleVersion>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SubtitleVersionsTable,
+                    SubtitleVersion
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SubtitleVersionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SubtitleVersionsTable,
+      SubtitleVersion,
+      $$SubtitleVersionsTableFilterComposer,
+      $$SubtitleVersionsTableOrderingComposer,
+      $$SubtitleVersionsTableAnnotationComposer,
+      $$SubtitleVersionsTableCreateCompanionBuilder,
+      $$SubtitleVersionsTableUpdateCompanionBuilder,
+      (
+        SubtitleVersion,
+        BaseReferences<_$AppDatabase, $SubtitleVersionsTable, SubtitleVersion>,
+      ),
+      SubtitleVersion,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -30476,4 +31447,6 @@ class $AppDatabaseManager {
         _db,
         _db.syncAuthoritativeRecords,
       );
+  $$SubtitleVersionsTableTableManager get subtitleVersions =>
+      $$SubtitleVersionsTableTableManager(_db, _db.subtitleVersions);
 }

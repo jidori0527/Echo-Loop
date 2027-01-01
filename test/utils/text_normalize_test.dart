@@ -102,6 +102,15 @@ void main() {
     test('单词无内部空白，行为不变', () {
       expect(normalizeWord('Hello.'), 'hello');
     });
+
+    test('德语变音字母与 ß 在词首尾不被当作标点剥掉', () {
+      expect(normalizeWord('Über'), 'über');
+      expect(normalizeWord('Öl'), 'öl');
+      expect(normalizeWord('Fuß'), 'fuß');
+      expect(normalizeWord('süß.'), 'süß');
+      expect(normalizeWord('Café'), 'café');
+      expect(normalizeWord('„Straße“'), 'straße');
+    });
   });
 
   group('normalizeDictionaryQueryForPrompt', () {
@@ -211,6 +220,33 @@ void main() {
 
     test('版本号进哈希：与裸句子哈希不同（旧缓存天然失效）', () {
       expect(translationContextHash('Hello.'), isNot(hashText('Hello.')));
+    });
+  });
+
+  group('aiDictionaryCacheHash', () {
+    test('保留大小写：Essen 与 essen 哈希不同', () {
+      expect(
+        aiDictionaryCacheHash('Essen', 'zh-CN'),
+        isNot(aiDictionaryCacheHash('essen', 'zh-CN')),
+      );
+    });
+
+    test('同词不同空白归一后哈希相同', () {
+      expect(
+        aiDictionaryCacheHash('  Essen  ', 'zh-CN'),
+        aiDictionaryCacheHash('Essen', 'zh-CN'),
+      );
+    });
+
+    test('小写词的新旧键不同，旧缓存走 legacy 哈希回退', () {
+      expect(
+        aiDictionaryCacheHash('essen', 'zh-CN'),
+        isNot(legacyAiDictionaryCacheHash('essen', 'zh-CN')),
+      );
+      expect(
+        legacyAiDictionaryCacheHash('essen', 'zh-CN'),
+        hashText('essen|zh-CN'),
+      );
     });
   });
 }

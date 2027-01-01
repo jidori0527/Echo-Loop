@@ -5,6 +5,8 @@ import 'package:echo_loop/providers/collection_provider.dart';
 import 'package:echo_loop/screens/collection_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart';
 
 import '../helpers/svg_icon_finder.dart';
 
@@ -38,9 +40,12 @@ class _SpyAudioLibrary extends TestAudioLibrary {
   final List<Set<String>> removeItemsCalls = [];
 
   @override
-  Future<void> removeAudioItems(Set<String> ids) async {
+  Future<void> removeAudioItems(
+    Set<String> ids, {
+    bool keepFavorites = false,
+  }) async {
     removeItemsCalls.add(ids);
-    await super.removeAudioItems(ids);
+    await super.removeAudioItems(ids, keepFavorites: keepFavorites);
   }
 }
 
@@ -74,11 +79,14 @@ void main() {
     _SpyAudioLibrary? audioLibrary,
     Locale locale = const Locale('en'),
   }) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       createTestScreen(
         const CollectionDetailScreen(collectionId: 'c1'),
         locale: locale,
         overrides: dedupeOverrides([
+          sharedPreferencesProvider.overrideWithValue(prefs),
           audioLibraryProvider.overrideWith(
             () =>
                 audioLibrary ??
@@ -182,10 +190,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('删除 2 项？'), findsOneWidget);
-    expect(
-      find.text('学习记录和收藏的句子、词汇将一并删除，不可恢复。'),
-      findsOneWidget,
-    );
+    expect(find.text('学习记录和收藏的句子、词汇将一并删除，不可恢复。'), findsOneWidget);
     expect(
       find.text(
         'Shared audio will be kept; audio and study records used only by this collection will be deleted.',

@@ -24,6 +24,11 @@ class PdfAssets {
   /// CJK 回退字体（NotoSansSC-Regular）
   final Uint8List cjkRegular;
 
+  /// 泰语回退字体（NotoSansThai-Regular）
+  ///
+  /// 为空时不启用泰语回退（单元测试直接用现有字体字节构造 PdfAssets 时）。
+  final Uint8List? thaiRegular;
+
   /// 应用图标 PNG（品牌角标用；null 时只渲染品牌文字）
   final Uint8List? appIconPng;
 
@@ -32,6 +37,7 @@ class PdfAssets {
     required this.latinBold,
     required this.latinItalic,
     required this.cjkRegular,
+    this.thaiRegular,
     this.appIconPng,
   });
 }
@@ -50,6 +56,9 @@ class PdfAssetsLoader {
       latinBold: await _loadAsset('assets/fonts/pdf/NotoSans-Bold.ttf'),
       latinItalic: await _loadAsset('assets/fonts/pdf/NotoSans-Italic.ttf'),
       cjkRegular: await _loadAsset('assets/fonts/pdf/NotoSansSC-Regular.ttf'),
+      thaiRegular: await _loadAsset(
+        'assets/fonts/pdf/NotoSansThai-Regular.ttf',
+      ),
       appIconPng: await _loadOptionalAsset('assets/icon/app-icon-96.png'),
     );
     AppLogger.log('PdfExport', '读字体 ${sw.elapsedMilliseconds}ms (首次读 assets)');

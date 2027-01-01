@@ -11,18 +11,17 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_windows
   firebase_core
   flutter_inappwebview_windows
-  flutter_onnxruntime
   flutter_secure_storage_windows
   flutter_timezone
   gal
   media_kit_libs_windows_video
+  media_kit_video
   permission_handler_windows
   printing
   record_windows
   screen_retriever_windows
-  url_launcher_windows
   share_plus
-  media_kit_video
+  url_launcher_windows
   window_manager
   window_to_front
 )

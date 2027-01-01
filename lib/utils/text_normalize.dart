@@ -51,11 +51,17 @@ String translationContextHash(String text, {String? previous, String? next}) {
 /// 用直撇号存储，不归一会查不中且粗体标题渲染异常。
 final RegExp _smartApostrophes = RegExp('[’‘ʼ＇`´]');
 
-/// 剥离查词输入首尾的非字母数字字符（保留词内连字符/点，如 COVID-19）。
+/// 剥离查词输入首尾的非拉丁字母/数字字符（保留词内连字符/点，如 COVID-19）。
 ///
+/// 德语版：必须用 Unicode 拉丁字母类，`[A-Za-z]` 会把 `Über`/`Öl`/`süß`/`café`
+/// 的首尾字母当成标点剥掉（`Über` → `ber`、`Fuß` → `fu`）。非拉丁文字（如中文）
+/// 仍会被剥空，保持「纯 CJK 不可查」的既有行为。
 /// 右侧先不剥离直撇号 `'`，再由 [_stripQuotedTrailingApostrophes] 判断：
-/// 仅 `s'` 这类复数所有格尾撇号保留，普通引用尾引号剥离。
-final RegExp _edgeNonAlnum = RegExp(r"^[^A-Za-z0-9]+|[^A-Za-z0-9']+$");
+/// 仅 `dogs'` 这类复数所有格尾撇号保留，普通引用尾引号剥离。
+final RegExp _edgeNonAlnum = RegExp(
+  r"^[^\p{Script=Latin}\p{N}]+|[^\p{Script=Latin}\p{N}']+$",
+  unicode: true,
+);
 
 /// 剥离引用用途的尾部撇号，同时保留 `dogs'` / `James'` 这类所有格。
 String _stripQuotedTrailingApostrophes(String text) {
@@ -81,13 +87,37 @@ String normalizeWord(String word) {
 /// 归一化查词输入但保留大小写，供 AI 词典请求 / 后端 prompt 使用。
 ///
 /// 处理步骤：去首尾空白 → 弯撇号归一为直撇号 → 剥离首尾标点（右侧直撇号除外）
-/// → 折叠内部连续空白为单个空格。缓存和收藏仍使用 [normalizeWord]。
+/// → 折叠内部连续空白为单个空格。AI 词典缓存键也用它保留大小写
+/// （Essen 名词与 essen 动词分开缓存）；收藏等词表键仍用 [normalizeWord] 小写。
 String normalizeDictionaryQueryForPrompt(String word) {
   final stripped = word
       .trim()
       .replaceAll(_smartApostrophes, "'")
       .replaceAll(_edgeNonAlnum, '');
-  return _stripQuotedTrailingApostrophes(
-    stripped,
-  ).replaceAll(RegExp(r'\s+'), ' ');
+  return _stripQuotedTrailingApostrophes(stripped)
+      .replaceAll(RegExp(r'\s+'), ' ');
+}
+
+/// AI 词典缓存键哈希（SQLite `sentence_ai_cache` hash 列）。
+///
+/// 必须保留大小写（sha256 直接对原文取，不走 [hashText] 的小写归一）：
+/// 德语 Essen（餐）与 essen（吃）是两个词。PDF 导出等只读缓存方也用它，
+/// 保证与 [AiDictionarySource] 写入端一致。
+String aiDictionaryCacheHash(String word, String language) {
+  final normalized = normalizeDictionaryQueryForPrompt(word);
+  return sha256.convert(utf8.encode('$normalized|$language')).toString();
+}
+
+/// 旧版全小写 AI 词典缓存键（hashText 会把语言标签也小写），
+/// 仅供只读回退命中旧缓存，不再用于新写入。
+String legacyAiDictionaryCacheHash(String word, String language) =>
+    hashText('$word|$language');
+
+/// 把 AI 模型指纹并入缓存哈希。
+///
+/// [modelTag] 为空（默认模型）时返回原 [hash]，既有缓存键保持不变；
+/// 启用自定义模型时把当前模型指纹混入哈希，切换模型后自然 miss 旧答案。
+String withAiModelTag(String hash, String modelTag) {
+  if (modelTag.isEmpty) return hash;
+  return sha256.convert(utf8.encode('$hash|$modelTag')).toString();
 }

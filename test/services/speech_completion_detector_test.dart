@@ -17,6 +17,29 @@ void main() {
       'alpha bravo charlie delta echo foxtrot golf hotel india juliet';
 
   // ================================================================
+  // 德语变音词 tokenize
+  // ================================================================
+  group('德语 tokenize', () {
+    test('ä/ö/ü/ß 不被切成残词', () {
+      final ctx = buildCtx(
+        'Ich gehe über die Straße und möchte schöne Äpfel.',
+        'Ich gehe über die Straße',
+      );
+      expect(ctx.referenceTokens, [
+        'ich',
+        'gehe',
+        'über',
+        'die',
+        'strasse',
+        'und',
+        'möchte',
+        'schöne',
+        'äpfel',
+      ]);
+    });
+  });
+
+  // ================================================================
   // 检测 D：剩余词数估算阈值
   // ================================================================
   group('detectRemainingByPosition (规则 D)', () {
@@ -1032,5 +1055,14 @@ void main() {
         const Duration(seconds: 5),
       );
     });
+  });
+
+  test('ß/ss 归一：Straße 与 strasse 视为同一词（与主匹配器同口径）', () {
+    final ctx = buildMatchContext(
+      referenceText: 'Die Straße ist schön.',
+      partialTranscript: 'die strasse ist schön',
+    );
+    expect(ctx.matchRate, 1.0);
+    expect(detectTailMatch(ctx).triggered, isTrue);
   });
 }

@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/audio_search.dart';
+import '../utils/german_search.dart';
 
 class SearchHighlightText extends StatelessWidget {
   final String text;
@@ -27,8 +28,13 @@ class SearchHighlightText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pattern = buildSearchKeywordPattern(searchQuery);
-    if (pattern == null) {
+    final query = GermanSearchQuery.tryParse(searchQuery);
+    if (query == null) {
+      return Text(text, style: style, maxLines: maxLines, overflow: overflow);
+    }
+
+    final ranges = query.preferredMatches(text);
+    if (ranges.isEmpty) {
       return Text(text, style: style, maxLines: maxLines, overflow: overflow);
     }
 
@@ -39,12 +45,17 @@ class SearchHighlightText extends StatelessWidget {
     // 保留原文的大小写：只切分不改写，高亮段使用原始子串。
     final spans = <TextSpan>[];
     var cursor = 0;
-    for (final match in pattern.allMatches(text)) {
-      if (match.start > cursor) {
-        spans.add(TextSpan(text: text.substring(cursor, match.start)));
+    for (final range in ranges) {
+      if (range.start > cursor) {
+        spans.add(TextSpan(text: text.substring(cursor, range.start)));
       }
-      spans.add(TextSpan(text: match.group(0), style: highlightStyle));
-      cursor = match.end;
+      spans.add(
+        TextSpan(
+          text: text.substring(range.start, range.end),
+          style: highlightStyle,
+        ),
+      );
+      cursor = range.end;
     }
     if (cursor < text.length) {
       spans.add(TextSpan(text: text.substring(cursor)));

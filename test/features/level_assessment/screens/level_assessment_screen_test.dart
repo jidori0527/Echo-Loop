@@ -884,8 +884,10 @@ void main() {
     );
 
     bool isTranscriptVisible(WidgetTester tester) => tester
-        .widget<TranscriptVisibilityMask>(find.byType(TranscriptVisibilityMask))
-        .showTranscript;
+        .widgetList<TranscriptVisibilityMask>(
+          find.byType(TranscriptVisibilityMask),
+        )
+        .every((mask) => mask.showTranscript);
 
     /// 得到结果时错题里只有 C1-0 有讲解。
     Future<void> reachResult(WidgetTester tester) async {

@@ -11,6 +11,9 @@ import 'package:echo_loop/services/tts/tts_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+const _audioBytes = <int>[0xFF, 0xFB, 0x90, 0x64, 0, 0, 0, 0, 0, 0, 0, 0];
+const _audioBytes2 = <int>[0xFF, 0xFB, 0x90, 0x64, 1, 1, 1, 1, 1, 1, 1, 1];
+
 const _cdn = 'https://cdn.example.test';
 
 class _Downloader implements ReliableHttpDownloader {
@@ -38,7 +41,7 @@ class _Downloader implements ReliableHttpDownloader {
       );
     }
     final file = File(savePath)..createSync(recursive: true);
-    file.writeAsBytesSync([1, 2, 3]);
+    file.writeAsBytesSync(_audioBytes);
     return ReliableDownloadResult(
       savePath: savePath,
       bytesWritten: 3,
@@ -144,11 +147,11 @@ void main() {
     final usFile = File(
       p.join(tempDir.path, 'sentence_audio', 'en-US', filename),
     )..createSync(recursive: true);
-    usFile.writeAsBytesSync([1]);
+    usFile.writeAsBytesSync(_audioBytes);
     final gbFile = File(
       p.join(tempDir.path, 'sentence_audio', 'en-GB', filename),
     )..createSync(recursive: true);
-    gbFile.writeAsBytesSync([2]);
+    gbFile.writeAsBytesSync(_audioBytes2);
     final repository = createRepository(
       synthesizeEdge: (
         _, {
@@ -190,7 +193,7 @@ void main() {
             edgeCalls++;
             final file = File(p.join(outputDir, '$baseName.mp3'))
               ..createSync(recursive: true)
-              ..writeAsBytesSync([4, 5]);
+              ..writeAsBytesSync(_audioBytes);
             return TtsSynthesisResult(filePath: file.path, format: 'mp3');
           },
     );
@@ -210,7 +213,7 @@ void main() {
     );
 
     expect(firstPath, isNotNull);
-    expect(freedBytes, 2);
+    expect(freedBytes, _audioBytes.length);
     expect(secondPath, isNotNull);
     expect(downloader.requestedUris, hasLength(2));
     expect(edgeCalls, 1);
@@ -228,7 +231,7 @@ void main() {
           }) async {
             final file = File(p.join(outputDir, '$baseName.mp3'))
               ..createSync(recursive: true)
-              ..writeAsBytesSync([4, 5]);
+              ..writeAsBytesSync(_audioBytes);
             return TtsSynthesisResult(filePath: file.path, format: 'mp3');
           },
     );
@@ -241,7 +244,7 @@ void main() {
     );
 
     expect(path, isNotNull);
-    expect(File(path!).readAsBytesSync(), [4, 5]);
+    expect(File(path!).readAsBytesSync(), _audioBytes);
     expect(downloader.requestedUris, hasLength(1));
   });
 
@@ -264,7 +267,7 @@ void main() {
     );
 
     expect(path, isNotNull);
-    expect(File(path!).readAsBytesSync(), [1, 2, 3]);
+    expect(File(path!).readAsBytesSync(), _audioBytes);
     expect(edgeCalls, 0);
     expect(downloader.requestedUris, hasLength(2));
     expect(downloader.requestedUris[0], downloader.requestedUris[1]);
@@ -273,7 +276,7 @@ void main() {
   test('CDN 持续返回 404 时直接缓存 API 返回的 MP3', () async {
     downloader.miss = true;
     final repository = createRepository(
-      apiResponse: {'audioBase64': 'SUQzAQ==', 'locale': 'en-US'},
+      apiResponse: {'audioBase64': '//uQZAAAAAAAAAAA', 'locale': 'en-US'},
       synthesizeEdge: (
         _, {
         required outputDir,
@@ -291,7 +294,7 @@ void main() {
 
     final path = await resolve();
     expect(path, isNotNull);
-    expect(File(path!).readAsBytesSync(), [73, 68, 51, 1]);
+    expect(File(path!).readAsBytesSync(), _audioBytes);
     expect(await resolve(), path);
     expect(downloader.requestedUris, hasLength(1));
   });
@@ -386,8 +389,77 @@ void main() {
     );
 
     expect(path, isNotNull);
-    expect(File(path!).readAsBytesSync(), [1, 2, 3]);
+    expect(File(path!).readAsBytesSync(), _audioBytes);
     expect(edgeCalls, 1);
     expect(downloader.requestedUris, hasLength(2));
+  });
+
+  test('德语非默认音色：不查共享 CDN，按所选音色合成并缓存到 voice 目录', () async {
+    final configs = <TtsSpeechConfig>[];
+    final repository = createRepository(
+      synthesizeEdge: (
+        String text, {
+        required String outputDir,
+        required String baseName,
+        required TtsSpeechConfig config,
+      }) async {
+        configs.add(config);
+        final path = p.join(outputDir, '$baseName.mp3');
+        File(path).writeAsBytesSync(_audioBytes, flush: true);
+        return TtsSynthesisResult(filePath: path, format: 'mp3');
+      },
+    );
+    const deConfig = TtsSpeechConfig(languageTag: 'de-DE', voiceName: 'de2');
+
+    final path = await repository.resolve(
+      text: 'Hallo Welt.',
+      locale: 'de-DE',
+      isPremium: false,
+      edgeConfig: deConfig,
+    );
+
+    expect(
+      path,
+      p.join(
+        tempDir.path,
+        'sentence_audio',
+        'de-DE',
+        'voice_de2',
+        speakSentenceFileName('Hallo Welt.'),
+      ),
+    );
+    expect(downloader.requestedUris, isEmpty);
+    expect(configs.single.voiceName, 'de2');
+  });
+
+  test('切换德语音色后不会命中旧音色的缓存文件', () async {
+    final filename = speakSentenceFileName('Hallo Welt.');
+    final oldVoiceFile = File(
+      p.join(tempDir.path, 'sentence_audio', 'de-DE', filename),
+    )..createSync(recursive: true);
+    oldVoiceFile.writeAsBytesSync(_audioBytes);
+
+    final repository = createRepository(
+      synthesizeEdge: (
+        String text, {
+        required String outputDir,
+        required String baseName,
+        required TtsSpeechConfig config,
+      }) async {
+        final path = p.join(outputDir, '$baseName.mp3');
+        File(path).writeAsBytesSync(_audioBytes2, flush: true);
+        return TtsSynthesisResult(filePath: path, format: 'mp3');
+      },
+    );
+
+    final path = await repository.resolve(
+      text: 'Hallo Welt.',
+      locale: 'de-DE',
+      isPremium: false,
+      edgeConfig: const TtsSpeechConfig(languageTag: 'de-DE', voiceName: 'de2'),
+    );
+
+    expect(path, isNot(oldVoiceFile.path));
+    expect(File(path!).readAsBytesSync(), _audioBytes2);
   });
 }

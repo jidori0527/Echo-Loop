@@ -26,6 +26,7 @@ import '../../models/media_load_result.dart';
 import '../../models/sense_group_range_playback.dart';
 import '../../models/sentence.dart';
 import '../../models/sentence_playback_result.dart';
+import '../../models/speech_practice_models.dart';
 import '../../models/study_stage.dart';
 import '../../utils/breakpoint_validity.dart';
 import '../../services/app_logger.dart';
@@ -167,7 +168,7 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
     required AudioItem mediaItem,
     required List<Sentence> allSentences,
     required bool isFreePlay,
-    ListenAndRepeatScope scope = ListenAndRepeatScope.difficultOnly,
+    ListenAndRepeatScope scope = ListenAndRepeatScope.fullText,
     double smartSpeed = 1.0,
     LearningStage? stage,
   }) async {
@@ -254,7 +255,7 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
     required bool isFreePlay,
     required MediaEngine mediaEngine,
     required bool hasVideo,
-    ListenAndRepeatScope scope = ListenAndRepeatScope.difficultOnly,
+    ListenAndRepeatScope scope = ListenAndRepeatScope.fullText,
     double smartSpeed = 1.0,
     LearningStage? stage,
   }) async {
@@ -1133,10 +1134,16 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
         next.phase == SpeechRecordingPhase.idle &&
         next.currentAttempt != null) {
       final attempt = next.currentAttempt!;
+      final bool? passed = switch (attempt.status) {
+        SpeechPracticeAttemptStatus.passed => true,
+        SpeechPracticeAttemptStatus.belowThreshold => false,
+        _ => null,
+      };
       final accepted = _engine.onRecordingFinished(
         attempt.filePath,
         attempt.score,
         promptId: attempt.promptId,
+        passed: passed,
       );
       if (!accepted) {
         AppLogger.log(

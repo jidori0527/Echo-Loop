@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+// ScrollCacheExtent.pixels：cacheExtent 已弃用，横向列表的预取范围用它表达。
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 
@@ -113,7 +115,7 @@ class _ErrorState extends StatelessWidget {
       child: TextButton.icon(
         onPressed: onRetry,
         icon: const SvgActionIcon(assetName: 'assets/icon/refresh.svg'),
-        label: const Text('Retry'),
+        label: Text(AppLocalizations.of(context)!.retry),
       ),
     ),
   );
@@ -219,12 +221,12 @@ class _BucketListState extends ConsumerState<_BucketList> {
       child: SizedBox(
         height: 150,
         child: ListView.builder(
+          scrollCacheExtent: ScrollCacheExtent.pixels(58 * 8),
           controller: _scrollController,
           // 从最新周期端开始布局，避免首帧先绘制最早周期再跳转到末端。
           reverse: true,
           scrollDirection: Axis.horizontal,
           itemExtent: 58,
-          cacheExtent: 58 * 8,
           itemCount: widget.buckets.length,
           itemBuilder: (context, index) {
             final bucket = widget.buckets[widget.buckets.length - index - 1];

@@ -105,17 +105,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('未登录点「看译文」弹登录提示，取消后仍停留在看英文', (tester) async {
+    testWidgets('自建免登录模式：点「看译文」不弹登录提示，直接切换', (tester) async {
       await tester.pumpWidget(createTestWidget());
       await openSheet(tester);
       expect(promptLanguage(tester), RetellPromptLanguage.original);
 
       await tapTranslation(tester);
-      expect(find.byType(AlertDialog), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-
-      expect(promptLanguage(tester), RetellPromptLanguage.original);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(promptLanguage(tester), RetellPromptLanguage.translation);
     });
 
     testWidgets('已登录点「看译文」直接切换', (tester) async {

@@ -410,6 +410,7 @@ class AudioListTile extends ConsumerWidget {
     // 是否有进行中的转录任务
     final isTranscribing =
         transcriptionTask is TranscriptionHashing ||
+        transcriptionTask is TranscriptionCompressing ||
         transcriptionTask is TranscriptionUploading ||
         transcriptionTask is TranscriptionProcessing;
 

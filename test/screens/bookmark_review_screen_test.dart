@@ -54,6 +54,31 @@ import '../helpers/toast_helpers.dart';
 
 class _NoopSentenceAiApiClient extends SentenceAiApiClient {
   _NoopSentenceAiApiClient() : super.withDio(Dio());
+
+  @override
+  Stream<SentenceTranslationStreamFrame> translateStream(
+    String text, {
+    required String accessToken,
+    String? previousText,
+    String? nextText,
+    String? targetLanguage,
+    CancelToken? cancelToken,
+  }) async* {}
+
+  @override
+  Stream<SentenceAnalysisStreamFrame> analyzeStream(
+    String text, {
+    required String accessToken,
+    String? targetLanguage,
+    CancelToken? cancelToken,
+  }) async* {}
+
+  @override
+  Stream<SenseGroupsStreamFrame> senseGroupsStream(
+    String text, {
+    required String accessToken,
+    CancelToken? cancelToken,
+  }) async* {}
 }
 
 /// 页面测试不加载原生 media_kit，发音按钮使用无副作用的短音频后端。
@@ -455,6 +480,10 @@ void main() {
     expect(chat.target.sentenceIndex, isNull);
     expect(chat.target.sentenceStartMs, 1000);
     expect(chat.target.sentenceEndMs, 3500);
+
+    // 德语版平台引擎下，卡片渲染会登记 TTS/AI 预热定时器；推进时钟让它们落地，
+    // 避免用例结束时报 !timersPending。
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('背面切到下一张卡时，旧讲解视图销毁不会停掉共享播放器', (tester) async {

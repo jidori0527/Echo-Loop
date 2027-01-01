@@ -17,19 +17,16 @@ import 'study_time_service.dart';
 /// 不推进已持久化游标，下一次 checkpoint 或 stop 会重试同一增量。
 final class StudySessionTimer {
   StudySessionTimer({
-    required StudyTimeService studyTimeService,
-    required StudyStage stage,
-    required StudyActivityGate activityGate,
+    required this._studyTimeService,
+    required this._stage,
+    required this._activityGate,
     this.allowBackgroundPlayback = false,
     this.checkpointInterval = const Duration(seconds: 30),
     this.idleTimeout,
     this.hasOngoingActivity,
     this.isMediaPlaying,
     String? logScope,
-  }) : _studyTimeService = studyTimeService,
-       _stage = stage,
-       _activityGate = activityGate,
-       _studyStopwatch = clock.stopwatch(),
+  }) : _studyStopwatch = clock.stopwatch(),
        _inputStopwatch = clock.stopwatch(),
        _logScope = logScope ?? 'StudySessionTimer' {
     if (checkpointInterval <= Duration.zero) {
@@ -177,15 +174,28 @@ final class StudySessionTimer {
   }
 
   /// 只落库尚未持久化的有效时长；同一时刻的调用共享一个操作。
-  Future<void> flush() {
-    final active = _checkpointOperation;
-    if (active != null) return active;
-    final operation = _flushIncrement();
-    final scheduled = operation.whenComplete(() {
-      _checkpointOperation = null;
-    });
-    _checkpointOperation = scheduled;
-    return scheduled;
+  ///
+  /// 等待在途写入结束后必须再补写一次：若直接返回在途操作，stop 前最后
+  /// 一段时间（在途 flush 采样之后到停止计时之间）永远不会被记录。
+  Future<void> flush() async {
+    while (true) {
+      final active = _checkpointOperation;
+      if (active != null) {
+        try {
+          await active;
+        } catch (_) {
+          // 在途写入失败时游标未推进，下面重新写出完整增量（含等待期间新增）。
+        }
+        continue;
+      }
+      final operation = _flushIncrement();
+      final scheduled = operation.whenComplete(() {
+        _checkpointOperation = null;
+      });
+      _checkpointOperation = scheduled;
+      await scheduled;
+      return;
+    }
   }
 
   Future<void> _flushIncrement() async {

@@ -404,7 +404,7 @@ void main() {
     expect(badgeRect.bottom, lessThan(checkRect.top));
   });
 
-  testWidgets('未登录订阅精选 Podcast 显示登录提示且不调用仓库', (tester) async {
+  testWidgets('未登录订阅精选 Podcast 直接订阅，不弹登录提示', (tester) async {
     final fakeRepo = _FakePodcastRepository();
     final service = _serviceWithPodcasts([_featuredPodcast()]);
     await tester.pumpWidget(
@@ -422,8 +422,14 @@ void main() {
     await tester.tap(find.byIcon(Icons.add_circle_outline).first);
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(fakeRepo.subscribed, isEmpty);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Sign in to Echo Loop'), findsNothing);
+    expect(fakeRepo.subscribed, ['https://example.com/feed.xml']);
+    expect(fakeRepo.knownFeedUrls, ['https://example.com/feed.xml']);
+    expect(find.text('Added to My Collections'), findsWidgets);
+    // 订阅成功提示（toast）带 3 秒自动关闭定时器，推进时钟使其落地。
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('进入页面时搜索框不会自动聚焦', (tester) async {

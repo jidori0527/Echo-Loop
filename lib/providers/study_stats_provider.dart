@@ -31,6 +31,9 @@ class StudyStats {
   /// 今日新增唯一词形数
   final int todayNewWordForms;
 
+  /// 累计唯一词元数（启发式归一去重，germanLemma）
+  final int learnedLemmaCount;
+
   /// 今日输入时间（秒）— 音频播放时间
   final int todayInputSeconds;
 
@@ -55,6 +58,7 @@ class StudyStats {
     this.todayOutputWords = 0,
     this.learnedWordFormCount = 0,
     this.todayNewWordForms = 0,
+    this.learnedLemmaCount = 0,
     this.todayInputSeconds = 0,
     this.todayOutputSeconds = 0,
     this.dailyInputSeconds = const [0, 0, 0, 0, 0, 0, 0],
@@ -73,6 +77,7 @@ class StudyStats {
           todayOutputWords == other.todayOutputWords &&
           learnedWordFormCount == other.learnedWordFormCount &&
           todayNewWordForms == other.todayNewWordForms &&
+          learnedLemmaCount == other.learnedLemmaCount &&
           todayInputSeconds == other.todayInputSeconds &&
           todayOutputSeconds == other.todayOutputSeconds &&
           listEquals(dailySeconds, other.dailySeconds) &&
@@ -89,6 +94,7 @@ class StudyStats {
     todayOutputWords,
     learnedWordFormCount,
     todayNewWordForms,
+    learnedLemmaCount,
     todayInputSeconds,
     todayOutputSeconds,
     Object.hashAll(dailySeconds),
@@ -121,6 +127,7 @@ class StudyStatsNotifier extends _$StudyStatsNotifier {
       service.getTodayOutputWords(),
       learnedWordFormDao.countAll(),
       service.getTodayNewWordCount(),
+      learnedWordFormDao.countLemmas(),
       service.getTodayInputTime(),
       service.getTodayOutputTime(),
       service.getWeeklyInputTimes(),
@@ -136,11 +143,12 @@ class StudyStatsNotifier extends _$StudyStatsNotifier {
       todayOutputWords: results[5] as int,
       learnedWordFormCount: results[6] as int,
       todayNewWordForms: results[7] as int,
-      todayInputSeconds: results[8] as int,
-      todayOutputSeconds: results[9] as int,
-      dailyInputSeconds: results[10] as List<int>,
-      dailyOutputSeconds: results[11] as List<int>,
-      isTodayCheckedIn: results[12] as bool,
+      learnedLemmaCount: results[8] as int,
+      todayInputSeconds: results[9] as int,
+      todayOutputSeconds: results[10] as int,
+      dailyInputSeconds: results[11] as List<int>,
+      dailyOutputSeconds: results[12] as List<int>,
+      isTodayCheckedIn: results[13] as bool,
     );
   }
 

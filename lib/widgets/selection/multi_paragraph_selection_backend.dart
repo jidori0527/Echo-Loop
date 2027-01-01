@@ -77,10 +77,9 @@ class _Segment {
 /// 一条 AI 回答的子树只有几十个节点，遍历开销远小于维护缓存失效的复杂度。
 class MultiParagraphSelectionBackend implements SelectionBackend {
   MultiParagraphSelectionBackend({
-    required RenderBox? Function() container,
-    WordRangeResolver? wordRange,
-  }) : _container = container,
-       _wordRange = wordRange;
+    required this._container,
+    this._wordRange,
+  });
 
   final RenderBox? Function() _container;
 

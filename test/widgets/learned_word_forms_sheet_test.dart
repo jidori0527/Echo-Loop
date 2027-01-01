@@ -56,7 +56,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(db));
     await tester.pumpAndSettle();
 
-    expect(find.text('3 words'), findsOneWidget);
+    expect(find.text('3 lemmas · 3 word forms'), findsOneWidget);
     expect(find.text('beta'), findsOneWidget);
     expect(find.text('gamma'), findsOneWidget);
     expect(find.text('alpha'), findsOneWidget);
@@ -127,7 +127,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(db));
     await tester.pumpAndSettle();
 
-    expect(find.text('55 words'), findsOneWidget);
+    expect(find.text('55 lemmas · 55 word forms'), findsOneWidget);
     expect(find.text('word_54'), findsOneWidget);
     expect(find.text('word_00'), findsNothing);
 
@@ -145,7 +145,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(db));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 words'), findsOneWidget);
+    expect(find.text('0 lemmas · 0 word forms'), findsOneWidget);
     expect(
       find.text('No words learned yet. Complete a listening session first.'),
       findsOneWidget,

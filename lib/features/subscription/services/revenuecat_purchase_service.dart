@@ -31,8 +31,7 @@ import 'paddle_purchase_service.dart';
 import 'purchase_service.dart';
 
 class RevenueCatPurchaseService implements PurchaseService {
-  RevenueCatPurchaseService({String entitlementId = revenueCatEntitlementId})
-    : _entitlementId = entitlementId;
+  RevenueCatPurchaseService({this._entitlementId = revenueCatEntitlementId});
 
   /// 代表 Premium 的 RevenueCat entitlement identifier。
   final String _entitlementId;

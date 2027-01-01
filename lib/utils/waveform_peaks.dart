@@ -23,6 +23,7 @@ const int waveformPixelsPerSecond = 80;
 List<String> waveformPcmDecodeArguments({
   required String input,
   required String output,
+  String audioMap = '0:a:0',
 }) => [
   '-nostdin',
   '-y',
@@ -31,7 +32,7 @@ List<String> waveformPcmDecodeArguments({
   '-i',
   input,
   '-map',
-  '0:a:0',
+  audioMap,
   '-ac',
   '1',
   '-ar',

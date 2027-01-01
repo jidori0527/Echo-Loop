@@ -36,12 +36,10 @@ class PaddlePlansFailed extends PaddlePlansRefreshOutcome {
 /// `plans.json` 保存完整 API 响应，`plans.meta.json` 保存 hash、请求时间和服务端时间。
 class PaddlePlansService {
   PaddlePlansService({
-    required Dio dio,
+    required this._dio,
     Future<Directory> Function()? resolveDir,
-    bool persist = true,
-  }) : _dio = dio,
-       _resolveDir = resolveDir ?? _defaultDir,
-       _persist = persist;
+    this._persist = true,
+  }) : _resolveDir = resolveDir ?? _defaultDir;
 
   final Dio _dio;
   final Future<Directory> Function() _resolveDir;

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../services/app_logger.dart';
 import '../app_database.dart';
 import '../tables/audio_items.dart';
+import '../tables/subtitle_versions.dart';
 
 part 'audio_item_dao.g.dart';
 
@@ -11,7 +12,10 @@ part 'audio_item_dao.g.dart';
 /// 未删除音频的来源信息（名称 + 路径，媒体类型由路径扩展名判定）
 typedef ActiveAudioSource = ({String name, String? audioPath});
 
-@DriftAccessor(tables: [AudioItems])
+/// 每个音频最多保留的字幕历史版本数（写入侧裁剪最旧的）。
+const int kMaxSubtitleVersions = 20;
+
+@DriftAccessor(tables: [AudioItems, SubtitleVersions])
 class AudioItemDao extends DatabaseAccessor<AppDatabase>
     with _$AudioItemDaoMixin {
   AudioItemDao(super.db);
@@ -98,32 +102,42 @@ class AudioItemDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// 彻底删除音频及其全部收藏（句子、单词、意群，含回收站），并归档收藏的复习快照。
-  Future<void> hardDeleteManyWithLearningCleanup(Set<String> ids) async {
+  ///
+  /// [keepFavorites] 为 true 时保留收藏词汇/句子，只删除音频及其进度；
+  /// 收藏的来源音频外键为 ON DELETE SET NULL，会保留来源句文本与时间。
+  Future<void> hardDeleteManyWithLearningCleanup(
+    Set<String> ids, {
+    bool keepFavorites = false,
+  }) async {
     if (ids.isEmpty) return;
     final stopwatch = Stopwatch()..start();
     await transaction(() async {
-      // 归档依赖收藏行定位复习快照，必须先于删除收藏。
-      final archivedAt = DateTime.now().toUtc();
-      final reviewDao = attachedDatabase.favoriteReviewDao;
-      final schedules =
-          await reviewDao.archiveSentenceSchedulesForAudios(
-            ids,
-            archivedAt: archivedAt,
-          ) +
-          await reviewDao.archiveVocabularySchedulesForAudios(
-            ids,
-            archivedAt: archivedAt,
-          );
-      final words = await attachedDatabase.savedWordDao.deleteForAudios(ids);
-      final groups = await attachedDatabase.savedSenseGroupDao.deleteForAudios(
-        ids,
-      );
+      var words = 0;
+      var groups = 0;
+      var schedules = 0;
+      if (!keepFavorites) {
+        // 归档依赖收藏行定位复习快照，必须先于删除收藏。
+        final archivedAt = DateTime.now().toUtc();
+        final reviewDao = attachedDatabase.favoriteReviewDao;
+        schedules =
+            await reviewDao.archiveSentenceSchedulesForAudios(
+              ids,
+              archivedAt: archivedAt,
+            ) +
+            await reviewDao.archiveVocabularySchedulesForAudios(
+              ids,
+              archivedAt: archivedAt,
+            );
+        words = await attachedDatabase.savedWordDao.deleteForAudios(ids);
+        groups = await attachedDatabase.savedSenseGroupDao.deleteForAudios(ids);
+      }
       await hardDeleteMany(ids);
       AppLogger.log(
         'AudioItemDao',
         '事务内已执行音频学习数据清理 event=audio_learning_cleanup_applied '
             'targetAudios=${ids.length} words=$words senseGroups=$groups '
-            'archivedSchedules=$schedules elapsedMs=${stopwatch.elapsedMilliseconds}',
+            'archivedSchedules=$schedules keepFavorites=$keepFavorites '
+            'elapsedMs=${stopwatch.elapsedMilliseconds}',
       );
     });
   }
@@ -131,10 +145,14 @@ class AudioItemDao extends DatabaseAccessor<AppDatabase>
   /// 批量硬删除音频项。
   ///
   /// 用于 Podcast 退订等大批量清理场景。调用方负责磁盘文件和非 FK
-  /// 上下文字段清理；本方法只删除 `audio_items` 行，并交给数据库级联清理子表。
-  Future<void> hardDeleteMany(Set<String> ids) {
-    if (ids.isEmpty) return Future.value();
-    return (delete(audioItems)..where((t) => t.id.isIn(ids))).go();
+  /// 上下文字段清理；`subtitle_versions` 没有外键，随音频一并显式删除，
+  /// 避免留下无主字幕历史。
+  Future<void> hardDeleteMany(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    await (delete(
+      subtitleVersions,
+    )..where((t) => t.audioItemId.isIn(ids))).go();
+    await (delete(audioItems)..where((t) => t.id.isIn(ids))).go();
   }
 
   /// 软删除音频项
@@ -207,10 +225,126 @@ class AudioItemDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// 更新字幕内容（独立更新，不影响其他字段）。
+  ///
+  /// 覆盖/清空已有字幕前会把旧内容写入字幕历史版本（同内容不重复记）。
   Future<void> updateTranscriptSrt(String audioItemId, String? srt) {
-    return (update(audioItems)..where((t) => t.id.equals(audioItemId))).write(
-      AudioItemsCompanion(transcriptSrt: Value(srt)),
+    return transaction(() async {
+      final row = await (select(
+        audioItems,
+      )..where((t) => t.id.equals(audioItemId))).getSingleOrNull();
+      if (row != null) {
+        await _snapshotSubtitleVersion(
+          row,
+          srt,
+          newWordTimestampsJson: row.wordTimestampsJson,
+        );
+      }
+      await (update(audioItems)..where((t) => t.id.equals(audioItemId))).write(
+        AudioItemsCompanion(transcriptSrt: Value(srt)),
+      );
+    });
+  }
+
+  /// 某音频的字幕历史版本（最新在前），最多 [limit] 条。
+  Future<List<SubtitleVersion>> listSubtitleVersions(
+    String audioItemId, {
+    int limit = kMaxSubtitleVersions,
+  }) {
+    return (select(subtitleVersions)
+          ..where((t) => t.audioItemId.equals(audioItemId))
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.createdAt),
+            (t) => OrderingTerm.desc(t.id),
+          ])
+          ..limit(limit))
+        .get();
+  }
+
+  /// 读取单个历史版本（不存在返回 null）。
+  Future<SubtitleVersion?> getSubtitleVersion(int versionId) {
+    return (select(
+      subtitleVersions,
+    )..where((t) => t.id.equals(versionId))).getSingleOrNull();
+  }
+
+  /// 覆盖前把旧字幕记入历史表：旧内容为空、或与新内容（SRT 与词级
+  /// 时间戳都相同）相同则不记；超过 [kMaxSubtitleVersions] 删最旧。
+  Future<void> _snapshotSubtitleVersion(
+    AudioItem row,
+    String? newSrt, {
+    required String? newWordTimestampsJson,
+  }) async {
+    final oldSrt = row.transcriptSrt;
+    if (oldSrt == null || oldSrt.trim().isEmpty) return;
+    final oldWords = row.wordTimestampsJson;
+    final nextWords = newWordTimestampsJson;
+    if (oldSrt == newSrt && oldWords == nextWords) return;
+    final duplicate =
+        await (select(subtitleVersions)
+              ..where(
+                (t) =>
+                    t.audioItemId.equals(row.id) &
+                    t.transcriptSrt.equals(oldSrt) &
+                    (oldWords == null
+                        ? t.wordTimestampsJson.isNull()
+                        : t.wordTimestampsJson.equals(oldWords)),
+              )
+              ..limit(1))
+            .get();
+    if (duplicate.isNotEmpty) return;
+    await into(subtitleVersions).insert(
+      SubtitleVersionsCompanion.insert(
+        audioItemId: row.id,
+        transcriptSrt: oldSrt,
+        wordTimestampsJson: Value(row.wordTimestampsJson),
+        sentenceCount: Value(row.sentenceCount),
+        wordCount: Value(row.wordCount),
+        transcriptSource: Value(row.transcriptSource),
+        transcriptLanguage: Value(row.transcriptLanguage),
+        createdAt: DateTime.now().toUtc(),
+      ),
     );
+    final rows =
+        await (select(subtitleVersions)
+              ..where((t) => t.audioItemId.equals(row.id))
+              ..orderBy([(t) => OrderingTerm.desc(t.id)]))
+            .get();
+    if (rows.length > kMaxSubtitleVersions) {
+      final keepIds = rows.take(kMaxSubtitleVersions).map((r) => r.id).toSet();
+      await (delete(
+            subtitleVersions,
+          )..where((t) => t.audioItemId.equals(row.id) & t.id.isNotIn(keepIds)))
+          .go();
+    }
+  }
+
+  /// 把某历史版本恢复到当前字幕；恢复前当前内容也会进历史，可再撤回。
+  /// 返回 false 表示版本或音频条目已不存在。
+  Future<bool> restoreSubtitleVersion(int versionId) {
+    return transaction(() async {
+      final version = await getSubtitleVersion(versionId);
+      if (version == null) return false;
+      final row = await (select(
+        audioItems,
+      )..where((t) => t.id.equals(version.audioItemId))).getSingleOrNull();
+      if (row == null) return false;
+      await _snapshotSubtitleVersion(
+        row,
+        version.transcriptSrt,
+        newWordTimestampsJson: version.wordTimestampsJson,
+      );
+      await (update(audioItems)..where((t) => t.id.equals(row.id))).write(
+        AudioItemsCompanion(
+          transcriptSrt: Value(version.transcriptSrt),
+          wordTimestampsJson: Value(version.wordTimestampsJson),
+          sentenceCount: Value(version.sentenceCount),
+          wordCount: Value(version.wordCount),
+          transcriptSource: Value(version.transcriptSource),
+          transcriptLanguage: Value(version.transcriptLanguage),
+        ),
+      );
+      return true;
+    });
   }
 
   /// 查询需要 backfill 字幕内容的行：有遗留文件路径但 transcript_srt 列为空。
@@ -260,6 +394,16 @@ class AudioItemDao extends DatabaseAccessor<AppDatabase>
     required String? wordTimestampsJson,
   }) {
     return transaction(() async {
+      final row = await (select(
+        audioItems,
+      )..where((t) => t.id.equals(audioItemId))).getSingleOrNull();
+      if (row != null) {
+        await _snapshotSubtitleVersion(
+          row,
+          srt,
+          newWordTimestampsJson: wordTimestampsJson,
+        );
+      }
       await (update(audioItems)..where((t) => t.id.equals(audioItemId))).write(
         AudioItemsCompanion(
           transcriptSrt: Value(srt),

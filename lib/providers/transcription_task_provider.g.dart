@@ -221,7 +221,7 @@ final class TranscriptionTaskManagerProvider
 }
 
 String _$transcriptionTaskManagerHash() =>
-    r'431aee2b2c03114a7cbc6e5d1b3cf46e5a9d17e3';
+    r'086f12000584abd6cb115d7e966dbfa81fb5b8f5';
 
 /// 转录任务管理器
 ///

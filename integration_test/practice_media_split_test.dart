@@ -36,6 +36,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/gdra_helpers.dart';
 import 'helpers/test_main_setup.dart';
 import 'helpers/test_notifiers.dart';
 
@@ -134,6 +135,7 @@ final _tasks = <_PracticeTask>[
         ),
       );
     },
+    overrides: [retellPlayerProvider.overrideWith(_VideoRetellPlayer.new)],
   ),
   _PracticeTask(
     name: '难句复习',
@@ -187,6 +189,16 @@ class _VideoListenAndRepeatController extends ListenAndRepeatController {
 
   @override
   Future<void> exitLearningMode() async {}
+}
+
+/// 段落复述的视频会话替身：沿用测试用替身，只屏蔽录音权限放行后进入等待态
+/// 时对真实段落播放驱动的调用（替身不初始化播放驱动）。
+class _VideoRetellPlayer extends TestRetellPlayer {
+  @override
+  void enterWaitingForUser({
+    bool afterCurrentParagraph = false,
+    bool stopImmediately = false,
+  }) {}
 }
 
 void main() {
@@ -274,7 +286,11 @@ Future<ProviderContainer> _openTask(
 }) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    createTestAppWithAudio(extraOverrides: task.overrides),
+    createTestAppWithAudio(
+      // 难句跟读、段落复述、难句复习进入页面时会确认麦克风权限；真实设备未
+      // 授权时弹出的模态弹窗会拦住分隔条拖动，这里按已授权路径进入。
+      extraOverrides: [grantedSpeechPermissionOverride, ...task.overrides],
+    ),
   );
   await safeSettle(tester);
   final container = ProviderScope.containerOf(

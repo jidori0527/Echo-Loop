@@ -18,8 +18,8 @@ class UserRegionBootstrapResult {
     required this.isChinaUser,
     required this.source,
     required this.remoteConfig,
-    bool? configFetched,
-  }) : _configFetched = configFetched;
+    this._configFetched,
+  });
 
   final bool isChinaUser;
   final UserRegionDecisionSource source;
@@ -40,11 +40,10 @@ typedef RemoteConfigCandidateFetcher =
 /// 通过 Config API 地区结果决定当前进程的 API/CDN 路由。
 class UserRegionBootstrapper {
   UserRegionBootstrapper({
-    required RegionalServiceEndpoints endpoints,
-    required RemoteConfigCandidateFetcher fetchRemoteConfig,
+    required this._endpoints,
+    required this._fetchRemoteConfig,
     this.requestTimeout = const Duration(seconds: 5),
-  }) : _endpoints = endpoints,
-       _fetchRemoteConfig = fetchRemoteConfig;
+  });
 
   static final RegExp _alpha2CountryCode = RegExp(r'^[A-Z]{2}$');
 

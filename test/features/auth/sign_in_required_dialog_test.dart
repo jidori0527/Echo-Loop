@@ -37,7 +37,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
-  testWidgets('未登录时可取消或进入登录页，且不继续原操作', (tester) async {
+  testWidgets('免登录时受保护操作直接继续，不显示登录提示也不跳转登录页', (tester) async {
     var continued = false;
     final router = GoRouter(
       routes: [
@@ -81,19 +81,12 @@ void main() {
 
     await tester.tap(find.text('Protected action'));
     await tester.pumpAndSettle();
-    expect(find.text('Sign in required'), findsOneWidget);
 
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(continued, isFalse);
+    expect(continued, isTrue);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Sign in required'), findsNothing);
     expect(find.text('Protected action'), findsOneWidget);
-
-    await tester.tap(find.text('Protected action'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign In'));
-    await tester.pumpAndSettle();
-    expect(continued, isFalse);
-    expect(find.text('Login page'), findsOneWidget);
+    expect(find.text('Login page'), findsNothing);
   });
 
   testWidgets('已登录时直接继续原操作', (tester) async {

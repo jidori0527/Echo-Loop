@@ -1,8 +1,7 @@
 /// `supabaseSessionProvider` / `isAuthenticatedProvider` 基线测试。
 ///
-/// 步骤 0 阶段：Supabase 凭据未通过 `--dart-define` 注入，
-/// 所选 Supabase 配置不完整时，provider 走 fallback 分支永远 emit `null`。
-/// 验证 fallback 分支不崩、行为合理，避免后续步骤回归。
+/// 德语版采用免登录自建会话：无论 Supabase 配置是否完整，session 固定返回
+/// 自建 self-hosted session，`isAuthenticatedProvider` 恒为 true。
 library;
 
 import 'dart:async';
@@ -22,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../helpers/mock_providers.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
@@ -143,8 +143,8 @@ void main() {
     registerFallbackValue(Uri());
   });
 
-  group('supabaseSessionProvider（Supabase 未配置 fallback 分支）', () {
-    test('首值 emit null（匿名态）', () async {
+  group('supabaseSessionProvider（Supabase 未配置时仍为自建会话）', () {
+    test('首值 emit 自建 self-hosted session', () async {
       final container = ProviderContainer(
         overrides: dedupeOverrides([
           supabaseAuthConfiguredProvider.overrideWith((ref) async => false),
@@ -155,10 +155,12 @@ void main() {
       await _sessionFuture(container);
 
       final value = container.read(supabaseSessionProvider).value;
-      expect(value, isNull);
+      expect(value?.user.id, 'self-hosted-user');
+      expect(value?.accessToken, 'self-hosted-token');
+      expect(value?.refreshToken, 'self-hosted-refresh');
     });
 
-    test('Supabase 配置解析失败时回退为匿名 Session', () async {
+    test('Supabase 配置解析失败时仍返回自建 Session', () async {
       final container = ProviderContainer(
         overrides: dedupeOverrides([
           supabaseAuthConfiguredProvider.overrideWith(
@@ -168,21 +170,23 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      expect(await _sessionFuture(container), isNull);
+      final session = await _sessionFuture(container);
+      expect(session?.user.id, 'self-hosted-user');
+      expect(session?.accessToken, 'self-hosted-token');
     });
   });
 
   group('isAuthenticatedProvider', () {
-    test('未配置时为 false', () async {
+    test('未配置时仍为 true', () async {
       final container = _unconfiguredSupabaseContainer();
       addTearDown(container.dispose);
 
       await _sessionFuture(container);
 
-      expect(container.read(isAuthenticatedProvider), isFalse);
+      expect(container.read(isAuthenticatedProvider), isTrue);
     });
 
-    test('地区配置尚未解析时 .future 保持 pending，解析后发出匿名值', () async {
+    test('地区配置尚未解析时 .future 仍立即给出自建 Session', () async {
       final configGate = Completer<bool>();
       final container = ProviderContainer(
         overrides: dedupeOverrides([
@@ -195,16 +199,17 @@ void main() {
 
       final sessionFuture = _sessionFuture(container);
 
-      expect(container.read(supabaseSessionProvider).isLoading, isTrue);
-
-      configGate.complete(false);
-      expect(await sessionFuture, isNull);
+      expect(configGate.isCompleted, isFalse);
+      final session = await sessionFuture.timeout(const Duration(seconds: 2));
+      expect(session?.user.id, 'self-hosted-user');
+      expect(session?.accessToken, 'self-hosted-token');
 
       expect(container.read(supabaseSessionProvider).hasValue, isTrue);
-      expect(container.read(supabaseSessionProvider).value, isNull);
+      expect(container.read(isAuthenticatedProvider), isTrue);
+      configGate.complete(false);
     });
 
-    test('第三方启动失败时回退为匿名 Session', () async {
+    test('第三方启动失败时仍返回自建 Session', () async {
       final container = ProviderContainer(
         overrides: dedupeOverrides([
           supabaseAuthConfiguredProvider.overrideWith((ref) async => true),
@@ -215,10 +220,12 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      expect(await _sessionFuture(container), isNull);
+      final session = await _sessionFuture(container);
+      expect(session?.user.id, 'self-hosted-user');
+      expect(session?.accessToken, 'self-hosted-token');
     });
 
-    test('Supabase SDK 未就绪时回退为匿名 Session', () async {
+    test('Supabase SDK 未就绪时仍返回自建 Session', () async {
       final container = ProviderContainer(
         overrides: dedupeOverrides([
           supabaseAuthConfiguredProvider.overrideWith((ref) async => true),
@@ -233,7 +240,9 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      expect(await _sessionFuture(container), isNull);
+      final session = await _sessionFuture(container);
+      expect(session?.user.id, 'self-hosted-user');
+      expect(session?.accessToken, 'self-hosted-token');
     });
   });
 
@@ -266,7 +275,7 @@ void main() {
       container.dispose();
     });
 
-    test('无 widget 监听时，仍能等到已恢复的 session', () async {
+    test('无 widget 监听时，仍能等到自建 session', () async {
       authStates.emit(
         AuthState(AuthChangeEvent.initialSession, _sessionFor('restored-user')),
       );
@@ -280,10 +289,11 @@ void main() {
       final session = await tracking.initialSession.timeout(
         const Duration(seconds: 2),
       );
-      expect(session?.user.id, 'restored-user');
+      expect(session?.user.id, 'self-hosted-user');
+      expect(session?.accessToken, 'self-hosted-token');
     });
 
-    test('接管后，无其它监听者时的登录与登出都会反映到 isAuthenticatedProvider', () async {
+    test('接管后，无其它监听者时保持自建登录态，登出事件不清除会话', () async {
       authStates.emit(const AuthState(AuthChangeEvent.initialSession, null));
 
       final tracking = startSupabaseSessionTracking(
@@ -292,17 +302,29 @@ void main() {
       );
       addTearDown(tracking.subscription.close);
       await tracking.initialSession;
-      expect(container.read(isAuthenticatedProvider), isFalse);
+      expect(container.read(isAuthenticatedProvider), isTrue);
+      expect(
+        container.read(supabaseSessionProvider).value?.user.id,
+        'self-hosted-user',
+      );
 
       authStates.emit(
         AuthState(AuthChangeEvent.signedIn, _sessionFor('user-1')),
       );
       await Future<void>.delayed(Duration.zero);
       expect(container.read(isAuthenticatedProvider), isTrue);
+      expect(
+        container.read(supabaseSessionProvider).value?.user.id,
+        'self-hosted-user',
+      );
 
       authStates.emit(const AuthState(AuthChangeEvent.signedOut, null));
       await Future<void>.delayed(Duration.zero);
-      expect(container.read(isAuthenticatedProvider), isFalse);
+      expect(container.read(isAuthenticatedProvider), isTrue);
+      expect(
+        container.read(supabaseSessionProvider).value?.user.id,
+        'self-hosted-user',
+      );
     });
   });
 
@@ -328,9 +350,8 @@ void main() {
     });
 
     test('requestEmailOtp 通过统一仓库发送验证码', () async {
-      when(
-        () => repository.sendEmailOtp('user@example.com'),
-      ).thenAnswer((_) async {});
+      when(() => repository.sendEmailOtp('user@example.com'))
+          .thenAnswer((_) async {});
 
       await container
           .read(authControllerProvider)
@@ -360,12 +381,10 @@ void main() {
       when(
         () => analytics.registerSuperProperties({'supabase_user_id': 'user-1'}),
       ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('email', 'user@example.com'),
-      ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('email', 'user@example.com'))
+          .thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .thenAnswer((_) async {});
 
       await container
           .read(authControllerProvider)
@@ -381,12 +400,10 @@ void main() {
       verify(
         () => analytics.registerSuperProperties({'supabase_user_id': 'user-1'}),
       ).called(1);
-      verify(
-        () => analytics.setUserProperty('email', 'user@example.com'),
-      ).called(1);
-      verify(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).called(1);
+      verify(() => analytics.setUserProperty('email', 'user@example.com'))
+          .called(1);
+      verify(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .called(1);
     });
 
     test('verifyEmailOtp 无邮箱时跳过 email 属性，但仍绑定匿名 ID', () async {
@@ -409,9 +426,8 @@ void main() {
       when(
         () => analytics.registerSuperProperties({'supabase_user_id': 'user-1'}),
       ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .thenAnswer((_) async {});
 
       await container
           .read(authControllerProvider)
@@ -421,9 +437,8 @@ void main() {
       verify(
         () => analytics.registerSuperProperties({'supabase_user_id': 'user-1'}),
       ).called(1);
-      verify(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).called(1);
+      verify(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .called(1);
       verifyNever(() => analytics.setUserProperty('email', any()));
     });
 
@@ -438,21 +453,18 @@ void main() {
       );
       final response = AuthResponse(session: null, user: user);
 
-      when(
-        () => repository.signInWithApple(),
-      ).thenAnswer((_) async => response);
+      when(() => repository.signInWithApple())
+          .thenAnswer((_) async => response);
       when(() => analytics.setUserId('apple-user-1')).thenAnswer((_) async {});
       when(
         () => analytics.registerSuperProperties({
           'supabase_user_id': 'apple-user-1',
         }),
       ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('email', 'apple@example.com'),
-      ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('email', 'apple@example.com'))
+          .thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .thenAnswer((_) async {});
 
       await container.read(authControllerProvider).signInWithApple();
 
@@ -463,12 +475,10 @@ void main() {
           'supabase_user_id': 'apple-user-1',
         }),
       ).called(1);
-      verify(
-        () => analytics.setUserProperty('email', 'apple@example.com'),
-      ).called(1);
-      verify(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).called(1);
+      verify(() => analytics.setUserProperty('email', 'apple@example.com'))
+          .called(1);
+      verify(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .called(1);
     });
 
     test('signInWithApple 无邮箱时跳过 email 属性，但仍绑定匿名 ID', () async {
@@ -481,26 +491,23 @@ void main() {
       );
       final response = AuthResponse(session: null, user: user);
 
-      when(
-        () => repository.signInWithApple(),
-      ).thenAnswer((_) async => response);
+      when(() => repository.signInWithApple())
+          .thenAnswer((_) async => response);
       when(() => analytics.setUserId('apple-user-1')).thenAnswer((_) async {});
       when(
         () => analytics.registerSuperProperties({
           'supabase_user_id': 'apple-user-1',
         }),
       ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .thenAnswer((_) async {});
 
       await container.read(authControllerProvider).signInWithApple();
 
       verify(() => repository.signInWithApple()).called(1);
       verify(() => analytics.setUserId('apple-user-1')).called(1);
-      verify(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).called(1);
+      verify(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .called(1);
       verifyNever(() => analytics.setUserProperty('email', any()));
     });
 
@@ -515,21 +522,18 @@ void main() {
       );
       final response = AuthResponse(session: null, user: user);
 
-      when(
-        () => repository.signInWithGoogle(),
-      ).thenAnswer((_) async => response);
+      when(() => repository.signInWithGoogle())
+          .thenAnswer((_) async => response);
       when(() => analytics.setUserId('google-user-1')).thenAnswer((_) async {});
       when(
         () => analytics.registerSuperProperties({
           'supabase_user_id': 'google-user-1',
         }),
       ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('email', 'google@example.com'),
-      ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('email', 'google@example.com'))
+          .thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .thenAnswer((_) async {});
 
       await container.read(authControllerProvider).signInWithGoogle();
 
@@ -540,12 +544,10 @@ void main() {
           'supabase_user_id': 'google-user-1',
         }),
       ).called(1);
-      verify(
-        () => analytics.setUserProperty('email', 'google@example.com'),
-      ).called(1);
-      verify(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).called(1);
+      verify(() => analytics.setUserProperty('email', 'google@example.com'))
+          .called(1);
+      verify(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .called(1);
     });
 
     test('signInWithPassword 通过统一仓库登录并同步 analytics 身份属性', () async {
@@ -571,12 +573,10 @@ void main() {
           'supabase_user_id': 'reviewer-1',
         }),
       ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('email', 'reviewer@example.com'),
-      ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('email', 'reviewer@example.com'))
+          .thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .thenAnswer((_) async {});
 
       await container
           .read(authControllerProvider)
@@ -592,9 +592,8 @@ void main() {
         ),
       ).called(1);
       verify(() => analytics.setUserId('reviewer-1')).called(1);
-      verify(
-        () => analytics.setUserProperty('email', 'reviewer@example.com'),
-      ).called(1);
+      verify(() => analytics.setUserProperty('email', 'reviewer@example.com'))
+          .called(1);
     });
 
     test('signOut 通过统一仓库退出并清理 analytics userId', () async {
@@ -691,7 +690,10 @@ void main() {
     });
 
     test('透传邮箱密码到 GoTrueClient.signInWithPassword', () async {
-      final repository = SupabaseAuthRepository(auth, signInFlows: Future.value(_nativeFlows));
+      final repository = SupabaseAuthRepository(
+        auth,
+        signInFlows: Future.value(_nativeFlows),
+      );
 
       when(
         () => auth.signInWithPassword(
@@ -715,7 +717,10 @@ void main() {
     });
 
     test('凭据错误时向上抛出 AuthException', () async {
-      final repository = SupabaseAuthRepository(auth, signInFlows: Future.value(_nativeFlows));
+      final repository = SupabaseAuthRepository(
+        auth,
+        signInFlows: Future.value(_nativeFlows),
+      );
 
       when(
         () => auth.signInWithPassword(
@@ -782,9 +787,8 @@ void main() {
           nonce: any(named: 'nonce'),
         ),
       ).thenAnswer((_) async => AuthResponse(session: null, user: user));
-      when(
-        () => auth.updateUser(any()),
-      ).thenAnswer((_) async => UserResponse.fromJson(user.toJson()));
+      when(() => auth.updateUser(any()))
+          .thenAnswer((_) async => UserResponse.fromJson(user.toJson()));
 
       final response = await repository.signInWithApple();
 
@@ -818,9 +822,8 @@ void main() {
           nonce: any(named: 'nonce'),
         ),
       ).thenAnswer((_) async => AuthResponse(session: null, user: user));
-      when(
-        () => auth.updateUser(any()),
-      ).thenAnswer((_) async => UserResponse.fromJson(user.toJson()));
+      when(() => auth.updateUser(any()))
+          .thenAnswer((_) async => UserResponse.fromJson(user.toJson()));
 
       await repository.signInWithApple();
 
@@ -853,9 +856,8 @@ void main() {
           nonce: any(named: 'nonce'),
         ),
       ).thenAnswer((_) async => AuthResponse(session: null, user: user));
-      when(
-        () => auth.updateUser(any()),
-      ).thenAnswer((_) async => UserResponse.fromJson(user.toJson()));
+      when(() => auth.updateUser(any()))
+          .thenAnswer((_) async => UserResponse.fromJson(user.toJson()));
 
       await repository.signInWithApple();
 
@@ -925,9 +927,8 @@ void main() {
           nonce: any(named: 'nonce'),
         ),
       ).thenAnswer((_) async => AuthResponse(session: null, user: user));
-      when(
-        () => auth.updateUser(any()),
-      ).thenThrow(const AuthException('metadata update failed'));
+      when(() => auth.updateUser(any()))
+          .thenThrow(const AuthException('metadata update failed'));
 
       final response = await repository.signInWithApple();
 
@@ -1044,15 +1045,12 @@ void main() {
     setUp(() {
       analytics = _MockAnalyticsService();
       when(() => analytics.setUserId(any())).thenAnswer((_) async {});
-      when(
-        () => analytics.registerSuperProperties(any()),
-      ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty(any(), any()),
-      ).thenAnswer((_) async {});
-      when(
-        () => analytics.unregisterSuperProperty(any()),
-      ).thenAnswer((_) async {});
+      when(() => analytics.registerSuperProperties(any()))
+          .thenAnswer((_) async {});
+      when(() => analytics.setUserProperty(any(), any()))
+          .thenAnswer((_) async {});
+      when(() => analytics.unregisterSuperProperty(any()))
+          .thenAnswer((_) async {});
       container = ProviderContainer(
         overrides: dedupeOverrides([
           analyticsServiceProvider.overrideWithValue(analytics),
@@ -1079,12 +1077,10 @@ void main() {
       when(
         () => analytics.registerSuperProperties({'supabase_user_id': 'user-1'}),
       ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('email', 'user@example.com'),
-      ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('email', 'user@example.com'))
+          .thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .thenAnswer((_) async {});
 
       await container.read(authAnalyticsSyncProvider).syncSignedInUser(user);
 
@@ -1092,12 +1088,10 @@ void main() {
       verify(
         () => analytics.registerSuperProperties({'supabase_user_id': 'user-1'}),
       ).called(1);
-      verify(
-        () => analytics.setUserProperty('email', 'user@example.com'),
-      ).called(1);
-      verify(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).called(1);
+      verify(() => analytics.setUserProperty('email', 'user@example.com'))
+          .called(1);
+      verify(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .called(1);
     });
 
     test('syncSessionChange 首次恢复已登录 session 也会同步身份', () async {
@@ -1120,24 +1114,20 @@ void main() {
       when(
         () => analytics.registerSuperProperties({'supabase_user_id': 'user-1'}),
       ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('email', 'user@example.com'),
-      ).thenAnswer((_) async {});
-      when(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('email', 'user@example.com'))
+          .thenAnswer((_) async {});
+      when(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .thenAnswer((_) async {});
 
       await container
           .read(authAnalyticsSyncProvider)
           .syncSessionChange(previous: null, current: session);
 
       verify(() => analytics.setUserId('user-1')).called(1);
-      verify(
-        () => analytics.setUserProperty('email', 'user@example.com'),
-      ).called(1);
-      verify(
-        () => analytics.setUserProperty('app_anonymous_id', 'anon-123'),
-      ).called(1);
+      verify(() => analytics.setUserProperty('email', 'user@example.com'))
+          .called(1);
+      verify(() => analytics.setUserProperty('app_anonymous_id', 'anon-123'))
+          .called(1);
     });
 
     test('syncSessionChange 仅在已登录 -> 已登出时 reset analytics', () async {
@@ -1156,17 +1146,15 @@ void main() {
       );
 
       when(() => analytics.setUserId(null)).thenAnswer((_) async {});
-      when(
-        () => analytics.unregisterSuperProperty('supabase_user_id'),
-      ).thenAnswer((_) async {});
+      when(() => analytics.unregisterSuperProperty('supabase_user_id'))
+          .thenAnswer((_) async {});
 
       await container
           .read(authAnalyticsSyncProvider)
           .syncSessionChange(previous: session, current: null);
 
-      verify(
-        () => analytics.unregisterSuperProperty('supabase_user_id'),
-      ).called(1);
+      verify(() => analytics.unregisterSuperProperty('supabase_user_id'))
+          .called(1);
       verify(() => analytics.setUserId(null)).called(1);
     });
 

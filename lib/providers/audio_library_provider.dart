@@ -195,7 +195,7 @@ class AudioLibrary extends _$AudioLibrary {
     }
   }
 
-  Future<void> removeAudioItem(String id) async {
+  Future<void> removeAudioItem(String id, {bool keepFavorites = false}) async {
     AudioItem? item;
     try {
       item = state.audioItems.firstWhere((item) => item.id == id);
@@ -209,7 +209,7 @@ class AudioLibrary extends _$AudioLibrary {
       EventParams.audioName: item.name,
     });
 
-    await removeAudioItems({id});
+    await removeAudioItems({id}, keepFavorites: keepFavorites);
   }
 
   /// 批量删除音频条目，并保持单条删除的资源清理语义。
@@ -221,7 +221,10 @@ class AudioLibrary extends _$AudioLibrary {
   ///
   /// 音频/字幕文件按路径逐个检查引用后删除，避免多个 AudioItem 复用同一个 hash
   /// 文件时误删仍被其他条目使用的资源。
-  Future<void> removeAudioItems(Set<String> ids) async {
+  Future<void> removeAudioItems(
+    Set<String> ids, {
+    bool keepFavorites = false,
+  }) async {
     if (ids.isEmpty) return;
     final itemsToRemove = state.audioItems
         .where((item) => ids.contains(item.id))
@@ -238,10 +241,12 @@ class AudioLibrary extends _$AudioLibrary {
     // 收藏随音频一起删除，先在同一事务内入队其云端删除（来源可同步的收藏）。
     final outbox = ref.read(favoriteSyncOutboxProvider);
     await ref.read(appDatabaseProvider).transaction(() async {
-      await outbox.favoritesRemovedWithAudios(ids);
+      if (!keepFavorites) {
+        await outbox.favoritesRemovedWithAudios(ids);
+      }
       await ref
           .read(audioItemDaoProvider)
-          .hardDeleteManyWithLearningCleanup(ids);
+          .hardDeleteManyWithLearningCleanup(ids, keepFavorites: keepFavorites);
     });
     AppLogger.log(
       'AudioLib',

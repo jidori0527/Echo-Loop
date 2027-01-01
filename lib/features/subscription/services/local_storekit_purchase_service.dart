@@ -74,11 +74,9 @@ Entitlement localEntitlementFromActiveIds(
 class LocalStoreKitPurchaseService implements PurchaseService {
   LocalStoreKitPurchaseService({
     InAppPurchase? iap,
-    String entitlementId = revenueCatEntitlementId,
-    Duration restoreSettleDelay = const Duration(seconds: 1),
-  }) : _iap = iap ?? InAppPurchase.instance,
-       _entitlementId = entitlementId,
-       _restoreSettleDelay = restoreSettleDelay {
+    this._entitlementId = revenueCatEntitlementId,
+    this._restoreSettleDelay = const Duration(seconds: 1),
+  }) : _iap = iap ?? InAppPurchase.instance {
     _subscription = _iap.purchaseStream.listen(
       _onPurchaseUpdates,
       onError: (Object e) =>

@@ -78,8 +78,20 @@ class RecordSpeechPracticeBackend implements SpeechPracticeBackend {
     otherwise: SpeechPracticePermissionStatus.notDetermined,
   );
 
+  /// 本后端不提供系统原声识别，由云端转写评分。
   @override
-  Future<SpeechPracticePermissionState> requestPermissions() => _permission(
+  bool get supportsOnDeviceRecognition => false;
+
+  @override
+  Future<int> getDeviceRamBytes() async => 0;
+
+  @override
+  Future<void> setRecognitionEnabled(bool enabled) async {}
+
+  @override
+  Future<SpeechPracticePermissionState> requestPermissions({
+    bool onlyMic = false,
+  }) => _permission(
     request: true,
     otherwise: SpeechPracticePermissionStatus.denied,
   );

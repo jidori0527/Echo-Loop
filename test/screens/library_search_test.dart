@@ -11,14 +11,18 @@ import '../helpers/mock_providers.dart';
 import '../helpers/test_app.dart';
 
 void main() {
-  AudioItem audio(String id, {required String name, String? description}) =>
-      AudioItem(
-        id: id,
-        name: name,
-        description: description,
-        audioPath: 'audios/$id.m4a',
-        addedDate: DateTime(2026, 1, 1),
-      );
+  AudioItem audio(
+    String id, {
+    required String name,
+    String? description,
+    DateTime? addedDate,
+  }) => AudioItem(
+    id: id,
+    name: name,
+    description: description,
+    audioPath: 'audios/$id.m4a',
+    addedDate: addedDate ?? DateTime(2026, 1, 1),
+  );
 
   Collection collection(String id, String name) =>
       createTestCollection(id: id, name: name);
@@ -37,22 +41,30 @@ void main() {
     collection('c2', 'Music'),
   ];
 
-  Future<void> pumpLibrary(WidgetTester tester) async {
+  Future<void> pumpLibrary(
+    WidgetTester tester, {
+    List<AudioItem>? audioItemsOverride,
+    List<Collection>? collectionsOverride,
+  }) async {
+    final targetAudios = audioItemsOverride ?? audioItems;
+    final targetCollections = collectionsOverride ?? collections;
     await tester.pumpWidget(
       createTestScreen(
         const LibraryScreen(),
         overrides: dedupeOverrides([
           audioLibraryProvider.overrideWith(
-            () => TestAudioLibrary(AudioLibraryState(audioItems: audioItems)),
+            () => TestAudioLibrary(AudioLibraryState(audioItems: targetAudios)),
           ),
           collectionListProvider.overrideWith(
             () => TestCollectionList(
               CollectionState(
-                rawCollections: collections,
-                audioIdsMap: {
-                  'c1': ['a1'],
-                  'c2': ['a2'],
-                },
+                rawCollections: targetCollections,
+                audioIdsMap: collectionsOverride == null
+                    ? {
+                        'c1': ['a1'],
+                        'c2': ['a2'],
+                      }
+                    : const {},
               ),
             ),
           ),
@@ -143,5 +155,51 @@ void main() {
 
     expect(find.byType(TextField), findsNothing);
     expect(find.text('Music'), findsOneWidget);
+  });
+
+  testWidgets('德语转写查询命中变音标题并按精确优先排列', (tester) async {
+    final germanAudios = [
+      // 精确写法更旧、变音写法更新：默认按添加时间倒序会把变音项排在前面，
+      // 搜索时必须保持精确命中优先。
+      audio(
+        'g1',
+        name: 'Übung für den Alltag',
+        addedDate: DateTime(2026, 2, 1),
+      ),
+      audio('g2', name: 'Uebung am Morgen', addedDate: DateTime(2026, 1, 1)),
+      audio('g3', name: 'Straße nach Hause', addedDate: DateTime(2026, 2, 1)),
+      audio('g4', name: 'Strasse im Regen', addedDate: DateTime(2026, 1, 1)),
+      audio('g5', name: '德语 Ärger 例句', addedDate: DateTime(2026, 1, 1)),
+    ];
+    await pumpLibrary(
+      tester,
+      audioItemsOverride: germanAudios,
+      collectionsOverride: const [],
+    );
+    await enterSearch(tester);
+
+    await typeQuery(tester, 'uebung');
+    expect(find.text('Übung für den Alltag'), findsOneWidget);
+    expect(find.text('Uebung am Morgen'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Uebung am Morgen')).dy,
+      lessThan(tester.getTopLeft(find.text('Übung für den Alltag')).dy),
+    );
+
+    await typeQuery(tester, 'strasse');
+    expect(find.text('Straße nach Hause'), findsOneWidget);
+    expect(find.text('Strasse im Regen'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Strasse im Regen')).dy,
+      lessThan(tester.getTopLeft(find.text('Straße nach Hause')).dy),
+    );
+
+    await typeQuery(tester, 'aerger');
+    expect(find.text('德语 Ärger 例句'), findsOneWidget);
+    expect(find.text('Uebung am Morgen'), findsNothing);
+
+    await typeQuery(tester, '德语');
+    expect(find.text('德语 Ärger 例句'), findsOneWidget);
+    expect(find.text('Strasse im Regen'), findsNothing);
   });
 }

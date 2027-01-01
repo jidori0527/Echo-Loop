@@ -71,12 +71,11 @@ class FeaturedPodcastService {
   }
 
   FeaturedPodcastService.withDio({
-    required Dio dio,
-    required Future<Directory> Function() resolveDir,
+    required this._dio,
+    required this._resolveDir,
     RefreshCoordinator<String, FeaturedPodcastRefreshOutcome>?
     refreshCoordinator,
-  }) : _dio = dio,
-       _resolveDir = resolveDir {
+  }) {
     _refresh =
         refreshCoordinator ??
         RefreshCoordinator<String, FeaturedPodcastRefreshOutcome>();

@@ -21,12 +21,10 @@ import 'selection_backend.dart';
 /// [paragraph] 每次调用时惰性取值：渲染节点会随重建换实例，不能缓存。
 class ParagraphSelectionBackend implements SelectionBackend {
   ParagraphSelectionBackend({
-    required RenderParagraph? Function() paragraph,
-    required String Function() text,
-    required WordRangeResolver wordRange,
-  }) : _paragraph = paragraph,
-       _text = text,
-       _wordRange = wordRange;
+    required this._paragraph,
+    required this._text,
+    required this._wordRange,
+  });
 
   final RenderParagraph? Function() _paragraph;
   final String Function() _text;

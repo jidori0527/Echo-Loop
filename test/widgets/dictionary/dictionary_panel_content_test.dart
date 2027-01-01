@@ -217,9 +217,15 @@ Future<void> _openSheet(WidgetTester tester, String word) async {
   await tester.pumpAndSettle();
 }
 
+/// 固定收藏词集合的 fake（绕过 DB，避免未初始化数据库）
+
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // 德语版默认词典源是 dehelper（网页源）；本文件验证本地词典渲染，
+    // 显式注入 local 作为默认源，避免 WebDictionaryView 拉起 InAppWebView。
+    SharedPreferences.setMockInitialValues({
+      'dictionary_settings': '{"defaultSourceId":"local"}',
+    });
     _prefs = await SharedPreferences.getInstance();
     _headwordPrewarmCalls.clear();
     _autoSpeakCalls.clear();
@@ -233,7 +239,9 @@ void main() {
       _initialSpeakingKey = 'favorite-vocabulary-review-source';
       await _prefs.setString(
         'dictionary_settings',
-        '{"autoSpeakOnLookup":false}',
+        // 必须保留 defaultSourceId=local：德语版默认源是网页源 dehelper，
+        // 丢掉这一项会拉起 InAppWebView（测试环境无平台实现）。
+        '{"defaultSourceId":"local","autoSpeakOnLookup":false}',
       );
       await _openSheet(tester, 'run');
 
@@ -264,7 +272,7 @@ void main() {
     testWidgets('TTS 开始时不会被词典面板监听器再次停止', (tester) async {
       await _prefs.setString(
         'dictionary_settings',
-        '{"autoSpeakOnLookup":false}',
+        '{"defaultSourceId":"local","autoSpeakOnLookup":false}',
       );
       await _openSheet(tester, 'run');
 
@@ -274,7 +282,7 @@ void main() {
       expect(_textPlaybackStopCalls, 0);
     });
 
-    testWidgets('显示完整词典内容（音标、释义、星级、标签）', (tester) async {
+    testWidgets('显示完整词典内容（音标、释义、星级，德语版无考试标签）', (tester) async {
       await _openSheet(tester, 'abandon');
 
       // 单词
@@ -287,19 +295,17 @@ void main() {
       // 词性标签
       expect(find.text('vt.'), findsOneWidget);
       expect(find.text('n.'), findsOneWidget);
-      // 考试标签（只显示 cet4/cet6/toefl/gre，不显示 gk/ky）
-      expect(find.text('CET4'), findsOneWidget);
-      expect(find.text('CET6'), findsOneWidget);
-      expect(find.text('TOEFL'), findsOneWidget);
-      expect(find.text('GRE'), findsOneWidget);
+      // 德语版不展示英语考试标签（CET/TOEFL/IELTS/GRE 与德语学习无关）
+      expect(find.text('CET4'), findsNothing);
+      expect(find.text('CET6'), findsNothing);
+      expect(find.text('TOEFL'), findsNothing);
+      expect(find.text('GRE'), findsNothing);
     });
 
-    testWidgets('柯林斯星级渲染正确数量的星星', (tester) async {
+    testWidgets('德语版不渲染柯林斯星级（数据里的 collins 被忽略）', (tester) async {
+      // 假数据里 collins=3，但德语版 fromApiJson 恒置 0，星星区块不会出现
       await _openSheet(tester, 'abandon');
-
-      // collins=3，应有 5 个星星图标
-      final starIcons = find.byIcon(Icons.star_rounded);
-      expect(starIcons, findsNWidgets(5));
+      expect(find.byIcon(Icons.star_rounded), findsNothing);
     });
 
     testWidgets('无星级时不显示星星', (tester) async {
@@ -426,7 +432,7 @@ void main() {
     testWidgets('关闭自动发音后查词不触发播放', (tester) async {
       await _prefs.setString(
         'dictionary_settings',
-        '{"autoSpeakOnLookup":false}',
+        '{"defaultSourceId":"local","autoSpeakOnLookup":false}',
       );
       await _openSheet(tester, 'running');
 

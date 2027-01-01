@@ -36,13 +36,14 @@ class WordToken {
 /// 分词正则：空白段或非空白连续段（与标注卡既有实现一致）
 final RegExp _tokenPattern = RegExp(r'\s+|[^\s]+');
 
-/// 「词」判定：含至少一个 ASCII 字母或数字（纯标点段不可查词）。
+/// 「词」判定：含至少一个拉丁字母或数字（纯标点段不可查词）。
 ///
 /// 与 [hasDictionaryLookupContent] 是同一判据的廉价等价写法：[normalizeWord]
-/// 的边缘剥离类 `[^A-Za-z0-9]` 在整段不含 ASCII 字母数字时会吃掉全串，故
-/// 「含 ASCII 字母数字」⟺「归一化后非空」。分词按 token 逐个求值（可能每帧
-/// 走到），因此这里用单次正则而不调用 [normalizeWord]；等价性由测试固定。
-final RegExp _hasAlnum = RegExp(r'[A-Za-z0-9]');
+/// 的边缘剥离类只保留拉丁字母/数字，在整段不含拉丁字母数字时会吃掉全串，故
+/// 「含拉丁字母数字」⟺「归一化后非空」。德语变音字母 ä/ö/ü/ß 与 café 等
+/// 拉丁重音字母都算词。分词按 token 逐个求值（可能每帧走到），因此这里用
+/// 单次正则而不调用 [normalizeWord]；等价性由测试固定。
+final RegExp _hasAlnum = RegExp(r'[\p{Script=Latin}\p{N}]', unicode: true);
 
 /// 把句子切分为带字符偏移的 token 列表
 List<WordToken> tokenizeSentence(String text) {
@@ -76,15 +77,9 @@ int wordTokenAtChar(List<WordToken> tokens, int charOffset) {
 ///
 /// 判据必须与查词管线的**实际输入**一致：面板标题、TTS、收藏与各词典源统一
 /// 用 [normalizeWord] 的产出作查询词，所以「能不能查」只能由它是否为空决定。
-/// 早期用 Unicode 版 [trimSavedRange] 判定，导致纯 CJK 文本通过门控、却让面板
-/// 拿空串去查（[normalizeWord] 的边缘剥离是 ASCII 语义）。
-///
+/// [normalizeWord] 的边缘剥离保留拉丁字母/数字，因此 `Über`、`süß`、`café`
+/// 这类词首尾带变音/重音字母的德语词不会被削残；纯 CJK 文本仍不可查。
 /// 内部含标点的正常单词/词组仍有效，例如 `co-op`、`well, you know`。
-///
-/// 已知限制（[normalizeWord] 的 ASCII 语义所致，与点词判定 [_hasAlnum] 一致，
-/// 故两条路径行为统一）：纯 CJK 文本不可查；词首尾的非 ASCII 字母会被剥掉
-/// （`café` → `caf`、`résumé` → `résum`，词中间的不受影响，如 `naïve`）。
-/// 修正需同时 unicode 化 [normalizeWord] 并迁移已存收藏 key，见 TASKS.md。
 bool hasDictionaryLookupContent(String text) => normalizeWord(text).isNotEmpty;
 
 // -- 收藏词标记（正文点状下划线）命中计算 --

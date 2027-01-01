@@ -4,9 +4,9 @@
 /// 每次下载应使用独立的实例；时间来源由调用方注入，便于测试。
 class DownloadSpeedMeter {
   DownloadSpeedMeter({
-    required DateTime Function() now,
+    required this._now,
     this.window = const Duration(seconds: 5),
-  }) : _now = now;
+  });
 
   final DateTime Function() _now;
 

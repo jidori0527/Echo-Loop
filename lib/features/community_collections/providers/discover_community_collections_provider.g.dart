@@ -66,7 +66,7 @@ final class DiscoverCommunityCollectionsProvider
 }
 
 String _$discoverCommunityCollectionsHash() =>
-    r'a237cbb33b0fe1dc4239e5331b3fa469e6a532c3';
+    r'858a558fb8601642ce268b98ff4678e91189921c';
 
 /// 获取公开社区合集的分页状态；页面只在滚动接近底部时加载下一页。
 ///

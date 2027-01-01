@@ -158,6 +158,9 @@ class TestSpeechPracticePlatform implements SpeechPracticeBackend {
   final Map<String, String> transcriptsByPath = {};
   String? lastPromptId;
   int _counter = 0;
+  @override
+  Future<int> getDeviceRamBytes() async => 0;
+
 
   @override
   bool get isSupported => true;
@@ -175,7 +178,13 @@ class TestSpeechPracticePlatform implements SpeechPracticeBackend {
   }) async => permissions;
 
   @override
-  Future<void> warmup({String locale = 'en-US'}) async {}
+  bool get supportsOnDeviceRecognition => false;
+
+  @override
+  Future<void> setRecognitionEnabled(bool enabled) async {}
+
+  @override
+  Future<void> warmup({String locale = 'de-DE'}) async {}
 
   @override
   Future<void> shutdown() async {}

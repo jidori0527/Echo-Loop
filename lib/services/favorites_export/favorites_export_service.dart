@@ -12,15 +12,20 @@ import '../../models/favorites_export/favorites_export_data.dart';
 import '../../models/favorites_export/favorites_export_options.dart';
 import '../pdf_export/common/pdf_assets.dart';
 import '../pdf_export/common/pdf_document_shell.dart';
+import 'favorites_anki_audio_packager.dart';
+import 'favorites_anki_tsv_builder.dart';
 import 'favorites_export_loader.dart';
 import 'favorites_pdf_builder.dart';
 
 /// 收藏导出服务
 class FavoritesExportService {
   final FavoritesExportLoader _loader;
+  final FavoritesAnkiAudioPackager _audioPackager;
 
-  FavoritesExportService({required FavoritesExportLoader loader})
-    : _loader = loader;
+  FavoritesExportService({
+    required this._loader,
+    FavoritesAnkiAudioPackager? audioPackager,
+  }) : _audioPackager = audioPackager ?? FavoritesAnkiAudioPackager();
 
   /// 生成导出字节
   ///
@@ -32,14 +37,29 @@ class FavoritesExportService {
     required String targetLanguage,
     required FavoritesExportLabels Function(FavoritesExportDocument document)
     buildLabels,
+    AnkiExportProgress? onProgress,
+    bool Function()? isCancelled,
   }) async {
     final document = await _loader.load(
       options,
       targetLanguage: targetLanguage,
     );
     final labels = buildLabels(document);
+    if (format == FavoritesExportFormat.ankiTsv &&
+        options.includeSourceAudio) {
+      return _audioPackager.buildZip(
+        document,
+        labels: labels,
+        onProgress: onProgress,
+        isCancelled: isCancelled,
+      );
+    }
     return switch (format) {
       FavoritesExportFormat.pdf => _renderPdf(document, labels),
+      FavoritesExportFormat.ankiTsv => compute(
+        buildFavoritesAnkiTsvBytesFromRequest,
+        FavoritesAnkiTsvRequest(document, labels: labels),
+      ),
     };
   }
 

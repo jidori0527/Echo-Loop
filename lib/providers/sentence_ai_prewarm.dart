@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/ai_prewarm_config.dart';
 import '../models/sentence.dart';
 import '../services/app_logger.dart';
+import '../services/custom_ai_config.dart';
 import '../utils/text_normalize.dart';
 import 'audio_sentences_provider.dart';
 import 'sentence_ai_provider.dart';
@@ -106,10 +107,9 @@ enum _PrewarmOutcome { completed, skipped, quotaExceeded, authRequired, failed }
 /// 已发出的请求不取消，保证结果写入缓存。
 class SentenceAiPrewarmer {
   SentenceAiPrewarmer({
-    required SentenceAiNotifier ai,
-    required Future<List<Sentence>> Function(String audioItemId) loadSentences,
-  }) : _ai = ai,
-       _loadSentences = loadSentences;
+    required this._ai,
+    required this._loadSentences,
+  });
 
   final SentenceAiNotifier _ai;
   final Future<List<Sentence>> Function(String audioItemId) _loadSentences;
@@ -229,7 +229,7 @@ class SentenceAiPrewarmer {
     AppLogger.log(
       _tag,
       '$logPrefix 卡片完成 role=$role '
-      'textKey=${aiCacheLogKey(hashText(target.text))} '
+      'textKey=${aiCacheLogKey(withAiModelTag(hashText(target.text), customAiCacheTag()))} '
       'translation=${outcomes[0]} analysis=${outcomes[1]} '
       'senseGroups=${outcomes[2]} '
       'elapsedMs=${stopwatch.elapsedMilliseconds}',
@@ -291,7 +291,7 @@ class SentenceAiPrewarmer {
     // 可核对卡片展示时读取的是否为同一缓存键。
     AppLogger.log(
       _tag,
-      '$logPrefix 翻译上下文 key=${aiCacheLogKey(translationContextHash(target.text, previous: previous, next: next))} '
+      '$logPrefix 翻译上下文 key=${aiCacheLogKey(withAiModelTag(translationContextHash(target.text, previous: previous, next: next), customAiCacheTag()))} '
       'hasPrevious=${previous != null} hasNext=${next != null}',
     );
     final outcome = await _drain(

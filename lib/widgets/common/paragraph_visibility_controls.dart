@@ -23,12 +23,20 @@ class ParagraphVisibilityControls extends StatelessWidget {
   /// 「全部隐藏 / 全部显示」两档。看译文时忽略。
   final bool showKeywordsOption;
 
+  /// 看英文时在分段控件右侧补一个「译文」入口：点了切到看译文模式
+  /// （登录校验由调用方负责）。
+  ///
+  /// 复习轮次的槽位默认是看英文，没有这个入口时，用户只能翻设置面板
+  /// 改「复述模式」才能看到译文。传 null 表示不提供该入口。
+  final VoidCallback? onTranslationSelected;
+
   const ParagraphVisibilityControls({
     super.key,
     required this.selectedMode,
     required this.onChanged,
     this.isTranslationPrompt = false,
     this.showKeywordsOption = true,
+    this.onTranslationSelected,
   });
 
   @override
@@ -46,7 +54,7 @@ class ParagraphVisibilityControls extends StatelessWidget {
             : l10n.retellDisplayHideAll,
       ),
     );
-    return SegmentedButton<RetellDisplayMode>(
+    final segmented = SegmentedButton<RetellDisplayMode>(
       showSelectedIcon: false,
       // 短文案仅两个字，默认内边距下按钮偏窄不好点，加宽横向内边距。
       style: useShortLabels
@@ -90,6 +98,31 @@ class ParagraphVisibilityControls extends StatelessWidget {
             ],
       selected: {selectedMode},
       onSelectionChanged: (selected) => onChanged(selected.first),
+    );
+
+    // 看英文时补一个独立的「译文」入口：分段控件保持原三档不回退宽度，
+    // 也不会和「仅可见词」抢同一个枚举值。
+    if (isTranslationPrompt || onTranslationSelected == null) return segmented;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: segmented),
+        const SizedBox(width: 4),
+        TextButton(
+          onPressed: onTranslationSelected,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            minimumSize: const Size(0, 36),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Text(
+            l10n.retellDisplayTranslation,
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ),
+      ],
     );
   }
 }

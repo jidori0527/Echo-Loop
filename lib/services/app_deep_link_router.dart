@@ -35,12 +35,10 @@ class AppDeepLinkRoute {
 /// 邀请等具体业务逻辑。每个 URI 只交给第一个匹配的路由处理。
 class AppDeepLinkRouter {
   AppDeepLinkRouter({
-    required Stream<Uri> uriStream,
+    required this._uriStream,
     required List<AppDeepLinkRoute> routes,
-    AppDeepLinkBeforeDispatch? beforeDispatch,
-  }) : _uriStream = uriStream,
-       _routes = List.unmodifiable(routes),
-       _beforeDispatch = beforeDispatch;
+    this._beforeDispatch,
+  }) : _routes = List.unmodifiable(routes);
 
   /// 使用当前平台的 app_links 创建统一路由器。
   factory AppDeepLinkRouter.forCurrentPlatform({

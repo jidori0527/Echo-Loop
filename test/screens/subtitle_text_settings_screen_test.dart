@@ -12,7 +12,7 @@ import 'package:echo_loop/screens/subtitle_text_settings_screen.dart';
 import '../helpers/test_app.dart';
 
 /// 预览文本开头，用来定位预览并读取其渲染样式。
-const _previewPrefix = 'Learning a language';
+const _previewPrefix = 'Deutsch zu lernen';
 
 Future<SharedPreferences> _pumpScreen(
   WidgetTester tester, [
@@ -77,6 +77,21 @@ void main() {
       const FontVariation('wght', 480),
     ]);
     expect(prefs.getInt('subtitle_font_weight_percent'), 120);
+  });
+
+  testWidgets('双语字幕开关默认关闭，打开后持久化', (tester) async {
+    final prefs = await _pumpScreen(tester);
+    final switchFinder = find.byType(SwitchListTile);
+    expect(switchFinder, findsOneWidget);
+    expect(tester.widget<SwitchListTile>(switchFinder).value, isFalse);
+
+    await tester.ensureVisible(switchFinder);
+    await tester.pumpAndSettle();
+    tester.widget<SwitchListTile>(switchFinder).onChanged!(true);
+    await tester.pumpAndSettle();
+
+    expect(prefs.getBool('subtitle_show_translation_below'), isTrue);
+    expect(tester.widget<SwitchListTile>(switchFinder).value, isTrue);
   });
 
   testWidgets('点加粗按钮：粗细逐档加重并持久化', (tester) async {

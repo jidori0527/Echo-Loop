@@ -52,6 +52,31 @@ void main() {
 
     expect(video.subtitleViewConfiguration.textScaler?.scale(10), 15);
   });
+  group('多音轨选轨（与 FFmpeg preferredAudioMapForPath 同规则）', () {
+    test('多音轨优先德语轨', () {
+      final tracks = [
+        const AudioTrack('1', 'English', 'eng'),
+        const AudioTrack('2', 'Deutsch', 'deu'),
+      ];
+      expect(pickPreferredAudioTrack(tracks)?.id, '2');
+    });
+
+    test('没有德语轨时取第一条', () {
+      final tracks = [
+        const AudioTrack('1', 'English', 'eng'),
+        const AudioTrack('2', 'Français', 'fra'),
+      ];
+      expect(pickPreferredAudioTrack(tracks)?.id, '1');
+    });
+
+    test('单音轨或空列表返回 null，保持自动选择', () {
+      expect(
+        pickPreferredAudioTrack([const AudioTrack('1', 'Deutsch', 'deu')]),
+        isNull,
+      );
+      expect(pickPreferredAudioTrack(const []), isNull);
+    });
+  });
 }
 
 class _TestPlatformPlayer extends PlatformPlayer {

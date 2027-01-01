@@ -50,7 +50,32 @@ class FavoriteSentence {
   final String text;
   final String? translation;
 
-  const FavoriteSentence({required this.text, this.translation});
+  /// 原声片段（仅 Anki 导出附带音频时填充；无素材或时间缺失为 null）
+  final FavoriteAudioClip? audio;
+
+  const FavoriteSentence({required this.text, this.translation, this.audio});
+}
+
+/// Anki 导出用的原声音频片段（素材相对路径 + 毫秒区间 + 打包后的文件名）
+class FavoriteAudioClip {
+  /// 素材音频的相对路径（与 audio_items.audioPath 一致）
+  final String sourcePath;
+
+  /// 片段起点（毫秒）
+  final int startMs;
+
+  /// 片段终点（毫秒）
+  final int endMs;
+
+  /// ZIP 内的文件名（`media/<fileName>`，TSV 内以 `[sound:...]` 引用）
+  final String fileName;
+
+  const FavoriteAudioClip({
+    required this.sourcePath,
+    required this.startMs,
+    required this.endMs,
+    required this.fileName,
+  });
 }
 
 /// 收藏词汇条目
@@ -73,11 +98,17 @@ class FavoriteVocabularyEntry {
   /// 来源句原文（来源句已清除或无记录时为 null）
   final String? sourceSentence;
 
+  /// 德语名词提示（冠词 + 复数，来自 AI 词典 forms；无则 null）
+  final String? formsHint;
+
   /// 来源材料名（材料已删除时为 null）
   final String? sourceName;
 
   /// 来源材料的媒体类型（来源未知时为 null）
   final FavoriteSourceMedia? sourceMedia;
+
+  /// 原声片段（仅 Anki 导出附带音频时填充）
+  final FavoriteAudioClip? audio;
 
   const FavoriteVocabularyEntry({
     required this.term,
@@ -86,8 +117,10 @@ class FavoriteVocabularyEntry {
     this.definition,
     this.example,
     this.sourceSentence,
+    this.formsHint,
     this.sourceName,
     this.sourceMedia,
+    this.audio,
   });
 }
 

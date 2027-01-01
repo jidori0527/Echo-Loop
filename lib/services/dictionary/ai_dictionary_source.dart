@@ -20,6 +20,7 @@ import '../../models/dictionary/dictionary_entry.dart';
 import '../../models/dictionary/dictionary_lookup_result.dart';
 import '../../utils/text_normalize.dart';
 import '../app_logger.dart';
+import '../custom_ai_config.dart';
 import '../sentence_ai_api_client.dart';
 import 'dictionary_source.dart';
 
@@ -41,10 +42,9 @@ class AiDictionarySource implements DictionarySource {
   static const _defaultLanguage = 'zh-CN';
 
   AiDictionarySource({
-    required ValueGetter<SentenceAiCacheDao> cacheDao,
-    required ValueGetter<SentenceAiApiClient> apiClient,
-  }) : _cacheDao = cacheDao,
-       _apiClient = apiClient;
+    required this._cacheDao,
+    required this._apiClient,
+  });
 
   /// 稳定源 id（供控制器等处引用，避免散落魔法字符串）
   static const sourceId = 'ai';
@@ -70,22 +70,36 @@ class AiDictionarySource implements DictionarySource {
   /// 只读缓存（L1 内存 → L2 SQLite）：不发起网络请求，也不要求登录。
   ///
   /// 供只读展示使用（如收藏单词正面释义），调用方借此不会消耗 AI 额度；未命中返回 null。
+  /// 先按保留大小写的词查（Essen 名词）；未命中再用小写词兜底（兼容旧
+  /// 全小写缓存键，也承接收藏词表的小写词头）。
   Future<AiDictionaryEntry?> readCachedEntry(
     String word, {
     String? targetLanguage,
-  }) {
-    final cacheWord = normalizeWord(word);
+  }) async {
     final language = targetLanguage ?? _defaultLanguage;
-    return _readCachedEntry(
+    final cacheWord = normalizeDictionaryQueryForPrompt(word);
+    final exact = await _readCachedEntry(
       _cacheKey(cacheWord, language),
       cacheWord: cacheWord,
       language: language,
       isPhrase: cacheWord.contains(' '),
     );
+    if (exact != null) return exact;
+    final legacyWord = normalizeWord(word);
+    if (legacyWord == cacheWord) return null;
+    return _readCachedEntry(
+      legacyAiDictionaryCacheHash(legacyWord, language),
+      cacheWord: legacyWord,
+      language: language,
+      isPhrase: legacyWord.contains(' '),
+    );
   }
 
-  String _cacheKey(String cacheWord, String language) =>
-      hashText('$cacheWord|$language');
+  /// 缓存键区分大小写（[aiDictionaryCacheHash]），并随自定义 AI 模型隔离。
+  String _cacheKey(String cacheWord, String language) => withAiModelTag(
+    aiDictionaryCacheHash(cacheWord, language),
+    customAiCacheTag(),
+  );
 
   /// L1 内存 → L2 SQLite；L2 命中时回填 L1，JSON 损坏视为未命中。
   Future<AiDictionaryEntry?> _readCachedEntry(
@@ -128,10 +142,10 @@ class AiDictionarySource implements DictionarySource {
   }) async* {
     final token = request.accessToken;
     final language = request.targetLanguage ?? _defaultLanguage;
-    // request.word 保留大小写进入后端 prompt；缓存键用小写词形，
-    // 确保 NASA/nasa 复用同一 L1/L2/L3 缓存。
+    // request.word 保留大小写进入后端 prompt；缓存键同样保留大小写：
+    // 德语 Essen（餐）与 essen（吃）语义不同，不能共用同一缓存。
     final word = request.word;
-    final cacheWord = normalizeWord(word);
+    final cacheWord = normalizeDictionaryQueryForPrompt(word);
     final key = _cacheKey(cacheWord, language);
     // 单词 / 词组是两条独立功能，类型仅由查询是否含空白决定（同后端 resolveQueryType）；
     // 缓存读取与端点路由都据此选择具体模型，不靠 originalExpression 结构嗅探。
@@ -150,11 +164,9 @@ class AiDictionarySource implements DictionarySource {
 
     final cacheDao = _cacheDao();
 
-    // L3 网络请求需要登录；缓存读取不受登录状态限制。
-    if (token == null || token.isEmpty) {
-      AppLogger.log('AI-Dict', '未命中缓存且未登录，跳过网络请求 词=$cacheWord');
-      throw const DictionaryAuthRequiredException();
-    }
+    // L3 网络请求：德语版免登录、基址钉死自建网关且网关不验 token，
+    // 空 token 仍放行走网关（上游原版在此抛未登录）。缓存读取不受登录限制。
+    final effectiveToken = token ?? '';
     AppLogger.log(
       'AI-Dict',
       '未命中缓存，发起流式请求 词=$cacheWord 类型=${isPhrase ? '词组' : '单词'} 语言=$language',
@@ -165,13 +177,13 @@ class AiDictionarySource implements DictionarySource {
     final stream = isPhrase
         ? apiClient.lookupPhraseStreamFrames(
             word,
-            accessToken: token,
+            accessToken: effectiveToken,
             targetLanguage: language,
             cancelToken: cancelToken,
           )
         : apiClient.lookupWordStreamFrames(
             word,
-            accessToken: token,
+            accessToken: effectiveToken,
             targetLanguage: language,
             cancelToken: cancelToken,
           );

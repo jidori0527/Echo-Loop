@@ -6,6 +6,7 @@ library;
 import '../../models/dict_entry.dart';
 import '../../models/dictionary/dictionary_entry.dart';
 import '../../models/favorites_export/favorites_export_data.dart';
+import '../../utils/german_forms.dart';
 
 /// 收藏词汇的释义（全部可选，缺失的字段渲染层直接省略）
 class WordDefinition {
@@ -17,7 +18,15 @@ class WordDefinition {
   /// 第一个义项的第一个例句
   final FavoriteExample? example;
 
-  const WordDefinition({this.phonetic, this.definition, this.example});
+  /// 德语名词提示（冠词 + 复数，如 `die Tasche · Plural: die Taschen`）
+  final String? formsHint;
+
+  const WordDefinition({
+    this.phonetic,
+    this.definition,
+    this.example,
+    this.formsHint,
+  });
 }
 
 /// 收藏词汇的查找单元：展示词形 + 查询键 + 来源
@@ -36,12 +45,18 @@ class VocabularySeed {
   /// 来源句原文（已清除时为 null）
   final String? sentenceText;
 
+  /// 来源句片段起点/终点（毫秒；缺失为 null，Anki 音频导出用）
+  final int? startMs;
+  final int? endMs;
+
   const VocabularySeed({
     required this.term,
     required this.lookupKey,
     required this.isPhrase,
     required this.audioItemId,
     required this.sentenceText,
+    this.startMs,
+    this.endMs,
   });
 
   /// 单词与意群分开计键：同名的单词与意群互不覆盖
@@ -56,7 +71,7 @@ String? nonEmptyOrNull(String? value) {
 
 /// 从 AI 查词结果取第一个义项与其第一个例句
 ///
-/// 义项译文为空时回落到英文释义；义项列表为空返回 null。
+/// 义项译文为空时回落到词条自身的释义（德语版是德语单语简释）；义项列表为空返回 null。
 WordDefinition? definitionFromAiEntry(AiDictionaryEntry entry) {
   switch (entry) {
     case DictionaryEntry():
@@ -80,6 +95,7 @@ WordDefinition? definitionFromAiEntry(AiDictionaryEntry entry) {
                 FavoriteExample(text: e.sentence, translation: e.translation),
           ),
         ),
+        formsHint: germanFormsHint(entry),
       );
     case MultiWordDictionaryEntry():
       if (entry.meanings.isEmpty) return null;

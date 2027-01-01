@@ -308,5 +308,26 @@ RetellCorrectionTypeVisual retellCorrectionTypeVisual(
       label: l10n.retellAiReviewCorrectionTypeCohesion,
       strikeThrough: false,
     ),
+    // 德语专有四类：都是「说错了」，原句可以划掉。
+    RetellReviewCorrectionType.gender => RetellCorrectionTypeVisual(
+      color: errorColor,
+      label: l10n.retellAiReviewCorrectionTypeGender,
+      strikeThrough: true,
+    ),
+    RetellReviewCorrectionType.nounCase => RetellCorrectionTypeVisual(
+      color: errorColor,
+      label: l10n.retellAiReviewCorrectionTypeCase,
+      strikeThrough: true,
+    ),
+    RetellReviewCorrectionType.wordOrder => RetellCorrectionTypeVisual(
+      color: errorColor,
+      label: l10n.retellAiReviewCorrectionTypeWordOrder,
+      strikeThrough: true,
+    ),
+    RetellReviewCorrectionType.preposition => RetellCorrectionTypeVisual(
+      color: errorColor,
+      label: l10n.retellAiReviewCorrectionTypePreposition,
+      strikeThrough: true,
+    ),
   };
 }

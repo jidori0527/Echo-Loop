@@ -9,7 +9,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/daily_goal_check_in/providers/daily_check_in_share_provider.dart';
-import '../features/english_level/widgets/english_level_tile.dart';
 
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -43,7 +42,6 @@ import '../features/user_sync/providers/user_sync_providers.dart';
 import '../features/user_sync/providers/user_sync_settings_providers.dart';
 import '../features/user_sync/widgets/user_sync_entry.dart';
 import '../features/level_assessment/widgets/assessment_reset_tile.dart';
-import '../features/level_assessment/widgets/assessment_result_preview_tile.dart';
 import '../features/profile/providers/user_profile_provider.dart';
 import '../features/profile/widgets/user_avatar.dart';
 import '../features/rating_prompt/presentation/rating_prompt_status_dialog.dart';
@@ -62,10 +60,17 @@ import '../services/orphan_file_cleanup_service.dart';
 import '../services/temp_cleanup_service.dart';
 import '../utils/file_size.dart';
 import '../services/demo_data_seeder.dart';
+import '../services/custom_ai_config.dart';
 import '../models/dict_entry.dart';
 import '../services/app_logger.dart';
 import '../services/dictionary_service.dart';
 import '../theme/app_theme.dart';
+import '../providers/asr_backend_provider.dart';
+import '../providers/tts/german_voice_provider.dart';
+import 'asr_backend_settings_screen.dart';
+import 'german_voice_settings_screen.dart';
+import 'custom_ai_settings_screen.dart';
+
 import '../providers/dictionary/dictionary_registry.dart';
 import '../providers/dictionary/visible_sources_provider.dart';
 import '../widgets/dictionary/dict_source_presentation.dart';
@@ -73,6 +78,9 @@ import 'dictionary_settings_screen.dart';
 import 'display_settings_screen.dart';
 import 'toast_debug_screen.dart';
 import 'learning_settings_screen.dart';
+import 'wrong_words_screen.dart';
+import 'cefr_listening_screen.dart';
+import 'pronunciation_drill_screen.dart';
 import 'log_viewer_screen.dart';
 import 'playback_settings_screen.dart';
 import 'sound_settings_screen.dart';
@@ -89,6 +97,10 @@ const double _settingsLeadingIconExtent = 32;
 const double _settingsSvgIconExtent = 26;
 const double _settingsMaterialIconExtent = 26;
 
+/// 德语版关闭演示模式：上游 demo 库是英文内容，且只用于截图/调试；
+/// 入口隐藏后普通用户不会再看到英文 Demo Content。
+const bool _kEnableDemoMode = false;
+
 /// 设置页“评价我们”入口是否展示。
 ///
 /// iOS 保持原行为；Android 仅 Google Play 包展示，直装 APK 没有商店评价页。
@@ -102,6 +114,22 @@ bool showsRatingEntry(
     TargetPlatform.iOS => true,
     TargetPlatform.android => distribution == ClientDistribution.play,
     _ => false,
+  };
+}
+
+/// 设置页语音识别入口的后端摘要；不可用的平台选择明确标出不可用。
+@visibleForTesting
+String asrBackendLabel(
+  AppLocalizations l10n,
+  AsrBackend backend,
+  AsrBackendCapabilities capabilities,
+) {
+  if (!capabilities.supports(backend)) {
+    return l10n.asrBackendSystemUnavailableLabel;
+  }
+  return switch (backend) {
+    AsrBackend.server => l10n.asrBackendCloudWhisper,
+    AsrBackend.platform => l10n.asrBackendSystem,
   };
 }
 
@@ -366,7 +394,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context,
       title: l10n.learningSection,
       children: [
-        const EnglishLevelTile(),
         _buildNativeLanguageTile(context, l10n, settings, settingsController),
         ListTile(
           leading: _settingsSvgIcon('assets/icon/book-shelf.svg'),
@@ -375,6 +402,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const LearningSettingsScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/book-shelf.svg'),
+          title: Text(l10n.wrongWordsTitle),
+          subtitle: Text(l10n.wrongWordsSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const WrongWordsScreen()),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/closed-captions.svg'),
+          title: Text(l10n.cefrListeningTitle),
+          subtitle: Text(l10n.cefrListeningSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const CefrListeningScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/book-open.svg'),
+          title: Text(l10n.pronunciationDrillTitle),
+          subtitle: Text(l10n.pronunciationDrillSettingsSubtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const PronunciationDrillScreen(),
             ),
           ),
         ),
@@ -390,6 +448,83 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               builder: (_) => const PlaybackSettingsScreen(),
             ),
           ),
+        ),
+        // 德语版：发音链路自建（Fish TTS + 云端 Whisper），入口集中在这两行。
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/microphone.svg'),
+          title: Text(l10n.germanVoiceSpeaker),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                ref
+                    .watch(germanTtsVoiceProvider)
+                    .replaceFirst('de', 'Voice de'),
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const GermanVoiceSettingsScreen(),
+            ),
+          ),
+        ),
+        ListTile(
+          leading: _settingsSvgIcon('assets/icon/locale-1.svg'),
+          title: Text(l10n.speechRecognition),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                asrBackendLabel(
+                  l10n,
+                  ref.watch(asrBackendProvider),
+                  ref.watch(asrBackendCapabilitiesProvider),
+                ),
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const AsrBackendSettingsScreen(),
+            ),
+          ),
+        ),
+        ValueListenableBuilder<CustomAiConfig?>(
+          valueListenable: CustomAiConfigStore.notifier,
+          builder: (context, customAi, _) {
+            final active = customAi != null && customAi.isComplete;
+            return ListTile(
+              leading: _settingsMaterialIcon(Icons.tune),
+              title: Text(l10n.customAiTitle),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 120),
+                    child: Text(
+                      active ? customAi.model : l10n.settingsDefaultModel,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CustomAiSettingsScreen(),
+                ),
+              ),
+            );
+          },
         ),
         ListTile(
           leading: _settingsSvgIcon('assets/icon/locale-1.svg'),
@@ -816,17 +951,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           title: Text(l10n.resetOnboarding),
           onTap: () => _resetOnboarding(context, ref, l10n),
         ),
-        ExpansionTile(
-          leading: _emojiIcon('🎧'),
-          title: const Text('听力水平测评'),
-          // 展开后不画上下分隔线，与相邻行保持一致。
-          shape: const Border(),
-          children: [
-            AssessmentResetTile(leading: _emojiIcon('🧹')),
-            AssessmentResultPreviewTile(leading: _emojiIcon('🧩')),
-            AllCorrectResultPreviewTile(leading: _emojiIcon('💯')),
-          ],
-        ),
+        AssessmentResetTile(leading: _emojiIcon('🎧')),
+        if (_kEnableDemoMode)
         ListTile(
           leading: _emojiIcon('🎭'),
           title: Text(l10n.demoMode),
@@ -1554,6 +1680,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (locale == null) return l10n.languageSystem;
     if (locale.languageCode == 'zh') return l10n.languageChinese;
     if (locale.languageCode == 'en') return l10n.languageEnglish;
+    if (locale.languageCode == 'th') return l10n.languageThai;
     return l10n.languageSystem;
   }
 
@@ -1695,6 +1822,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const Locale('zh', 'CN'),
               '🇨🇳',
               l10n.languageChinese,
+            ),
+            _buildLanguageOption(
+              context,
+              l10n,
+              settings,
+              controller,
+              const Locale('th'),
+              '🇹🇭',
+              l10n.languageThai,
             ),
           ],
         ),

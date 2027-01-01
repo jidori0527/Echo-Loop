@@ -1,6 +1,6 @@
 /// 开发者工具：应用内部存储浏览器。
 ///
-/// 列举 Application Support、Documents、tmp 目录下的文件和子目录，
+/// 列举 应用支持目录、文稿、tmp 目录下的文件和子目录，
 /// 显示各项大小，支持点击进入子目录。用于排查存储占用问题。
 library;
 
@@ -33,13 +33,13 @@ class _StorageBrowserScreenState extends State<StorageBrowserScreen> {
     final roots = <_StorageRoot>[];
 
     final appSupport = await getApplicationSupportDirectory();
-    roots.add(_StorageRoot(label: 'Application Support', dir: appSupport));
+    roots.add(_StorageRoot(label: '应用支持目录', dir: appSupport));
 
     final docs = await getApplicationDocumentsDirectory();
-    roots.add(_StorageRoot(label: 'Documents', dir: docs));
+    roots.add(_StorageRoot(label: '文稿', dir: docs));
 
     final tmp = await getTemporaryDirectory();
-    roots.add(_StorageRoot(label: 'Temporary', dir: tmp));
+    roots.add(_StorageRoot(label: '临时目录', dir: tmp));
 
     // 计算各根目录大小。
     for (final root in roots) {

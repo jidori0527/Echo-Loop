@@ -82,5 +82,17 @@ void main() {
 
       expect(page.map((e) => e.wordForm).toList(), ['gamma', 'beta', 'alpha']);
     });
+
+    test('countLemmas 按词元去重，词形数不变', () async {
+      await db.learnedWordFormDao.insertIfAbsentAll({
+        'kind': DateTime(2026, 3, 12, 10),
+        'kinder': DateTime(2026, 3, 12, 10),
+        'haus': DateTime(2026, 3, 12, 10),
+        'häuser': DateTime(2026, 3, 12, 10),
+      });
+
+      expect(await db.learnedWordFormDao.countAll(), 4);
+      expect(await db.learnedWordFormDao.countLemmas(), 2);
+    });
   });
 }

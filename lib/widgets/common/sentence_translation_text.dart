@@ -96,18 +96,22 @@ class SentenceTranslationText extends ConsumerWidget {
   }
 }
 
-/// 字幕列表中收藏句原文下方的弱化译文构建器（随心听、全文盲听共用）。
+/// 字幕列表中的弱化译文构建器（随心听、全文盲听、复述共用）。
 ///
-/// 仅收藏句返回译文，其余返回 null 不占位；可见句才订阅译文流，已缓存的直接命中。
+/// 默认仅收藏句返回译文，其余返回 null 不占位；`allSentences` 为 true 时
+/// 所有句子都返回译文（双语字幕开关）。可见句才订阅译文流，已缓存的直接命中。
 /// 不处理登录（宿主仅在已登录时启用），额度用尽时就地提示订阅。
 Widget? Function(Sentence sentence, TextStyle textStyle)
 bookmarkedSentenceTranslationBuilder({
   required ThemeData theme,
   required String audioItemId,
   required Set<int> bookmarkedSentenceIndices,
+  bool allSentences = false,
 }) {
   return (sentence, textStyle) {
-    if (!bookmarkedSentenceIndices.contains(sentence.index)) return null;
+    if (!allSentences && !bookmarkedSentenceIndices.contains(sentence.index)) {
+      return null;
+    }
     return SentenceTranslationText(
       target: SentenceAiPrewarmTarget(
         text: sentence.text,

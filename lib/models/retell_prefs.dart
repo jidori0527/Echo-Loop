@@ -85,7 +85,9 @@ class RetellPrefs {
     keywordRatio: keywordRatio ?? smartRatio,
     controlMode: controlMode ?? ShadowingControlMode.auto,
     repeatCount: repeatCount ?? 1,
-    promptLanguage: promptLanguage ?? RetellPromptLanguage.original,
+    // 德语学习场景默认看译文：首轮和复习轮次统一成「隐藏 / 译文 / 原文」三档，
+    // 想改成看原文时在设置面板里切换，该轮次会单独记住。
+    promptLanguage: promptLanguage ?? RetellPromptLanguage.translation,
   );
 
   /// 返回叠加非空字段后的新偏好(细粒度 setter 用:只改传入的字段)。

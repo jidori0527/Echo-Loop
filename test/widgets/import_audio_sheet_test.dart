@@ -23,6 +23,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
+import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
 import 'package:echo_loop/features/audio_import/gallery_video_picker.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
@@ -40,6 +41,54 @@ import '../helpers/svg_icon_finder.dart';
 
 import '../helpers/mock_providers.dart';
 import '../helpers/test_app.dart';
+
+class _ImmediateAudioImportController extends AudioImportController {
+  _ImmediateAudioImportController({this.fail = false});
+
+  final bool fail;
+
+  @override
+  AudioImportState build() => const AudioImportIdle();
+
+  @override
+  Future<AudioItem?> importFromUrl(String url, {String? collectionId}) async {
+    if (fail) {
+      state = const AudioImportFailed(
+        AudioImportException(AudioImportFailureCode.invalidUrl, 'invalid'),
+      );
+      return null;
+    }
+    final item = AudioItem(
+      id: 'url-audio',
+      name: 'URL Audio',
+      audioPath: 'audios/imported/url.mp3',
+      addedDate: DateTime(2026, 1, 1),
+    );
+    state = AudioImportCompleted(item);
+    return item;
+  }
+}
+
+class _PendingAudioImportController extends AudioImportController {
+  final Completer<AudioItem?> _completion = Completer<AudioItem?>();
+  bool cancellationRequested = false;
+
+  @override
+  AudioImportState build() => const AudioImportIdle();
+
+  @override
+  Future<AudioItem?> importFromUrl(String url, {String? collectionId}) {
+    state = AudioImportDownloading(displayName: url, progress: 0.4);
+    return _completion.future;
+  }
+
+  @override
+  Future<void> cancel() async {
+    cancellationRequested = true;
+    state = const AudioImportIdle();
+    if (!_completion.isCompleted) _completion.complete(null);
+  }
+}
 
 class _TokenCredentialRepository implements BaiduCredentialRepository {
   bool cleared = false;
@@ -349,6 +398,7 @@ Future<void> _pumpFrames(WidgetTester tester) async {
 }
 
 Widget _buildApp({
+  bool failImport = false,
   Locale locale = const Locale('en'),
   bool cloudDriveImportEnabled = true,
   List<Override> overrides = const <Override>[],
@@ -378,6 +428,9 @@ Widget _buildApp({
       ),
       audioLibraryProvider.overrideWith(() => TestAudioLibrary()),
       collectionListProvider.overrideWith(() => TestCollectionList()),
+      audioImportControllerProvider.overrideWith(
+        () => _ImmediateAudioImportController(fail: failImport),
+      ),
       initialRemoteConfigProvider.overrideWithValue(
         RemoteConfig(
           version: RemoteConfig.currentVersion,
@@ -397,6 +450,21 @@ Widget _buildApp({
 }
 
 void main() {
+  void mockClipboardText(String? text) {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.getData') {
+            return text == null ? null : <String, dynamic>{'text': text};
+          }
+          return null;
+        });
+  }
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null);
+  });
+
   for (final (size, dark, scale) in [
     (const Size(375, 667), false, 1.0),
     (const Size(667, 375), true, 2.0),
@@ -657,7 +725,7 @@ void main() {
     expect(removedIds, ['local-audio']);
   });
 
-  testWidgets('导入方式 sheet 提供本地文件、相册和网盘入口', (tester) async {
+  testWidgets('导入方式 sheet 提供本地文件、相册、网盘和链接入口', (tester) async {
     await tester.pumpWidget(_buildApp());
     await tester.tap(find.text('Open Import'));
     await tester.pumpAndSettle();
@@ -665,7 +733,7 @@ void main() {
     expect(find.text('Import Media'), findsNothing);
     expect(find.byTooltip('Close'), findsNothing);
     expect(find.text('Import from Files'), findsOneWidget);
-    expect(find.text('Import from Link'), findsNothing);
+    expect(find.text('Import from Link'), findsOneWidget);
     expect(find.text('Import from Cloud Drive'), findsOneWidget);
     expect(find.text('Choose a cloud drive provider'), findsNothing);
     expect(find.text('Baidu Netdisk'), findsNothing);
@@ -679,8 +747,12 @@ void main() {
     final galleryTop = tester
         .getTopLeft(find.byKey(const ValueKey('import-option-gallery')))
         .dy;
+    final linkTop = tester
+        .getTopLeft(find.byKey(const ValueKey('import-option-direct-url')))
+        .dy;
     expect(localTop, lessThan(galleryTop));
     expect(galleryTop, lessThan(cloudTop));
+    expect(cloudTop, lessThan(linkTop));
   });
 
   testWidgets('桌面端保留文件入口且不重复展示相册', (tester) async {
@@ -702,7 +774,7 @@ void main() {
     expect(find.text('Import Media'), findsNothing);
     expect(find.byTooltip('Close'), findsNothing);
     expect(find.text('Import from Files'), findsOneWidget);
-    expect(find.text('Import from Link'), findsNothing);
+    expect(find.text('Import from Link'), findsOneWidget);
     expect(find.text('Import from Cloud Drive'), findsNothing);
     expect(
       find.byKey(const ValueKey('import-option-cloud-drive')),
@@ -735,7 +807,7 @@ void main() {
       findsNothing,
     );
     expect(find.text('Import from Files'), findsOneWidget);
-    expect(find.text('Import from Link'), findsNothing);
+    expect(find.text('Import from Link'), findsOneWidget);
   });
 
   testWidgets('网盘入口进入后展示百度网盘来源且不提前授权', (tester) async {
@@ -1526,5 +1598,164 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not read the video'), findsOneWidget);
     expect(find.text('Select Video'), findsOneWidget);
+  });
+
+  testWidgets('链接入口显示 URL 表单且空输入禁用提交', (tester) async {
+    await tester.pumpWidget(_buildApp());
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Link'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Audio link'), findsOneWidget);
+    expect(find.text('Paste Link'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).autofocus, isFalse);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Download and Import'),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('链接导入页可从剪切板粘贴链接并启用提交', (tester) async {
+    mockClipboardText('https://example.com/audio.mp3');
+    await tester.pumpWidget(_buildApp());
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Link'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Paste Link'));
+    await tester.pump();
+
+    final textField = tester.widget<TextField>(find.byType(TextField));
+    expect(textField.controller?.text, 'https://example.com/audio.mp3');
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Download and Import'),
+    );
+    expect(button.onPressed, isNotNull);
+  });
+
+  testWidgets('链接导入页剪切板没有链接时显示内联提示', (tester) async {
+    mockClipboardText('not a link');
+    await tester.pumpWidget(_buildApp());
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Link'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Paste Link'));
+    await tester.pump();
+
+    expect(find.text('Clipboard does not have a valid link'), findsOneWidget);
+  });
+
+  testWidgets('链接导入页可返回导入方式选择页', (tester) async {
+    await tester.pumpWidget(_buildApp());
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Link'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Audio link'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Import from Files'), findsOneWidget);
+    expect(find.text('Import from Link'), findsOneWidget);
+    expect(find.text('Audio link'), findsNothing);
+  });
+
+  testWidgets('链接导入页空闲时底部返回按钮回到导入方式选择页', (tester) async {
+    await tester.pumpWidget(_buildApp());
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Link'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(FilledButton, 'Back'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+
+    // 回到来源选择页：新设计下该页不显示顶部标题，直接看三个入口即可。
+    expect(find.text('Import from Files'), findsOneWidget);
+    expect(find.text('Import from Link'), findsOneWidget);
+    expect(find.text('Audio link'), findsNothing);
+  });
+
+  testWidgets('链接导入失败时留在表单并显示内联错误', (tester) async {
+    await tester.pumpWidget(_buildApp(failImport: true));
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Link'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'bad-url');
+    await tester.pump();
+    await tester.tap(find.text('Download and Import'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a valid audio link'), findsOneWidget);
+    expect(find.text('Audio link'), findsOneWidget);
+  });
+
+  testWidgets('导入中锁定返回和遮罩关闭，主按钮取消后恢复导航', (tester) async {
+    final controller = _PendingAudioImportController();
+    await tester.pumpWidget(
+      _buildApp(
+        overrides: dedupeOverrides([
+          audioImportControllerProvider.overrideWith(() => controller),
+        ]),
+      ),
+    );
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Link'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'https://example.com/a.mp3');
+    await tester.pump();
+    await tester.tap(find.text('Download and Import'));
+    await tester.pump();
+
+    expect(find.text('Cancel Import'), findsOneWidget);
+    expect(find.byTooltip('Close'), findsNothing);
+    expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.tapAt(const Offset(2, 2));
+    await tester.pump();
+
+    expect(find.text('Audio link'), findsOneWidget);
+    expect(controller.cancellationRequested, isFalse);
+
+    await tester.tap(find.text('Cancel Import'));
+    await tester.pumpAndSettle();
+
+    expect(controller.cancellationRequested, isTrue);
+    expect(find.text('Audio link'), findsOneWidget);
+    expect(find.text('Cancel Import'), findsNothing);
+    expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);
+  });
+
+  testWidgets('链接导入成功后仅显示完成确认，不再提示添加字幕', (tester) async {
+    await tester.pumpWidget(_buildApp());
+    await tester.tap(find.text('Open Import'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from Link'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'https://example.com/a.mp3');
+    await tester.pump();
+    await tester.tap(find.text('Download and Import'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Import complete'), findsOneWidget);
+    // 完成页展示成功导入计数与其中带字幕数量。
+    expect(find.text('1 items imported'), findsOneWidget);
+    expect(find.text('0 with subtitles'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    // 字幕已自动匹配，完成页不再提示添加字幕。
+    expect(find.text('Add Subtitle'), findsNothing);
+    expect(find.text('Add a subtitle now for learning?'), findsNothing);
   });
 }

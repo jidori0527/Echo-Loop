@@ -2,6 +2,20 @@
   <a href="./README.en.md">English</a> | <strong>简体中文</strong>
 </div>
 
+> **本仓库是 Echo Loop 的德语学习分支（German edition fork）。**
+> 上游：[echo-loop/Echo-Loop](https://github.com/echo-loop/Echo-Loop)。
+> 相对上游的主要差异：目标语言改为德语、语音链路改为自建网关（云端 ASR + TTS）、
+> 免登录、补充德语特化练习功能与泰语界面。
+> 下文功能描述与截图沿用上游（英语版）说明，仅作能力参考；德语版实际行为以代码为准。
+> 构建产物为**未签名 IPA**，通过本仓库的 `ios.yml` 工作流产出。
+
+## 德语版说明（German edition fork）
+
+- 目标语言为德语，界面支持简体中文 / English / ไทย（设置中可手动选择泰语）。
+- 本分支近期重做：跟读语义校验（数词、反义前缀、关键名词、单字跟读硬门槛）、听写 Unicode/标点/地区变体比对、CEFR 等级逐级证据、多音轨统一选德语轨、字幕删除保留收藏与学习进度、数据库跨分支升级自愈、CI 严格测试门禁并等待测试通过后才发布。
+- 语音练习评分基于云转写文本比对，不含声学音素级评分；转录与 AI 走自建网关，地址可在设置或构建参数中配置。
+- 每次发布递增 `pubspec.yaml` 版本号，CI 通过后 `ios.yml` 只对相同提交发布，同版本标签指向不同提交时拒绝覆盖。
+
 <div align="center">
   <img src="assets/screenshots/zh/header.png" alt="听懂每一句" width="100%" />
 

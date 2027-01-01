@@ -10,6 +10,7 @@ import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
 import 'package:echo_loop/models/sense_group_result.dart';
 import 'package:echo_loop/models/sentence_ai_result.dart';
 import 'package:echo_loop/providers/sentence_ai_provider.dart';
+import 'package:echo_loop/services/custom_ai_config.dart';
 import 'package:echo_loop/services/sentence_ai_api_client.dart';
 import 'package:echo_loop/utils/text_normalize.dart';
 
@@ -1115,6 +1116,58 @@ void main() {
           cancelToken: any(named: 'cancelToken'),
         ),
       ).called(1);
+    });
+  });
+
+  group('getTranslationStream — 自定义 AI 模型缓存隔离', () {
+    const text = 'Hello world';
+
+    test('切换自定义模型后缓存键改变，旧模型答案不会命中', () async {
+      when(() => mockDao.getByHash(any(), l2TranslationType))
+          .thenAnswer((_) async => null);
+      when(() => mockDao.upsert(any(), any(), any())).thenAnswer((_) async {});
+      stubTranslateStream(text, () => _finalTranslation('A'));
+      addTearDown(() => CustomAiConfigStore.debugSetCurrent(null));
+
+      const configA = CustomAiConfig(
+        baseUrl: 'https://api.deepseek.com',
+        apiKey: 'k1',
+        model: 'deepseek-chat',
+      );
+      const configB = CustomAiConfig(
+        baseUrl: 'https://api.deepseek.com',
+        apiKey: 'k1',
+        model: 'deepseek-reasoner',
+      );
+
+      CustomAiConfigStore.debugSetCurrent(configA);
+      await notifier
+          .getTranslationStream(
+            text,
+            targetLanguage: lang,
+            accessToken: 'token',
+          )
+          .last;
+      CustomAiConfigStore.debugSetCurrent(configB);
+      await notifier
+          .getTranslationStream(
+            text,
+            targetLanguage: lang,
+            accessToken: 'token',
+          )
+          .last;
+
+      final hashA = withAiModelTag(
+        translationContextHash(text),
+        customAiCacheTag(configA),
+      );
+      final hashB = withAiModelTag(
+        translationContextHash(text),
+        customAiCacheTag(configB),
+      );
+      expect(hashA, isNot(hashB));
+      verify(() => mockDao.getByHash(hashA, l2TranslationType)).called(1);
+      verify(() => mockDao.getByHash(hashB, l2TranslationType)).called(1);
     });
   });
 }

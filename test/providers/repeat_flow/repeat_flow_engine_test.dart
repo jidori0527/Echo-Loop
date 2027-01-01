@@ -823,5 +823,13 @@ void main() {
       engine.completeRecordingReview(reviewId);
       expect(engine.state.phase, isA<WaitingForUser>());
     });
+
+    test('自动模式下跟读未通过时不推进，停在当前句等待重试', () {
+      shouldReview = false;
+      engine.onRecordingFinished('/tmp/failed.m4a', 0.875, passed: false);
+      expect(engine.state.phase, isA<WaitingForUser>());
+      expect(engine.state.sentenceIndex, 0);
+      expect(engine.state.repeatIndex, 0);
+    });
   });
 }

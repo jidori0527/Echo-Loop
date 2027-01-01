@@ -210,8 +210,36 @@ void main() {
     expect(api.lastAccessToken, 'test-token');
   });
 
-  test('AI 评估弹窗优先显示基础复述评估 API 返回的评级', () async {
+  test('AI 详细点评的评级优先，不被基础评分覆盖', () async {
     final api = _ScriptApi(okStream);
+    final c = await make(api);
+    c
+        .read(listenRepeatRatingTranscriberProvider)
+        .cacheTranscript(
+          prepared.path,
+          'I practiced today.',
+          rating: RetellReviewBasicRating.excellent,
+        );
+
+    await evaluate(c);
+
+    expect(st(c).phase, RetellReviewEvaluationPhase.completed);
+    expect(st(c).evaluation?.rating, RetellReviewRating.good);
+  });
+
+  test('AI 评级未到达时用基础评分占位', () async {
+    Stream<RetellReviewStreamFrame> noRatingStream() async* {
+      yield const RetellReviewStreamFrame(
+        evaluation: RetellReviewEvaluation(summary: '表达清楚'),
+        isFinal: false,
+      );
+      yield const RetellReviewStreamFrame(
+        evaluation: RetellReviewEvaluation(summary: '表达清楚'),
+        isFinal: true,
+      );
+    }
+
+    final api = _ScriptApi(noRatingStream);
     final c = await make(api);
     c
         .read(listenRepeatRatingTranscriberProvider)

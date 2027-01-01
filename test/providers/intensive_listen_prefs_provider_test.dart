@@ -86,6 +86,34 @@ void main() {
       }
     });
 
+    test('跟读范围默认全文并只写入跟读槽位', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final container = makeContainer(prefs);
+      addTearDown(container.dispose);
+      final notifier = container.read(intensiveListenPrefsProvider.notifier);
+      expect(
+        notifier.listenAndRepeatScopeFor(repeatSlot),
+        ListenAndRepeatScope.fullText,
+      );
+      await notifier.setListenAndRepeatScope(
+        repeatSlot,
+        ListenAndRepeatScope.difficultOnly,
+      );
+
+      expect(
+        notifier.listenAndRepeatScopeFor(repeatSlot),
+        ListenAndRepeatScope.difficultOnly,
+      );
+      expect(notifier.prefsFor(intensiveSlot).listenAndRepeatScope, isNull);
+      expect(
+        intensiveListenPrefsFromPrefsSync(
+          prefs,
+        ).maybe(repeatSlot)?.listenAndRepeatScope,
+        ListenAndRepeatScope.difficultOnly,
+      );
+    });
+
     test('更新 state + 写 SP,可被新实例读回', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();

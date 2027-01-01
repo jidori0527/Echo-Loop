@@ -349,7 +349,8 @@ void main() {
     start(c, 'run');
 
     await pump();
-    expect(ai.requests, isEmpty);
+    expect(ai.requests, hasLength(1));
+    expect(ai.requests.single.accessToken, isNull);
     expect(
       c.read(dictionaryLookupControllerProvider('run')).current,
       isA<LookupAuthRequired>(),
@@ -359,7 +360,7 @@ void main() {
     await pump();
     await pump();
 
-    expect(ai.requests, hasLength(1));
+    expect(ai.requests, hasLength(2));
     expect(ai.requests.last.accessToken, 'fresh-token');
     expect(
       c.read(dictionaryLookupControllerProvider('run')).current,
@@ -369,7 +370,7 @@ void main() {
     // token 刷新仍是已登录态，不应把已加载的 AI 结果重复请求一次。
     authEvents.add(_session('refreshed-token'));
     await pump();
-    expect(ai.requests, hasLength(1));
+    expect(ai.requests, hasLength(2));
   });
 
   test('词组过长 → LookupPhraseTooLong', () async {

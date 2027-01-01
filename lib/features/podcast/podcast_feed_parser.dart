@@ -27,6 +27,26 @@ String? podcastTranscriptFormatFor(String? mimeType, String url) {
   return null;
 }
 
+/// `<podcast:transcript>` 的 language 属性是否德语（de / de-DE / ger / deu）。
+///
+/// 播客命名空间属性名是 language，个别 feed 会写 lang 或 xml:lang，一并兼容。
+bool isGermanTranscriptTag(XmlElement tag) {
+  final raw =
+      tag.getAttribute('language') ??
+      tag.getAttribute('lang') ??
+      tag.getAttribute('xml:lang') ??
+      '';
+  final lang = raw.trim().toLowerCase();
+  if (lang.isEmpty) return false;
+  // 注：`ger`/`deu` 是 ISO 639-2 三字码，部分发布者会写。
+  return lang == 'de' ||
+      lang == 'ger' ||
+      lang == 'deu' ||
+      lang.startsWith('de-') ||
+      lang.startsWith('de_') ||
+      lang.startsWith('de.');
+}
+
 class PodcastFeedParser {
   /// 解析 RSS XML 字符串，返回 [PodcastFeedResult]。
   PodcastFeedResult parse(String xmlContent, {required String feedUrl}) {
@@ -148,16 +168,20 @@ class PodcastFeedParser {
     return episodes;
   }
 
-  /// 取 item 下第一个受支持格式的 `<podcast:transcript>`；没有则返回 null。
+  /// 取 item 下 `<podcast:transcript>`：多份字幕时德语版优先（这是德语版，
+  /// 出版商常把英文排前），没有德语版再取第一条受支持格式；都没有返回 null。
   _TranscriptRef? _parseTranscript(XmlElement item) {
+    _TranscriptRef? fallback;
     for (final tag in item.findElements('podcast:transcript')) {
       final url = tag.getAttribute('url')?.trim();
       if (url == null || url.isEmpty) continue;
       final format = podcastTranscriptFormatFor(tag.getAttribute('type'), url);
       if (format == null) continue;
-      return _TranscriptRef(url: url, format: format);
+      final ref = _TranscriptRef(url: url, format: format);
+      if (isGermanTranscriptTag(tag)) return ref;
+      fallback ??= ref;
     }
-    return null;
+    return fallback;
   }
 
   String? _text(XmlElement parent, String tag) {

@@ -3,10 +3,13 @@
 // keepAlive: 弹窗关闭后任务继续在后台运行。
 // 管理各音频的 AI 转录任务生命周期：
 // 上传 → 转录 → 完成（或失败）。
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math' show min;
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider, Ref;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
@@ -16,10 +19,12 @@ import '../features/usage/usage_providers.dart';
 import '../utils/app_data_dir.dart';
 
 import 'package:universal_io/io.dart';
-import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../database/providers.dart';
+import '../features/auth/providers/auth_providers.dart'
+    show supabaseSessionProvider;
 import '../features/audio_import/audio_finalization_service.dart';
 import '../features/audio_import/audio_transcode_service.dart';
 import '../features/audio_import/transcription_audio_extractor.dart';
@@ -28,12 +33,18 @@ import '../features/subscription/providers/subscription_controller.dart'
     show entitlementQuotaDivergenceHandlerProvider;
 import '../features/subscription/models/ai_quota_rejection.dart';
 import '../models/audio_item.dart';
+import '../models/german_region.dart';
+import '../models/sentence.dart';
 import '../models/word_timestamp.dart';
 import '../providers/audio_library_provider.dart';
+import '../providers/german_region_provider.dart';
 import '../services/app_logger.dart';
 import '../services/subtitle_auto_align_service.dart';
+import '../services/subtitle_parser.dart';
 import '../services/transcription_api_client.dart';
+import 'transcript_change_sync_provider.dart';
 import '../utils/audio_fingerprint.dart';
+import '../utils/german_difficulty_analyzer.dart';
 import '../utils/media_duration.dart';
 import '../utils/srt_generator.dart';
 import '../utils/transcript_stats.dart';
@@ -149,13 +160,152 @@ class TranscriptionQuotaExceeded extends TranscriptionTaskState {
 @Riverpod(keepAlive: true)
 class TranscriptionTaskManager extends _$TranscriptionTaskManager {
   static const _appMaxUploadBytes = 25 * 1024 * 1024;
+  static const _persistedJobsKey = 'transcription_jobs_v1';
 
   /// 各任务的 CancelToken
   final Map<String, CancelToken> _cancelTokens = {};
   final _uuid = const Uuid();
 
   @override
-  Map<String, TranscriptionTaskState> build() => {};
+  Map<String, TranscriptionTaskState> build() {
+    // 应用重启后把仍在后台排队的任务接回来继续轮询（jobId 持久化在本地）。
+    Future<void>.microtask(_restorePersistedJobs);
+    return {};
+  }
+
+  /// 持久化进行中的云端任务，应用被系统杀掉后可在下次启动继续查询。
+  Future<void> _persistJob({
+    required String audioId,
+    required String jobId,
+    required String language,
+    required String apiLanguage,
+    required String transcriptionSha256,
+    required String finalAudioSha256,
+    required bool autoMergeShortSentences,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_persistedJobsKey);
+      final map = <String, dynamic>{};
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) map.addAll(Map<String, dynamic>.from(decoded));
+      }
+      map[audioId] = {
+        'jobId': jobId,
+        'language': language,
+        'apiLanguage': apiLanguage,
+        'transcriptionSha256': transcriptionSha256,
+        'finalAudioSha256': finalAudioSha256,
+        'autoMergeShortSentences': autoMergeShortSentences,
+        'savedAtMs': DateTime.now().millisecondsSinceEpoch,
+      };
+      await prefs.setString(_persistedJobsKey, jsonEncode(map));
+    } catch (e) {
+      AppLogger.log('Transcription', '持久化任务失败(忽略) id=$audioId err=$e');
+    }
+  }
+
+  Future<void> _clearPersistedJob(String audioId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_persistedJobsKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final map = Map<String, dynamic>.from(decoded);
+      if (map.remove(audioId) == null) return;
+      if (map.isEmpty) {
+        await prefs.remove(_persistedJobsKey);
+      } else {
+        await prefs.setString(_persistedJobsKey, jsonEncode(map));
+      }
+    } catch (_) {}
+  }
+
+  /// 启动时恢复持久化的转录任务；有登录 token 时直接继续轮询。
+  Future<void> _restorePersistedJobs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_persistedJobsKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final map = Map<String, dynamic>.from(decoded);
+      if (map.isEmpty) return;
+
+      String? accessToken;
+      try {
+        accessToken = (await ref
+                .read(supabaseSessionProvider.future)
+                .timeout(const Duration(seconds: 3)))
+            ?.accessToken;
+      } catch (_) {
+        accessToken = null;
+      }
+      if (accessToken == null || accessToken.isEmpty) return;
+      if (!ref.mounted) return;
+
+      final library = ref.read(audioLibraryProvider.notifier);
+      for (final entry in map.entries) {
+        // 单条坏记录不能拖垮其余任务的恢复。
+        try {
+          final audioId = entry.key;
+          final data = entry.value;
+          if (data is! Map) continue;
+          final job = Map<String, dynamic>.from(data);
+          final jobId = job['jobId'] as String?;
+          final audioItem = library.getItemById(audioId);
+          if (jobId == null || jobId.isEmpty || audioItem == null) {
+            await _clearPersistedJob(audioId);
+            continue;
+          }
+          final current = state[audioId];
+          if (current is TranscriptionHashing ||
+              current is TranscriptionCompressing ||
+              current is TranscriptionUploading ||
+              current is TranscriptionProcessing) {
+            continue;
+          }
+          final language = job['language'] as String? ?? 'de';
+          final apiLanguage = job['apiLanguage'] as String? ?? language;
+          final transcriptionSha256 =
+              job['transcriptionSha256'] as String? ??
+              audioItem.originalAudioSha256 ??
+              audioItem.audioSha256 ??
+              '';
+          final finalAudioSha256 =
+              job['finalAudioSha256'] as String? ??
+              audioItem.audioSha256 ??
+              transcriptionSha256;
+          final autoMerge = job['autoMergeShortSentences'] == true;
+          final token = CancelToken();
+          _cancelTokens[audioId] = token;
+          _updateState(audioId, TranscriptionProcessing(jobId: jobId));
+          unawaited(
+            _pollJobStatus(
+              audioItem,
+              jobId,
+              transcriptionSha256,
+              finalAudioSha256,
+              language,
+              apiLanguage,
+              accessToken,
+              token,
+              autoMerge,
+            ),
+          );
+        } catch (e) {
+          AppLogger.log(
+            'Transcription',
+            '恢复单个任务失败(跳过) id=${entry.key} err=$e',
+          );
+        }
+      }
+    } catch (e) {
+      AppLogger.log('Transcription', '恢复持久化任务失败(忽略) err=$e');
+    }
+  }
 
   /// 获取指定音频的任务状态
   TranscriptionTaskState getTaskState(String audioId) {
@@ -169,13 +319,22 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
   /// [accessToken] Supabase 登录态 token，用于访问受保护的 v2 转录 API。
   /// [autoMergeShortSentences] 是否自动合并短句（默认关闭）。关闭时后端返回
   /// provider 原生未合并分句（句子更短）。
+  /// [force] 强制重新转录：跳过服务端已有字幕预取并通知后端忽略缓存。
   Future<void> startTranscription(
     AudioItem audioItem,
     String language, {
     required String accessToken,
     bool autoMergeShortSentences = false,
+    bool force = false,
   }) async {
     final audioId = audioItem.id;
+    // 奥地利/瑞士选项：转写请求用 de-AT / de-CH（网关附地区提示并单独缓存），
+    // 本地字幕语言仍记录为原始 language。先等地区设置加载完，避免冷启动
+    // 第一次转录读到默认德国。
+    final region = await ref
+        .read(germanRegionProvider.notifier)
+        .ensureLoaded();
+    final apiLanguage = germanApiLanguageForRegion(language, region);
 
     // 防止重复发起
     final current = state[audioId];
@@ -217,51 +376,66 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
       if (cancelToken.isCancelled) return;
 
       // 缓存最终文件 SHA256 到 AudioItem；转录缓存 key 不覆盖本地文件指纹。
+      // 写回前重读最新素材，避免任务期间的重命名、置顶等编辑被旧对象覆盖。
       if (audioItem.audioSha256 == null) {
-        ref
-            .read(audioLibraryProvider.notifier)
-            .updateAudioItem(audioItem.copyWith(audioSha256: finalAudioSha256));
+        final library = ref.read(audioLibraryProvider.notifier);
+        final latest = library.getItemById(audioId);
+        if (latest != null) {
+          await library.updateAudioItem(latest.copyWith(audioSha256: finalAudioSha256));
+        }
       }
 
       // ── 步骤 1.5: 上传前先拉取服务端已有字幕（字幕记录或原始响应缓存） ──
       // 命中即直接保存，跳过抽音轨、压缩、上传与提交；未命中再走完整流程。
-      final cachedTranscript = await _fetchExistingTranscript(
-        api: api,
-        sha256: transcriptionSha256,
-        language: language,
-        accessToken: accessToken,
-        mergeSentences: autoMergeShortSentences,
-      );
-      if (cancelToken.isCancelled) return;
-      if (cachedTranscript != null) {
-        // 与提交命中缓存一致：短暂延迟让进度动画有展示机会
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-        if (cancelToken.isCancelled) return;
-        await _saveTranscriptAndFinish(
-          audioItem,
-          cachedTranscript,
-          language,
-          finalAudioSha256,
+      // 强制重转跳过预取：否则旧字幕会被原样取回，等于没有重转。
+      if (!force) {
+        final cachedTranscript = await _fetchExistingTranscript(
+          api: api,
+          sha256: transcriptionSha256,
+          language: apiLanguage,
+          accessToken: accessToken,
+          mergeSentences: autoMergeShortSentences,
         );
-        return;
+        if (cancelToken.isCancelled) return;
+        if (cachedTranscript != null) {
+          // 与提交命中缓存一致：短暂延迟让进度动画有展示机会
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          if (cancelToken.isCancelled) return;
+          await _saveTranscriptAndFinish(
+            audioItem,
+            cachedTranscript,
+            language,
+            finalAudioSha256,
+            autoMergeShortSentences: autoMergeShortSentences,
+          );
+          return;
+        }
       }
 
       // ── 步骤 2: 视频先抽音轨；超限时再压缩实际上传文件。 ──
 
       // 视频条目：转录前抽出音轨，只上传音频（省带宽、免服务端解码视频）。
-      // uploadPath 指向实际上传的文件，视频抽取成功时为临时 m4a，否则为原文件。
-      // 抽取失败静默回退上传原视频（后端兼容 mp4 容器）。缓存 key
-      // (transcriptionSha256) 不受影响，仍是稳定的视频 sha——音轨仅作上传内容。
+      // uploadPath 指向实际上传的文件：视频为临时 m4a，音频为原文件。
+      // 抽取失败直接 TranscriptionFailed('audioExtractionFailed') 并返回，
+      // 不再静默回退上传整段视频。缓存 key (transcriptionSha256) 不受影响，
+      // 仍是稳定的视频 sha——音轨仅作上传内容。
       var uploadPath = fullPath;
       if (audioItem.isVideo) {
         final extracted = await ref
             .read(transcriptionAudioExtractorProvider)
             .extractAudioTrack(dataDir: docDir, videoAbsolutePath: fullPath);
         if (cancelToken.isCancelled) return;
-        if (extracted != null) {
-          tempAudioPath = extracted;
-          uploadPath = extracted;
+        if (extracted == null) {
+          // 抽音轨失败不再静默回退上传整段视频（带宽翻几倍、服务端还要解码）。
+          // 明确失败让用户重试，而不是在用户不知情下上传几百 MB 视频。
+          _updateState(
+            audioId,
+            const TranscriptionFailed(message: 'audioExtractionFailed'),
+          );
+          return;
         }
+        tempAudioPath = extracted;
+        uploadPath = extracted;
       }
 
       final remoteMaxUploadBytes = ref
@@ -300,7 +474,9 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
           );
           return;
         }
-        transcriptionSha256 = await fileOps.computeSha256(uploadPath);
+        // 缓存标识始终是素材原始指纹（transcriptionSha256），不能被压缩产物
+        // 的 sha 覆盖：ffmpeg 产物每次略有不同，覆盖会让同一素材永远命中不了
+        // 上传去重与字幕缓存。压缩文件只作为上传内容，上传校验单独留在远端。
         mimeType = 'audio/mp4';
       }
 
@@ -354,10 +530,11 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         publicUrl: uploadResp.publicUrl,
         mimeType: mimeType,
         fileSize: fileSize,
-        language: language,
+        language: apiLanguage,
         accessToken: accessToken,
         mergeSentences: autoMergeShortSentences,
         durationSeconds: durationSeconds > 0 ? durationSeconds : null,
+        force: force,
       );
 
       if (cancelToken.isCancelled) return;
@@ -371,6 +548,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
           submitResp.transcript!,
           language,
           finalAudioSha256,
+          autoMergeShortSentences: autoMergeShortSentences,
         );
         return;
       }
@@ -382,12 +560,24 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
 
       // ── 步骤 4: 轮询任务状态 ──
       _updateState(audioId, TranscriptionProcessing(jobId: submitResp.jobId!));
+      unawaited(
+        _persistJob(
+          audioId: audioId,
+          jobId: submitResp.jobId!,
+          language: language,
+          apiLanguage: apiLanguage,
+          transcriptionSha256: transcriptionSha256,
+          finalAudioSha256: finalAudioSha256,
+          autoMergeShortSentences: autoMergeShortSentences,
+        ),
+      );
       await _pollJobStatus(
         audioItem,
         submitResp.jobId!,
         transcriptionSha256,
         finalAudioSha256,
         language,
+        apiLanguage,
         accessToken,
         cancelToken,
         autoMergeShortSentences,
@@ -429,6 +619,9 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
       AppLogger.log('Transcription', '❌ 转录失败(非网络) | $e\n$st');
       _updateState(audioId, const TranscriptionFailed(message: 'unknown'));
     } finally {
+      // 持久化的 jobId 只服务于中断恢复：正常结束/异常结束都清掉；
+      // 应用被系统杀掉时 finally 不会执行，记录才会保留给下次启动。
+      unawaited(_clearPersistedJob(audioId));
       // 清理视频抽出的临时音轨（上传后即无用；原视频文件不受影响）。
       if (tempAudioPath != null) {
         try {
@@ -450,11 +643,13 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
   void cancelTranscription(String audioId) {
     _cancelTokens[audioId]?.cancel();
     _cancelTokens.remove(audioId);
+    unawaited(_clearPersistedJob(audioId));
     _updateState(audioId, const TranscriptionIdle());
   }
 
   /// 清除已完成/失败的状态
   void clearState(String audioId) {
+    unawaited(_clearPersistedJob(audioId));
     state = Map.of(state)..remove(audioId);
   }
 
@@ -550,6 +745,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     String transcriptionSha256,
     String finalAudioSha256,
     String language,
+    String apiLanguage,
     String accessToken,
     CancelToken cancelToken,
     bool autoMergeShortSentences,
@@ -557,7 +753,8 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     final api = ref.read(transcriptionApiClientProvider);
     const initialInterval = Duration(seconds: 2);
     const maxInterval = Duration(seconds: 15);
-    const maxDuration = Duration(minutes: 5);
+    // 与网关 _async_asr_worker 的 Whisper 超时（600 秒）对齐：长音频转完之前客户端不能先放弃
+    const maxDuration = Duration(minutes: 10);
     final deadline = DateTime.now().add(maxDuration);
     var interval = initialInterval;
 
@@ -579,7 +776,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         if (status.isCompleted) {
           final transcript = await api.getTranscript(
             transcriptionSha256,
-            language,
+            apiLanguage,
             accessToken: accessToken,
             jobId: jobId,
             mergeSentences: autoMergeShortSentences,
@@ -590,6 +787,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
             transcript,
             language,
             finalAudioSha256,
+            autoMergeShortSentences: autoMergeShortSentences,
           );
           return;
         }
@@ -599,6 +797,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
             'Transcription',
             '❌ 后端任务失败 | jobId=$jobId errorMessage=${status.errorMessage}',
           );
+          unawaited(_clearPersistedJob(audioItem.id));
           _updateState(
             audioItem.id,
             const TranscriptionFailed(message: 'server'),
@@ -621,10 +820,25 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
           'Transcription',
           '轮询出错(将重试) | jobId=$jobId type=${e.type} status=${e.response?.statusCode}',
         );
+      } catch (e) {
+        // 响应结构异常（例如 status 字段缺失/类型变了）会让循环异常逃逸，
+        // 任务永远停在 Processing 且重试被「防止重复发起」挡住。这里明确
+        // 失败并清掉持久化 job，让用户可以重试。
+        AppLogger.log(
+          'Transcription',
+          '❌ 轮询响应异常，任务终止 | jobId=$jobId err=$e',
+        );
+        unawaited(_clearPersistedJob(audioItem.id));
+        _updateState(
+          audioItem.id,
+          const TranscriptionFailed(message: 'invalid'),
+        );
+        return;
       }
     }
 
     // 超时
+    unawaited(_clearPersistedJob(audioItem.id));
     _updateState(audioItem.id, const TranscriptionFailed(message: 'timeout'));
   }
 
@@ -633,8 +847,10 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     AudioItem audioItem,
     TranscriptResult transcript,
     String language,
-    String sha256,
-  ) async {
+    String sha256, {
+    bool autoMergeShortSentences = false,
+  }) async {
+    unawaited(_clearPersistedJob(audioItem.id));
     // 转录结果为空（音频无人声），不保存 SRT，提示用户
     if (transcript.sentences.isEmpty) {
       _cancelTokens.remove(audioItem.id);
@@ -642,12 +858,26 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
       return;
     }
 
+    // 主动发起转录时，预取命中、提交命中与异步任务完成三条云端响应路径
+    // 统一按语言与合并开关决定是否尝试德语长串句界恢复。
+    final restoreGermanBoundaries =
+        isGermanLanguageCode(language) && !autoMergeShortSentences;
     final alignedSentences = await _alignSentencesIfPossible(
       audioItem,
       transcript,
+      language: language,
+      autoMergeShortSentences: autoMergeShortSentences,
+      restoreGermanBoundaries: restoreGermanBoundaries,
     );
+    // 德语句界恢复由词区间得出，保留原始词时间不变，不做句界回写。
+    final restoredGermanSplit =
+        restoreGermanBoundaries &&
+        transcript.sentences.length == 1 &&
+        alignedSentences.length > 1;
     final alignedWords = transcript.words == null
         ? null
+        : restoredGermanSplit
+        ? transcript.words!
         : synchronizeWordTimestampsToSentenceBounds(
             alignedSentences,
             transcript.words!,
@@ -656,6 +886,19 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     final stats = await getTranscriptStatsFromSrt(srtContent);
     // 异步间隙后 manager 可能已被 invalidate（如切库），过期则丢弃，不再访问 ref。
     if (!ref.mounted) return;
+
+    // 覆盖已有字幕前取出旧句：落库后要把收藏与学习断点换算到新句子。
+    var oldSentences = const <Sentence>[];
+    try {
+      final oldSrt = await ref
+          .read(audioItemDaoProvider)
+          .getTranscriptSrt(audioItem.id);
+      if (oldSrt != null && oldSrt.trim().isNotEmpty) {
+        oldSentences = await SubtitleParser.parseSubtitleString(oldSrt);
+      }
+    } catch (e) {
+      AppLogger.log('Transcription', '读取旧字幕失败(忽略) id=${audioItem.id} err=$e');
+    }
 
     // ── 转码（best-effort）──
     // 新流程：导入保留原始音频，转录上传原始；拿到字幕后顺带把原始转码为 m4a。
@@ -710,25 +953,76 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         srt: srtContent,
         wordTimestampsJson: wordsJson,
       );
-    } catch (e) {
-      debugPrint('保存字幕内容失败: $e');
+    } catch (e, st) {
+      // 字幕没落库就不能报「转录完成」：用户退出再进会看到旧字幕或没有字幕。
+      AppLogger.log(
+        'Transcription',
+        '❌ 保存字幕内容失败 id=${audioItem.id} err=$e\n$st',
+      );
+      _cancelTokens.remove(audioItem.id);
+      _updateState(audioItem.id, const TranscriptionFailed(message: 'unknown'));
+      return;
     }
     if (!ref.mounted) return;
 
-    // 更新 AudioItem 模型列（transcriptPath 置 null，内容在 DB 列）
-    ref
-        .read(audioLibraryProvider.notifier)
-        .updateAudioItem(
-          audioItem.copyWith(
-            audioPath: finalAudioPath,
-            transcriptPath: null,
-            transcriptSource: TranscriptSource.ai,
-            transcriptLanguage: language,
-            audioSha256: finalSha,
-            sentenceCount: stats.$1,
-            wordCount: stats.$2,
-          ),
+    // 更新 AudioItem 模型列（transcriptPath 置 null，内容在 DB 列）。
+    // 写回前重新读取最新素材：任务可能跑了数分钟，期间用户可能重命名、
+    // 置顶或改标签；用启动时的旧对象整体 copyWith 会把那些修改覆盖掉。
+    try {
+      final library = ref.read(audioLibraryProvider.notifier);
+      final latest = library.getItemById(audioItem.id);
+      if (latest == null) {
+        // 素材在转录期间被删除：丢弃结果，不能再把它写回列表/数据库。
+        AppLogger.log('Transcription', '⚠️ 转录完成但素材已删除 id=${audioItem.id}');
+        _cancelTokens.remove(audioItem.id);
+        return;
+      }
+      await library.updateAudioItem(
+        latest.copyWith(
+          audioPath: finalAudioPath,
+          transcriptPath: null,
+          transcriptSource: TranscriptSource.ai,
+          transcriptLanguage: language,
+          audioSha256: finalSha,
+          sentenceCount: stats.$1,
+          wordCount: stats.$2,
+          difficulty:
+              estimateGermanDifficultyFromSrt(
+                srtContent,
+                durationSeconds: latest.totalDuration,
+              )?.code ??
+              latest.difficulty,
+        ),
+      );
+    } catch (e, st) {
+      AppLogger.log(
+        'Transcription',
+        '❌ 更新音频记录失败 id=${audioItem.id} err=$e\n$st',
+      );
+      _cancelTokens.remove(audioItem.id);
+      _updateState(audioItem.id, const TranscriptionFailed(message: 'unknown'));
+      return;
+    }
+
+    // 覆盖字幕后的学习数据对齐：收藏按时间锚点改写，学习断点按时间换算。
+    // 同步失败只记录日志，不回滚已经落库的新字幕。
+    if (oldSentences.isNotEmpty) {
+      try {
+        final newSentences = await SubtitleParser.parseSubtitleString(srtContent);
+        await ref
+            .read(transcriptChangeSyncProvider)
+            .apply(
+              audioItem.id,
+              oldSentences: oldSentences,
+              newSentences: newSentences,
+            );
+      } catch (e, st) {
+        AppLogger.log(
+          'Transcription',
+          '⚠️ 字幕替换后学习数据同步失败 id=${audioItem.id} err=$e\n$st',
         );
+      }
+    }
 
     // DB 更新后再删除旧原始文件，避免中途崩溃导致 audioPath 指向不存在文件。
     // 引用检查：同内容导入会复用同一文件（多个条目共享 audioPath）。当前条目已
@@ -777,11 +1071,15 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
   /// 在 AI 转录完成后尝试用本地音频静音区间微调句边界。
   ///
   /// 仅对“用户自己的音频 + AI 词级时间戳齐全”生效。
+  /// 德语且未合并短句时，三条云端响应路径都尝试恢复单条无标点超长串的句界。
   /// 任意失败都只记录日志并回退到原始句边界。
   Future<List<TranscriptSentence>> _alignSentencesIfPossible(
     AudioItem audioItem,
-    TranscriptResult transcript,
-  ) async {
+    TranscriptResult transcript, {
+    required String language,
+    bool autoMergeShortSentences = false,
+    bool restoreGermanBoundaries = false,
+  }) async {
     if (audioItem.remoteAudioId != null ||
         audioItem.audioPath == null ||
         audioItem.audioPath!.isEmpty ||
@@ -803,6 +1101,15 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
 
     try {
       final autoAlignService = ref.read(subtitleAutoAlignServiceProvider);
+      if (restoreGermanBoundaries) {
+        return await autoAlignService.alignIfPossible(
+          audioPath: fullAudioPath,
+          sentences: transcript.sentences,
+          words: transcript.words!,
+          language: language,
+          autoMergeShortSentences: autoMergeShortSentences,
+        );
+      }
       return await autoAlignService.alignIfPossible(
         audioPath: fullAudioPath,
         sentences: transcript.sentences,

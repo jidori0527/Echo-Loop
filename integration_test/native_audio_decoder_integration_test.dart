@@ -10,14 +10,14 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('PlatformNativeAudioDecoder', () {
-    testWidgets('decodes demo m4a without hanging', (_) async {
+    testWidgets('decodes German demo m4a without hanging', (_) async {
       final audioFile = await _materializeDemoAudio();
 
       final decoder = const PlatformNativeAudioDecoder();
       expect(
         decoder.isSupported,
         isTrue,
-        reason: 'test requires Apple platform',
+        reason: 'test requires iOS, macOS or Android native decoder',
       );
 
       final decoded = await decoder
@@ -36,10 +36,10 @@ void main() {
 }
 
 Future<File> _materializeDemoAudio() async {
-  const assetPath = 'assets/demo/CEFR A1 - Book a table.m4a';
+  const assetPath = 'assets/demo/B2 - Das Bewerbungsgespräch.m4a';
   final data = await rootBundle.load(assetPath);
   final tempDir = await Directory.systemTemp.createTemp('native-audio-decoder');
-  final file = File('${tempDir.path}/cefr_a1_book_a_table.m4a');
+  final file = File('${tempDir.path}/b2_das_bewerbungsgespraech.m4a');
   await file.writeAsBytes(
     data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
   );

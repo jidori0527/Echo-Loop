@@ -653,6 +653,476 @@ SentenceBoundaryUpdate _restoreOriginal(SentenceBoundaryUpdate original) {
   );
 }
 
+// ---- 德语单条无标点超长串的句界恢复 ----------------------------------------
+
+/// 判断语言码是否为德语。
+bool isGermanLanguageCode(String? language) {
+  if (language == null) return false;
+  final normalized = language.trim().toLowerCase();
+  return normalized == 'de' ||
+      normalized == 'deu' ||
+      normalized == 'ger' ||
+      normalized.startsWith('de-') ||
+      normalized.startsWith('de_');
+}
+
+/// 触发句界恢复的最小词数与最短时长（避免影响正常短句转录）。
+const _germanSplitMinWordCount = 12;
+const _germanSplitMinSentenceDurationMs = 8000.0;
+
+/// 视为“明显静音”的最短持续时间；短停顿属于低置信度，不用于切句。
+const _germanSplitMinSilenceMs = 300;
+
+/// 切分后片段的最小词数与时长，过短片段不切。
+const _germanSplitMinSegmentWords = 2;
+const _germanSplitMinSegmentDurationMs = 700.0;
+
+/// 静音起点到候选词边界的最大距离与相邻候选的最小间隔，用于低置信度保护。
+const _germanSplitMaxBoundaryDistanceMs = 350.0;
+const _germanSplitMinBoundaryMarginMs = 100.0;
+
+/// 词时间戳允许的轻微重叠与句子/音频边界容差。
+const _germanSplitMaxWordOverlapMs = 200.0;
+const _germanSplitTimeToleranceMs = 250.0;
+
+final _sentencePunctuationPattern = RegExp(r'[.,;:!?…。，；：！？]');
+final _sentenceTokenPattern = RegExp(r'\S+');
+
+/// 逐句找出「德语长串恢复」可以处理的句子词区间。
+///
+/// 有 startWordIndex/endWordIndex：按索引取切片（单句且索引没覆盖全部词时不处理，
+/// 与旧行为一致）；句索引缺失时只有「整段仅一句」才退回全量词表（兼容旧字幕）。
+({int start, int end})? _germanRestoreWordRange(
+  TranscriptSentence sentence,
+  List<WordTimestamp> words,
+  int sentenceCount,
+) {
+  final startWordIndex = sentence.startWordIndex;
+  final endWordIndex = sentence.endWordIndex;
+  if (startWordIndex != null && endWordIndex != null) {
+    if (startWordIndex < 0 ||
+        endWordIndex < startWordIndex ||
+        endWordIndex >= words.length) {
+      return null;
+    }
+    if (sentenceCount == 1 &&
+        (startWordIndex != 0 || endWordIndex != words.length - 1)) {
+      return null;
+    }
+    return (start: startWordIndex, end: endWordIndex);
+  }
+  if (sentenceCount == 1 && words.isNotEmpty) {
+    return (start: 0, end: words.length - 1);
+  }
+  return null;
+}
+
+/// 单句候选条件（[slice] 为该句对应的词表切片）。
+bool _isGermanSentenceRestoreCandidate({
+  required TranscriptSentence sentence,
+  required List<WordTimestamp> slice,
+  required String? language,
+  required bool autoMergeShortSentences,
+}) {
+  if (!isGermanLanguageCode(language) || autoMergeShortSentences) {
+    return false;
+  }
+  if (slice.isEmpty || slice.length < _germanSplitMinWordCount) {
+    return false;
+  }
+  if (_sentencePunctuationPattern.hasMatch(sentence.text)) {
+    return false;
+  }
+  final startSec = sentence.startTime.inMilliseconds / 1000;
+  final endSec = sentence.endTime.inMilliseconds / 1000;
+  if (!startSec.isFinite || !endSec.isFinite || endSec <= startSec) {
+    return false;
+  }
+  if ((endSec - startSec) * 1000 + _epsilon <
+      _germanSplitMinSentenceDurationMs) {
+    return false;
+  }
+  final matches = _sentenceTokenPattern.allMatches(sentence.text).toList();
+  if (matches.length != slice.length) {
+    return false;
+  }
+  for (var i = 0; i < slice.length; i++) {
+    final token = matches[i].group(0)!.trim();
+    final wordText = slice[i].word.trim();
+    if (token.isEmpty ||
+        wordText.isEmpty ||
+        token.toLowerCase() != wordText.toLowerCase()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/// 德语长串句界恢复的元数据前置条件（不依赖音频解码）。
+///
+/// 同时用于服务入口门禁与恢复纯函数，避免正常德语单句缓存触发不必要的解码。
+/// 多句字幕里只要有一句满足条件就返回 true。
+bool _isGermanRestoreCandidate({
+  required List<TranscriptSentence> sentences,
+  required List<WordTimestamp> words,
+  required String? language,
+  required bool autoMergeShortSentences,
+}) {
+  if (!isGermanLanguageCode(language) || autoMergeShortSentences) {
+    return false;
+  }
+  if (sentences.isEmpty || words.isEmpty) {
+    return false;
+  }
+  for (final sentence in sentences) {
+    final range = _germanRestoreWordRange(sentence, words, sentences.length);
+    if (range == null) {
+      continue;
+    }
+    final slice = words.sublist(range.start, range.end + 1);
+    if (_isGermanSentenceRestoreCandidate(
+      sentence: sentence,
+      slice: slice,
+      language: language,
+      autoMergeShortSentences: autoMergeShortSentences,
+    )) {
+      return true;
+    }
+  }
+  return false;
+}
+
+class _GermanSplitCandidate {
+  final int cutIndex;
+  final double leftEnd;
+  final double rightStart;
+  final double boundaryDistance;
+  final double silenceDuration;
+
+  const _GermanSplitCandidate({
+    required this.cutIndex,
+    required this.leftEnd,
+    required this.rightStart,
+    required this.boundaryDistance,
+    required this.silenceDuration,
+  });
+}
+
+/// 对德语、未合并短句的无标点超长异常句（单句或长句嵌在多句里都可），结合可靠的
+/// 文本/词时间映射与已有静音检测恢复句界。
+///
+/// 仅在同时满足以下条件时返回按词区间切分的新句子列表，否则返回 null（原样保留）：
+/// - 语言为德语且未开启短句合并；
+/// - 目标句无标点、词数/时长异常偏长，且词索引能定位到它的词区间；
+/// - 句子文本与词级时间戳逐词对应、时间单调且仅轻微重叠；
+/// - 检测到足够长且能可靠对应到词边界的静音。
+///
+/// 输出保持原句首尾时间、原文词序与词区间连续，句子按时间有序且互不重叠，
+/// 不修改任何词时间；过短片段或低置信度边界不切分。
+List<TranscriptSentence>? restoreGermanSentenceBoundariesIfPossible({
+  required List<TranscriptSentence> sentences,
+  required List<WordTimestamp> words,
+  required DecodedAudioData audioData,
+  required String? language,
+  bool autoMergeShortSentences = false,
+  SilenceDetectionStrategy strategy = const FixedThresholdSilenceStrategy(),
+  AutoAlignConfig config = defaultAutoAlignConfig,
+}) {
+  if (!isGermanLanguageCode(language) || autoMergeShortSentences) {
+    return null;
+  }
+  if (sentences.isEmpty || words.isEmpty) {
+    return null;
+  }
+
+  final out = <TranscriptSentence>[];
+  var changed = false;
+  for (final sentence in sentences) {
+    final range = _germanRestoreWordRange(sentence, words, sentences.length);
+    if (range == null) {
+      out.add(sentence);
+      continue;
+    }
+    final slice = words.sublist(range.start, range.end + 1);
+    if (!_isGermanSentenceRestoreCandidate(
+      sentence: sentence,
+      slice: slice,
+      language: language,
+      autoMergeShortSentences: autoMergeShortSentences,
+    )) {
+      out.add(sentence);
+      continue;
+    }
+    final restored = _restoreGermanForSlice(
+      sentence: sentence,
+      words: slice,
+      audioData: audioData,
+      config: config,
+      strategy: strategy,
+    );
+    if (restored == null) {
+      out.add(sentence);
+      continue;
+    }
+    changed = true;
+    for (final s in restored) {
+      final sw = s.startWordIndex;
+      final ew = s.endWordIndex;
+      out.add(
+        TranscriptSentence(
+          text: s.text,
+          startTime: s.startTime,
+          endTime: s.endTime,
+          startWordIndex: sw == null ? null : sw + range.start,
+          endWordIndex: ew == null ? null : ew + range.start,
+        ),
+      );
+    }
+  }
+  return changed ? out : null;
+}
+
+/// 对单句的词区间做静音切分（输出索引相对该切片），失败返回 null。
+List<TranscriptSentence>? _restoreGermanForSlice({
+  required TranscriptSentence sentence,
+  required List<WordTimestamp> words,
+  required DecodedAudioData audioData,
+  required AutoAlignConfig config,
+  required SilenceDetectionStrategy strategy,
+}) {
+  final startSec = sentence.startTime.inMilliseconds / 1000;
+  final endSec = sentence.endTime.inMilliseconds / 1000;
+  final durationSec = audioData.samples.length / audioData.sampleRate;
+  if (!durationSec.isFinite || durationSec <= 0) {
+    return null;
+  }
+  final matches = _sentenceTokenPattern.allMatches(sentence.text).toList();
+
+  final toleranceSec = _germanSplitTimeToleranceMs / 1000;
+  final firstWordStartSec = words.first.startTime.inMilliseconds / 1000;
+  final lastWordEndSec = words.last.endTime.inMilliseconds / 1000;
+  if (startSec < -_epsilon ||
+      endSec > durationSec + toleranceSec ||
+      startSec > firstWordStartSec + toleranceSec ||
+      endSec < lastWordEndSec - toleranceSec) {
+    return null;
+  }
+
+  for (var i = 0; i < words.length; i++) {
+    final wordStartSec = words[i].startTime.inMilliseconds / 1000;
+    final wordEndSec = words[i].endTime.inMilliseconds / 1000;
+    if (!wordStartSec.isFinite ||
+        !wordEndSec.isFinite ||
+        wordStartSec < -_epsilon ||
+        wordEndSec <= wordStartSec + _epsilon ||
+        wordEndSec > durationSec + toleranceSec) {
+      return null;
+    }
+    if (i > 0) {
+      final previousStartSec = words[i - 1].startTime.inMilliseconds / 1000;
+      final previousEndSec = words[i - 1].endTime.inMilliseconds / 1000;
+      if (wordStartSec + _epsilon < previousStartSec) {
+        return null;
+      }
+      final overlapMs = (previousEndSec - wordStartSec) * 1000;
+      if (overlapMs > _germanSplitMaxWordOverlapMs + _epsilon) {
+        return null;
+      }
+    }
+  }
+
+  final splitConfig = AutoAlignConfig(
+    thresholdDb: config.thresholdDb,
+    analysisWindowMs: config.analysisWindowMs,
+    minSilenceMs: math.max(config.minSilenceMs, _germanSplitMinSilenceMs),
+    noiseBurstMs: config.noiseBurstMs,
+    paddingMs: config.paddingMs,
+    boundaryNudgeMs: config.boundaryNudgeMs,
+    maxBoundaryShiftMs: config.maxBoundaryShiftMs,
+    minBoundaryGapMs: config.minBoundaryGapMs,
+  );
+
+  final silences = strategy.detectSilenceIntervals(
+    audioData,
+    startSec,
+    endSec,
+    splitConfig,
+  );
+  final candidates = <_GermanSplitCandidate>[];
+  final minSilenceSec = splitConfig.minSilenceMs / 1000;
+  for (final silence in silences) {
+    final silenceStart = silence.startTime;
+    final silenceEnd = silence.endTime;
+    if (!silenceStart.isFinite || !silenceEnd.isFinite) {
+      continue;
+    }
+    final silenceDuration = silenceEnd - silenceStart;
+    if (silenceDuration + _epsilon < minSilenceSec) {
+      continue;
+    }
+    if (silenceStart <= startSec + _epsilon ||
+        silenceEnd >= endSec - _epsilon) {
+      continue;
+    }
+
+    var bestCut = -1;
+    var bestDistance = double.infinity;
+    var secondDistance = double.infinity;
+    for (var k = 0; k < words.length - 1; k++) {
+      final wordEndSec = words[k].endTime.inMilliseconds / 1000;
+      final distance = (silenceStart - wordEndSec).abs();
+      if (distance < bestDistance) {
+        secondDistance = bestDistance;
+        bestDistance = distance;
+        bestCut = k;
+      } else if (distance < secondDistance) {
+        secondDistance = distance;
+      }
+    }
+    if (bestCut < 0) {
+      continue;
+    }
+    if (bestDistance * 1000 + _epsilon > _germanSplitMaxBoundaryDistanceMs) {
+      continue;
+    }
+    if ((secondDistance - bestDistance) * 1000 + _epsilon <
+        _germanSplitMinBoundaryMarginMs) {
+      continue;
+    }
+
+    final nextWordEndSec = words[bestCut + 1].endTime.inMilliseconds / 1000;
+    if (silenceEnd > nextWordEndSec + toleranceSec) {
+      continue;
+    }
+
+    final paddedStart = _toPaddedBoundary(silence, true, config);
+    final paddedEnd = _toPaddedBoundary(silence, false, config);
+    if (!paddedStart.isFinite || !paddedEnd.isFinite) {
+      continue;
+    }
+    // 左句终点至少覆盖静音前最后一个词的词尾，避免把词音截在句外；
+    // 右句起点保持静音内 padding，且不得晚于下一词的词尾。
+    final leftEnd = math.max(
+      paddedEnd,
+      words[bestCut].endTime.inMilliseconds / 1000,
+    );
+    final rightStart = paddedStart;
+    if (!_hasEnoughGap(leftEnd, rightStart, config) ||
+        leftEnd <= startSec + _epsilon ||
+        rightStart >= endSec - _epsilon ||
+        rightStart > nextWordEndSec + _epsilon) {
+      continue;
+    }
+    candidates.add(
+      _GermanSplitCandidate(
+        cutIndex: bestCut,
+        leftEnd: leftEnd,
+        rightStart: rightStart,
+        boundaryDistance: bestDistance,
+        silenceDuration: silenceDuration,
+      ),
+    );
+  }
+  if (candidates.isEmpty) {
+    return null;
+  }
+
+  // 同一切词边界只保留置信度最高（距离最小，其次静音更长）的候选。
+  final bestByCut = <int, _GermanSplitCandidate>{};
+  for (final candidate in candidates) {
+    final existing = bestByCut[candidate.cutIndex];
+    if (existing == null ||
+        candidate.boundaryDistance < existing.boundaryDistance - _epsilon ||
+        ((candidate.boundaryDistance - existing.boundaryDistance).abs() <=
+                _epsilon &&
+            candidate.silenceDuration > existing.silenceDuration)) {
+      bestByCut[candidate.cutIndex] = candidate;
+    }
+  }
+  final ordered = bestByCut.values.toList()
+    ..sort((a, b) => a.cutIndex.compareTo(b.cutIndex));
+
+  // 贪心接受切点：过短片段不切，尾部过短时回退最后一个切点。
+  final accepted = <_GermanSplitCandidate>[];
+  var segmentStartWord = 0;
+  var segmentStartTime = startSec;
+  for (final candidate in ordered) {
+    if (candidate.cutIndex < segmentStartWord) {
+      continue;
+    }
+    final segmentWordCount = candidate.cutIndex - segmentStartWord + 1;
+    final segmentDurationMs = (candidate.leftEnd - segmentStartTime) * 1000;
+    if (segmentWordCount < _germanSplitMinSegmentWords ||
+        segmentDurationMs + _epsilon < _germanSplitMinSegmentDurationMs ||
+        candidate.leftEnd <= segmentStartTime + _epsilon ||
+        candidate.rightStart <= candidate.leftEnd + _epsilon) {
+      continue;
+    }
+    if (accepted.isNotEmpty &&
+        candidate.rightStart <= accepted.last.rightStart + _epsilon) {
+      continue;
+    }
+    accepted.add(candidate);
+    segmentStartWord = candidate.cutIndex + 1;
+    segmentStartTime = candidate.rightStart;
+  }
+  while (accepted.isNotEmpty) {
+    final tailWordCount = words.length - segmentStartWord;
+    final tailDurationMs = (endSec - segmentStartTime) * 1000;
+    if (tailWordCount >= _germanSplitMinSegmentWords &&
+        tailDurationMs + _epsilon >= _germanSplitMinSegmentDurationMs &&
+        endSec > segmentStartTime + _epsilon) {
+      break;
+    }
+    accepted.removeLast();
+    if (accepted.isEmpty) {
+      segmentStartWord = 0;
+      segmentStartTime = startSec;
+    } else {
+      final last = accepted.last;
+      segmentStartWord = last.cutIndex + 1;
+      segmentStartTime = last.rightStart;
+    }
+  }
+  if (accepted.isEmpty) {
+    return null;
+  }
+
+  final restored = <TranscriptSentence>[];
+  for (var i = 0; i <= accepted.length; i++) {
+    final firstWord = i == 0 ? 0 : accepted[i - 1].cutIndex + 1;
+    final lastWord = i < accepted.length
+        ? accepted[i].cutIndex
+        : words.length - 1;
+    final segmentStart = i == 0 ? startSec : accepted[i - 1].rightStart;
+    final segmentEnd = i < accepted.length ? accepted[i].leftEnd : endSec;
+    if (segmentStart > segmentEnd + _epsilon) {
+      return null;
+    }
+    restored.add(
+      TranscriptSentence(
+        text: sentence.text.substring(
+          matches[firstWord].start,
+          matches[lastWord].end,
+        ),
+        startTime: Duration(milliseconds: (segmentStart * 1000).round()),
+        endTime: Duration(milliseconds: (segmentEnd * 1000).round()),
+        startWordIndex: firstWord,
+        endWordIndex: lastWord,
+      ),
+    );
+  }
+  for (var i = 0; i < restored.length; i++) {
+    if (restored[i].startTime > restored[i].endTime) {
+      return null;
+    }
+    if (i > 0 && restored[i - 1].endTime > restored[i].startTime) {
+      return null;
+    }
+  }
+  return restored;
+}
+
 // ---- 主算法 ----------------------------------------------------------------
 
 /// 计算句子边界的校准更新（纯函数，便于测试直接注入 Mock Strategy）。
@@ -979,10 +1449,9 @@ class SubtitleAutoAlignService {
   final Duration Function(Duration estimatedAudioDuration) _timeoutForDuration;
 
   SubtitleAutoAlignService({
-    required NativeAudioDecoder decoder,
+    required this._decoder,
     Duration Function(Duration estimatedAudioDuration)? timeoutForDuration,
-  }) : _decoder = decoder,
-       _timeoutForDuration =
+  }) : _timeoutForDuration =
            timeoutForDuration ??
            SubtitleAutoAlignService.defaultTimeoutForAudio;
 
@@ -994,11 +1463,16 @@ class SubtitleAutoAlignService {
 
   /// 尝试使用本地音频静音区间校准句子边界。
   ///
+  /// [language] 与 [autoMergeShortSentences] 用于识别「德语 + 未合并短句」的
+  /// 无标点超长异常句（整段单句或嵌在多句里均可），并复用同一次解码结果恢复句界；
+  /// 其他情况行为不变。
   /// 任意阶段失败都只记录日志并返回原始 [sentences]。
   Future<List<TranscriptSentence>> alignIfPossible({
     required String audioPath,
     required List<TranscriptSentence> sentences,
     required List<WordTimestamp> words,
+    String? language,
+    bool autoMergeShortSentences = false,
   }) async {
     AppLogger.log(
       _logTag,
@@ -1018,7 +1492,17 @@ class SubtitleAutoAlignService {
       );
       return sentences;
     }
-    if (!_hasUsableWordBoundaries(sentences, words.length)) {
+    final hasUsableWordBoundaries = _hasUsableWordBoundaries(
+      sentences,
+      words.length,
+    );
+    final canRestoreGermanBoundaries = _isGermanRestoreCandidate(
+      sentences: sentences,
+      words: words,
+      language: language,
+      autoMergeShortSentences: autoMergeShortSentences,
+    );
+    if (!hasUsableWordBoundaries && !canRestoreGermanBoundaries) {
       AppLogger.log(
         _logTag,
         'skip auto-align: transcript is missing usable word boundaries',
@@ -1045,6 +1529,9 @@ class SubtitleAutoAlignService {
         audioPath: audioPath,
         sentences: sentences,
         words: words,
+        language: language,
+        autoMergeShortSentences: autoMergeShortSentences,
+        hasUsableWordBoundaries: hasUsableWordBoundaries,
       ).timeout(
         timeout,
         onTimeout: () {
@@ -1068,6 +1555,9 @@ class SubtitleAutoAlignService {
     required String audioPath,
     required List<TranscriptSentence> sentences,
     required List<WordTimestamp> words,
+    required String? language,
+    required bool autoMergeShortSentences,
+    required bool hasUsableWordBoundaries,
   }) async {
     AppLogger.log(_logTag, 'decode start: $audioPath');
     final decoded = await _decoder.decode(audioPath);
@@ -1083,6 +1573,31 @@ class SubtitleAutoAlignService {
       _logTag,
       'decode success: sampleRate=${decoded.sampleRate} samples=${decoded.samples.length} duration=${_fmtSec(durationSec)}s',
     );
+
+    final restoredGerman = restoreGermanSentenceBoundariesIfPossible(
+      sentences: sentences,
+      words: words,
+      audioData: decoded,
+      language: language,
+      autoMergeShortSentences: autoMergeShortSentences,
+    );
+    if (restoredGerman != null) {
+      AppLogger.log(_logTag, '德语长串恢复句界: sentences=${restoredGerman.length}');
+      for (var i = 0; i < restoredGerman.length; i++) {
+        AppLogger.log(
+          _logTag,
+          '恢复句子 #$i ${_describeSentence(i, restoredGerman[i])}',
+        );
+      }
+      return restoredGerman;
+    }
+    if (!hasUsableWordBoundaries) {
+      AppLogger.log(
+        _logTag,
+        'skip auto-align: transcript is missing usable word boundaries',
+      );
+      return sentences;
+    }
 
     final updates = computeAutoAlignedSentenceBoundaries(
       sentences: sentences,

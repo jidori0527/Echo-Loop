@@ -230,6 +230,56 @@ void main() {
     });
   });
 
+  group('原声音频片段（Anki）', () {
+    test('includeSourceAudio 开启时按句子/词汇时间区间生成片段信息', () async {
+      await _bookmark(db, 'audio-alpha', 0, 'Hello world.');
+      await db.savedWordDao.saveWord(
+        word: 'hello',
+        audioItemId: 'audio-alpha',
+        sentenceText: 'Hello world.',
+        sentenceStartMs: 0,
+        sentenceEndMs: 3000,
+      );
+
+      final document = await buildLoader().load(
+        const FavoritesExportOptions(includeSourceAudio: true),
+        targetLanguage: 'zh-CN',
+      );
+
+      final sentence = document.sentenceGroups.single.sentences.single;
+      expect(sentence.audio, isNotNull);
+      expect(sentence.audio!.sourcePath, 'test.mp3');
+      expect(sentence.audio!.startMs, 0);
+      expect(sentence.audio!.endMs, 3000);
+      expect(sentence.audio!.fileName, startsWith('el_sentence_'));
+
+      final word = document.vocabulary.single;
+      expect(word.audio, isNotNull);
+      expect(word.audio!.startMs, 0);
+      expect(word.audio!.endMs, 3000);
+      expect(word.audio!.fileName, startsWith('el_word_'));
+    });
+
+    test('includeSourceAudio 关闭时（默认）不带片段信息', () async {
+      await _bookmark(db, 'audio-alpha', 0, 'Hello world.');
+      await db.savedWordDao.saveWord(
+        word: 'hello',
+        audioItemId: 'audio-alpha',
+        sentenceText: 'Hello world.',
+        sentenceStartMs: 0,
+        sentenceEndMs: 3000,
+      );
+
+      final document = await buildLoader().load(
+        const FavoritesExportOptions(),
+        targetLanguage: 'zh-CN',
+      );
+
+      expect(document.sentenceGroups.single.sentences.single.audio, isNull);
+      expect(document.vocabulary.single.audio, isNull);
+    });
+  });
+
   group('收藏词汇', () {
     test('单词与意群平铺并按字母序排列，附来源句与来源材料', () async {
       await db.savedWordDao.saveWord(
@@ -342,6 +392,34 @@ void main() {
       // 意群不查基础词典：只有 AI 结果才有释义，这里 AI 未命中则无释义
       expect(byTerm['Look up']?.definition, isNull);
       expect(localReads, isNot(contains('look up')));
+    });
+
+    test('名词 Essen 用大写 displayText 读 AI 缓存，不套用小写动词释义', () async {
+      await db.savedWordDao.saveWord(word: 'essen', displayText: 'Essen');
+      DictionaryEntry entry(String headword, String translation) =>
+          DictionaryEntry.fromJson({
+            'headword': headword,
+            'pronunciation': {'uk': '', 'us': ''},
+            'meanings': [
+              {
+                'partOfSpeech': 'n.',
+                'translation': [translation],
+                'definition': '',
+              },
+            ],
+          });
+      aiEntries['Essen'] = entry('Essen', '饭菜');
+      aiEntries['essen'] = entry('essen', '吃');
+
+      final document = await buildLoader().load(
+        const FavoritesExportOptions(includeSentences: false),
+        targetLanguage: 'zh-CN',
+      );
+
+      expect(document.vocabulary.single.term, 'Essen');
+      expect(document.vocabulary.single.definition, contains('饭菜'));
+      expect(document.vocabulary.single.definition, isNot(contains('吃')));
+      expect(aiReads, ['Essen']);
     });
 
     test('includeDefinition 关闭时不读取任何释义缓存', () async {

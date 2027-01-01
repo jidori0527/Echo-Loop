@@ -14,14 +14,11 @@ import 'favorite_review_deck_source.dart';
 final class FavoriteSentenceDeckSource
     implements FlashcardDeckSource<BookmarkSentence> {
   FavoriteSentenceDeckSource({
-    required FavoriteReviewDao favoriteReviewDao,
-    required MemoryScheduler scheduler,
-    required FavoriteReviewSettings settings,
-    DateTime Function()? now,
-  }) : _favoriteReviewDao = favoriteReviewDao,
-       _scheduler = scheduler,
-       _settings = settings,
-       _now = now;
+    required this._favoriteReviewDao,
+    required this._scheduler,
+    required this._settings,
+    this._now,
+  });
 
   final FavoriteReviewDao _favoriteReviewDao;
   final MemoryScheduler _scheduler;

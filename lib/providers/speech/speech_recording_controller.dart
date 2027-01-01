@@ -30,6 +30,7 @@ import '../../features/subscription/providers/subscription_controller.dart';
 import '../../features/subscription/state/entitlement_state.dart';
 
 import '../../models/speech_practice_models.dart';
+import '../german_region_provider.dart';
 import '../../services/app_logger.dart';
 import '../../services/recording_service.dart';
 import '../../services/speech_completion_detector.dart';
@@ -360,7 +361,6 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     _lastSilenceLogDesc = null;
     _speechStartTime = null;
     _cachedReferenceText = referenceText;
-    _realtimeQuotaRejection = null;
     _referenceDuration = referenceDuration;
     _voicedDuration = Duration.zero;
     _lastVoicedTimestamp = null;
@@ -395,7 +395,8 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     await cleanup;
     if (generation != _roundGeneration) return;
 
-    await _openRealtimeAsrIfEntitled(generation, promptId);
+    // 德语版：自建网关没有实时 WebSocket ASR（/realtime-session 回 503），
+    // 录音结束后统一走同步云端转写（/api/v1/evaluate-listen-repeat）。
     if (generation != _roundGeneration) {
       await _closeRealtimeAsr();
       return;
@@ -421,7 +422,15 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
       _eventSub = service.events.listen(
         (event) => _handleRecordingEvent(event, generation),
       );
-      await service.startRecording(promptId: promptId, streamAudio: true);
+      final region = await ref
+          .read(germanRegionProvider.notifier)
+          .ensureLoaded();
+      await service.startRecording(
+        promptId: promptId,
+        streamAudio: true,
+        recognitionEnabled: backend.supportsOnDeviceRecognition,
+        locale: region.code,
+      );
       if (generation != _roundGeneration) {
         await service.cancelRecording();
         return;
@@ -652,46 +661,75 @@ class SpeechRecordingController extends Notifier<SpeechRecordingState> {
     // ── 阶段 2：进入 processing（显示"分析中..."）──
     _enterProcessing(promptId);
 
-    await service.shutdown();
-    if (!_isCurrentRound(generation, promptId)) return;
-    final realtimeAsr = _realtimeCapture;
-    if (realtimeAsr != null) {
-      try {
-        final transcript = await realtimeAsr.finish();
-        if (!_isCurrentRound(generation, promptId)) return;
-        ref
-            .read(listenRepeatRatingTranscriberProvider)
-            .cacheTranscript(filePath, transcript);
-        await _closeRealtimeAsr();
-        AppLogger.log(
-          'SpeechRec',
-          '实时转录完成 transcriptLen=${transcript.trim().length}',
-        );
-        _applyTranscript(
-          promptId: promptId,
-          referenceText: referenceText,
-          filePath: filePath,
-          transcript: transcript,
-        );
-        return;
-      } on Object catch (error) {
-        AppLogger.log('SpeechRec', '实时转录失败，不调用同步 API: $error');
-        await _closeRealtimeAsr();
-        if (!_isCurrentRound(generation, promptId)) return;
-        _finishWithRealtimeFailure(promptId: promptId, filePath: filePath);
-        return;
-      }
-    } else if (ref.read(subscriptionControllerProvider).status ==
-        EntitlementStatus.premium) {
-      AppLogger.log('SpeechRec', '实时会话未建立，仅保留录音');
-      _finishWithRealtimeFailure(promptId: promptId, filePath: filePath);
+    if (backend.supportsOnDeviceRecognition) {
+      await _evaluateWithOnDeviceTranscript(
+        promptId: promptId,
+        referenceText: referenceText,
+        filePath: filePath,
+        generation: generation,
+      );
       return;
     }
+
+    await service.shutdown();
+    if (!_isCurrentRound(generation, promptId)) return;
     await _evaluateWithCloudTranscript(
       promptId: promptId,
       referenceText: referenceText,
       filePath: filePath,
       generation: generation,
+    );
+  }
+
+  /// 系统识别（Apple Speech）：等待原生 final transcript 后本地打分，不调云端。
+  Future<void> _evaluateWithOnDeviceTranscript({
+    required String promptId,
+    required String referenceText,
+    required String filePath,
+    required int generation,
+  }) async {
+    final service = _recordingService;
+    if (service == null) return;
+    final result = await service.waitForTranscript(filePath: filePath);
+    if (!_isCurrentRound(generation, promptId)) return;
+
+    final transcript = (result.finalTranscript ?? '').trim();
+    if (transcript.isEmpty) {
+      final live = (_lastKnownTranscript ?? '').trim();
+      if (live.isNotEmpty) {
+        AppLogger.log('SpeechRec', '⚠ 系统识别无 final 文本，用 live 文本评估: "$live"');
+        _applyTranscript(
+          promptId: promptId,
+          referenceText: referenceText,
+          filePath: filePath,
+          transcript: live,
+        );
+        return;
+      }
+      if (result.errorCode != null) {
+        _finishWithCloudFailure(
+          promptId: promptId,
+          filePath: filePath,
+          status: _statusFromError(result.errorCode),
+          errorMessage: result.errorMessage,
+        );
+        return;
+      }
+      // 空文本：与云端空转写一致，标记 noEnglishDetected。
+      _applyTranscript(
+        promptId: promptId,
+        referenceText: referenceText,
+        filePath: filePath,
+        transcript: '',
+      );
+      return;
+    }
+
+    _applyTranscript(
+      promptId: promptId,
+      referenceText: referenceText,
+      filePath: filePath,
+      transcript: transcript,
     );
   }
 

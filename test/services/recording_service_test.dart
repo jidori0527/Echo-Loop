@@ -15,7 +15,12 @@ class _Backend implements SpeechPracticeBackend {
   int cancelCalls = 0;
   int shutdownCalls = 0;
   String? stopDiagnostics;
+  String? warmupLocale;
+  String? startLocale;
   final List<String> deletedRecordings = [];
+  @override
+  Future<int> getDeviceRamBytes() async => 0;
+
 
   @override
   bool get isSupported => true;
@@ -31,11 +36,23 @@ class _Backend implements SpeechPracticeBackend {
       );
 
   @override
-  Future<SpeechPracticePermissionState> requestPermissions() =>
-      getPermissionStatus();
+  Future<SpeechPracticePermissionState> requestPermissions({
+    bool onlyMic = false,
+  }) => getPermissionStatus();
+
+  bool recognitionSetting = false;
+
+  @override
+  bool get supportsOnDeviceRecognition => false;
+
+  @override
+  Future<void> setRecognitionEnabled(bool enabled) async {
+    recognitionSetting = enabled;
+  }
 
   @override
   Future<void> warmup({String locale = 'en-US'}) async {
+    warmupLocale = locale;
     await warmupGate?.future;
   }
 
@@ -46,6 +63,7 @@ class _Backend implements SpeechPracticeBackend {
     bool streamAudio = false,
   }) async {
     startCalls += 1;
+    startLocale = locale;
     activePromptId = promptId;
     return '/tmp/$promptId.caf';
   }
@@ -154,6 +172,40 @@ void main() {
       ),
       isTrue,
     );
+
+    await service.dispose();
+    await backend.dispose();
+  });
+
+  test('录音启动把所选德语地区传给 warmup 与 startSession', () async {
+    final backend = _Backend();
+    final service = RecordingService(backend);
+    await service.startRecording(promptId: 'region:ch', locale: 'de-CH');
+    expect(backend.warmupLocale, 'de-CH');
+    expect(backend.startLocale, 'de-CH');
+    await service.dispose();
+    await backend.dispose();
+  });
+
+  test('系统识别：waitForTranscript 等到 finalTranscriptReady 并返回文本', () async {
+    final backend = _Backend();
+    final service = RecordingService(backend);
+    await service.startRecording(promptId: 'p1', recognitionEnabled: true);
+    expect(backend.recognitionSetting, isTrue);
+
+    await service.stopSession(promptId: 'p1');
+    scheduleMicrotask(() {
+      backend.eventsController.add(
+        SpeechPracticeEvent(
+          type: SpeechPracticeEventType.finalTranscriptReady,
+          promptId: 'p1',
+          transcript: 'Hallo Welt',
+        ),
+      );
+    });
+
+    final result = await service.waitForTranscript(filePath: '/tmp/p1.caf');
+    expect(result.finalTranscript, 'Hallo Welt');
 
     await service.dispose();
     await backend.dispose();

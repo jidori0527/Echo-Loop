@@ -41,7 +41,7 @@ final class BookmarkReviewProvider
   }
 }
 
-String _$bookmarkReviewHash() => r'f3b1a6176e2d4afad45ff480dc2330fdc28814d6';
+String _$bookmarkReviewHash() => r'db260698f2aa6b7c46572cc314fe1c4a85cdf750';
 
 abstract class _$BookmarkReview extends $Notifier<BookmarkReviewState> {
   BookmarkReviewState build();

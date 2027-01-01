@@ -206,6 +206,7 @@ void main() {
                 playCount: 3,
                 difficultEstimatedDuration: const Duration(minutes: 2),
                 fullTextEstimatedDuration: const Duration(minutes: 5),
+                defaultScope: ListenAndRepeatScope.difficultOnly,
                 onStartPractice: (speed, _, scope) {
                   selectedSpeed = speed;
                   selectedScope = scope;
@@ -239,7 +240,8 @@ void main() {
     expect(selectedScope, ListenAndRepeatScope.difficultOnly);
   });
 
-  testWidgets('范围默认仅收藏，切换后立即更新统计', (tester) async {
+  testWidgets('切换范围立即更新统计并回调范围', (tester) async {
+    ListenAndRepeatScope? changedScope;
     await tester.pumpWidget(
       createTestApp(
         Builder(
@@ -251,6 +253,8 @@ void main() {
               playCount: 3,
               difficultEstimatedDuration: const Duration(minutes: 2),
               fullTextEstimatedDuration: const Duration(minutes: 5),
+              defaultScope: ListenAndRepeatScope.difficultOnly,
+              onScopeChanged: (scope) => changedScope = scope,
               onStartPractice: (_, _, _) {},
             ),
             child: const Text('Open'),
@@ -270,6 +274,7 @@ void main() {
     await tester.tap(find.text('Full Text').last);
     await tester.pumpAndSettle();
 
+    expect(changedScope, ListenAndRepeatScope.fullText);
     expect(find.text('12 sentences'), findsOneWidget);
     expect(find.text('Est. 5 min'), findsOneWidget);
   });
@@ -287,6 +292,7 @@ void main() {
               playCount: 3,
               difficultEstimatedDuration: Duration.zero,
               fullTextEstimatedDuration: const Duration(minutes: 5),
+              defaultScope: ListenAndRepeatScope.difficultOnly,
               onStartPractice: (_, _, _) => startCount++,
             ),
             child: const Text('Open'),

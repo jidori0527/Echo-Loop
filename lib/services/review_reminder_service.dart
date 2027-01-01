@@ -61,17 +61,13 @@ void reviewReminderBackgroundNotificationTap(NotificationResponse response) {}
 /// 收藏复习 + 单条音频精准复习提醒服务
 class ReviewReminderService {
   ReviewReminderService({
-    required FlutterLocalNotificationsPlugin plugin,
-    required NotificationTapRouterBridge bridge,
-    required ReviewReminderTimeCalculator timeCalculator,
-    bool? supportsSystemNotificationOverride,
+    required this._plugin,
+    required this._bridge,
+    required this._timeCalculator,
+    this._supportsSystemNotificationOverride,
     DateTime Function()? systemNow,
     ReviewReminderTexts Function()? resolveTexts,
-  }) : _plugin = plugin,
-       _bridge = bridge,
-       _timeCalculator = timeCalculator,
-       _supportsSystemNotificationOverride = supportsSystemNotificationOverride,
-       _systemNow = systemNow ?? DateTime.now,
+  }) : _systemNow = systemNow ?? DateTime.now,
        _resolveTexts = resolveTexts ?? ReviewReminderTexts.english;
 
   final FlutterLocalNotificationsPlugin _plugin;

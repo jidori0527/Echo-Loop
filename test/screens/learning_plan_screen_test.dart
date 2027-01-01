@@ -921,7 +921,7 @@ void main() {
 
       expect(find.text('Listen without subtitles'), findsWidgets);
       expect(find.text('Listen sentence by sentence'), findsOneWidget);
-      expect(find.text('Listen & Repeat'), findsOneWidget);
+      expect(find.text('Full-text shadowing'), findsOneWidget);
       expect(find.text('Listen & Retell'), findsOneWidget);
     });
 
@@ -2436,7 +2436,7 @@ void main() {
         }
 
         if (isFreePlay) {
-          await tester.tap(find.text('Listen & Repeat').first);
+          await tester.tap(find.text('Full-text shadowing').first);
         } else {
           await tester.tap(find.text('Continue practicing'));
         }
@@ -2506,7 +2506,7 @@ void main() {
       expect(find.textContaining('1x'), findsWidgets);
     });
 
-    testWidgets('跟读步骤未开始时也显示难句数，精听步骤不显示', (tester) async {
+    testWidgets('跟读步骤未开始时只显示一次页头总句数，不重复难句数', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
           extraOverrides: [
@@ -2516,12 +2516,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 仅跟读卡片显示一次
-      expect(find.text('2 saved sentences'), findsOneWidget);
+      // 未开始时不追加步骤副标题，页头只有一次总句数，避免与全文跟读重复。
+      expect(find.text('10 sentences'), findsOneWidget);
+      expect(find.text('2 saved sentences'), findsNothing);
       expect(find.text('2 challenging sentences'), findsNothing);
     });
 
-    testWidgets('跳过的跟读步骤仍显示难句数', (tester) async {
+    testWidgets('跳过的跟读步骤不重复显示难句数', (tester) async {
       final progressState = LearningProgressState(
         progressMap: {
           'test-1': LearningProgress(
@@ -2544,7 +2545,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Skipped · 2 saved sentences'), findsOneWidget);
+      expect(find.text('Skipped · 2 saved sentences'), findsNothing);
+      expect(find.text('10 sentences'), findsOneWidget);
     });
 
     testWidgets('零难句时不显示难句数，仍显示已练习遍数', (tester) async {

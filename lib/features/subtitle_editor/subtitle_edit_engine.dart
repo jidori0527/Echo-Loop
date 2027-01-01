@@ -272,8 +272,12 @@ class SubtitleEditEngine {
   }
 
   /// 词的时长权重：字母数字字符数（纯标点 token 记 1，保证也分到时间）。
+  ///
+  /// 德语版：拉丁字母含 ä/ö/ü/ß，用 Unicode 类避免 `über`/`heiße` 权重被削短。
   static int _tokenWeight(String token) {
-    final alnum = token.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length;
+    final alnum = token
+        .replaceAll(RegExp(r'[^\p{Script=Latin}0-9]', unicode: true), '')
+        .length;
     return alnum > 0 ? alnum : 1;
   }
 

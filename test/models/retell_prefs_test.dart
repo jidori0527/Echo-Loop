@@ -4,13 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('RetellPrefs 复述模式', () {
-    test('未设置时 resolve 为看英文', () {
+    test('未设置时 resolve 为看译文（德语默认档）', () {
       final settings = const RetellPrefs.empty().resolve(
         smartSpeed: 1.0,
         smartRatio: KeywordRatio.medium,
       );
 
-      expect(settings.promptLanguage, RetellPromptLanguage.original);
+      expect(settings.promptLanguage, RetellPromptLanguage.translation);
     });
 
     test('看译文偏好可序列化往返并参与 resolve', () {

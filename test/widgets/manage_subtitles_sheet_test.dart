@@ -40,7 +40,13 @@ import '../helpers/toast_helpers.dart';
 /// 可在字幕管理面板已打开后推送转录任务状态的测试 controller。
 class _ManualTranscriptionTaskManager extends TestTranscriptionTaskManager {
   final List<
-    ({String audioId, String language, String accessToken, bool autoMerge, bool force})
+    ({
+      String audioId,
+      String language,
+      String accessToken,
+      bool autoMerge,
+      bool force,
+    })
   >
   startCalls = [];
 
@@ -261,10 +267,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // 同语言不再禁用：显示「开始转录」，点击后确认覆盖并走强制重转。
-        expect(
-          find.text('Already transcribed with this option'),
-          findsNothing,
-        );
+        expect(find.text('Already transcribed with this option'), findsNothing);
         final button = tester.widget<FilledButton>(
           find.widgetWithText(FilledButton, 'Start Transcription'),
         );
@@ -569,14 +572,18 @@ void main() {
         expect(find.text('File too large (max 25MB)'), findsOneWidget);
       });
 
-      testWidgets('AI 转录读取远程时长限制并在弹窗内显示错误提示', (tester) async {
+      testWidgets('长音频不再前置拒绝，交给任务层按远程限制自动分段', (tester) async {
+        appDataDirectoryOverride = Directory.systemTemp;
+        addTearDown(() => appDataDirectoryOverride = null);
         final item = createTestAudioItem(totalDuration: 2 * 60)
             .copyWith(transcriptSource: TranscriptSource.local);
+        final manager = _ManualTranscriptionTaskManager();
         await tester.pumpWidget(
           buildSheet(
             item,
             session: signedInSession(),
             extraOverrides: [
+              transcriptionTaskManagerProvider.overrideWith(() => manager),
               remoteTranscriptionLimitsProvider.overrideWithValue(
                 const RemoteTranscriptionLimits(maxDurationSeconds: 60),
               ),
@@ -595,18 +602,140 @@ void main() {
         await tester.tap(
           find.widgetWithText(FilledButton, 'Start Transcription'),
         );
-        await tester.pump();
-
-        expect(
-          find.textContaining('Audio too long (max 1 minutes)'),
-          findsOneWidget,
-        );
-        expect(appToastFinder, findsNothing);
-
-        await tester.pump(const Duration(seconds: 12));
+        await tester.pumpAndSettle();
+        // 已有字幕：确认覆盖后才启动任务。
+        expect(find.text('Overwrite'), findsOneWidget);
+        await tester.tap(find.text('Overwrite'));
         await tester.pumpAndSettle();
 
+        expect(manager.startCalls, hasLength(1));
+        expect(manager.startCalls.single.audioId, item.id);
+        expect(manager.startCalls.single.language, 'de');
         expect(find.textContaining('Audio too long'), findsNothing);
+        expect(appToastFinder, findsNothing);
+      });
+
+      testWidgets('分段任务展示当前分片/总片数与可计算阶段进度', (tester) async {
+        final item = createTestAudioItem(transcriptPath: null);
+        final manager = _ManualTranscriptionTaskManager();
+        await tester.pumpWidget(
+          buildSheet(
+            item,
+            extraOverrides: [
+              transcriptionTaskManagerProvider.overrideWith(() => manager),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+
+        final cases = <(TranscriptionTaskState, String, double)>[
+          (
+            const TranscriptionCompressing(
+              completedSegments: 1,
+              segmentCount: 3,
+            ),
+            'Segment 2 of 3',
+            1 / 3,
+          ),
+          (
+            const TranscriptionUploading(
+              progress: 0.5,
+              segmentIndex: 1,
+              segmentCount: 3,
+            ),
+            'Segment 2 of 3',
+            0.5,
+          ),
+          (
+            const TranscriptionProcessing(
+              jobId: 'job-1',
+              completedSegments: 2,
+              segmentCount: 3,
+            ),
+            'Segment 3 of 3',
+            2 / 3,
+          ),
+        ];
+
+        for (final (taskState, expectedLabel, expectedProgress) in cases) {
+          manager.emit(item.id, taskState);
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const ValueKey('progress')), findsOneWidget);
+          expect(find.text(expectedLabel), findsOneWidget);
+          final indicator = tester.widget<LinearProgressIndicator>(
+            find.descendant(
+              of: find.byKey(const ValueKey('progress')),
+              matching: find.byType(LinearProgressIndicator),
+            ),
+          );
+          expect(indicator.value, closeTo(expectedProgress, 1e-9));
+        }
+      });
+
+      testWidgets('转录进行中可取消，取消后回到发起状态', (tester) async {
+        final item = createTestAudioItem(transcriptPath: null);
+        final manager = _ManualTranscriptionTaskManager();
+        await tester.pumpWidget(
+          buildSheet(
+            item,
+            extraOverrides: [
+              transcriptionTaskManagerProvider.overrideWith(() => manager),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        manager.emit(
+          item.id,
+          const TranscriptionUploading(
+            progress: 0.4,
+            segmentIndex: 0,
+            segmentCount: 2,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Segment 1 of 2'), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, 'Start Transcription'),
+          findsNothing,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('transcription_cancel')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('progress')), findsNothing);
+        expect(
+          find.widgetWithText(FilledButton, 'Start Transcription'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('压缩后仍超过字节上限时显示动态 maxMb 错误提示', (tester) async {
+        final item = createTestAudioItem(transcriptPath: null);
+        final manager = _ManualTranscriptionTaskManager();
+        await tester.pumpWidget(
+          buildSheet(
+            item,
+            extraOverrides: [
+              transcriptionTaskManagerProvider.overrideWith(() => manager),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        manager.emit(
+          item.id,
+          const TranscriptionFailed(message: 'compressedFileTooLarge'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Compressed file still exceeds 25MB'), findsOneWidget);
       });
 
       testWidgets('大文件预压缩时显示音频压缩中状态', (tester) async {

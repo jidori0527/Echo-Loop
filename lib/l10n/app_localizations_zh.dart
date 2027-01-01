@@ -3741,9 +3741,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get realtimeAsrUnavailable => '实时识别连接失败，请重试';
-
-  @override
   String recentCompletions(int count) {
     return '最近完成任务 ($count)';
   }
@@ -5108,7 +5105,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transcriptionErrorAudioNotFound => '未找到已上传的音频，请重试。';
 
   @override
-  String get transcriptionErrorCompressedFileTooLarge => '压缩后文件仍超过 25MB';
+  String transcriptionErrorCompressedFileTooLarge(int maxMb) {
+    return '压缩后文件仍超过 ${maxMb}MB';
+  }
 
   @override
   String get transcriptionErrorAudioExtractionFailed => '无法从视频中提取音轨，请重试';
@@ -5134,11 +5133,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transcriptionErrorTimeout => '请求超时，请重试';
 
   @override
-  String transcriptionErrorTooLong(int maxMin) {
-    return '音频过长（最长 $maxMin 分钟）';
-  }
-
-  @override
   String get transcriptionErrorUnknown => '请检查音频是否正常，稍后再试';
 
   @override
@@ -5149,6 +5143,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get transcriptionProcessing => '转录中…';
+
+  @override
+  String transcriptionSegmentProgress(int current, int total) {
+    return '第 $current/$total 段';
+  }
 
   @override
   String get transcriptionSignInRequiredMessage =>
@@ -5631,9 +5630,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiQuotaWaitForResetMessage => '积分重置后可继续使用 AI 功能。';
-
-  @override
-  String get premiumBenefitRealtimeSpeechRecognition => '实时语音识别';
 
   @override
   String get premiumBenefitPronunciationEvaluation => 'AI 跟读评估';

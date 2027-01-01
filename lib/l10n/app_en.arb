@@ -1348,6 +1348,13 @@
       "size": {}
     }
   },
+  "@transcriptionErrorCompressedFileTooLarge": {
+    "placeholders": {
+      "maxMb": {
+        "type": "int"
+      }
+    }
+  },
   "@transcriptionErrorFileTooLarge": {
     "placeholders": {
       "maxMb": {
@@ -1355,9 +1362,12 @@
       }
     }
   },
-  "@transcriptionErrorTooLong": {
+  "@transcriptionSegmentProgress": {
     "placeholders": {
-      "maxMin": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }
@@ -2592,7 +2602,6 @@
   "publishedOn": "Released {date}",
   "rateUs": "Rate Us",
   "readyToReview": "Ready to Review ({count})",
-  "realtimeAsrUnavailable": "Real-time transcription could not connect. Please try again.",
   "recentCompletions": "Recently Completed Tasks ({count})",
   "recommendedForYou": "Recommended for you",
   "recycleBinClearAll": "Clear All",
@@ -3015,7 +3024,7 @@
   "transcriptionErrorApiDeprecated": "This app version is no longer supported. Please update the app.",
   "transcriptionErrorAudioExpired": "Uploaded audio has expired. Please retry.",
   "transcriptionErrorAudioNotFound": "Uploaded audio was not found. Please retry.",
-  "transcriptionErrorCompressedFileTooLarge": "Compressed file still exceeds 25MB",
+  "transcriptionErrorCompressedFileTooLarge": "Compressed file still exceeds {maxMb}MB",
   "transcriptionErrorAudioExtractionFailed": "Could not extract audio from this video. Please try again.",
   "transcriptionErrorCompression": "Audio compression failed. Please check the audio and try again.",
   "transcriptionErrorConnection": "Unable to connect to server",
@@ -3023,11 +3032,11 @@
   "transcriptionErrorRequestInvalid": "The transcription request was invalid. Please update the app and retry.",
   "transcriptionErrorServer": "Please check the audio and try again later",
   "transcriptionErrorTimeout": "Request timed out, please retry",
-  "transcriptionErrorTooLong": "Audio too long (max {maxMin} minutes)",
   "transcriptionErrorUnknown": "Please check the audio and try again later",
   "transcriptionFailed": "Transcription failed",
   "transcriptionModelTier": "Recognition model",
   "transcriptionProcessing": "Transcribing...",
+  "transcriptionSegmentProgress": "Segment {current} of {total}",
   "transcriptionSignInRequiredMessage": "AI transcription uses the cloud transcription service. Sign in to transcribe audio with AI.",
   "transcriptionSignInRequiredTitle": "Sign in to use AI transcription",
   "transcriptionSilentConfirmMessage": "This audio appears to be silent with no speech. Transcribe anyway?",
@@ -3193,7 +3202,6 @@
   "aiQuotaViewUsage": "View usage",
   "aiQuotaFreePlanLimitMessage": "Upgrade to Plus for more AI credits.",
   "aiQuotaWaitForResetMessage": "You can use AI again after your credits reset.",
-  "premiumBenefitRealtimeSpeechRecognition": "Real-Time Speech Recognition",
   "premiumBenefitPronunciationEvaluation": "AI Shadowing Assessment",
   "usageCurrentDay": "Today",
   "usageCurrentWeek": "Current Week",

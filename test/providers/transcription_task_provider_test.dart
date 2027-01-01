@@ -26,14 +26,18 @@ import 'package:echo_loop/features/audio_import/audio_transcode_service.dart';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
 import 'package:echo_loop/features/remote_config/remote_config_providers.dart';
 import 'package:echo_loop/features/audio_import/transcription_audio_extractor.dart';
+import 'package:echo_loop/features/audio_import/transcription_audio_segmenter.dart';
 import 'package:echo_loop/models/audio_item.dart';
+import 'package:echo_loop/models/german_region.dart';
 import 'package:echo_loop/models/word_timestamp.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
+import 'package:echo_loop/providers/german_region_provider.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:echo_loop/providers/transcription_task_provider.dart';
 import 'package:echo_loop/services/subtitle_auto_align_service.dart';
 import 'package:echo_loop/services/transcription_api_client.dart';
 import 'package:echo_loop/utils/srt_generator.dart';
+import 'package:echo_loop/utils/transcription_segment_planner.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../helpers/mock_providers.dart';
@@ -107,6 +111,149 @@ class _FakeTranscodeService extends Fake implements AudioTranscodeService {
   }
 }
 
+class _RecordingTranscodeService extends _FakeTranscodeService {
+  final List<File> outputs = [];
+
+  @override
+  Future<bool> transcodeForTranscriptionUpload({
+    required File source,
+    required File output,
+  }) {
+    outputs.add(output);
+    return super.transcodeForTranscriptionUpload(
+      source: source,
+      output: output,
+    );
+  }
+}
+
+/// 固定地区设置，验证分片提交沿用地级语言变体。
+class _FixedGermanRegion extends GermanRegionController {
+  _FixedGermanRegion(this.fixedRegion);
+
+  final GermanRegion fixedRegion;
+
+  @override
+  GermanRegion build() => fixedRegion;
+
+  @override
+  Future<GermanRegion> ensureLoaded() async => state;
+}
+
+/// 分段器桩：记录限制与路径参数，按给定分片范围在输出目录生成占位文件。
+///
+/// 支持取消门（prepareGate/prepareStarted）与首次压缩失败，用于验证取消和
+/// 重试路径的临时文件清理。
+class _FakeAudioSegmenter extends TranscriptionAudioSegmenter {
+  _FakeAudioSegmenter({
+    this.probeResult,
+    this.ranges,
+    this.failFirstPrepare = false,
+    this.prepareStarted,
+    this.prepareGate,
+  });
+
+  final Duration? probeResult;
+
+  /// 分片毫秒范围；为空时按实际时长均分成两片。
+  final List<({int startMs, int endMs})>? ranges;
+  bool failFirstPrepare;
+  final Completer<void>? prepareStarted;
+  final Completer<void>? prepareGate;
+
+  int probeCalls = 0;
+  int prepareCalls = 0;
+  String? lastProbePath;
+  String? lastSourcePath;
+  Duration? lastKnownDuration;
+  int? lastMaxDurationSeconds;
+  int? lastMaxUploadBytes;
+  Directory? lastOutputDir;
+  final List<Directory> outputDirs = [];
+
+  @override
+  Future<Duration?> probeDuration(String mediaPath) async {
+    probeCalls += 1;
+    lastProbePath = mediaPath;
+    return probeResult;
+  }
+
+  @override
+  Future<PreparedTranscriptionAudio> prepare({
+    required String sourcePath,
+    required Directory outputDir,
+    required int maxDurationSeconds,
+    required int maxUploadBytes,
+    required bool Function() isCancelled,
+    Duration? knownDuration,
+    void Function(int completed, int total)? onProgress,
+  }) async {
+    prepareCalls += 1;
+    lastSourcePath = sourcePath;
+    lastKnownDuration = knownDuration;
+    lastMaxDurationSeconds = maxDurationSeconds;
+    lastMaxUploadBytes = maxUploadBytes;
+    lastOutputDir = outputDir;
+    outputDirs.add(outputDir);
+    await outputDir.create(recursive: true);
+    await File('${outputDir.path}/preparing_$prepareCalls.tmp')
+        .writeAsString('preparing');
+
+    final actualDuration =
+        knownDuration ?? probeResult ?? const Duration(seconds: 120);
+    final requestedRanges =
+        ranges ??
+        [
+          (startMs: 0, endMs: actualDuration.inMilliseconds ~/ 2),
+          (
+            startMs: actualDuration.inMilliseconds ~/ 2,
+            endMs: actualDuration.inMilliseconds,
+          ),
+        ];
+    onProgress?.call(0, requestedRanges.length);
+    if (prepareStarted != null && !prepareStarted!.isCompleted) {
+      prepareStarted!.complete();
+    }
+    if (prepareGate != null) {
+      await prepareGate!.future;
+    }
+    if (isCancelled()) {
+      throw const TranscriptionSegmentException(
+        TranscriptionSegmentFailure.cancelled,
+      );
+    }
+    if (failFirstPrepare && prepareCalls == 1) {
+      failFirstPrepare = false;
+      throw const TranscriptionSegmentException(
+        TranscriptionSegmentFailure.compression,
+      );
+    }
+
+    final segments = <PreparedTranscriptionSegment>[];
+    for (var i = 0; i < requestedRanges.length; i++) {
+      final rangeMs = requestedRanges[i];
+      final file = File('${outputDir.path}/seg_$i.m4a');
+      await file.writeAsBytes(List<int>.filled(128, i + 1), flush: true);
+      segments.add(
+        PreparedTranscriptionSegment(
+          range: TranscriptionSegmentRange(
+            index: i,
+            startMs: rangeMs.startMs,
+            endMs: rangeMs.endMs,
+          ),
+          filePath: file.path,
+          fileSize: 128,
+        ),
+      );
+      onProgress?.call(segments.length, requestedRanges.length);
+    }
+    return PreparedTranscriptionAudio(
+      actualDuration: actualDuration,
+      segments: segments,
+    );
+  }
+}
+
 // ─── 测试辅助 ──────────────────────────────────────────────
 
 /// 创建测试用 AudioItem
@@ -141,7 +288,9 @@ ProviderContainer _createContainer({
   AudioFinalizationService? finalizationService,
   TranscriptionAudioExtractor? audioExtractor,
   AudioTranscodeService? transcodeService,
+  TranscriptionAudioSegmenter? audioSegmenter,
   RemoteTranscriptionLimits? remoteLimits,
+  GermanRegion? germanRegion,
   List<AudioItem>? audioItems,
   void Function(String context)? quotaDivergenceHandler,
   String? userId,
@@ -178,6 +327,16 @@ ProviderContainer _createContainer({
       transcriptionUploadTranscodeServiceProvider.overrideWithValue(
         transcodeService,
       ),
+    );
+  }
+  overrides.add(
+    transcriptionAudioSegmenterProvider.overrideWithValue(
+      audioSegmenter ?? _FakeAudioSegmenter(),
+    ),
+  );
+  if (germanRegion != null) {
+    overrides.add(
+      germanRegionProvider.overrideWith(() => _FixedGermanRegion(germanRegion)),
     );
   }
   if (remoteLimits != null) {
@@ -2686,7 +2845,10 @@ void main() {
 
       final failState = notifier.getTaskState('test-audio-1');
       expect(failState, isA<TranscriptionFailed>());
-      expect((failState as TranscriptionFailed).message, 'audioExtractionFailed');
+      expect(
+        (failState as TranscriptionFailed).message,
+        'audioExtractionFailed',
+      );
       // 原始视频文件保留，用户可重试。
       expect(await videoFile.exists(), isTrue);
 
@@ -2856,5 +3018,814 @@ void main() {
     expect(submitShas, ['abc123']);
 
     container.dispose();
+  });
+
+  group('长音频自动分段转录', () {
+    const maxDurationSeconds = 1800;
+    const maxUploadBytes = 6 * 1024 * 1024;
+    const limits = RemoteTranscriptionLimits(
+      maxDurationSeconds: maxDurationSeconds,
+      maxUploadBytes: maxUploadBytes,
+    );
+    const range0 = (startMs: 0, endMs: 1800000);
+    const range1 = (startMs: 1800000, endMs: 3600000);
+    final segment0 = TranscriptionSegmentRange(
+      index: 0,
+      startMs: range0.startMs,
+      endMs: range0.endMs,
+    );
+    final segment1 = TranscriptionSegmentRange(
+      index: 1,
+      startMs: range1.startMs,
+      endMs: range1.endMs,
+    );
+
+    TranscriptResult segmentTranscript(String text, List<String> words) {
+      return TranscriptResult(
+        sentences: [
+          TranscriptSentence(
+            text: text,
+            startTime: const Duration(seconds: 1),
+            endTime: const Duration(seconds: 3),
+            startWordIndex: 0,
+            endWordIndex: words.length - 1,
+          ),
+        ],
+        words: [
+          for (var i = 0; i < words.length; i++)
+            WordTimestamp(
+              word: words[i],
+              startTime: Duration(seconds: 1 + i),
+              endTime: Duration(seconds: 2 + i),
+            ),
+        ],
+        fullText: text,
+      );
+    }
+
+    test('长音频按实际时长分段：上传、轮询、合并词句时间轴与索引并清理临时文件', () async {
+      const audioId = 'long-audio';
+      final audioItem = _testAudioItem(
+        id: audioId,
+        name: 'Long Audio',
+        audioSha256: 'origsha',
+      ).copyWith(totalDuration: 3600);
+      final segmenter = _FakeAudioSegmenter(
+        probeResult: const Duration(seconds: 3600),
+        ranges: const [range0, range1],
+      );
+      final sha0 = TranscriptionSegmentPlanner.cacheSha256(
+        parentSha256: 'origsha',
+        range: segment0,
+      );
+      final sha1 = TranscriptionSegmentPlanner.cacheSha256(
+        parentSha256: 'origsha',
+        range: segment1,
+      );
+
+      final uploadShas = <String>[];
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer((invocation) async {
+        final sha = invocation.namedArguments[#sha256] as String;
+        uploadShas.add(sha);
+        return UploadUrlResponse(
+          audioExists: false,
+          uploadUrl: 'https://r2.test/$sha',
+          objectName: 'user-audio/$sha.m4a',
+          publicUrl: 'https://cdn.test/$sha.m4a',
+        );
+      });
+
+      final uploadedPaths = <String>[];
+      when(
+        () => mockApi.uploadToR2(
+          uploadUrl: any(named: 'uploadUrl'),
+          filePath: any(named: 'filePath'),
+          contentType: any(named: 'contentType'),
+          cancelToken: any(named: 'cancelToken'),
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).thenAnswer((invocation) async {
+        uploadedPaths.add(invocation.namedArguments[#filePath] as String);
+        final onProgress =
+            invocation.namedArguments[#onProgress] as void Function(int, int)?;
+        onProgress?.call(64, 128);
+        onProgress?.call(128, 128);
+      });
+
+      final submitCalls =
+          <
+            ({
+              String sha,
+              int? durationSeconds,
+              String language,
+              String? fileName,
+              int? fileSize,
+              bool mergeSentences,
+              bool force,
+            })
+          >[];
+      when(
+        () => mockApi.submitTranscription(
+          durationSeconds: any(named: 'durationSeconds'),
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          force: any(named: 'force'),
+        ),
+      ).thenAnswer((invocation) async {
+        final args = invocation.namedArguments;
+        final sha = args[#sha256] as String;
+        submitCalls.add((
+          sha: sha,
+          durationSeconds: args[#durationSeconds] as int?,
+          language: args[#language] as String,
+          fileName: args[#fileName] as String?,
+          fileSize: args[#fileSize] as int?,
+          mergeSentences: args[#mergeSentences] as bool,
+          force: args[#force] as bool,
+        ));
+        return SubmitTranscriptionResponse(
+          cached: false,
+          jobId: sha == sha0 ? 'job-0' : 'job-1',
+        );
+      });
+
+      final polledJobs = <String>[];
+      when(
+        () =>
+            mockApi.getJobStatus(any(), accessToken: any(named: 'accessToken')),
+      ).thenAnswer((invocation) async {
+        final jobId = invocation.positionalArguments.first as String;
+        polledJobs.add(jobId);
+        return const JobStatusResponse(status: 'succeeded');
+      });
+
+      when(
+        () => mockApi.getTranscript(
+          any(),
+          any(),
+          accessToken: any(named: 'accessToken'),
+          jobId: any(named: 'jobId'),
+          mergeSentences: any(named: 'mergeSentences'),
+        ),
+      ).thenAnswer((invocation) async {
+        final jobId = invocation.namedArguments[#jobId] as String?;
+        if (jobId == null) throw dioError(404);
+        return jobId == 'job-0'
+            ? segmentTranscript('Erster Satz', ['Erster', 'Satz'])
+            : segmentTranscript('Zweiter Satz', ['Zweiter', 'Satz']);
+      });
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        audioItems: [audioItem],
+        audioSegmenter: segmenter,
+        remoteLimits: limits,
+      );
+      addTearDown(container.dispose);
+      await _seedAudioRows(database, [audioItem]);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+      final states = <TranscriptionTaskState>[];
+      container.listen(
+        transcriptionTaskManagerProvider.select((m) => m[audioId]),
+        (_, next) {
+          if (next != null) states.add(next);
+        },
+      );
+
+      await notifier.startTranscription(audioItem, 'de', accessToken: 'token');
+
+      expect(notifier.getTaskState(audioId), isA<TranscriptionCompleted>());
+      expect(segmenter.probeCalls, 1);
+      expect(segmenter.lastProbePath, contains('audios/test.mp3'));
+      expect(segmenter.lastSourcePath, contains('audios/test.mp3'));
+      expect(segmenter.lastKnownDuration, const Duration(seconds: 3600));
+      expect(segmenter.lastMaxDurationSeconds, maxDurationSeconds);
+      expect(segmenter.lastMaxUploadBytes, maxUploadBytes);
+      expect(segmenter.prepareCalls, 1);
+
+      expect(uploadShas, [sha0, sha1]);
+      expect(uploadedPaths, hasLength(2));
+      expect(uploadedPaths.first, endsWith('seg_0.m4a'));
+      expect(uploadedPaths.last, endsWith('seg_1.m4a'));
+      expect(submitCalls, hasLength(2));
+      expect(submitCalls.map((call) => call.sha), [sha0, sha1]);
+      for (final call in submitCalls) {
+        expect(call.durationSeconds, 1800);
+        expect(call.language, 'de');
+        expect(call.fileSize, 128);
+        expect(call.mergeSentences, isFalse);
+        expect(call.force, isFalse);
+      }
+      expect(submitCalls[0].fileName, contains('(1/2)'));
+      expect(submitCalls[1].fileName, contains('(2/2)'));
+      expect(polledJobs, ['job-0', 'job-1']);
+
+      expect(
+        states.whereType<TranscriptionCompressing>().any(
+          (state) => state.segmentCount == 2 && state.completedSegments == 2,
+        ),
+        isTrue,
+      );
+      expect(
+        states.whereType<TranscriptionUploading>().any(
+          (state) => state.segmentCount == 2 && state.segmentIndex == 1,
+        ),
+        isTrue,
+      );
+      expect(
+        states.whereType<TranscriptionProcessing>().any(
+          (state) =>
+              state.segmentCount == 2 &&
+              state.completedSegments == 0 &&
+              state.jobId == 'job-0',
+        ),
+        isTrue,
+      );
+
+      final savedSrt = await database.audioItemDao.getTranscriptSrt(audioId);
+      expect(savedSrt, isNotNull);
+      expect(savedSrt, contains('Erster Satz'));
+      expect(savedSrt, contains('Zweiter Satz'));
+      expect(savedSrt, contains('00:30:01,000 --> 00:30:03,000'));
+
+      final wordsJson = await database.audioItemDao.getWordTimestamps(audioId);
+      final mergedWords = decodeWordTimestamps(wordsJson!)!;
+      expect(mergedWords, hasLength(4));
+      expect(mergedWords[0].startTime, const Duration(seconds: 1));
+      expect(mergedWords[1].startTime, const Duration(seconds: 2));
+      expect(mergedWords[2].startTime, const Duration(seconds: 1801));
+      expect(mergedWords[3].startTime, const Duration(seconds: 1802));
+      expect(mergedWords[2].word, 'Zweiter');
+
+      // 分段临时目录（含 prepare 标记与分片文件）已清理。
+      expect(await segmenter.lastOutputDir!.exists(), isFalse);
+    });
+
+    test('分片轮询失败不覆盖原字幕，状态失败且临时目录清理', () async {
+      const audioId = 'long-fail';
+      final audioItem = _testAudioItem(
+        id: audioId,
+        audioSha256: 'origsha',
+      ).copyWith(totalDuration: 3600);
+      final segmenter = _FakeAudioSegmenter(
+        probeResult: const Duration(seconds: 3600),
+        ranges: const [range0, range1],
+      );
+      await _seedAudioRows(database, [audioItem]);
+      await database.audioItemDao.saveTranscriptContent(
+        audioId,
+        srt: 'OLD SUBTITLE',
+        wordTimestampsJson: '[{"word":"old","startTime":0,"endTime":1}]',
+      );
+
+      final sha0 = TranscriptionSegmentPlanner.cacheSha256(
+        parentSha256: 'origsha',
+        range: segment0,
+      );
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const UploadUrlResponse(
+          audioExists: true,
+          objectName: 'user-audio/seg.m4a',
+          publicUrl: 'https://cdn.test/seg.m4a',
+        ),
+      );
+      var submitCount = 0;
+      when(
+        () => mockApi.submitTranscription(
+          durationSeconds: any(named: 'durationSeconds'),
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          force: any(named: 'force'),
+        ),
+      ).thenAnswer((invocation) async {
+        submitCount += 1;
+        if (invocation.namedArguments[#sha256] == sha0) {
+          return SubmitTranscriptionResponse(
+            cached: true,
+            transcript: segmentTranscript('Erster Satz', ['Erster', 'Satz']),
+          );
+        }
+        return const SubmitTranscriptionResponse(
+          cached: false,
+          jobId: 'job-fail',
+        );
+      });
+      when(
+        () => mockApi.getJobStatus(
+          'job-fail',
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const JobStatusResponse(
+          status: 'failed',
+          errorMessage: 'whisper failed',
+        ),
+      );
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        audioItems: [audioItem],
+        audioSegmenter: segmenter,
+        remoteLimits: limits,
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      await notifier.startTranscription(audioItem, 'de', accessToken: 'token');
+
+      expect(submitCount, 2);
+      expect(notifier.getTaskState(audioId), isA<TranscriptionFailed>());
+      final failed = notifier.getTaskState(audioId) as TranscriptionFailed;
+      expect(failed.message, 'server');
+      expect(
+        await database.audioItemDao.getTranscriptSrt(audioId),
+        'OLD SUBTITLE',
+      );
+      expect(
+        await database.audioItemDao.getWordTimestamps(audioId),
+        '[{"word":"old","startTime":0,"endTime":1}]',
+      );
+      verifyNever(
+        () => mockApi.getTranscript(
+          any(),
+          any(),
+          accessToken: any(named: 'accessToken'),
+          jobId: 'job-fail',
+          mergeSentences: any(named: 'mergeSentences'),
+        ),
+      );
+      expect(await segmenter.lastOutputDir!.exists(), isFalse);
+    });
+
+    test('取消分段任务重置 Idle 且清理已准备的临时分片', () async {
+      const audioId = 'long-cancel';
+      final audioItem = _testAudioItem(
+        id: audioId,
+        audioSha256: 'origsha',
+      ).copyWith(totalDuration: 3600);
+      final started = Completer<void>();
+      final gate = Completer<void>();
+      final segmenter = _FakeAudioSegmenter(
+        probeResult: const Duration(seconds: 3600),
+        ranges: const [range0, range1],
+        prepareStarted: started,
+        prepareGate: gate,
+      );
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        audioItems: [audioItem],
+        audioSegmenter: segmenter,
+        remoteLimits: limits,
+      );
+      addTearDown(container.dispose);
+      await _seedAudioRows(database, [audioItem]);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      final future = notifier.startTranscription(
+        audioItem,
+        'de',
+        accessToken: 'token',
+      );
+      await started.future.timeout(const Duration(seconds: 5));
+      expect(segmenter.lastOutputDir, isNotNull);
+      expect(await segmenter.lastOutputDir!.exists(), isTrue);
+
+      notifier.cancelTranscription(audioId);
+      gate.complete();
+      await future.timeout(const Duration(seconds: 5));
+
+      expect(notifier.getTaskState(audioId), isA<TranscriptionIdle>());
+      expect(await segmenter.lastOutputDir!.exists(), isFalse);
+      verifyNever(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      );
+    });
+
+    test('分段压缩失败后可重试，失败不覆盖原字幕，重试成功保存合并结果', () async {
+      const audioId = 'long-retry';
+      final audioItem = _testAudioItem(
+        id: audioId,
+        audioSha256: 'origsha',
+      ).copyWith(totalDuration: 3600);
+      final segmenter = _FakeAudioSegmenter(
+        probeResult: const Duration(seconds: 3600),
+        ranges: const [range0, range1],
+        failFirstPrepare: true,
+      );
+      await _seedAudioRows(database, [audioItem]);
+      await database.audioItemDao.saveTranscriptContent(
+        audioId,
+        srt: 'OLD SUBTITLE',
+        wordTimestampsJson: null,
+      );
+
+      final sha0 = TranscriptionSegmentPlanner.cacheSha256(
+        parentSha256: 'origsha',
+        range: segment0,
+      );
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const UploadUrlResponse(
+          audioExists: true,
+          objectName: 'user-audio/seg.m4a',
+          publicUrl: 'https://cdn.test/seg.m4a',
+        ),
+      );
+      when(
+        () => mockApi.submitTranscription(
+          durationSeconds: any(named: 'durationSeconds'),
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          force: any(named: 'force'),
+        ),
+      ).thenAnswer((invocation) async {
+        final sha = invocation.namedArguments[#sha256];
+        return SubmitTranscriptionResponse(
+          cached: true,
+          transcript: sha == sha0
+              ? segmentTranscript('Erster Satz', ['Erster', 'Satz'])
+              : segmentTranscript('Zweiter Satz', ['Zweiter', 'Satz']),
+        );
+      });
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        audioItems: [audioItem],
+        audioSegmenter: segmenter,
+        remoteLimits: limits,
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      await notifier.startTranscription(audioItem, 'de', accessToken: 'token');
+      final failedState = notifier.getTaskState(audioId);
+      expect(failedState, isA<TranscriptionFailed>());
+      expect((failedState as TranscriptionFailed).message, 'compression');
+      expect(await segmenter.outputDirs.first.exists(), isFalse);
+      expect(
+        await database.audioItemDao.getTranscriptSrt(audioId),
+        'OLD SUBTITLE',
+      );
+
+      await notifier.startTranscription(audioItem, 'de', accessToken: 'token');
+      expect(segmenter.prepareCalls, 2);
+      expect(notifier.getTaskState(audioId), isA<TranscriptionCompleted>());
+      final savedSrt = await database.audioItemDao.getTranscriptSrt(audioId);
+      expect(savedSrt, contains('Erster Satz'));
+      expect(savedSrt, contains('Zweiter Satz'));
+      expect(savedSrt, isNot(contains('OLD SUBTITLE')));
+      expect(await segmenter.outputDirs.last.exists(), isFalse);
+    });
+
+    test('长视频按抽出音轨的实际时长分段（不按素材元数据），保留视频原始指纹与德语地区语言', () async {
+      const audioId = 'long-video';
+      final video = _testAudioItem(
+        id: audioId,
+        name: 'Long Video',
+        audioPath: 'videos/long.mp4',
+        audioSha256: 'vsha',
+        originalAudioSha256: 'vsha',
+      ).copyWith(totalDuration: 7200);
+      final extractor = _FakeAudioExtractor(
+        output: '/tmp/extracted-long-audio.m4a',
+      );
+      final segmenter = _FakeAudioSegmenter(
+        probeResult: const Duration(seconds: 3600),
+        ranges: const [range0, range1],
+      );
+      final sha0 = TranscriptionSegmentPlanner.cacheSha256(
+        parentSha256: 'vsha',
+        range: segment0,
+      );
+      final sha1 = TranscriptionSegmentPlanner.cacheSha256(
+        parentSha256: 'vsha',
+        range: segment1,
+      );
+      final uploadShas = <String>[];
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer((invocation) async {
+        final sha = invocation.namedArguments[#sha256] as String;
+        uploadShas.add(sha);
+        return const UploadUrlResponse(
+          audioExists: true,
+          objectName: 'user-audio/video-seg.m4a',
+          publicUrl: 'https://cdn.test/video-seg.m4a',
+        );
+      });
+      final submitCalls = <({String sha, String language, int? duration})>[];
+      when(
+        () => mockApi.submitTranscription(
+          durationSeconds: any(named: 'durationSeconds'),
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          force: any(named: 'force'),
+        ),
+      ).thenAnswer((invocation) async {
+        final args = invocation.namedArguments;
+        final sha = args[#sha256] as String;
+        submitCalls.add((
+          sha: sha,
+          language: args[#language] as String,
+          duration: args[#durationSeconds] as int?,
+        ));
+        return SubmitTranscriptionResponse(
+          cached: true,
+          transcript: sha == sha0
+              ? segmentTranscript('Erster Satz', ['Erster', 'Satz'])
+              : segmentTranscript('Zweiter Satz', ['Zweiter', 'Satz']),
+        );
+      });
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        audioItems: [video],
+        audioExtractor: extractor,
+        audioSegmenter: segmenter,
+        remoteLimits: limits,
+        germanRegion: GermanRegion.austria,
+      );
+      addTearDown(container.dispose);
+      await _seedAudioRows(database, [video]);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      await notifier.startTranscription(video, 'de', accessToken: 'token');
+
+      expect(extractor.calls, 1);
+      expect(extractor.lastVideoPath, endsWith('videos/long.mp4'));
+      expect(segmenter.lastSourcePath, '/tmp/extracted-long-audio.m4a');
+      expect(segmenter.lastKnownDuration, const Duration(seconds: 3600));
+      expect(uploadShas, [sha0, sha1]);
+      expect(submitCalls, hasLength(2));
+      expect(submitCalls.every((call) => call.duration == 1800), isTrue);
+      for (final call in submitCalls) {
+        expect(call.language, 'de-AT');
+        expect(call.sha, isNot('vsha'));
+      }
+      expect(notifier.getTaskState(audioId), isA<TranscriptionCompleted>());
+      final savedSrt = await database.audioItemDao.getTranscriptSrt(audioId);
+      expect(savedSrt, contains('Erster Satz'));
+      expect(savedSrt, contains('Zweiter Satz'));
+      expect(await segmenter.lastOutputDir!.exists(), isFalse);
+    });
+
+    test('短视频/短音频按实际时长走原单文件流程，不进入分段', () async {
+      const audioId = 'short-video';
+      final video = _testAudioItem(
+        id: audioId,
+        name: 'Short Video',
+        audioPath: 'videos/short.mp4',
+        audioSha256: 'vsha',
+        originalAudioSha256: 'vsha',
+      ).copyWith(totalDuration: 3600);
+      final extractor = _FakeAudioExtractor(
+        output: '/tmp/extracted-short-audio.m4a',
+      );
+      final segmenter = _FakeAudioSegmenter(
+        probeResult: const Duration(seconds: 300),
+      );
+      final uploadShas = <String>[];
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer((invocation) async {
+        uploadShas.add(invocation.namedArguments[#sha256] as String);
+        return const UploadUrlResponse(
+          audioExists: true,
+          objectName: 'user-audio/vsha.m4a',
+          publicUrl: 'https://cdn.test/vsha.m4a',
+        );
+      });
+      final submitCalls = <({String sha, int? duration, String language})>[];
+      when(
+        () => mockApi.submitTranscription(
+          durationSeconds: any(named: 'durationSeconds'),
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          force: any(named: 'force'),
+        ),
+      ).thenAnswer((invocation) async {
+        final args = invocation.namedArguments;
+        submitCalls.add((
+          sha: args[#sha256] as String,
+          duration: args[#durationSeconds] as int?,
+          language: args[#language] as String,
+        ));
+        return SubmitTranscriptionResponse(
+          cached: true,
+          transcript: segmentTranscript('Kurz', ['Kurz']),
+        );
+      });
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        audioItems: [video],
+        audioExtractor: extractor,
+        audioSegmenter: segmenter,
+        remoteLimits: limits,
+        germanRegion: GermanRegion.austria,
+      );
+      addTearDown(container.dispose);
+      await _seedAudioRows(database, [video]);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      when(() => mockFileOps.getFileSize(any())).thenAnswer((_) async => 1024);
+      await notifier.startTranscription(video, 'de', accessToken: 'token');
+
+      expect(segmenter.probeCalls, 1);
+      expect(segmenter.prepareCalls, 0);
+      expect(submitCalls, hasLength(1));
+      expect(uploadShas, ['vsha']);
+      expect(submitCalls.single.sha, 'vsha');
+      expect(submitCalls.single.duration, 300);
+      expect(submitCalls.single.language, 'de-AT');
+      expect(notifier.getTaskState(audioId), isA<TranscriptionCompleted>());
+    });
+
+    test('整段压缩后仍超字节上限时自动分段完成，临时压缩文件清理', () async {
+      const audioId = 'byte-limited';
+      const smallLimits = RemoteTranscriptionLimits(
+        maxDurationSeconds: 1800,
+        maxUploadBytes: 1024 * 1024,
+      );
+      final audioItem = _testAudioItem(
+        id: audioId,
+        name: 'Byte Limited',
+        audioSha256: 'bytsha',
+      ).copyWith(totalDuration: 300);
+      final transcode = _RecordingTranscodeService();
+      final segmenter = _FakeAudioSegmenter(
+        probeResult: const Duration(seconds: 300),
+      );
+      // 原文件与压缩后的整段文件都大于远程 1MiB 字节上限。
+      when(() => mockFileOps.getFileSize(any()))
+          .thenAnswer((_) async => 2 * 1024 * 1024);
+      final uploadShas = <String>[];
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer((invocation) async {
+        final sha = invocation.namedArguments[#sha256] as String;
+        uploadShas.add(sha);
+        return UploadUrlResponse(
+          audioExists: true,
+          objectName: 'user-audio/$sha.m4a',
+          publicUrl: 'https://cdn.test/$sha.m4a',
+        );
+      });
+      final submitDurations = <int?>[];
+      when(
+        () => mockApi.submitTranscription(
+          durationSeconds: any(named: 'durationSeconds'),
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          force: any(named: 'force'),
+        ),
+      ).thenAnswer((invocation) async {
+        submitDurations.add(
+          invocation.namedArguments[#durationSeconds] as int?,
+        );
+        return SubmitTranscriptionResponse(
+          cached: true,
+          transcript: segmentTranscript('Teil', ['Teil']),
+        );
+      });
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        audioItems: [audioItem],
+        transcodeService: transcode,
+        audioSegmenter: segmenter,
+        remoteLimits: smallLimits,
+      );
+      addTearDown(container.dispose);
+      await _seedAudioRows(database, [audioItem]);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      await notifier.startTranscription(audioItem, 'de', accessToken: 'token');
+
+      expect(transcode.calls, 1);
+      expect(transcode.outputs, hasLength(1));
+      expect(await transcode.outputs.single.exists(), isFalse);
+      expect(segmenter.prepareCalls, 1);
+      expect(segmenter.lastSourcePath, contains('audios/test.mp3'));
+      expect(segmenter.lastMaxUploadBytes, 1024 * 1024);
+      expect(uploadShas, hasLength(2));
+      expect(uploadShas.every((sha) => sha != 'bytsha'), isTrue);
+      expect(submitDurations, [150, 150]);
+      expect(notifier.getTaskState(audioId), isA<TranscriptionCompleted>());
+      final savedSrt = await database.audioItemDao.getTranscriptSrt(audioId);
+      expect(savedSrt, contains('00:00:01,000 --> 00:00:03,000'));
+      expect(savedSrt, contains('00:02:31,000 --> 00:02:33,000'));
+      expect(await segmenter.lastOutputDir!.exists(), isFalse);
+    });
   });
 }

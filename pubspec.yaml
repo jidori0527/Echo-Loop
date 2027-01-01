@@ -48,7 +48,6 @@ dependencies:
   audio_session: ^0.2.2
   # 各平台统一的麦克风采集；录音文件的写入与裁剪在 Dart 侧完成。
   record: ^7.2.0
-  web_socket_channel: ^3.0.3
   audio_service: ^0.18.18
   # Windows 系统媒体控制（SMTC）。包较新且含原生代码，锁定精确版本。
   audio_service_win: 0.1.1

@@ -6970,12 +6970,6 @@ abstract class AppLocalizations {
   /// **'Ready to Review ({count})'**
   String readyToReview(int count);
 
-  /// No description provided for @realtimeAsrUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Real-time transcription could not connect. Please try again.'**
-  String get realtimeAsrUnavailable;
-
   /// No description provided for @recentCompletions.
   ///
   /// In en, this message translates to:
@@ -9511,8 +9505,8 @@ abstract class AppLocalizations {
   /// No description provided for @transcriptionErrorCompressedFileTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'Compressed file still exceeds 25MB'**
-  String get transcriptionErrorCompressedFileTooLarge;
+  /// **'Compressed file still exceeds {maxMb}MB'**
+  String transcriptionErrorCompressedFileTooLarge(int maxMb);
 
   /// No description provided for @transcriptionErrorAudioExtractionFailed.
   ///
@@ -9556,12 +9550,6 @@ abstract class AppLocalizations {
   /// **'Request timed out, please retry'**
   String get transcriptionErrorTimeout;
 
-  /// No description provided for @transcriptionErrorTooLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio too long (max {maxMin} minutes)'**
-  String transcriptionErrorTooLong(int maxMin);
-
   /// No description provided for @transcriptionErrorUnknown.
   ///
   /// In en, this message translates to:
@@ -9585,6 +9573,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transcribing...'**
   String get transcriptionProcessing;
+
+  /// No description provided for @transcriptionSegmentProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Segment {current} of {total}'**
+  String transcriptionSegmentProgress(int current, int total);
 
   /// No description provided for @transcriptionSignInRequiredMessage.
   ///
@@ -10479,12 +10473,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can use AI again after your credits reset.'**
   String get aiQuotaWaitForResetMessage;
-
-  /// No description provided for @premiumBenefitRealtimeSpeechRecognition.
-  ///
-  /// In en, this message translates to:
-  /// **'Real-Time Speech Recognition'**
-  String get premiumBenefitRealtimeSpeechRecognition;
 
   /// No description provided for @premiumBenefitPronunciationEvaluation.
   ///

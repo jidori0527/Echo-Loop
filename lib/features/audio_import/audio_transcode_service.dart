@@ -210,6 +210,87 @@ class AudioTranscodeService {
     }
   }
 
+  /// 把 [source] 的指定时间范围压缩为云端转录上传用的低码率 m4a 分片。
+  ///
+  /// 用于长音频/长视频自动分段：每片独立编码为 16kHz、48kbps、单声道 AAC，
+  /// 避免单个上传文件超过服务端时长/字节限制。[startMs] 是相对源音频的
+  /// 起点（毫秒），[durationMs] 是分片时长。与整段压缩共用同一套音轨选择
+  /// 规则（多音轨优先德语）和编码参数。失败时删除半成品输出、不改动源文件。
+  Future<bool> transcodeRangeForTranscriptionUpload({
+    required File source,
+    required File output,
+    required int startMs,
+    required int durationMs,
+  }) async {
+    if (!await source.exists()) {
+      AppLogger.log(_logTag, 'skip transcription segment: source missing');
+      return false;
+    }
+    if (startMs < 0 || durationMs <= 0) {
+      AppLogger.log(
+        _logTag,
+        'skip transcription segment: invalid range startMs=$startMs '
+        'durationMs=$durationMs',
+      );
+      return false;
+    }
+    await output.parent.create(recursive: true);
+
+    final startSeconds = (startMs / 1000).toStringAsFixed(3);
+    final durationSeconds = (durationMs / 1000).toStringAsFixed(3);
+    try {
+      final audioMap = await preferredAudioMapForPath(source.path);
+      final session = await FFmpegKit.executeWithArguments([
+        '-nostdin',
+        '-y',
+        '-loglevel',
+        'error',
+        '-ss',
+        startSeconds,
+        '-i',
+        source.path,
+        '-t',
+        durationSeconds,
+        '-map',
+        audioMap,
+        '-map_metadata',
+        '-1',
+        '-map_chapters',
+        '-1',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '48k',
+        '-ac',
+        '1',
+        '-ar',
+        '16000',
+        output.path,
+      ]);
+      final returnCode = await session.getReturnCode();
+      if (!ReturnCode.isSuccess(returnCode) || !await output.exists()) {
+        final logs = await session.getOutput();
+        AppLogger.log(
+          _logTag,
+          'transcription segment compression failed: returnCode=$returnCode '
+          'source=${p.basename(source.path)} range=$startSeconds+$durationSeconds '
+          'logs=${logs ?? ''}',
+        );
+        await _deleteIfExists(output);
+        return false;
+      }
+      return true;
+    } catch (error, stackTrace) {
+      AppLogger.log(
+        _logTag,
+        'transcription segment compression exception: '
+        'source=${p.basename(source.path)} error=$error stack=$stackTrace',
+      );
+      await _deleteIfExists(output);
+      return false;
+    }
+  }
+
   /// 把短时语音压缩为复述 AI 评估的临时上传文件。
   ///
   /// 评估端硬限制为 2 MiB。手动复述最长可达 5 分钟，故使用 16kHz、单声道、
@@ -292,7 +373,7 @@ Future<String> preferredAudioMapForPath(String path) async {
     AppLogger.log(
       'AudioTranscode',
       'multi audio tracks=${tracks.length} pick=0:${preferred.streamIndex} '
-      'lang=${preferred.language ?? '-'}',
+          'lang=${preferred.language ?? '-'}',
     );
   }
   return '0:${preferred.streamIndex}';

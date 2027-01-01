@@ -3907,10 +3907,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get realtimeAsrUnavailable =>
-      'การถอดเสียงแบบเรียลไทม์เชื่อมต่อไม่ได้ โปรดลองอีกครั้ง';
-
-  @override
   String recentCompletions(int count) {
     return 'งานที่เพิ่งเสร็จสิ้น ($count)';
   }
@@ -5343,8 +5339,9 @@ class AppLocalizationsTh extends AppLocalizations {
       'ไม่พบไฟล์เสียงที่อัปโหลด โปรดลองอีกครั้ง.';
 
   @override
-  String get transcriptionErrorCompressedFileTooLarge =>
-      'ไฟล์ที่บีบอัดแล้วยังมีขนาดเกิน 25MB';
+  String transcriptionErrorCompressedFileTooLarge(int maxMb) {
+    return 'ไฟล์ที่บีบอัดแล้วยังมีขนาดเกิน ${maxMb}MB';
+  }
 
   @override
   String get transcriptionErrorAudioExtractionFailed =>
@@ -5374,11 +5371,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get transcriptionErrorTimeout => 'คำขอหมดเวลา โปรดลองอีกครั้ง';
 
   @override
-  String transcriptionErrorTooLong(int maxMin) {
-    return 'เสียงยาวเกินไป (สูงสุด $maxMin นาที)';
-  }
-
-  @override
   String get transcriptionErrorUnknown =>
       'โปรดตรวจสอบไฟล์เสียงแล้วลองอีกครั้งภายหลัง';
 
@@ -5390,6 +5382,11 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get transcriptionProcessing => 'กำลังถอดเสียง...';
+
+  @override
+  String transcriptionSegmentProgress(int current, int total) {
+    return 'ส่วนที่ $current/$total';
+  }
 
   @override
   String get transcriptionSignInRequiredMessage =>
@@ -5895,10 +5892,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get aiQuotaWaitForResetMessage =>
       'สามารถใช้ AI ได้อีกครั้งหลังเครดิตรีเซ็ต';
-
-  @override
-  String get premiumBenefitRealtimeSpeechRecognition =>
-      'การรู้จำเสียงแบบเรียลไทม์';
 
   @override
   String get premiumBenefitPronunciationEvaluation =>

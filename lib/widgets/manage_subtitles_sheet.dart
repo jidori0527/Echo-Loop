@@ -365,7 +365,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
                 child: isTaskActive || taskState is TranscriptionCompleted
-                    ? _buildProgressView(l10n, theme, taskState)
+                    ? _buildProgressView(l10n, theme, taskState, audioItem)
                     : taskState is TranscriptionFailed
                     ? _buildErrorView(l10n, theme, taskState, audioItem)
                     : taskState is TranscriptionEmptyResult
@@ -413,6 +413,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     AppLocalizations l10n,
     ThemeData theme,
     TranscriptionTaskState taskState,
+    AudioItem audioItem,
   ) {
     final Widget icon;
     final String text;
@@ -444,6 +445,34 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     }
 
     final isCompleted = taskState is TranscriptionCompleted;
+
+    // 分段任务：展示当前分片进度，并把可计算的阶段映射到进度条。
+    int? currentSegment;
+    int? totalSegments;
+    double? progressValue;
+    if (taskState is TranscriptionCompressing) {
+      totalSegments = taskState.segmentCount;
+      if (totalSegments > 1) {
+        currentSegment = taskState.completedSegments + 1;
+        if (currentSegment > totalSegments) currentSegment = totalSegments;
+      }
+      if (totalSegments > 0) {
+        progressValue = taskState.completedSegments / totalSegments;
+      }
+    } else if (taskState is TranscriptionUploading) {
+      totalSegments = taskState.segmentCount;
+      if (totalSegments > 1) currentSegment = taskState.segmentIndex + 1;
+      progressValue = taskState.progress;
+    } else if (taskState is TranscriptionProcessing) {
+      totalSegments = taskState.segmentCount;
+      if (totalSegments > 1) {
+        currentSegment = taskState.completedSegments + 1;
+        if (currentSegment > totalSegments) currentSegment = totalSegments;
+        if (taskState.completedSegments > 0) {
+          progressValue = taskState.completedSegments / totalSegments;
+        }
+      }
+    }
 
     return Padding(
       key: const ValueKey('progress'),
@@ -486,12 +515,30 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                    value: taskState is TranscriptionUploading
-                        ? taskState.progress
-                        : null,
+                    value: progressValue,
                     minHeight: 4,
                   ),
                 ),
+              ),
+              if (currentSegment != null && totalSegments != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.transcriptionSegmentProgress(
+                    currentSegment,
+                    totalSegments,
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
+              TextButton(
+                key: const ValueKey('transcription_cancel'),
+                onPressed: () => ref
+                    .read(transcriptionTaskManagerProvider.notifier)
+                    .cancelTranscription(audioItem.id),
+                child: Text(l10n.cancel),
               ),
             ],
           ],
@@ -559,13 +606,18 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
 
   /// 将错误码转换为本地化的用户友好提示
   String _localizedErrorMessage(AppLocalizations l10n, String code) {
+    final maxMb = ref
+        .read(remoteTranscriptionLimitsProvider)
+        .maxUploadMegabytesForDisplay;
     return switch (code) {
       'connection' => l10n.transcriptionErrorConnection,
       'timeout' => l10n.transcriptionErrorTimeout,
       'server' => l10n.transcriptionErrorServer,
       'compression' => l10n.transcriptionErrorCompression,
-      'fileTooLarge' => l10n.transcriptionErrorFileTooLarge(25),
-      'compressedFileTooLarge' => l10n.transcriptionErrorCompressedFileTooLarge,
+      'fileTooLarge' => l10n.transcriptionErrorFileTooLarge(maxMb),
+      'compressedFileTooLarge' => l10n.transcriptionErrorCompressedFileTooLarge(
+        maxMb,
+      ),
       'audioExtractionFailed' => l10n.transcriptionErrorAudioExtractionFailed,
       'audioNotFound' => l10n.transcriptionErrorAudioNotFound,
       'audioExpired' => l10n.transcriptionErrorAudioExpired,
@@ -1695,20 +1747,8 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       await _showTranscriptionSignInDialog(context);
       return;
     }
-    final limits = ref.read(remoteTranscriptionLimitsProvider);
-
-    // 检查时长限制
-    if (audioItem.totalDuration > limits.maxDurationSeconds) {
-      _showInlineError(
-        _InlineError(
-          _UploadErrorKind.generic,
-          l10n.transcriptionErrorTooLong(limits.maxDurationMinutesForDisplay),
-        ),
-      );
-      return;
-    }
-
-    // 读取文件只确认路径可用；体积判断由任务层处理，超过 25MiB 时会先压缩。
+    // 读取文件只确认路径可用；超过单片时长/体积限制的长音频或视频由任务层
+    // 按实际音频时长自动分段，单片再遵循远程 30 分钟/25MiB 限制。
     final fullPath = await audioItem.getFullAudioPath();
     if (fullPath == null) {
       if (!mounted) return;

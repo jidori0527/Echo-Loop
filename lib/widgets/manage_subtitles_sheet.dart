@@ -13,11 +13,10 @@ import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 import '../analytics/models/event_names.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/auth/sign_in_required_dialog.dart';
-import '../features/subscription/models/ai_quota_rejection.dart';
-import '../features/subscription/models/premium_feature.dart';
-import '../features/cloud_drive/cloud_subtitles.dart';
+import '../features/ai_support/ai_quota_rejection.dart';
+import '../features/ai_support/premium_feature.dart';
 import '../features/podcast/podcast_transcript_downloader.dart';
-import '../features/subscription/widgets/ai_quota_exceeded_dialog.dart';
+import '../features/ai_support/ai_quota_exceeded_dialog.dart';
 import '../features/remote_config/remote_config_providers.dart';
 import '../features/usage/usage_event.dart';
 import '../features/usage/usage_providers.dart';
@@ -132,7 +131,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   @override
   void initState() {
     super.initState();
-    if (widget.audioItem.hasCloudSubtitle) {
+    if (_hasPodcastTranscript(widget.audioItem)) {
       _selectedAction = _SubtitleAction.podcastDownload;
     }
     // 取上次记住的「自动合并短句」选择作为默认值
@@ -785,17 +784,13 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 网盘或播客已提供字幕：排在最前，直接下载入库。
+          // 播客已提供字幕：排在最前，直接下载入库。
           if (_hasPodcastTranscript(audioItem)) ...[
             _buildOptionTile(
               theme: theme,
               icon: Icons.closed_caption_outlined,
-              title: audioItem.hasCloudSubtitle
-                  ? l10n.importCloudSubtitle
-                  : l10n.downloadPodcastSubtitle,
-              subtitle: audioItem.hasCloudSubtitle
-                  ? audioItem.podcastTranscriptFormat!.toUpperCase()
-                  : l10n.downloadPodcastSubtitleSubtitle,
+              title: l10n.downloadPodcastSubtitle,
+              subtitle: l10n.downloadPodcastSubtitleSubtitle,
               selected: _selectedAction == _SubtitleAction.podcastDownload,
               onTap: () => setState(
                 () => _selectedAction = _SubtitleAction.podcastDownload,
@@ -1128,9 +1123,10 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     );
   }
 
-  /// 是否提供了可下载的字幕（地址与格式同时存在）。
+  /// 是否提供了可下载的播客字幕（地址与格式同时存在，且非旧版网盘字幕）。
   bool _hasPodcastTranscript(AudioItem audioItem) {
-    return audioItem.podcastTranscriptUrl != null &&
+    return !audioItem.hasCloudSubtitle &&
+        audioItem.podcastTranscriptUrl != null &&
         audioItem.podcastTranscriptFormat != null;
   }
 
@@ -1192,7 +1188,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     }
   }
 
-  /// 下载网盘或播客提供的字幕，并以本地字幕主干入库。
+  /// 下载播客提供的字幕，并以本地字幕主干入库。
   ///
   /// 已有字幕时先弹覆盖确认。任何失败（网络、非 2xx、空字幕、解析错误）都以内联错误
   /// 提示，且不写入数据库，原有字幕保持不变。
@@ -1211,8 +1207,7 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     }
 
     // 播客字幕质量参差不齐：首次下载前提醒一次，之后不再打扰。
-    if (!audioItem.hasCloudSubtitle &&
-        !ref.read(learningSettingsProvider).podcastTranscriptReminderShown) {
+    if (!ref.read(learningSettingsProvider).podcastTranscriptReminderShown) {
       if (!context.mounted) return;
       await showPodcastTranscriptReminderDialog(context);
       if (!mounted) return;
@@ -1228,13 +1223,9 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     });
     try {
       AppLogger.log('SubtitleDownload', '开始下载字幕 条目=${audioItem.id} 格式=$format');
-      final text = audioItem.hasCloudSubtitle
-          ? await ref
-                .read(cloudSubtitlesProvider)
-                .download(Uri.parse(url), format)
-          : await ref
-                .read(podcastTranscriptDownloaderProvider)
-                .download(url, format: format);
+      final text = await ref
+          .read(podcastTranscriptDownloaderProvider)
+          .download(url, format: format);
       if (!mounted) return;
       // 解析后无句子视为空字幕，不入库。
       final sentences = await parseSupportedSubtitle(text, ext: format);
@@ -1245,12 +1236,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       final latest = ref
           .read(audioLibraryProvider.notifier)
           .getItemById(audioItem.id);
-      if (audioItem.hasCloudSubtitle &&
-          (latest == null ||
-              latest.podcastTranscriptUrl != url ||
-              (!audioItem.hasTranscript && latest.hasTranscript))) {
-        throw StateError('字幕状态已变更');
-      }
       await importLocalSubtitle(
         ref,
         latest ?? audioItem,
@@ -1272,16 +1257,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
       if (!mounted) return;
       _showInlineError(_inlineErrorFromParseException(l10n, e));
     } catch (e, st) {
-      if (audioItem.hasCloudSubtitle) {
-        AppLogger.log(
-          'CloudDrive',
-          '字幕导入失败 条目=${audioItem.id} 类型=${e.runtimeType}',
-        );
-        if (mounted) {
-          _showInlineError(const _InlineError(_UploadErrorKind.download, ''));
-        }
-        return;
-      }
       AppLogger.log(
         'SubtitleDownload',
         'failed audioId=${audioItem.id} errorType=${e.runtimeType} error=$e',

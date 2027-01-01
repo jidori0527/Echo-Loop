@@ -1,9 +1,7 @@
 import 'package:echo_loop/features/remote_config/study_tab_banner.dart';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_availability.dart';
 import 'package:echo_loop/features/user_region/user_region_providers.dart';
 import 'package:echo_loop/features/remote_config/remote_config_providers.dart';
-import 'package:echo_loop/features/daily_goal_check_in/providers/daily_check_in_share_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,7 +39,6 @@ Widget createStudyScreenTestWidget({
   Future<int> Function()? vocabularyDueLoader,
   BookmarkReview? bookmarkReview,
   FavoriteVocabularyReview? vocabularyReview,
-  bool canSubscribe = true,
 }) {
   final router = GoRouter(
     initialLocation: '/study',
@@ -102,18 +99,12 @@ Widget createStudyScreenTestWidget({
         builder: (context, state) =>
             const Scaffold(body: Text('Vocabulary Review Page')),
       ),
-      GoRoute(
-        path: AppRoutes.paywall,
-        builder: (context, state) => const Scaffold(body: Text('Paywall Page')),
-      ),
     ],
   );
 
   return ProviderScope(
     overrides: dedupeOverrides([
-      dailyShareUserIdProvider.overrideWithValue(null),
       initialRemoteConfigProvider.overrideWithValue(remoteConfig),
-      subscriptionAvailabilityProvider.overrideWithValue(canSubscribe),
       usageOverride(),
       analyticsOverride(),
       isChinaUserProvider.overrideWithValue(false),
@@ -171,11 +162,11 @@ class _TestStudyStatsNotifier extends StudyStatsNotifier {
 }
 
 const testStudyTabBanner = StudyTabBanner(
-  'join-community-v1',
+  'study-guide-v1',
   false,
-  StudyTabBannerTranslation('加入社区', '/zh-CN/social', null),
-  StudyTabBannerTranslation('加入社群', '/zh-CN/social', null),
-  StudyTabBannerTranslation('Join Community', '/en/social', null),
+  StudyTabBannerTranslation('学习指南', '/zh-CN/guide', null),
+  StudyTabBannerTranslation('學習指南', '/zh-CN/guide', null),
+  StudyTabBannerTranslation('Study Guide', '/en/guide', null),
 );
 const testStudyTabBannerConfig = RemoteConfig(
   version: 1,

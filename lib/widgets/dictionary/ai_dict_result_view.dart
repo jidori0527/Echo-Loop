@@ -14,9 +14,9 @@ import '../../l10n/app_localizations.dart';
 import '../../models/dictionary/dictionary_entry.dart';
 import '../../models/dictionary/dictionary_lookup_result.dart';
 import '../../providers/dictionary/lookup_controller.dart';
-import '../../features/subscription/models/premium_feature.dart';
-import '../../features/subscription/models/ai_quota_rejection.dart';
-import '../../features/subscription/utils/ai_quota_copy.dart';
+import '../../features/ai_support/premium_feature.dart';
+import '../../features/ai_support/ai_quota_rejection.dart';
+import '../../features/ai_support/ai_quota_copy.dart';
 import '../../providers/pronunciation/pronunciation_providers.dart';
 import '../../services/custom_ai_error.dart';
 import '../../theme/app_theme.dart';
@@ -38,15 +38,11 @@ class AiDictResultView extends StatelessWidget {
   /// 去登录回调（未登录态）
   final VoidCallback onSignIn;
 
-  /// 升级订阅回调（本月免费额度用尽态）
-  final VoidCallback onUpgrade;
-
   const AiDictResultView({
     super.key,
     required this.state,
     required this.onRetry,
     required this.onSignIn,
-    required this.onUpgrade,
   });
 
   @override
@@ -213,17 +209,6 @@ class AiDictResultView extends StatelessWidget {
                 color: cs.onSurfaceVariant,
               ),
             ),
-            if (rejection?.isPaidPlan != true &&
-                reason != AiQuotaRejectionReason.featureDisabled) ...[
-              const SizedBox(height: AppSpacing.m),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: onUpgrade,
-                  child: Text(l10n.aiQuotaExceededCta),
-                ),
-              ),
-            ],
           ],
         ),
       ),

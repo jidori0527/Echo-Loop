@@ -1,23 +1,9 @@
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
-import 'package:echo_loop/features/community_collections/download/download_progress.dart';
-import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/audio_import/podcast_audio_uri.dart';
+import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness_resolver.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-AudioItem _community({
-  String id = 'audio-1',
-  String? audioPath,
-  DateTime? unavailableAt,
-}) => AudioItem(
-  id: id,
-  name: 'Puma',
-  addedDate: DateTime(2026, 10, 31),
-  remoteAudioId: 'remote-file-1',
-  audioPath: audioPath,
-  communityUnavailableAt: unavailableAt,
-);
 
 AudioItem _podcast({String id = 'episode-1', String? audioPath}) => AudioItem(
   id: id,
@@ -28,17 +14,24 @@ AudioItem _podcast({String id = 'episode-1', String? audioPath}) => AudioItem(
   audioPath: audioPath,
 );
 
-/// 调用方已按 audioItemId 选出本条目的下载状态；未在下载时为 null。
+AudioItem _flagged() => AudioItem(
+  id: 'flagged-1',
+  name: 'Flagged',
+  addedDate: DateTime(2026, 10, 31),
+  podcastEnclosureUrl: 'https://example.com/flagged.mp3',
+  communityUnavailableAt: DateTime(2026, 11),
+);
+
 MediaReadiness _resolve(
   AudioItem item, {
-  DownloadProgress? community,
   AudioImportState? podcast,
   bool? fileExists,
+  bool isQueued = false,
 }) => resolveMediaReadiness(
   item: item,
-  communityDownload: community,
   podcastDownload: podcast,
   fileExists: fileExists,
+  isQueued: isQueued,
 );
 
 void main() {
@@ -61,13 +54,12 @@ void main() {
       expect(_resolve(_podcast(audioPath: 'a.mp3')), isA<MediaChecking>());
     });
 
-    test('社区文件已下架优先于其它状态', () {
+    test('已下架优先于其它状态', () {
       expect(
         _resolve(
-          _community(unavailableAt: DateTime(2026, 11)),
-          community: const DownloadInProgress(
-            audioItemId: 'audio-1',
-            displayName: 'Puma',
+          _flagged(),
+          podcast: const AudioImportDownloading(
+            displayName: 'https://example.com/flagged.mp3',
             progress: 0.5,
           ),
         ),
@@ -77,37 +69,23 @@ void main() {
   });
 
   group('未下载与下载中', () {
-    test('社区条目未下载时为未开始', () {
-      expect(_resolve(_community()), isA<MediaNotDownloaded>());
-    });
-
     test('播客单集未下载时为未开始', () {
       expect(_resolve(_podcast()), isA<MediaNotDownloaded>());
     });
 
-    test('本项社区下载中返回带比例的下载态', () {
-      final readiness = _resolve(
-        _community(),
-        community: const DownloadInProgress(
-          audioItemId: 'audio-1',
-          displayName: 'Puma',
-          progress: 0.3,
+    test('本地条目的文件缺失不会被视为未开始', () {
+      expect(
+        _resolve(
+          AudioItem(
+            id: 'local',
+            name: 'Local',
+            addedDate: DateTime(2026, 10, 31),
+            audioPath: 'audios/local.mp3',
+          ),
+          fileExists: false,
         ),
+        isA<MediaFileMissing>(),
       );
-      expect(readiness, isA<MediaDownloading>());
-      expect((readiness as MediaDownloading).progress, 0.3);
-    });
-
-    test('总大小未知（-1）时进度为不定态 null', () {
-      final readiness = _resolve(
-        _community(),
-        community: const DownloadInProgress(
-          audioItemId: 'audio-1',
-          displayName: 'Puma',
-          progress: -1,
-        ),
-      );
-      expect((readiness as MediaDownloading).progress, isNull);
     });
 
     test('本单集播客下载中为下载态', () {
@@ -118,7 +96,19 @@ void main() {
           progress: 0.6,
         ),
       );
+      expect(readiness, isA<MediaDownloading>());
       expect((readiness as MediaDownloading).progress, 0.6);
+    });
+
+    test('总大小未知（-1）时进度为不定态 null', () {
+      final readiness = _resolve(
+        _podcast(),
+        podcast: const AudioImportDownloading(
+          displayName: 'https://example.com/ep.mp3',
+          progress: -1,
+        ),
+      );
+      expect((readiness as MediaDownloading).progress, isNull);
     });
 
     test('保存阶段视为不定进度下载', () {
@@ -132,41 +122,31 @@ void main() {
 
   group('排队', () {
     test('已登记但尚未开始的下载显示为排队，而不是下载中', () {
-      final readiness = resolveMediaReadiness(
-        item: _community(),
-        communityDownload: const DownloadInProgress(
-          audioItemId: 'audio-1',
-          displayName: 'Puma',
+      final readiness = _resolve(
+        _podcast(),
+        podcast: const AudioImportDownloading(
+          displayName: 'https://example.com/ep.mp3',
           progress: -1,
         ),
-        podcastDownload: null,
-        fileExists: null,
         isQueued: true,
       );
       expect(readiness, isA<MediaQueued>());
     });
 
     test('下载器开始传输后不再是排队', () {
-      final readiness = resolveMediaReadiness(
-        item: _community(),
-        communityDownload: const DownloadInProgress(
-          audioItemId: 'audio-1',
-          displayName: 'Puma',
+      final readiness = _resolve(
+        _podcast(),
+        podcast: const AudioImportDownloading(
+          displayName: 'https://example.com/ep.mp3',
           progress: 0.2,
         ),
-        podcastDownload: null,
-        fileExists: null,
       );
       expect(readiness, isA<MediaDownloading>());
     });
   });
 
   group('下载资源 key', () {
-    test('社区条目按远端文件 id，播客条目按规范化后的地址', () {
-      expect(
-        downloadResourceKeyFor(_community()),
-        communityResourceKey('remote-file-1'),
-      );
+    test('播客条目按规范化后的地址生成 key', () {
       expect(
         downloadResourceKeyFor(_podcast()),
         podcastResourceKey('https://example.com/ep.mp3'),
@@ -185,51 +165,34 @@ void main() {
   });
 
   group('失败', () {
-    test('本项社区下载失败为失败态并携带错误', () {
+    test('本单集播客下载失败为失败态并携带错误', () {
       final readiness = _resolve(
-        _community(),
-        community: const DownloadFailed(
-          audioItemId: 'audio-1',
-          displayName: 'Puma',
-          error: 'network',
+        _podcast(),
+        podcast: AudioImportFailed(
+          const AudioImportException(AudioImportFailureCode.network, 'network'),
+          audioItemId: 'episode-1',
         ),
       );
       expect(readiness, isA<MediaFailed>());
       expect((readiness as MediaFailed).error, 'network');
     });
-
-    test('本单集播客下载失败为失败态', () {
-      expect(
-        _resolve(
-          _podcast(),
-          podcast: AudioImportFailed(
-            const AudioImportException(AudioImportFailureCode.network, 'x'),
-            audioItemId: 'episode-1',
-          ),
-        ),
-        isA<MediaFailed>(),
-      );
-    });
   });
 
   group('downloadSnapshotFor（列表行与计划页共用的下载快照）', () {
-    test('社区下载中返回快照，未下载返回 null', () {
+    test('播客下载中返回快照，未下载返回 null', () {
       expect(
         downloadSnapshotFor(
-          item: _community(),
-          communityDownload: const DownloadInProgress(
-            audioItemId: 'audio-1',
-            displayName: 'Puma',
+          item: _podcast(),
+          podcastDownload: const AudioImportDownloading(
+            displayName: 'https://example.com/ep.mp3',
             progress: 0.3,
           ),
-          podcastDownload: null,
         )!.progress,
         0.3,
       );
       expect(
         downloadSnapshotFor(
-          item: _community(id: 'audio-2'),
-          communityDownload: null,
+          item: _podcast(id: 'episode-2'),
           podcastDownload: null,
         ),
         isNull,
@@ -239,7 +202,6 @@ void main() {
     test('保存阶段以 -1 表示不定进度，保持列表行原有语义', () {
       final snapshot = downloadSnapshotFor(
         item: _podcast(),
-        communityDownload: null,
         podcastDownload: const AudioImportSaving('https://example.com/ep.mp3'),
       );
       expect(snapshot!.progress, -1);

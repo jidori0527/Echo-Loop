@@ -3,7 +3,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 
-import '../../subscription/models/ai_quota_rejection.dart';
+import '../../ai_support/ai_quota_rejection.dart';
 import '../follow_up.dart';
 import 'chat_role.dart';
 

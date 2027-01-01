@@ -6,15 +6,15 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/models/speech_practice_models.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_identity.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
+import 'package:echo_loop/features/ai_support/entitlement_provider.dart';
 import 'package:echo_loop/providers/speech/speech_recording_controller.dart';
 import 'package:echo_loop/services/listen_repeat_transcription_client.dart';
 import 'package:echo_loop/services/recording_service.dart';
 import 'package:echo_loop/services/speech_completion_detector.dart';
 import 'package:echo_loop/services/speech_practice_platform.dart';
 
-import 'package:supabase_flutter/supabase_flutter.dart' show Session;
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
 import '../../helpers/cloud_recognition_fakes.dart';
 import '../../helpers/mock_providers.dart';
@@ -915,7 +915,7 @@ void main() {
     ProviderContainer cloudContainer({
       required _FakeSpeechPracticeBackend backend,
       required ListenRepeatTranscriptionClient client,
-      Session? session,
+      SelfHostedSession? session,
       bool pro = false,
       void Function(String context)? onQuotaDivergence,
     }) {
@@ -926,10 +926,7 @@ void main() {
           speechPracticeBackendProvider.overrideWithValue(backend),
           listenRepeatTranscriptionClientProvider.overrideWithValue(client),
           supabaseSessionProvider.overrideWithValue(
-            AsyncData<Session?>(session),
-          ),
-          subscriptionIdentityProvider.overrideWithValue(
-            SubscriptionIdentity.anonymous,
+            AsyncData<SelfHostedSession?>(session),
           ),
           subscriptionEntitlementOverride(pro: pro),
           entitlementQuotaDivergenceHandlerProvider.overrideWithValue(

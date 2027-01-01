@@ -8,24 +8,8 @@ import 'remote_default_settings.dart';
 import 'study_tab_banner.dart';
 
 enum RemoteFeature {
-  /// 从网盘导入总入口；当前 provider 只有百度网盘，但开关不绑定具体 provider。
-  cloudDriveImport,
-
-  /// 商店包 Paywall 是否展示切换到 Web 支付的兜底入口。
-  showStoreWebCheckoutFallback,
-
-  /// 是否显示 AI 聊天助手入口；全球默认开启，远程配置可一键关闭。
+  /// 是否显示 AI 聊天助手入口；默认开启，远程配置可一键关闭。
   aiChatAssistant,
-
-  /// 是否启用原生评分提醒；默认关闭，需由远程配置显式开启。
-  inAppReview,
-
-  /// 是否启用多端用户同步；默认关闭，由提供同步接口的后端显式开启，
-  /// 后端尚未部署或需要紧急停用时客户端不请求同步、不提示首次选择。
-  userSync,
-
-  /// 是否启用英语水平测评；默认关闭，由提供题目接口的后端显式开启。
-  levelAssessment,
 }
 
 class RemoteConfigContext {
@@ -71,74 +55,31 @@ class RemoteFeatureConfig {
 
 class RemoteConfigFeatures {
   const RemoteConfigFeatures({
-    this.cloudDriveImport = const RemoteFeatureConfig(enabled: true),
-    this.showStoreWebCheckoutFallback = const RemoteFeatureConfig(
-      enabled: false,
-    ),
     this.aiChatAssistant = const RemoteFeatureConfig(enabled: true),
-    this.inAppReview = const RemoteFeatureConfig(enabled: false),
-    this.userSync = const RemoteFeatureConfig(enabled: false),
-    this.levelAssessment = const RemoteFeatureConfig(enabled: false),
   });
 
-  final RemoteFeatureConfig cloudDriveImport;
-  final RemoteFeatureConfig showStoreWebCheckoutFallback;
   final RemoteFeatureConfig aiChatAssistant;
-  final RemoteFeatureConfig inAppReview;
-  final RemoteFeatureConfig userSync;
-  final RemoteFeatureConfig levelAssessment;
 
   static const defaults = RemoteConfigFeatures();
 
   factory RemoteConfigFeatures.fromJson(Object? json) {
     if (json is! Map) return defaults;
     return RemoteConfigFeatures(
-      cloudDriveImport: RemoteFeatureConfig.fromJson(
-        json['cloudDriveImport'],
-        enabled: defaults.cloudDriveImport.enabled,
-      ),
-      showStoreWebCheckoutFallback: RemoteFeatureConfig.fromJson(
-        json['showStoreWebCheckoutFallback'],
-        enabled: defaults.showStoreWebCheckoutFallback.enabled,
-      ),
       aiChatAssistant: RemoteFeatureConfig.fromJson(
         json['aiChatAssistant'],
         enabled: defaults.aiChatAssistant.enabled,
-      ),
-      inAppReview: RemoteFeatureConfig.fromJson(
-        json['inAppReview'],
-        enabled: defaults.inAppReview.enabled,
-      ),
-      userSync: RemoteFeatureConfig.fromJson(
-        json['userSync'],
-        enabled: defaults.userSync.enabled,
-      ),
-      levelAssessment: RemoteFeatureConfig.fromJson(
-        json['levelAssessment'],
-        enabled: defaults.levelAssessment.enabled,
       ),
     );
   }
 
   bool isEnabled(RemoteFeature feature) {
     return switch (feature) {
-      RemoteFeature.cloudDriveImport => cloudDriveImport.enabled,
-      RemoteFeature.showStoreWebCheckoutFallback =>
-        showStoreWebCheckoutFallback.enabled,
       RemoteFeature.aiChatAssistant => aiChatAssistant.enabled,
-      RemoteFeature.inAppReview => inAppReview.enabled,
-      RemoteFeature.userSync => userSync.enabled,
-      RemoteFeature.levelAssessment => levelAssessment.enabled,
     };
   }
 
   Map<String, Object?> toJson() => {
-    'cloudDriveImport': cloudDriveImport.toJson(),
-    'showStoreWebCheckoutFallback': showStoreWebCheckoutFallback.toJson(),
     'aiChatAssistant': aiChatAssistant.toJson(),
-    'inAppReview': inAppReview.toJson(),
-    'userSync': userSync.toJson(),
-    'levelAssessment': levelAssessment.toJson(),
   };
 }
 

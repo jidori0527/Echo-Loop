@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:echo_loop/widgets/common/svg_action_icon.dart';
 
-import '../features/baidu_netdisk/providers/baidu_netdisk_import_tasks_provider.dart';
 import '../providers/download_provider.dart';
 import '../services/app_logger.dart';
 import '../services/background_download_task_inspector.dart';
@@ -41,31 +40,22 @@ class DownloadTasksScreen extends ConsumerWidget {
       ),
       body: tasks.when(
         data: (items) {
-          // 排队中的任务尚未提交给原生下载器，排在前面且不可删除。
-          final waiting = ref.watch(baiduWaitingDownloadInfosProvider);
-          if (waiting.isEmpty && items.isEmpty) {
+          if (items.isEmpty) {
             return const Center(child: Text('暂无下载任务'));
           }
-          final rows = [
-            for (final task in waiting) (task: task, removable: false),
-            for (final task in items) (task: task, removable: true),
-          ];
           return ListView.separated(
-            itemCount: rows.length,
+            itemCount: items.length,
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, index) {
-              final row = rows[index];
-              final task = row.task;
+              final task = items[index];
               return _DownloadTaskTile(
                 task: task,
-                onRemove: row.removable
-                    ? () => _runAction(
-                        context,
-                        ref,
-                        failureMessage: '删除下载任务失败',
-                        action: (inspector) => inspector.remove(task.taskId),
-                      )
-                    : null,
+                onRemove: () => _runAction(
+                  context,
+                  ref,
+                  failureMessage: '删除下载任务失败',
+                  action: (inspector) => inspector.remove(task.taskId),
+                ),
               );
             },
           );

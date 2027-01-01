@@ -27,7 +27,6 @@ import '../../../services/speech_permission_service.dart';
 import '../models/onboarding_answers.dart';
 import '../models/onboarding_question.dart';
 import '../providers/onboarding_survey_provider.dart';
-import '../providers/user_onboarding_sync_provider.dart';
 import '../widgets/survey_choice_grid.dart';
 import '../widgets/survey_choice_tile.dart';
 
@@ -341,8 +340,6 @@ class _OnboardingSurveyScreenState
       if (mounted) setState(() => _submitting = false);
       return;
     }
-
-    unawaited(ref.read(onboardingSyncProvider).onLocalAnswersChanged());
 
     // Q2 答案即每日学习目标的初始值；放在屏幕层写入，避免 onboarding 模块依赖学习设置模块。
     final goalMinutes = int.tryParse(answers.dailyMinutes!);

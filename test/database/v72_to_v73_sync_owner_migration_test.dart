@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:echo_loop/database/app_database.dart';
-import 'package:echo_loop/features/user_sync/data/sync_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
@@ -15,43 +14,49 @@ void main() {
     var db = AppDatabase(
       NativeDatabase(file, setup: configureAppDatabaseConnection),
     );
-    var repository = SyncRepository(database: db);
-    final client = await repository.getOrCreateClient('user-a');
-    await repository.enqueue(
-      scope: client.scope,
-      entityType: 'collection_subscription',
-      naturalKey: '11111111-1111-4111-8111-111111111111',
-      action: 'subscribe',
-      baseVersion: null,
-      data: {'collectionId': '11111111-1111-4111-8111-111111111111'},
-      writeLocal: (db) async {
-        await db.collectionDao.upsert(
-          CollectionsCompanion.insert(
-            id: 'legacy',
-            name: '旧订阅',
-            source: const Value('community'),
-            createdDate: DateTime.utc(2026),
-            updatedAt: DateTime.utc(2026),
-          ),
-        );
-      },
+    await db.into(db.syncClientStates).insert(
+      SyncClientStatesCompanion.insert(
+        userId: 'user-a',
+        clientId: 'client-a',
+        updatedAt: DateTime.utc(2026),
+      ),
+    );
+    await db.into(db.syncMutations).insert(
+      SyncMutationsCompanion.insert(
+        userId: 'user-a',
+        clientId: 'client-a',
+        mutationId: 1,
+        entityType: 'collection_subscription',
+        naturalKey: '11111111-1111-4111-8111-111111111111',
+        action: 'subscribe',
+        dataJson: '{"collectionId":"11111111-1111-4111-8111-111111111111"}',
+        createdAt: DateTime.utc(2026),
+      ),
+    );
+    await db.collectionDao.upsert(
+      CollectionsCompanion.insert(
+        id: 'legacy',
+        name: '旧订阅',
+        source: const Value('community'),
+        createdDate: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
     );
     await db.close();
     final raw = sqlite.sqlite3.open(file.path);
     raw.execute('ALTER TABLE collections DROP COLUMN sync_owner_user_id');
-    raw.execute(
-      'ALTER TABLE collections DROP COLUMN community_content_pending',
-    );
+    raw.execute('ALTER TABLE collections DROP COLUMN community_content_pending');
     raw.execute('PRAGMA user_version = 72');
     raw.close();
     db = AppDatabase(
       NativeDatabase(file, setup: configureAppDatabaseConnection),
     );
     addTearDown(db.close);
-    repository = SyncRepository(database: db);
-    final restored = await repository.getOrCreateClient('user-a');
-    expect(restored.scope.clientId, client.scope.clientId);
-    expect((await repository.pendingMutations(restored.scope)).length, 1);
+    final restored = await db.select(db.syncClientStates).getSingle();
+    expect(restored.clientId, 'client-a');
+    final pending = await db.select(db.syncMutations).get();
+    expect(pending, hasLength(1));
+    expect(pending.single.naturalKey, '11111111-1111-4111-8111-111111111111');
     final local = await db.collectionDao.getById('legacy');
     expect(local!.name, '旧订阅');
     expect(local.syncOwnerUserId, isNull);

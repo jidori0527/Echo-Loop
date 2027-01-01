@@ -1,7 +1,7 @@
 /// 字幕列表内的单句 AI 译文。
 ///
 /// 替换句子正文展示译文：加载中显示骨架，不回退显示英文，避免破坏「看译文」练习意图。
-/// 额度用尽时就地提示并可点击订阅（不弹窗打断）；普通失败可点击重试；
+/// 额度用尽时就地提示（无订阅入口）；普通失败可点击重试；
 /// 未登录交给宿主处理（引导登录并回退模式）；宿主不处理时不占位。
 library;
 
@@ -10,8 +10,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/subscription/models/ai_quota_rejection.dart';
-import '../../features/subscription/widgets/feature_gate.dart' show openPaywall;
+import '../../features/ai_support/ai_quota_rejection.dart';
+import '../../features/ai_support/ai_quota_copy.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/sentence.dart';
 import '../../providers/sentence_ai_prewarm.dart';
@@ -79,9 +79,12 @@ class SentenceTranslationText extends ConsumerWidget {
       AiFeatureQuotaExceededException(:final rejection)
           when rejection?.isPaidPlan == true =>
         (l10n.aiQuotaPauseTitle, () => ref.invalidate(provider)),
-      AiFeatureQuotaExceededException() => (
-        l10n.sentenceTranslationQuotaExceeded,
-        () => unawaited(openPaywall(context, ref)),
+      AiFeatureQuotaExceededException(:final rejection) => (
+        aiQuotaMessageFor(
+          l10n,
+          rejection?.reason ?? AiQuotaRejectionReason.exhausted,
+        ),
+        null,
       ),
       _ => (l10n.sentenceTranslationLoadFailed, () => ref.invalidate(provider)),
     };
@@ -100,7 +103,7 @@ class SentenceTranslationText extends ConsumerWidget {
 ///
 /// 默认仅收藏句返回译文，其余返回 null 不占位；`allSentences` 为 true 时
 /// 所有句子都返回译文（双语字幕开关）。可见句才订阅译文流，已缓存的直接命中。
-/// 不处理登录（宿主仅在已登录时启用），额度用尽时就地提示订阅。
+/// 不处理登录（宿主仅在已登录时启用），额度用尽时就地提示。
 Widget? Function(Sentence sentence, TextStyle textStyle)
 bookmarkedSentenceTranslationBuilder({
   required ThemeData theme,

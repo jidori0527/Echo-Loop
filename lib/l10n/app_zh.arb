@@ -777,7 +777,7 @@
   "aiQuotaExceededCta": "升级会员",
   "aiQuotaExceededDismiss": "知道了",
   "aiQuotaExceededGenericTitle": "AI 积分不足",
-  "aiQuotaExceededMessage": "升级会员即可继续使用此 AI 功能。",
+  "aiQuotaExceededMessage": "免费 AI 额度已用完。额度重置后可继续使用，或在 AI 设置中填写自备 API Key。",
   "aiQuotaExceededSubscribe": "立即升级",
   "aiQuotaExceededTitle": "本月 {feature}免费额度已用完",
   "aiQuotaFeatureAnalysis": "AI 句子解析",
@@ -794,9 +794,9 @@
   "aiQuotaPaidMessage": "请稍后再试。",
   "aiQuotaPaidResetMessage": "AI 辅助已暂时停用，将于 {resetDate} 自动恢复。",
   "aiQuotaPaidTitle": "本周期 {feature}使用过于频繁",
-  "aiQuotaUnsupportedGenericTitle": "免费版暂不支持此 AI 功能",
-  "aiQuotaUnsupportedMessage": "升级会员，解锁该功能和更多 AI 功能。",
-  "aiQuotaUnsupportedTitle": "免费版暂不支持 {feature}",
+  "aiQuotaUnsupportedGenericTitle": "此 AI 功能暂不可用",
+  "aiQuotaUnsupportedMessage": "当前版本暂不支持此 AI 功能。",
+  "aiQuotaUnsupportedTitle": "{feature} 暂不可用",
   "aiRetry": "重试",
   "aiSignInRequired": "登录后可使用 AI 词典",
   "aiTranscription": "云端转录",
@@ -2986,21 +2986,21 @@
   "wrongWordsReviewWrong": "写错了，正确答案：{word}",
   "@wrongWordsReviewWrong": {
     "placeholders": {
-        "word": {
-          "type": "String"
-        }
+      "word": {
+        "type": "String"
+      }
     }
   },
   "wrongWordsReviewNoContext": "写出正确拼写",
   "wrongWordsReviewDone": "本轮复习完成——答对 {correct} / {total}",
   "@wrongWordsReviewDone": {
     "placeholders": {
-        "correct": {
-          "type": "int"
-        },
-        "total": {
-          "type": "int"
-        }
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "wrongWordsWrote": "写成了：{text}",
@@ -3033,23 +3033,23 @@
   "dictationNoWords": "这句话没有可听写的单词",
   "difficultyRangeLabel": "难度: {min} 至 {max}",
   "@difficultyRangeLabel": {
-  "placeholders": {
-    "min": {
-      "type": "String"
-    },
-    "max": {
-      "type": "String"
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
     }
-  }
-},
+  },
   "communityCollectionVocabulary": "词汇量 {count}",
   "@communityCollectionVocabulary": {
-  "placeholders": {
-    "count": {
-      "type": "String"
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
     }
-  }
-},
+  },
   "communityTagFilterTitle": "按标签筛选",
   "audioDetailKeyVocabulary": "关键词汇",
   "levelAssessmentDurationShort": "约 3～5 分钟",

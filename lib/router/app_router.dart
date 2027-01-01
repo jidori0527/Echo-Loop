@@ -13,19 +13,6 @@ import 'package:go_router/go_router.dart';
 
 import '../analytics/analytics_observer.dart';
 import '../analytics/analytics_providers.dart';
-import '../features/auth/screens/account_screen.dart';
-import '../features/subscription/screens/paywall_screen.dart';
-import '../features/auth/screens/check_email_screen.dart';
-import '../features/auth/screens/email_sign_in_screen.dart';
-import '../features/auth/screens/login_screen.dart';
-import '../features/auth/screens/password_sign_in_screen.dart';
-import '../features/auth/providers/auth_providers.dart';
-import '../features/community_collections/screens/discover_collections_screen.dart';
-import '../features/community_collections/screens/community_collection_detail_screen.dart';
-import '../features/community_collections/community_collection_routes.dart';
-import '../features/english_level/screens/english_level_screen.dart';
-import '../features/level_assessment/domain/assessment_state.dart';
-import '../features/level_assessment/screens/level_assessment_screen.dart';
 import '../features/podcast/podcast_models.dart';
 import '../features/podcast/screens/podcast_discovery_screen.dart';
 import '../features/podcast/screens/podcast_preview_screen.dart';
@@ -55,7 +42,6 @@ import '../screens/review_difficult_practice_screen.dart';
 import '../screens/bookmark_review_screen.dart';
 import '../screens/sentence_detail_screen.dart';
 import '../screens/pdf_preview_screen.dart';
-import '../features/user_sync/screens/user_sync_settings_screen.dart';
 import '../screens/favorite_vocabulary_review_screen.dart';
 import '../screens/dictionary_lookup_screen.dart';
 import '../screens/activity_calendar_screen.dart';
@@ -73,21 +59,11 @@ final rootRouteObserver = RouteTransitionObserver();
 abstract class AppRoutes {
   static const collections = '/collections';
 
-  /// 发现资源列表和合集详情留在资源库主导航壳中的路径。
-  static const discoverResources = CommunityCollectionRoutes.discoverResources;
+  /// 发现资源直接进入德语播客分级搜索与订阅页。
+  static const discoverResources = podcastSubscribe;
   static const study = '/study';
   static const favorites = '/favorites';
   static const settings = '/settings';
-  static const login = '/login';
-  static const emailSignIn = '/login/email';
-  static const checkEmail = '/login/check-email';
-
-  /// 隐藏的邮箱密码登录入口（App Store / Google Play 审核员专用）。
-  static const passwordSignIn = '/login/password';
-  static const account = '/account';
-  static const englishLevel = '/english-level';
-  static const levelAssessment = '/level-assessment';
-
   /// Podcast 搜索与订阅统一页，位于资源库主导航壳中。
   static const podcastSubscribeSegment = 'podcast-subscribe';
   static const podcastSubscribe = '$collections/$podcastSubscribeSegment';
@@ -101,10 +77,6 @@ abstract class AppRoutes {
   /// 合集详情页路径
   static String collectionDetail(String collectionId) =>
       '/collections/$collectionId';
-
-  /// 发现资源中的公开合集详情页路径。
-  static String discoverCollection(String remoteId) =>
-      CommunityCollectionRoutes.discoverCollection(remoteId);
 
   /// 学习计划页路径
   /// [autoStart] 为 true 时进入后自动弹出学习任务
@@ -190,9 +162,6 @@ abstract class AppRoutes {
   /// 音频详情页路径段（挂在计划页之下的相对子路由）
   static const audioDetailSegment = 'audio-detail';
 
-  /// 多端同步设置页
-  static const userSyncSettings = '/user-sync-settings';
-
   /// 收藏词汇（单词+意群）调度式复习页路径
   static const favoriteVocabularyReview = '/favorite-vocabulary-review';
 
@@ -211,9 +180,6 @@ abstract class AppRoutes {
 
   /// Onboarding 问卷页路径（仅首启新用户访问）
   static const onboardingSurvey = '/onboarding/survey';
-
-  /// 订阅计划介绍 / 购买页（Paywall）
-  static const paywall = '/paywall';
 
   /// 在「当前路由位置之下」push 一个嵌套路由子页。
   ///
@@ -336,6 +302,19 @@ GoRoute _audioDetailRoute() => GoRoute(
   },
 );
 
+/// 已移除功能的旧路径：统一重定向到设置页。
+const _removedFeatureRoutes = <String>{
+  '/login',
+  '/login/email',
+  '/login/check-email',
+  '/login/password',
+  '/account',
+  '/paywall',
+  '/user-sync-settings',
+  '/english-level',
+  '/level-assessment',
+};
+
 /// GoRouter Provider（keepAlive，不可 invalidate）
 final appRouterProvider = Provider<GoRouter>((ref) {
   final analyticsService = ref.read(analyticsServiceProvider);
@@ -348,25 +327,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: AppRoutes.study,
     observers: [rootRouteObserver, AnalyticsObserver(analyticsService)],
     redirect: (context, state) {
-      final isAuthenticated = ref.read(isAuthenticatedProvider);
-      final isAuthRoute =
-          state.uri.path == AppRoutes.login ||
-          state.uri.path == AppRoutes.emailSignIn ||
-          state.uri.path == AppRoutes.checkEmail ||
-          state.uri.path == AppRoutes.passwordSignIn;
-      if (isAuthenticated && isAuthRoute) {
-        return AppRoutes.settings;
+      final path = state.uri.path;
+      // 已移除功能的旧链接统一回到有效页面，避免深链落到未匹配路由。
+      if (path == '/collections/discover' ||
+          path.startsWith('/collections/discover/')) {
+        return AppRoutes.discoverResources;
       }
-      if (!isAuthenticated && state.uri.path == AppRoutes.account) {
-        return AppRoutes.settings;
-      }
+      if (_removedFeatureRoutes.contains(path)) return AppRoutes.settings;
       // /onboarding/survey 自身路径必须早返，否则在拦截路径上产生死循环
-      if (state.uri.path == AppRoutes.onboardingSurvey) return null;
+      if (path == AppRoutes.onboardingSurvey) return null;
       // 首启新用户、未完成且未学习过 → 强制进入问卷
       if (ref.read(shouldShowSurveyProvider)) {
         return AppRoutes.onboardingSurvey;
       }
-      if (state.uri.path == '/') return AppRoutes.study;
+      if (path == '/') return AppRoutes.study;
       return null;
     },
     routes: [
@@ -381,26 +355,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const LibraryScreen(),
                 routes: [
                   _pdfPreviewRoute(),
-                  // 发现页属于资源库入口流程，留在 branch-0 内以持续显示主导航。
-                  GoRoute(
-                    path: CommunityCollectionRoutes.discoverSegment,
-                    builder: (context, state) =>
-                        const DiscoverCommunityCollectionsScreen(),
-                    routes: [
-                      GoRoute(
-                        path: ':remoteId',
-                        builder: (context, state) {
-                          final remoteId = state.pathParameters['remoteId'];
-                          if (remoteId == null) {
-                            return const _RestoredRoutePopper();
-                          }
-                          return CommunityCollectionDetailScreen(
-                            remoteId: remoteId,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
                   // Podcast 搜索和单集预览共用资源库 branch，保持主导航可见。
                   GoRoute(
                     path: AppRoutes.podcastSubscribeSegment,
@@ -582,69 +536,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(
-        path: AppRoutes.userSyncSettings,
-        builder: (context, state) => const UserSyncSettingsScreen(),
-      ),
       // Onboarding 问卷（首启新用户全屏，无 tab bar / 不可返回）
       GoRoute(
         path: AppRoutes.onboardingSurvey,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const OnboardingSurveyScreen(),
-      ),
-      // 账号与登录流程（全屏）
-      GoRoute(
-        path: AppRoutes.login,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.emailSignIn,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
-          final extra = state.extra;
-          final email = extra is String ? extra : '';
-          return EmailSignInScreen(initialEmail: email);
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.checkEmail,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
-          final extra = state.extra;
-          final email = extra is String ? extra : '';
-          return CheckEmailScreen(email: email);
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.passwordSignIn,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const PasswordSignInScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.englishLevel,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const EnglishLevelScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.levelAssessment,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) {
-          final source = state.extra;
-          return LevelAssessmentScreen(
-            source: source is AssessmentSource ? source : AssessmentSource.user,
-          );
-        },
-      ),
-      GoRoute(
-        path: AppRoutes.account,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const AccountScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.paywall,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const PaywallScreen(),
       ),
       // 收藏句子复习（全屏）
       GoRoute(
@@ -678,24 +574,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.reviewStatistics,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const ReviewStatisticsScreen(),
-      ),
-      // 兼容已发出的旧发现页链接，统一导向资源库主导航壳内的新路径。
-      GoRoute(
-        path: CommunityCollectionRoutes.legacyDiscover,
-        redirect: (context, state) =>
-            state.uri.path == CommunityCollectionRoutes.legacyDiscover
-            ? AppRoutes.discoverResources
-            : null,
-        routes: [
-          GoRoute(
-            path: ':remoteId',
-            redirect: (context, state) {
-              final remoteId = state.pathParameters['remoteId'];
-              if (remoteId == null) return AppRoutes.discoverResources;
-              return AppRoutes.discoverCollection(remoteId);
-            },
-          ),
-        ],
       ),
       // 兼容旧版全屏 Podcast 搜索和预览链接，统一导向主导航壳内的新路径。
       GoRoute(

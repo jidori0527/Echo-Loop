@@ -4,7 +4,6 @@ import '../../models/audio_item.dart';
 import '../../providers/audio_library_provider.dart';
 import '../../services/app_logger.dart';
 import '../audio_import/audio_import_provider.dart';
-import '../community_collections/download/community_download_notifier.dart';
 import 'media_readiness.dart';
 import 'media_readiness_provider.dart';
 import 'media_readiness_resolver.dart';
@@ -20,27 +19,6 @@ abstract interface class MediaProvisioner {
 
   /// 启动下载。进度与结果通过对应下载器的状态回流到 [mediaReadinessProvider]。
   Future<void> provision(AudioItem item);
-}
-
-/// 社区合集：音频与字幕由社区下载器一并获取。
-class CommunityMediaProvisioner implements MediaProvisioner {
-  CommunityMediaProvisioner(this._ref);
-
-  final Ref _ref;
-
-  @override
-  bool handles(AudioItem item) => isCommunityMediaItem(item);
-
-  @override
-  Future<void> provision(AudioItem item) async {
-    final result = await _ref
-        .read(communityDownloadProvider.notifier)
-        .start(audioItemId: item.id, displayName: item.name);
-    AppLogger.log(
-      _logTag,
-      'community provision id=${item.id} result=${result.name}',
-    );
-  }
 }
 
 /// 播客单集：仅下载音频。字幕需要用户手动转录，暂不自动获取（待后端字幕基础设施就绪后再开放）。
@@ -100,6 +78,5 @@ class MediaEnsurer {
 
 @Riverpod(keepAlive: true)
 MediaEnsurer mediaEnsurer(Ref ref) => MediaEnsurer(ref, [
-  CommunityMediaProvisioner(ref),
   PodcastMediaProvisioner(ref),
 ]);

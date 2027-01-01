@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../../models/collection.dart';
-import '../cloud_drive/cloud_drive_sync_key.dart';
 import '../podcast/podcast_sync_key.dart';
 
 /// 合集在手动排序中的稳定标识。
@@ -31,15 +30,12 @@ final class CollectionOrderKey {
   static String _derive(Collection collection) {
     final sourceKey = switch (collection.source) {
       CollectionSource.local => null,
-      CollectionSource.community => collection.remoteId?.toLowerCase(),
+      CollectionSource.community => null,
+      CollectionSource.cloudDrive => null,
       CollectionSource.podcast => PodcastSyncKey.derive(
         inputUrl: collection.podcastInputUrl,
         feedUrl: collection.podcastFeedUrl,
       )?.value,
-      CollectionSource.cloudDrive => switch (collection.cloudFolder) {
-        final folder? => CloudDriveSyncKey.of(folder),
-        null => null,
-      },
     };
     if (sourceKey == null) return '$_localPrefix${collection.id}';
     final digest = sha256.convert(

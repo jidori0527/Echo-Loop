@@ -1,9 +1,10 @@
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Session;
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
 
@@ -11,8 +12,7 @@ import 'package:echo_loop/models/speech_practice_models.dart';
 import 'package:echo_loop/models/retell_review_evaluation.dart';
 import 'package:echo_loop/models/rating_thresholds.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_identity.dart';
+import 'package:echo_loop/features/ai_support/entitlement_provider.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart';
 import 'package:echo_loop/providers/retell_recording_controller_provider.dart';
 import 'package:echo_loop/services/sentence_ai_api_client.dart';
@@ -668,7 +668,7 @@ void main() {
       required SentenceAiApiClient client,
       ListenRepeatTranscriptionClient? transcriptionClient,
       bool pro = false,
-      Session? session,
+      SelfHostedSession? session,
       void Function(String context)? onQuotaDivergence,
     }) {
       final container = ProviderContainer(
@@ -687,10 +687,7 @@ void main() {
             _TestReviewAudioPreparer(),
           ),
           supabaseSessionProvider.overrideWithValue(
-            AsyncData<Session?>(session),
-          ),
-          subscriptionIdentityProvider.overrideWithValue(
-            SubscriptionIdentity.anonymous,
+            AsyncData<SelfHostedSession?>(session),
           ),
           subscriptionEntitlementOverride(pro: pro),
           entitlementQuotaDivergenceHandlerProvider.overrideWithValue(

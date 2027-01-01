@@ -9,10 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:echo_loop/features/onboarding_survey/data/onboarding_survey_storage.dart';
-import 'package:echo_loop/features/onboarding_survey/data/user_onboarding_sync_service.dart';
 import 'package:echo_loop/features/onboarding_survey/models/onboarding_question.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart';
-import 'package:echo_loop/features/onboarding_survey/providers/user_onboarding_sync_provider.dart';
 import 'package:echo_loop/features/onboarding_survey/screens/onboarding_survey_screen.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/models/speech_practice_models.dart';
@@ -23,17 +21,6 @@ import 'package:echo_loop/services/speech_permission_service.dart';
 import 'package:echo_loop/theme/app_theme.dart';
 
 import '../../../helpers/mock_providers.dart';
-
-class _NoopOnboardingSync implements OnboardingSync {
-  @override
-  Future<void> onAppResumed() async {}
-
-  @override
-  Future<void> onLocalAnswersChanged() async {}
-
-  @override
-  Future<void> onSessionChanged({required bool isSignedIn}) async {}
-}
 
 class _FakeNotificationReporter implements NotificationPermissionReporter {
   _FakeNotificationReporter({this.grant = true, this.throwOnRequest = false});
@@ -133,7 +120,6 @@ Widget _wrap({
       initialOnboardingCompletedProvider.overrideWithValue(
         initialOnboardingCompleted,
       ),
-      onboardingSyncProvider.overrideWithValue(_NoopOnboardingSync()),
       analyticsOverride(),
       notificationPermissionReporterProvider.overrideWithValue(
         notificationReporter,

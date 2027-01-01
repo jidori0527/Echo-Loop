@@ -1,4 +1,3 @@
-import 'package:echo_loop/features/daily_goal_check_in/providers/daily_check_in_share_provider.dart';
 
 import 'dart:async';
 
@@ -135,7 +134,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: dedupeOverrides([
-          dailyShareUserIdProvider.overrideWithValue(null),
           appDatabaseProvider.overrideWithValue(database),
           localStartupProvider.overrideWith(_PendingStartupController.new),
         ]),
@@ -186,7 +184,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: dedupeOverrides([
-          dailyShareUserIdProvider.overrideWithValue(null),
           appDatabaseProvider.overrideWithValue(database),
           localStartupProvider.overrideWith(_PendingStartupController.new),
           mediaPlaybackProvider.overrideWith(() => mediaPlayback),
@@ -242,7 +239,6 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: dedupeOverrides([
-          dailyShareUserIdProvider.overrideWithValue(null),
           appDatabaseProvider.overrideWithValue(database),
           localStartupProvider.overrideWith(_PendingStartupController.new),
           mediaPlaybackProvider.overrideWith(() => mediaPlayback),

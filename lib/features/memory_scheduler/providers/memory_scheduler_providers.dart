@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../database/providers.dart';
-import '../../user_sync/providers/favorite_sync_providers.dart';
 import '../adapters/fsrs/fsrs_memory_model_adapter.dart';
 import '../application/default_memory_scheduler.dart';
 import '../application/memory_model_registry.dart';
@@ -43,10 +42,7 @@ final memoryModelRegistryProvider = Provider<MemoryModelRegistry>((ref) {
 final memoryScheduleRepositoryProvider = Provider<MemoryScheduleRepository>((
   ref,
 ) {
-  return DriftMemoryScheduleRepository(
-    ref.watch(appDatabaseProvider),
-    reviewListener: ref.watch(favoriteReviewSyncOutboxProvider),
-  );
+  return DriftMemoryScheduleRepository(ref.watch(appDatabaseProvider));
 });
 
 /// 调度 ID 的生产生成器。

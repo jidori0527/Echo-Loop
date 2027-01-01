@@ -11,10 +11,7 @@ import '../features/usage/usage_event.dart';
 import '../features/remote_config/remote_config_providers.dart';
 import '../features/remote_config/study_tab_banner.dart';
 import '../features/study_tab_banner/study_tab_banner_dismissals.dart';
-import '../features/subscription/providers/subscription_availability.dart';
-import '../features/subscription/widgets/feature_gate.dart' show openPaywall;
 import '../features/usage/usage_providers.dart';
-import '../features/user_sync/widgets/user_sync_entry.dart';
 import '../services/runtime_endpoint_router.dart';
 import '../database/daos/stage_completion_dao.dart';
 import '../database/enums.dart';
@@ -275,7 +272,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
       flows: flows,
       child: Scaffold(
         appBar: AppBar(
-          title: UserSyncShortcutTitle(title: l10n.studyTasks),
+          title: Text(l10n.studyTasks),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: AppSpacing.s),
@@ -1053,12 +1050,7 @@ class _StudyTabBannerSlot extends ConsumerWidget {
     final banners = ref.watch(
       remoteConfigProvider.select((config) => config.studyTabBanners),
     );
-    final canSubscribe = ref.watch(subscriptionAvailabilityProvider);
     for (final banner in banners) {
-      // 不支持订阅的平台打不开订阅页，跳过订阅类横幅。
-      if (banner.action == StudyTabBannerAction.openPaywall && !canSubscribe) {
-        continue;
-      }
       final dismissal = studyTabBannerDismissalsProvider(banner.id);
       if (banner.forceShow || !ref.watch(dismissal)) {
         return _buildBanner(context, ref, banner);
@@ -1086,20 +1078,11 @@ class _StudyTabBannerSlot extends ConsumerWidget {
         title: translation.title,
         subtitle: translation.subtitle,
         onOpen: () async {
-          if (banner.action == StudyTabBannerAction.openPaywall) {
-            await openPaywall(context, ref);
-            return;
-          }
           if (path == null || !isValidStudyTabBannerPath(path)) return;
           final uri = runtimeEndpointRouter.apiUri(path);
           if (uri.origin !=
               Uri.parse(runtimeEndpointRouter.apiBaseUrl).origin) {
             return;
-          }
-          if (id == StudyTabBanner.joinCommunityId) {
-            ref
-                .read(analyticsServiceProvider)
-                .track(Events.communityInviteTapped);
           }
           await launchUrl(uri);
         },

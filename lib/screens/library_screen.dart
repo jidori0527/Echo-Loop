@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/user_sync/widgets/user_sync_entry.dart';
 import '../models/collection.dart';
 import '../providers/new_user_guide_provider.dart';
 import '../providers/collection_provider.dart';
@@ -96,8 +95,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   onCancel: _exitSearch,
                 )
               : AppBar(
-                  // 双击标题触发同步（快捷方式），同步进行中显示旋转图标。
-                  title: UserSyncShortcutTitle(title: l10n.myLibrary),
+                  title: Text(l10n.myLibrary),
                   actions: _buildActions(l10n, stepCreateCollection),
                 ),
           // 搜索结果与合集列表共用 IndexedStack：仅在需要时挂载结果页，避免无关过滤计算。

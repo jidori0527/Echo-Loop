@@ -19,7 +19,6 @@ import '../../providers/audio_library_provider.dart';
 import '../../providers/collection_provider.dart';
 import '../../services/app_logger.dart';
 import '../../services/refresh_coordinator.dart';
-import '../user_sync/providers/user_sync_providers.dart';
 import 'anti_bot_detector.dart';
 import 'podcast_feed_parser.dart';
 import 'podcast_models.dart';
@@ -53,8 +52,6 @@ PodcastRepository podcastRepository(Ref ref) {
   return PodcastRepository(
     ref,
     database: () => ref.read(appDatabaseProvider),
-    persist: (collection) =>
-        ref.read(userSyncServiceProvider).subscribePodcast(collection),
   );
 }
 
@@ -63,7 +60,6 @@ class PodcastRepository {
   final Dio _dio;
   final PodcastUrlResolver _urlResolver;
   final PodcastFeedParser _feedParser;
-  final Future<void> Function(Collection)? _persist;
   final AppDatabase Function()? _database;
 
   final RefreshCoordinator<String, void> _refresh;
@@ -74,7 +70,6 @@ class PodcastRepository {
     PodcastUrlResolver? urlResolver,
     PodcastFeedParser? feedParser,
     RefreshCoordinator<String, void>? refreshCoordinator,
-    this._persist,
     this._database,
   }) : _dio = dio ?? Dio(),
        _urlResolver = urlResolver ?? PodcastUrlResolver(dio: dio),
@@ -134,13 +129,9 @@ class PodcastRepository {
       podcastFeedUrl: feedUrl,
     );
 
-    if (_persist != null) {
-      await _persist(collection);
-    } else {
-      await _ref
-          .read(collectionListProvider.notifier)
-          .createPodcastCollection(collection);
-    }
+    await _ref
+        .read(collectionListProvider.notifier)
+        .createPodcastCollection(collection);
 
     AppLogger.log(
       'PodcastSubscription',

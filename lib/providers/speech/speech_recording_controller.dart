@@ -24,7 +24,10 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/subscription/models/ai_quota_rejection.dart';
+import '../../features/auth/providers/auth_providers.dart';
+import '../../features/ai_support/ai_quota_rejection.dart';
+import '../../features/ai_support/entitlement_provider.dart';
+import '../../features/ai_support/entitlement_state.dart';
 
 import '../../models/speech_practice_models.dart';
 import '../german_region_provider.dart';

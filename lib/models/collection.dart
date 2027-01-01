@@ -1,5 +1,3 @@
-import '../features/community_collections/models/community_collection_models.dart';
-
 /// 合集来源。
 ///
 /// 决定 UI（社区 badge、菜单裁剪）与业务流程（enroll / remove / sync）。
@@ -52,6 +50,17 @@ enum CollectionItemOrderMode {
 
 /// 用完整的目录身份区分不同服务商或账号下的同名目录。
 typedef CloudFolder = ({String provider, String accountId, String path});
+
+/// 旧版社区合集遗留的 CEFR 难度范围（仅用于读取历史本地数据）。
+class DifficultyRange {
+  const DifficultyRange({this.minCode, this.maxCode});
+
+  factory DifficultyRange.fromCodes(String? minCode, String? maxCode) =>
+      DifficultyRange(minCode: minCode, maxCode: maxCode);
+
+  final String? minCode;
+  final String? maxCode;
+}
 
 /// 合集数据模型
 ///

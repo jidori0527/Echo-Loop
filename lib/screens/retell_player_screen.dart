@@ -16,9 +16,8 @@ import 'package:go_router/go_router.dart';
 import '../database/enums.dart';
 import '../models/practice_completion_result.dart';
 import '../features/auth/sign_in_required_dialog.dart';
-import '../features/subscription/models/premium_feature.dart';
-import '../features/subscription/widgets/ai_quota_exceeded_dialog.dart';
-import '../features/subscription/widgets/feature_gate.dart' show openPaywall;
+import '../features/ai_support/premium_feature.dart';
+import '../features/ai_support/ai_quota_exceeded_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/audio_library_provider.dart';
 import '../widgets/common/playback_controls.dart';
@@ -39,7 +38,6 @@ import '../providers/media_engine/media_engine_provider.dart';
 import '../providers/media_engine/media_sense_group_range_playback.dart';
 import '../providers/new_user_guide_provider.dart';
 import '../features/auth/providers/auth_providers.dart';
-import '../features/rating_prompt/rating_prompt_providers.dart';
 import '../providers/sentence_ai_prewarm.dart';
 import '../providers/sentence_translation_provider.dart';
 import '../widgets/common/recording_button.dart' show RecordingButtonMode;
@@ -562,11 +560,6 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
     }
   }
 
-  /// 额度用尽引导订阅（平台是否支持订阅由 openPaywall 内部兜底）。
-  Future<void> _openRetellReviewPaywall() async {
-    if (!mounted) return;
-    await openPaywall(context, ref);
-  }
 
   Future<void> _openRetellReviewSheet() async {
     if (_isShowingReviewSheet || !mounted) return;
@@ -583,7 +576,6 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
         preview: ref.read(retellRecordingPreviewProvider),
         onBeforePlayback: _takeOverForAiReview,
         onRetry: _retryReviewEvaluation,
-        onUpgrade: _openRetellReviewPaywall,
         onSignIn: _showRetellReviewSignInDialog,
       );
     } finally {
@@ -1282,9 +1274,6 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
                 null,
                 isFreePlay: true,
               );
-          await recordRatingTaskCompletion(
-            () => ref.read(ratingPromptTaskCompletionStoreProvider),
-          );
           await _exit(result: PracticeCompletionResult.completed);
         },
       );
@@ -1327,9 +1316,6 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
       await ref
           .read(learningProgressProvider.notifier)
           .completeCurrentSubStage(widget.audioItemId);
-      await recordRatingTaskCompletion(
-        () => ref.read(ratingPromptTaskCompletionStoreProvider),
-      );
       await _exit(result: PracticeCompletionResult.completed);
     } else {
       // 关闭弹窗 → 留在页面，恢复页面级学习计时。

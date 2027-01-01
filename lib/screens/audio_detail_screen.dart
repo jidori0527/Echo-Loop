@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../features/community_collections/models/community_collection_models.dart';
-import '../features/community_collections/widgets/community_difficulty_badge.dart';
-import '../features/community_collections/widgets/community_key_vocabulary_section.dart';
 import '../l10n/app_localizations.dart';
 import '../models/audio_item.dart';
-import '../models/media_tag.dart';
 import '../services/subtitle_parser.dart';
 import '../theme/app_theme.dart';
 import '../theme/list_item_text_styles.dart';
+import '../utils/german_difficulty_analyzer.dart';
 import '../widgets/audio_info_chip.dart';
 import '../widgets/dictionary/dictionary_panel_host.dart';
+import '../widgets/german_cefr_badge.dart';
 
 /// 音频详情页：展示单个音频的完整描述、难度、标签、关键词汇与基础元信息。
 ///
@@ -75,8 +73,6 @@ class AudioDetailScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (audioItem.isCommunity)
-                      CommunityKeyVocabularySection(audioItemId: audioItem.id),
                   ],
                 ),
               ),
@@ -90,7 +86,7 @@ class AudioDetailScreen extends StatelessWidget {
   /// 名称、元信息、难度与标签；没有数据的行不占位。
   Widget _buildSummaryCard(BuildContext context) {
     final theme = Theme.of(context);
-    final difficulty = CommunityDifficulty.fromCode(audioItem.difficulty);
+    final difficulty = GermanCefrLevel.fromCode(audioItem.difficulty);
     final metaChips = _buildMetaChips(AppLocalizations.of(context)!);
     return _DetailCard(
       child: Column(
@@ -109,17 +105,9 @@ class AudioDetailScreen extends StatelessWidget {
               children: metaChips,
             ),
           ],
-          if (difficulty != null || audioItem.communityTags.isNotEmpty) ...[
+          if (difficulty != null) ...[
             const SizedBox(height: 12),
-            Wrap(
-              spacing: AppSpacing.s,
-              runSpacing: AppSpacing.s,
-              children: [
-                if (difficulty != null)
-                  CommunityDifficultyBadge(difficulty: difficulty),
-                for (final tag in audioItem.communityTags) _TagBadge(tag: tag),
-              ],
-            ),
+            GermanCefrBadge(level: difficulty),
           ],
         ],
       ),
@@ -163,32 +151,6 @@ class _DetailCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.m),
         child: child,
-      ),
-    );
-  }
-}
-
-/// 内容标签，尺寸与难度徽章一致。
-class _TagBadge extends StatelessWidget {
-  final MediaTag tag;
-
-  const _TagBadge({required this.tag});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        tag.nameFor(Localizations.localeOf(context).toLanguageTag()),
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onSecondaryContainer,
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }

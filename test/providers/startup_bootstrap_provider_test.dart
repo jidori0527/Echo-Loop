@@ -90,7 +90,6 @@ void main() {
     await tester.pump();
 
     expect(bootstrapper.thirdPartyCalls, 1);
-    expect(bootstrapper.supabaseUrls, ['https://china.supabase.test']);
     expect(find.text('third-ready'), findsOneWidget);
   });
 
@@ -117,12 +116,6 @@ Widget _host({
     overrides: dedupeOverrides([
       startupBootstrapperProvider.overrideWithValue(bootstrapper),
       userRegionBootstrapProvider.overrideWith((ref) => regionFuture),
-      supabaseUrlForThisRunProvider.overrideWith((ref) async {
-        final userRegion = await ref.watch(userRegionBootstrapProvider.future);
-        return userRegion.isChinaUser
-            ? 'https://china.supabase.test'
-            : 'https://global.supabase.test';
-      }),
     ]),
     child: MaterialApp(
       home: Consumer(
@@ -175,7 +168,6 @@ class _FakeBootstrapper implements StartupBootstrapper {
   final bool revenueCatReady;
   int localCalls = 0;
   int thirdPartyCalls = 0;
-  final supabaseUrls = <String?>[];
 
   @override
   Future<StartupReport> initializeLocal() async {
@@ -187,11 +179,8 @@ class _FakeBootstrapper implements StartupBootstrapper {
   }
 
   @override
-  Future<ThirdPartyStartupReport> initializeThirdParty({
-    required String? supabaseUrl,
-  }) async {
+  Future<ThirdPartyStartupReport> initializeThirdParty() async {
     thirdPartyCalls += 1;
-    supabaseUrls.add(supabaseUrl);
     return ThirdPartyStartupReport(
       issues: [],
       isSupabaseReady: false,

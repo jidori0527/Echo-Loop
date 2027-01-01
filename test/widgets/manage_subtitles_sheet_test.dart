@@ -18,8 +18,7 @@ import 'package:echo_loop/providers/learning_session/learning_session_provider.d
 import 'package:echo_loop/providers/learning_session/blind_listen_player_provider.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:echo_loop/providers/transcription_task_provider.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_availability.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'package:echo_loop/services/app_logger.dart';
 import 'package:echo_loop/services/transcription_api_client.dart';
 import 'package:echo_loop/utils/app_data_dir.dart';
@@ -28,7 +27,6 @@ import 'package:echo_loop/widgets/manage_subtitles_sheet.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../helpers/svg_icon_finder.dart';
@@ -107,21 +105,8 @@ bool _isOptionSelected(String title) {
 }
 
 void main() {
-  Session signedInSession() {
-    final user = User(
-      id: 'user-1',
-      appMetadata: const {'provider': 'email'},
-      userMetadata: const {},
-      aud: 'authenticated',
-      email: 'learner@example.com',
-      createdAt: '2026-06-12T00:00:00.000Z',
-    );
-    return Session(
-      accessToken: 'token',
-      tokenType: 'bearer',
-      user: user,
-      refreshToken: 'refresh',
-    );
+  SelfHostedSession signedInSession() {
+    return SelfHostedSession(accessToken: 'token');
   }
 
   group('ManageSubtitlesSheet', () {
@@ -129,7 +114,7 @@ void main() {
     Widget buildSheet(
       AudioItem audioItem, {
       LearningProgressState? progressState,
-      Session? session,
+      SelfHostedSession? session,
       AppSettingsState appSettingsState = const AppSettingsState(
         locale: Locale('en'),
       ),
@@ -182,7 +167,7 @@ void main() {
             (ref) => createTestTranscriptionApiClient(),
           ),
           supabaseSessionProvider.overrideWithValue(
-            AsyncData<Session?>(session),
+            AsyncData<SelfHostedSession?>(session),
           ),
           // 已登录用户视为已解锁（Pro），使转录机制测试不被额度闸拦截。
           subscriptionEntitlementOverride(pro: subscriptionPro),
@@ -456,7 +441,6 @@ void main() {
             extraOverrides: [
               sharedPreferencesProvider.overrideWithValue(prefs),
               transcriptionTaskManagerProvider.overrideWith(() => manager),
-              subscriptionAvailabilityProvider.overrideWithValue(true),
             ],
           ),
         );

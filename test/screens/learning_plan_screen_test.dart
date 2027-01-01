@@ -6,8 +6,6 @@ import 'package:echo_loop/models/intensive_listen_settings.dart';
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
 import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
 import 'package:echo_loop/features/audio_import/audio_import_service.dart';
-import 'package:echo_loop/features/cloud_drive/cloud_failure.dart';
-import 'package:echo_loop/features/cloud_drive/cloud_source.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,8 +14,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:echo_loop/features/community_collections/download/community_download_notifier.dart';
-import 'package:echo_loop/features/community_collections/download/download_progress.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart';
@@ -50,7 +46,7 @@ import 'package:echo_loop/widgets/listen_and_repeat/listen_and_repeat_briefing_s
     show ListenAndRepeatBriefingSheet;
 import 'package:echo_loop/widgets/intensive_listen/intensive_listen_briefing_sheet.dart'
     show IntensiveListenBriefingSheet;
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -151,28 +147,6 @@ Future<void> _pumpUntilFound(WidgetTester tester, Finder finder) async {
   expect(finder, findsOneWidget);
 }
 
-class _UnauthorizedSource extends Fake implements CloudSource {
-  @override
-  Future<void> authorize(String accountId) async =>
-      throw CloudFailure.authorization;
-}
-
-class _UnauthorizedDrive extends Fake implements AudioImportService {
-  final urls = <String>[];
-
-  @override
-  Future<DownloadedAudio> downloadEpisodeToSandbox({
-    required String url,
-    required String displayName,
-    String? enclosureType,
-    CancelToken? cancelToken,
-    AudioImportProgressCallback? onProgress,
-  }) async {
-    urls.add(url);
-    throw CloudFailure.authorization;
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -219,22 +193,8 @@ void main() {
     wordCount: 50,
   );
 
-  Session signedInSession() {
-    final user = User(
-      id: 'user-1',
-      appMetadata: const {'provider': 'email'},
-      userMetadata: const {},
-      aud: 'authenticated',
-      email: 'learner@example.com',
-      createdAt: '2026-06-12T00:00:00.000Z',
-    );
-    return Session(
-      accessToken: 'token',
-      tokenType: 'bearer',
-      user: user,
-      refreshToken: 'refresh',
-    );
-  }
+  SelfHostedSession signedInSession() =>
+      SelfHostedSession(accessToken: 'token');
 
   /// 创建测试用句子列表（模拟字幕加载后的 LP 状态）
   List<Sentence> createTestSentences({int count = 5}) {
@@ -875,7 +835,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('community_difficulty_badge')),
+        find.byKey(const Key('german_cefr_badge')),
         findsOneWidget,
       );
     });
@@ -884,7 +844,7 @@ void main() {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('community_difficulty_badge')), findsNothing);
+      expect(find.byKey(const Key('german_cefr_badge')), findsNothing);
     });
 
     testWidgets('点击进度卡片进入音频详情页', (tester) async {
@@ -1652,7 +1612,7 @@ void main() {
             ),
             learningSessionProvider.overrideWith(() => TestLearningSession()),
             supabaseSessionProvider.overrideWithValue(
-              AsyncData<Session?>(signedInSession()),
+              AsyncData<SelfHostedSession?>(signedInSession()),
             ),
             // 已登录用户视为已解锁（Pro），转录机制测试不被额度闸拦截。
             subscriptionEntitlementOverride(),
@@ -2631,14 +2591,14 @@ void main() {
       id: 'test-1',
       name: 'Puma at Large',
       addedDate: DateTime(2026, 10, 31),
-      remoteAudioId: 'remote-file-1',
+      podcastEnclosureUrl: 'https://cdn.example.com/puma.mp3',
     );
 
     testWidgets('未就绪时只显示占位页，不加载学习内容，并自动发起下载', (tester) async {
       final readiness = StateProvider<MediaReadiness>(
         (ref) => const MediaNotDownloaded(),
       );
-      final community = _RecordingCommunityDownload();
+      final downloads = _RecordingPodcastDownload();
 
       await tester.pumpWidget(
         createTestWidget(
@@ -2646,14 +2606,14 @@ void main() {
           extraOverrides: [
             mediaReadinessProvider(notDownloaded.id)
                 .overrideWith((ref) => ref.watch(readiness)),
-            communityDownloadProvider.overrideWith(() => community),
+            podcastDownloadControllerProvider.overrideWith(() => downloads),
           ],
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('media_preparing_retry')), findsOneWidget);
-      expect(community.startedIds, [notDownloaded.id]);
+      expect(downloads.startedIds, [notDownloaded.id]);
     });
 
     testWidgets('下载中显示占位页进度，就绪后切换为正常计划页并加载学习内容', (tester) async {
@@ -2667,8 +2627,8 @@ void main() {
           extraOverrides: [
             mediaReadinessProvider(notDownloaded.id)
                 .overrideWith((ref) => ref.watch(readiness)),
-            communityDownloadProvider.overrideWith(
-              () => _RecordingCommunityDownload(),
+            podcastDownloadControllerProvider.overrideWith(
+              () => _RecordingPodcastDownload(),
             ),
           ],
         ),
@@ -2687,52 +2647,8 @@ void main() {
       expect(find.byKey(const Key('media_preparing_retry')), findsNothing);
     });
 
-    testWidgets('网盘未授权时直接连接，取消后可手动重连，重试不循环弹窗', (tester) async {
-      const url = 'cloud://baidu/1/2.mp3';
-      final drive = _UnauthorizedDrive();
-      await tester.pumpWidget(
-        createTestWidget(
-          audioItem: AudioItem(
-            id: 'test-1',
-            name: 'Test',
-            addedDate: DateTime(2026),
-            podcastEnclosureUrl: url,
-          ),
-          extraOverrides: [
-            audioImportServiceProvider.overrideWithValue(drive),
-            cloudSourcesProvider.overrideWithValue({
-              'baidu': _UnauthorizedSource(),
-            }),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
-      expect(find.byKey(const Key('media_preparing_retry')), findsNothing);
-      expect(
-        find.textContaining('Podcast episode download failed'),
-        findsNothing,
-      );
-      await tester.tap(find.byIcon(Icons.close_rounded));
-      await tester.pumpAndSettle();
-      expect(drive.urls, [url]);
-      await tester.tap(find.text('Connect Baidu Netdisk'));
-      await tester.pumpAndSettle();
-      Navigator.pop(tester.element(find.byType(BottomSheet)), true);
-      await tester.pumpAndSettle();
-      expect(drive.urls, [url, url]);
-      expect(find.byType(BottomSheet), findsNothing);
-    });
-
     testWidgets('下载失败显示错误并支持重试再次发起下载', (tester) async {
-      final failed = DownloadFailed(
-        audioItemId: notDownloaded.id,
-        displayName: notDownloaded.name,
-        error: 'network',
-      );
-      final community = _RecordingCommunityDownload(
-        initial: {notDownloaded.id: failed},
-      );
+      final downloads = _RecordingPodcastDownload();
 
       await tester.pumpWidget(
         createTestWidget(
@@ -2740,7 +2656,7 @@ void main() {
           extraOverrides: [
             mediaReadinessProvider(notDownloaded.id)
                 .overrideWith((ref) => const MediaFailed('network')),
-            communityDownloadProvider.overrideWith(() => community),
+            podcastDownloadControllerProvider.overrideWith(() => downloads),
           ],
         ),
       );
@@ -2750,33 +2666,27 @@ void main() {
         find.textContaining('Puma at Large download failed, please retry'),
         findsOneWidget,
       );
-      expect(community.startedIds, isEmpty);
+      expect(downloads.startedIds, isEmpty);
 
       await tester.tap(find.byKey(const Key('media_preparing_retry')));
       await tester.pumpAndSettle();
 
-      expect(community.startedIds, [notDownloaded.id]);
+      expect(downloads.startedIds, [notDownloaded.id]);
     });
   });
 }
 
-/// 记录下载启动请求；由测试决定初始状态，启动后进入下载中。
-class _RecordingCommunityDownload extends CommunityDownload {
-  _RecordingCommunityDownload({this.initial = const {}});
-
-  final Map<String, DownloadProgress> initial;
+/// 记录下载启动请求的播客下载控制器替身。
+class _RecordingPodcastDownload extends PodcastDownloadController {
   final List<String> startedIds = [];
 
   @override
-  Map<String, DownloadProgress> build() => initial;
+  Map<String, AudioImportState> build() => const {};
 
   @override
-  Future<StartResult> start({
-    required String audioItemId,
-    required String displayName,
-  }) async {
-    startedIds.add(audioItemId);
-    return StartResult.started;
+  Future<bool> downloadPodcastEpisode(AudioItem item) async {
+    startedIds.add(item.id);
+    return false;
   }
 }
 

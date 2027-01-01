@@ -13,7 +13,6 @@ import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/collection_provider.dart';
 import 'package:echo_loop/features/user_region/user_region_providers.dart';
-import 'package:echo_loop/features/community_collections/providers/community_content_failure_provider.dart';
 import 'package:echo_loop/services/app_logger.dart';
 
 import '../helpers/mock_providers.dart';
@@ -23,16 +22,6 @@ import '../helpers/test_app.dart';
 Finder svgIcon(String assetName) => find.byWidgetPredicate(
   (widget) => widget is SvgActionIcon && widget.assetName == assetName,
 );
-
-/// 固定资料加载失败的社区合集，避免测试依赖真实同步。
-class _FixedCommunityContentFailures extends CommunityContentFailures {
-  _FixedCommunityContentFailures(this._ids);
-
-  final Set<String> _ids;
-
-  @override
-  Set<String> build() => _ids;
-}
 
 void main() {
   group('LibraryScreen（合集视图）', () {
@@ -283,13 +272,13 @@ void main() {
         expect(find.textContaining('Updated'), findsNothing);
       });
 
-      testWidgets('中国地区本地合集列表使用已保存的中国封面 URL', (tester) async {
-        final community =
+      testWidgets('合集封面不再按用户地区切换，播客使用自身封面 URL', (tester) async {
+        final podcast =
             createTestCollection(
-              id: 'community-cn',
-              name: 'Community Lessons',
+              id: 'podcast-cn',
+              name: 'Podcast Lessons',
             ).copyWith(
-              source: CollectionSource.community,
+              source: CollectionSource.podcast,
               coverUrl: 'https://global.example/cover.jpg',
               coverUrlChina: 'https://china.example/cover.jpg',
             );
@@ -301,7 +290,7 @@ void main() {
               isChinaUserProvider.overrideWithValue(true),
               collectionListProvider.overrideWith(
                 () => TestCollectionList(
-                  CollectionState(rawCollections: [community]),
+                  CollectionState(rawCollections: [podcast]),
                 ),
               ),
             ]),
@@ -311,14 +300,14 @@ void main() {
         final cover = tester.widget<CachedNetworkImage>(
           find.byType(CachedNetworkImage),
         );
-        expect(cover.imageUrl, 'https://china.example/cover.jpg');
+        expect(cover.imageUrl, 'https://global.example/cover.jpg');
       });
 
-      testWidgets('每个来源的用户合集都显示对应角标', (tester) async {
+      testWidgets('用户合集不显示已删除的来源角标', (tester) async {
         final local = createTestCollection(id: 'local', name: 'Local Lessons');
         final community = createTestCollection(
           id: 'community',
-          name: 'Community Lessons',
+          name: 'Legacy Lessons',
         ).copyWith(source: CollectionSource.community);
         final podcast = createTestCollection(
           id: 'podcast',
@@ -339,12 +328,15 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Local'), findsOneWidget);
-        expect(find.text('Shared'), findsOneWidget);
-        expect(find.text('Podcast'), findsOneWidget);
+        expect(find.text('Local'), findsNothing);
+        expect(find.text('Shared'), findsNothing);
+        expect(find.text('Podcast'), findsNothing);
+        expect(find.text('Local Lessons'), findsOneWidget);
+        expect(find.text('Legacy Lessons'), findsOneWidget);
+        expect(find.text('Podcast Lessons'), findsOneWidget);
       });
 
-      testWidgets('来源角标位于合集 meta 信息下方', (tester) async {
+      testWidgets('合集列表仅保留名称与素材数量，不再渲染来源状态行', (tester) async {
         final collection = createTestCollection(
           id: 'local',
           name: 'Local Lessons',
@@ -365,11 +357,11 @@ void main() {
         await tester.pumpAndSettle();
 
         final metaRect = tester.getRect(find.textContaining('0 items'));
-        final badgeRect = tester.getRect(find.text('Local'));
-        expect(badgeRect.top, greaterThan(metaRect.bottom));
+        expect(find.text('Local'), findsNothing);
+        expect(metaRect.height, greaterThan(0));
       });
 
-      testWidgets('中文环境显示三种来源角标', (tester) async {
+      testWidgets('中文环境合集列表不显示已移除的来源角标', (tester) async {
         final collections = [
           createTestCollection(id: 'local', name: '本地课程'),
           createTestCollection(
@@ -397,12 +389,15 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('本地'), findsOneWidget);
-        expect(find.text('共享'), findsOneWidget);
-        expect(find.text('播客'), findsOneWidget);
+        expect(find.text('本地'), findsNothing);
+        expect(find.text('共享'), findsNothing);
+        expect(find.text('播客'), findsNothing);
+        expect(find.text('本地课程'), findsOneWidget);
+        expect(find.text('社区课程'), findsOneWidget);
+        expect(find.text('播客课程'), findsOneWidget);
       });
 
-      testWidgets('社区合集下架时显示状态角标', (tester) async {
+      testWidgets('旧社区合集不再显示共享或下架角标，按普通合集展示', (tester) async {
         final deprecated =
             createTestCollection(
               id: 'deprecated-community',
@@ -426,8 +421,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Removed'), findsOneWidget);
+        expect(find.text('Removed'), findsNothing);
         expect(find.text('Shared'), findsNothing);
+        expect(find.text('Removed Community'), findsOneWidget);
       });
 
       testWidgets('置顶合集右上角显示图钉角标，背景与未置顶一致', (tester) async {
@@ -491,32 +487,16 @@ void main() {
           find.byKey(const ValueKey('collection-option-local')),
           findsOneWidget,
         );
-        // 发现资源入口（德语版副标题为本地化文案）
-        expect(
-          find.byKey(const ValueKey('collection-option-discover')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('collection-option-cloud')),
-          findsOneWidget,
-        );
-        expect(find.text('Baidu Netdisk'), findsNothing);
-        await tester.tap(find.byKey(const ValueKey('collection-option-cloud')));
-        await tester.pumpAndSettle();
-        expect(find.text('Baidu Netdisk'), findsOneWidget);
-        await tester.tap(find.byType(BackButton));
-        await tester.pumpAndSettle();
-        expect(find.text('New Local Collection'), findsOneWidget);
+        // 发现资源入口直接进入德语播客，不再提供网盘入口。
         final discoverTile = find.byKey(
           const ValueKey('collection-option-discover'),
         );
+        expect(discoverTile, findsOneWidget);
         expect(
-          find.descendant(
-            of: discoverTile,
-            matching: find.text('Discover Resources'),
-          ),
-          findsOneWidget,
+          find.byKey(const ValueKey('collection-option-cloud')),
+          findsNothing,
         );
+        expect(find.text('Baidu Netdisk'), findsNothing);
         expect(
           find.descendant(
             of: discoverTile,
@@ -559,7 +539,7 @@ void main() {
         expect(enabledButton.onPressed, isNotNull);
       });
 
-      testWidgets('点击「发现资源」关闭 sheet 并进入发现页', (tester) async {
+      testWidgets('点击「发现资源」关闭 sheet 并进入德语播客页', (tester) async {
         await tester.pumpWidget(createTestScreen(const LibraryScreen()));
         await tester.pumpAndSettle();
 
@@ -570,8 +550,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // sheet 关闭并跳转到发现页（stub）。
-        expect(find.text('Discover Page'), findsOneWidget);
+        // sheet 关闭并跳转到德语播客发现页（stub）。
+        expect(find.text('Podcast Discovery'), findsOneWidget);
         expect(
           find.byKey(const ValueKey('collection-option-discover')),
           findsNothing,
@@ -695,63 +675,41 @@ void main() {
         keepAudioLibraryAlive.close();
       });
 
-      for (final source in [
-        CollectionSource.community,
-        CollectionSource.cloudDrive,
-        CollectionSource.podcast,
-      ]) {
-        testWidgets('${source.name} 合集菜单与确认弹窗统一使用「移除」', (tester) async {
-          final collection = createTestCollection(
-            id: 'c1',
-            name: 'Test Collection',
-          ).copyWith(source: source);
-          await tester.pumpWidget(
-            createTestScreen(
-              const LibraryScreen(),
-              overrides: dedupeOverrides([
-                collectionListProvider.overrideWith(
-                  () => TestCollectionList(
-                    CollectionState(rawCollections: [collection]),
-                  ),
+      testWidgets('旧社区合集按本地合集处理，菜单与确认弹窗使用「删除」', (tester) async {
+        final collection = createTestCollection(
+          id: 'c1',
+          name: 'Test Collection',
+        ).copyWith(source: CollectionSource.community);
+        await tester.pumpWidget(
+          createTestScreen(
+            const LibraryScreen(),
+            overrides: dedupeOverrides([
+              collectionListProvider.overrideWith(
+                () => TestCollectionList(
+                  CollectionState(rawCollections: [collection]),
                 ),
-              ]),
-            ),
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(
-            find.byKey(const Key('collection_list_menu_hit_area')),
-          );
-          await tester.pumpAndSettle();
-
-          expect(find.text('Remove'), findsOneWidget);
-          expect(find.text('Delete'), findsNothing);
-
-          // 社区合集移除前需先登录，确认弹窗不在此覆盖。
-          if (source == CollectionSource.community) return;
-          await tester.tap(find.text('Remove'));
-          await tester.pumpAndSettle();
-          expect(find.text('Remove "Test Collection"?'), findsOneWidget);
-          expect(find.widgetWithText(FilledButton, 'Remove'), findsOneWidget);
-        });
-      }
-
-      testWidgets('网盘与播客标题对齐、角标颜色不同，网盘可编辑封面', (tester) async {
-        final drive =
-            createTestCollection(
-              id: 'drive',
-              name: 'English Drive',
-              isPinned: true,
-            ).copyWith(
-              source: CollectionSource.cloudDrive,
-              cloudFolder: (
-                provider: 'baidu',
-                accountId: '1',
-                path: '/English',
               ),
-            );
-        final podcast = createTestCollection(
-          id: 'podcast',
-          name: 'English Podcast',
+            ]),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const Key('collection_list_menu_hit_area')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Delete'), findsOneWidget);
+        expect(find.text('Remove'), findsNothing);
+        await tester.tap(find.text('Delete'));
+        await tester.pumpAndSettle();
+        expect(find.text('Delete "Test Collection"?'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Delete'), findsOneWidget);
+      });
+
+      testWidgets('播客合集菜单与确认弹窗使用「移除」而非删除', (tester) async {
+        final collection = createTestCollection(
+          id: 'c1',
+          name: 'Test Podcast',
         ).copyWith(source: CollectionSource.podcast);
         await tester.pumpWidget(
           createTestScreen(
@@ -759,7 +717,43 @@ void main() {
             overrides: dedupeOverrides([
               collectionListProvider.overrideWith(
                 () => TestCollectionList(
-                  CollectionState(rawCollections: [drive, podcast]),
+                  CollectionState(rawCollections: [collection]),
+                ),
+              ),
+            ]),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const Key('collection_list_menu_hit_area')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Remove'), findsOneWidget);
+        expect(find.text('Delete'), findsNothing);
+        await tester.tap(find.text('Remove'));
+        await tester.pumpAndSettle();
+        expect(find.text('Remove "Test Podcast"?'), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, 'Remove'), findsOneWidget);
+      });
+
+      testWidgets('播客与本地合集标题对齐，本地合集可编辑封面', (tester) async {
+        final local = createTestCollection(
+          id: 'local',
+          name: 'German Notes',
+          isPinned: true,
+        );
+        final podcast = createTestCollection(
+          id: 'podcast',
+          name: 'German Podcast',
+        ).copyWith(source: CollectionSource.podcast);
+        await tester.pumpWidget(
+          createTestScreen(
+            const LibraryScreen(),
+            overrides: dedupeOverrides([
+              collectionListProvider.overrideWith(
+                () => TestCollectionList(
+                  CollectionState(rawCollections: [local, podcast]),
                 ),
               ),
             ]),
@@ -767,22 +761,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          tester.getTopLeft(find.text(drive.name)).dx,
+          tester.getTopLeft(find.text(local.name)).dx,
           tester.getTopLeft(find.text(podcast.name)).dx,
         );
-        Color? badgeColor(String label) {
-          final badge = tester.widget<Container>(
-            find
-                .ancestor(
-                  of: find.text(label),
-                  matching: find.byType(Container),
-                )
-                .first,
-          );
-          return (badge.decoration as BoxDecoration).color;
-        }
-
-        expect(badgeColor('Cloud'), isNot(badgeColor('Podcast')));
+        expect(find.text('Cloud'), findsNothing);
+        expect(find.text('Podcast'), findsNothing);
         await tester.tap(
           find.byKey(const Key('collection_list_menu_hit_area')).first,
         );
@@ -873,52 +856,6 @@ void main() {
         expect(find.text('Failed · 2026-06-15 11:52'), findsOneWidget);
       });
 
-      testWidgets('资源库隐藏名称仍是占位的社区订阅，有名称的订阅立即展示', (tester) async {
-        final pending =
-            createTestCollection(
-              id: 'community-pending',
-              name: Collection.syncedCommunityPlaceholderName,
-            ).copyWith(
-              source: CollectionSource.community,
-              remoteId: 'remote-pending',
-              communityContentPending: true,
-            );
-        final failed =
-            createTestCollection(
-              id: 'community-failed',
-              name: 'Failed Community',
-            ).copyWith(
-              source: CollectionSource.community,
-              remoteId: 'remote-failed',
-              communityContentPending: true,
-            );
-
-        await tester.pumpWidget(
-          createTestScreen(
-            const LibraryScreen(),
-            overrides: dedupeOverrides([
-              appSettingsProvider.overrideWith(() => TestAppSettings()),
-              audioLibraryProvider.overrideWith(() => TestAudioLibrary()),
-              collectionListProvider.overrideWith(
-                () => TestCollectionList(
-                  CollectionState(rawCollections: [pending, failed]),
-                ),
-              ),
-              communityContentFailuresProvider.overrideWith(
-                () => _FixedCommunityContentFailures({'community-failed'}),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Load failed'), findsOneWidget);
-        expect(
-          find.text(Collection.syncedCommunityPlaceholderName),
-          findsNothing,
-        );
-        expect(find.text('Failed Community'), findsOneWidget);
-      });
     });
   });
 }

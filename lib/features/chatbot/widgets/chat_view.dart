@@ -9,7 +9,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../../widgets/app_toast.dart';
 import '../../../widgets/selection/selection_toolbar_host.dart';
 import '../../auth/sign_in_required_dialog.dart';
-import '../../subscription/widgets/feature_gate.dart';
 import '../models/chatbot_config.dart';
 import '../providers/chat_session_controller.dart';
 import '../screens/chat_edit_screen.dart';
@@ -107,7 +106,6 @@ class _ChatViewState extends ConsumerState<ChatView> {
               child: ChatMessageList(
                 config: config,
                 onRetry: (_) => notifier.retry(),
-                onUpgrade: () => openPaywall(context, ref),
                 onSignIn: () => _signIn(context, ref, l10n, notifier),
                 onCopy: (content) => _copy(context, l10n, content),
                 onEdit: (messageId) => _handleEdit(notifier, messageId),

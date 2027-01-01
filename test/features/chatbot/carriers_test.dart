@@ -18,7 +18,7 @@ import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../../helpers/mock_providers.dart';
@@ -40,17 +40,7 @@ class _EmptyApi implements ChatApi {
   void dispose() => disposed = true;
 }
 
-Session _session() => Session(
-  accessToken: 't',
-  tokenType: 'bearer',
-  user: const User(
-    id: 'u',
-    appMetadata: {},
-    userMetadata: {},
-    aud: 'authenticated',
-    createdAt: '2026-07-13T00:00:00.000Z',
-  ),
-);
+SelfHostedSession _session() => SelfHostedSession(accessToken: 't');
 
 const _config = ChatbotConfig(
   sessionId: 's1',
@@ -63,7 +53,7 @@ void main() {
   List<Override> overrides() => [
     chatApiClientProvider.overrideWithValue(_EmptyApi()),
     isAuthenticatedProvider.overrideWithValue(true),
-    supabaseSessionProvider.overrideWithValue(AsyncData<Session?>(_session())),
+    supabaseSessionProvider.overrideWithValue(AsyncData<SelfHostedSession?>(_session())),
     appSettingsProvider.overrideWith(() => TestAppSettings()),
   ];
 

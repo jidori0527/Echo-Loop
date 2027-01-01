@@ -18,7 +18,7 @@ import 'package:echo_loop/services/transcription_api_client.dart';
 import 'package:echo_loop/utils/app_data_dir.dart';
 import 'package:echo_loop/widgets/manage_subtitles_sheet.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
 import '../helpers/mock_providers.dart';
 import '../helpers/test_app.dart';
@@ -108,7 +108,7 @@ void main() {
           (ref) => createTestTranscriptionApiClient(),
         ),
         supabaseSessionProvider.overrideWithValue(
-          const AsyncData<Session?>(null),
+          const AsyncData<SelfHostedSession?>(null),
         ),
         subscriptionEntitlementOverride(pro: true),
         ...learningSettingsOverrides(podcastTranscriptReminderShown: true),

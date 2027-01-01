@@ -32,9 +32,6 @@ class DictionaryResultView extends ConsumerWidget {
   /// 去登录回调
   final VoidCallback onSignIn;
 
-  /// 升级订阅回调（AI 源本月额度用尽态）
-  final VoidCallback onUpgrade;
-
   const DictionaryResultView({
     super.key,
     required this.sourceId,
@@ -42,7 +39,6 @@ class DictionaryResultView extends ConsumerWidget {
     required this.word,
     required this.onRetry,
     required this.onSignIn,
-    required this.onUpgrade,
   });
 
   @override
@@ -60,7 +56,6 @@ class DictionaryResultView extends ConsumerWidget {
           state: state,
           onRetry: onRetry,
           onSignIn: onSignIn,
-          onUpgrade: onUpgrade,
         );
       default:
         final adFilteringEnabled = ref.watch(
@@ -91,7 +86,6 @@ class DictionaryResultView extends ConsumerWidget {
       state: state,
       onRetry: onRetry,
       onSignIn: onSignIn,
-      onUpgrade: onUpgrade,
     ),
     // 切换词条或广告过滤设置时重建 WebView，使初始请求采用最新规则。
     WebDictResult(:final sourceId, :final url) => WebDictionaryView(

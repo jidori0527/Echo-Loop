@@ -3,10 +3,6 @@ import 'dart:convert';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
 import 'package:echo_loop/features/remote_config/remote_config_providers.dart';
 import 'package:echo_loop/features/remote_config/remote_default_settings.dart';
-import 'package:echo_loop/features/user_preferences/data/local_user_preferences_store.dart';
-import 'package:echo_loop/features/user_preferences/data/user_preferences_api.dart';
-import 'package:echo_loop/features/user_preferences/data/user_preferences_sync_service.dart';
-import 'package:echo_loop/features/user_preferences/domain/user_preferences_document.dart';
 import 'package:echo_loop/providers/bookmark_review_settings_provider.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,25 +16,6 @@ RemoteConfig _config({
   'version': 1,
   'defaultSettings': {'learning': learning, 'sentenceReview': sentenceReview},
 });
-
-/// 云端还没有偏好文档的账号，保存收到的写入。
-class _EmptyRemote implements UserPreferencesRemoteDataSource {
-  UserPreferencesDocument? saved;
-  int revision = 0;
-
-  @override
-  Future<UserPreferencesApiResult> getCurrent({int? knownRevision}) async =>
-      UserPreferencesApiResult(document: saved, revision: revision);
-
-  @override
-  Future<UserPreferencesApiResult> replace({
-    required UserPreferencesDocument document,
-    required int expectedRevision,
-  }) async {
-    saved = document;
-    return UserPreferencesApiResult(document: document, revision: ++revision);
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -212,34 +189,4 @@ void main() {
     });
   });
 
-  test('登录并同步偏好后，未设置过的选项仍跟随远程默认值', () async {
-    final (container, prefs) = await makeContainer();
-    container.listen(learningSettingsProvider, (_, _) {});
-    final local = LocalUserPreferencesStore(prefs);
-    final remote = _EmptyRemote();
-    final service = UserPreferencesSyncService(
-      remote: remote,
-      local: local,
-      preferences: prefs,
-      apply: (document) async {
-        await local.apply(document);
-        container.read(learningSettingsProvider.notifier).reloadFromPrefs();
-      },
-    );
-    addTearDown(service.dispose);
-
-    await service.onSessionChanged('user-1');
-    await service.synchronize();
-    expect(remote.saved, isNotNull);
-    final revision = remote.revision;
-
-    container
-        .read(remoteConfigProvider.notifier)
-        .adoptStartupConfig(_config(learning: {'autoShowAiAnalysis': true}));
-    await service.synchronize();
-
-    expect(container.read(learningSettingsProvider).autoShowAiAnalysis, isTrue);
-    // 默认值变化不是用户改动，不应产生新的云端写入。
-    expect(remote.revision, revision);
-  });
 }

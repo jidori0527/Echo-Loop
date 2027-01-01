@@ -30,9 +30,9 @@ import '../features/audio_import/audio_transcode_service.dart';
 import '../features/audio_import/transcription_audio_extractor.dart';
 import '../features/audio_import/transcription_audio_segmenter.dart';
 import '../features/remote_config/remote_config_providers.dart';
-import '../features/subscription/providers/subscription_controller.dart'
+import '../features/ai_support/entitlement_provider.dart'
     show entitlementQuotaDivergenceHandlerProvider;
-import '../features/subscription/models/ai_quota_rejection.dart';
+import '../features/ai_support/ai_quota_rejection.dart';
 import '../models/audio_item.dart';
 import '../models/german_region.dart';
 import '../models/sentence.dart';

@@ -34,8 +34,6 @@ import 'package:echo_loop/features/memory_scheduler/domain/memory_subject_ref.da
 import 'package:echo_loop/features/memory_scheduler/providers/memory_scheduler_providers.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart'
     show sharedPreferencesProvider;
-import 'package:echo_loop/features/rating_prompt/data/rating_prompt_task_completion_store.dart';
-import 'package:echo_loop/features/rating_prompt/rating_prompt_providers.dart';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
 import 'package:echo_loop/features/user_region/user_region_bootstrapper.dart';
 import 'package:echo_loop/features/user_region/user_region_providers.dart';
@@ -289,9 +287,6 @@ void main() {
           analyticsOverride(),
           usageOverride(),
           dictionaryServiceOverride(),
-          ratingPromptTaskCompletionStoreProvider.overrideWithValue(
-            RatingPromptTaskCompletionStore(prefs),
-          ),
           userRegionBootstrapProvider.overrideWith(
             (ref) async => const UserRegionBootstrapResult(
               isChinaUser: false,

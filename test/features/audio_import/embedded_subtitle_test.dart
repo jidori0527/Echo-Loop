@@ -110,25 +110,60 @@ StreamInformation _stream(
 
 void main() {
   group('selectEmbeddedSubtitleStream', () {
-    test('选中 m4a 内嵌的 mov_text 字幕轨', () {
+    test('选中 m4a 内嵌的德语 mov_text 字幕轨', () {
       expect(
         selectEmbeddedSubtitleStream([
           _stream(0, 'audio', 'aac'),
-          _stream(1, 'subtitle', 'mov_text'),
+          _stream(1, 'subtitle', 'mov_text', language: 'deu'),
         ]),
         1,
       );
     });
 
-    test('多条字幕优先英语，并跳过强制字幕和图形字幕', () {
+    test('多条字幕优先德语，并跳过强制字幕、英语与图形字幕', () {
       expect(
         selectEmbeddedSubtitleStream([
-          _stream(1, 'subtitle', 'hdmv_pgs_subtitle', language: 'eng'),
-          _stream(2, 'subtitle', 'subrip', language: 'chi'),
-          _stream(3, 'subtitle', 'subrip', language: 'eng', forced: 1),
-          _stream(4, 'subtitle', 'subrip', language: 'eng'),
+          _stream(1, 'subtitle', 'hdmv_pgs_subtitle', language: 'ger'),
+          _stream(2, 'subtitle', 'subrip', language: 'eng'),
+          _stream(3, 'subtitle', 'subrip', language: 'ger', forced: 1),
+          _stream(4, 'subtitle', 'subrip', language: 'deu'),
+          _stream(5, 'subtitle', 'ass', language: 'de-AT'),
         ]),
         4,
+      );
+    });
+
+    test('de/deu/ger/de-AT/de-CH 都识别为德语并按顺序选第一条', () {
+      for (final language in const [
+        'de',
+        'deu',
+        'ger',
+        'de-AT',
+        'de-CH',
+        'DE_ch',
+        'GER',
+      ]) {
+        expect(
+          selectEmbeddedSubtitleStream([
+            _stream(1, 'subtitle', 'subrip', language: 'eng'),
+            _stream(2, 'subtitle', 'subrip', language: language),
+          ]),
+          2,
+          reason: language,
+        );
+      }
+    });
+
+    test('无德语轨时不自动套用英语或未标注字幕', () {
+      expect(
+        selectEmbeddedSubtitleStream([
+          _stream(0, 'audio', 'aac'),
+          _stream(1, 'subtitle', 'mov_text', language: 'eng'),
+          _stream(2, 'subtitle', 'subrip', language: 'chi'),
+          _stream(3, 'subtitle', 'subrip', language: 'und'),
+          _stream(4, 'subtitle', 'subrip'),
+        ]),
+        isNull,
       );
     });
 
@@ -136,7 +171,7 @@ void main() {
       expect(
         selectEmbeddedSubtitleStream([
           _stream(0, 'audio', 'aac'),
-          _stream(1, 'subtitle', 'hdmv_pgs_subtitle'),
+          _stream(1, 'subtitle', 'hdmv_pgs_subtitle', language: 'ger'),
           _stream(2, 'data', 'bin_data'),
         ]),
         isNull,
@@ -196,6 +231,19 @@ void main() {
       final saved = container.read(audioLibraryProvider).audioItems.single;
       expect(saved.hasTranscript, isTrue);
       expect(saved.sentenceCount, 1);
+    });
+
+    test('提取返回 null（没有德语字幕）时不写入字幕也不套英语', () async {
+      final extractor = _FakeExtractor(() async => null);
+      final container = makeContainer(extractor);
+
+      final attached = await container.read(embeddedSubtitleAttacherProvider)(
+        item,
+      );
+
+      expect(extractor.callCount, 1);
+      expect(attached.hasTranscript, isFalse);
+      expect(dao.transcriptSrtStore, isEmpty);
     });
 
     test('已有字幕或来源另外提供字幕时不提取', () async {

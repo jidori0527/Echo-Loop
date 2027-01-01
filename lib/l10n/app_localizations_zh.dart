@@ -1541,7 +1541,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get embeddedSubtitleNoTextTrack => '视频里没有可转换的文字字幕（可能是图片字幕）';
+  String get embeddedSubtitleNoTextTrack => '没有可转换的文字字幕（强制字幕与图片字幕已跳过）';
 
   @override
   String get emptyCollection => '合集暂无内容';
@@ -6139,6 +6139,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String subtitleHistoryMeta(int sentences, int words) {
     return '$sentences 句 · $words 词';
   }
+
+  @override
+  String get chooseSubtitleTrack => '选择字幕轨';
+
+  @override
+  String get chooseSubtitleTrackHint => '选择要提取的文本字幕轨，德语轨排在最前；图片和强制字幕已跳过';
+
+  @override
+  String get subtitleTrackUnknownLanguage => '未标注语言';
+
+  @override
+  String get subtitleTrackUntitled => '未命名';
 
   @override
   String customAiSavedSwitch(String label) {

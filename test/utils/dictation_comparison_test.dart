@@ -52,7 +52,9 @@ void main() {
       expect(result.extraCount, 1);
       expect(result.extraWords, ['heute']);
       expect(
-        result.words.where((w) => w.status == DictationWordStatus.extra).map((w) => w.expected),
+        result.words
+            .where((w) => w.status == DictationWordStatus.extra)
+            .map((w) => w.expected),
         ['heute'],
       );
       expect(result.accuracyPercent, 67);
@@ -90,6 +92,77 @@ void main() {
         mode: DictationCheckMode.standard,
       );
       expect(result.allCorrect, isTrue);
+    });
+
+    test('standard 模式区分名词大小写 Haus/haus', () {
+      final noun = compareDictation(
+        'Das Haus ist groß.',
+        'Das haus ist groß.',
+        mode: DictationCheckMode.standard,
+      );
+      expect(noun.allCorrect, isFalse);
+      expect(noun.correctCount, 3);
+      expect(noun.wrongPairs.single.expected, 'Haus');
+      expect(noun.wrongPairs.single.typed, 'haus');
+
+      final lenient = compareDictation(
+        'Das Haus ist groß.',
+        'Das haus ist groß',
+        mode: DictationCheckMode.lenient,
+      );
+      expect(lenient.allCorrect, isTrue);
+    });
+
+    test('数字小数逗号不被吞掉：1,5≠15、3,50≠350', () {
+      for (final (expected, typed) in [
+        ('Das kostet 1,5 Euro.', 'Das kostet 15 Euro.'),
+        ('Das kostet 3,50 Euro.', 'Das kostet 350 Euro.'),
+      ]) {
+        final result = compareDictation(
+          expected,
+          typed,
+          mode: DictationCheckMode.standard,
+        );
+        expect(result.allCorrect, isFalse, reason: '$expected vs $typed');
+        expect(result.correctCount, 3, reason: '$expected vs $typed');
+        expect(
+          result.wrongPairs.single.expected,
+          expected.contains('1,5') ? '1,5' : '3,50',
+        );
+      }
+      final thousands = compareDictation(
+        'Das kostet 1.000 Euro.',
+        'Das kostet 1000 Euro.',
+        mode: DictationCheckMode.standard,
+      );
+      expect(thousands.allCorrect, isTrue);
+    });
+
+    test('漏写变音符号也给出提示，且不把普通大小写误报为变音', () {
+      final missing = compareDictation(
+        'Wir wohnen in München.',
+        'Wir wohnen in Munchen.',
+        mode: DictationCheckMode.standard,
+      );
+      expect(missing.allCorrect, isFalse);
+      expect(missing.wrongPairs.single.typed, 'Munchen');
+      expect(missing.umlautWords, contains('München'));
+
+      final upper = compareDictation(
+        'Über alles.',
+        'Ueber alles.',
+        mode: DictationCheckMode.standard,
+      );
+      expect(upper.allCorrect, isFalse);
+      expect(upper.umlautWords, contains('Über'));
+
+      final caseOnly = compareDictation(
+        'Das Essen ist gut.',
+        'Das essen ist gut.',
+        mode: DictationCheckMode.standard,
+      );
+      expect(caseOnly.allCorrect, isFalse);
+      expect(caseOnly.umlautWords, isEmpty);
     });
 
     test('exam 模式额外检查标点', () {

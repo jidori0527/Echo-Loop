@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/dictation/widgets/german_keyboard.dart';
 import '../l10n/app_localizations.dart';
+import '../providers/german_region_provider.dart';
 import '../services/wrong_words_store.dart';
 import '../utils/dictation_comparison.dart';
 
 /// 错词复习：按到期顺序逐词补全原句 / 纠正拼写；
 /// 答对把间隔拉长到 1→3→7→14→30 天，答错退回 1 天并清零连对。
-class WrongWordReviewScreen extends StatefulWidget {
+class WrongWordReviewScreen extends ConsumerStatefulWidget {
   const WrongWordReviewScreen({super.key, this.store, this.now});
 
   /// 测试注入；默认用全局错词本。
@@ -18,10 +21,11 @@ class WrongWordReviewScreen extends StatefulWidget {
   final DateTime? now;
 
   @override
-  State<WrongWordReviewScreen> createState() => _WrongWordReviewScreenState();
+  ConsumerState<WrongWordReviewScreen> createState() =>
+      _WrongWordReviewScreenState();
 }
 
-class _WrongWordReviewScreenState extends State<WrongWordReviewScreen> {
+class _WrongWordReviewScreenState extends ConsumerState<WrongWordReviewScreen> {
   late final WrongWordStore _store;
   late final List<WrongWordEntry> _queue;
   final TextEditingController _controller = TextEditingController();
@@ -60,6 +64,7 @@ class _WrongWordReviewScreenState extends State<WrongWordReviewScreen> {
     final ok = compareDictation(
       entry.word,
       input,
+      region: ref.read(germanRegionProvider),
       mode: DictationCheckMode.standard,
     ).allCorrect;
     setState(() {
@@ -134,23 +139,32 @@ class _WrongWordReviewScreenState extends State<WrongWordReviewScreen> {
                       children: [
                         _buildPrompt(l10n, theme, _queue[_index]),
                         const SizedBox(height: 16),
-                        TextField(
-                          controller: _controller,
-                          enabled: !_answered,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
-                            hintText: l10n.wrongWordsReviewInputHint,
+                        GermanInputScope(
+                          child: TextField(
+                            controller: _controller,
+                            enabled: !_answered,
+                            keyboardType: germanKeyboardConfig.keyboardType,
+                            autocorrect: false,
+                            enableSuggestions:
+                                germanKeyboardConfig.enableSuggestions,
+                            hintLocales: kGermanHintLocales,
+                            smartQuotesType: SmartQuotesType.disabled,
+                            smartDashesType: SmartDashesType.disabled,
+                            textInputAction: TextInputAction.done,
+                            decoration: InputDecoration(
+                              hintText: l10n.wrongWordsReviewInputHint,
+                            ),
+                            onSubmitted: (_) => _submit(),
                           ),
-                          onSubmitted: (_) => _submit(),
                         ),
                         if (_answered) ...[
                           const SizedBox(height: 12),
                           Text(
                             _lastCorrect == true
                                 ? l10n.wrongWordsReviewCorrect
-                                : l10n.wrongWordsReviewWrong(_queue[_index].word),
+                                : l10n.wrongWordsReviewWrong(
+                                    _queue[_index].word,
+                                  ),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: _lastCorrect == true
                                   ? const Color(0xFF1B7F3B)
@@ -215,7 +229,10 @@ class _WrongWordReviewScreenState extends State<WrongWordReviewScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.wrongWordsReviewNoContext, style: theme.textTheme.titleMedium),
+        Text(
+          l10n.wrongWordsReviewNoContext,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 6),
         Text(hint, style: theme.textTheme.headlineSmall),
       ],

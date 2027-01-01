@@ -1955,7 +1955,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextField), 'test sentence');
+        await tester.enterText(find.byType(TextField), 'Test sentence');
         await tester.pump();
         await tester.tap(find.text('Check'));
         await tester.pumpAndSettle();

@@ -1604,7 +1604,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get embeddedSubtitleNoTextTrack =>
-      'No convertible text subtitle track found (it may be image-based)';
+      'No convertible text subtitle track found (forced and image-based subtitles are skipped)';
 
   @override
   String get emptyCollection => 'This collection has no content yet';
@@ -6481,6 +6481,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String subtitleHistoryMeta(int sentences, int words) {
     return '$sentences sentences · $words words';
   }
+
+  @override
+  String get chooseSubtitleTrack => 'Choose subtitle track';
+
+  @override
+  String get chooseSubtitleTrackHint =>
+      'Pick the text subtitle track to extract. German tracks are listed first; image-based and forced subtitles are skipped.';
+
+  @override
+  String get subtitleTrackUnknownLanguage => 'Unknown language';
+
+  @override
+  String get subtitleTrackUntitled => 'Untitled';
 
   @override
   String customAiSavedSwitch(String label) {

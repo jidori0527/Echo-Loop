@@ -1596,7 +1596,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get embeddedSubtitleNoTextTrack =>
-      'ไม่พบแทร็กคำบรรยายแบบข้อความ (อาจเป็นคำบรรยายภาพ)';
+      'ไม่พบแทร็กคำบรรยายแบบข้อความที่แปลงได้ (ข้ามคำบรรยายแบบบังคับและแบบภาพแล้ว)';
 
   @override
   String get emptyCollection => 'คอลเลกชันนี้ยังไม่มีเนื้อหา';
@@ -6457,6 +6457,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String subtitleHistoryMeta(int sentences, int words) {
     return '$sentences ประโยค · $words คำ';
   }
+
+  @override
+  String get chooseSubtitleTrack => 'เลือกแทร็กคำบรรยาย';
+
+  @override
+  String get chooseSubtitleTrackHint =>
+      'เลือกแทร็กคำบรรยายแบบข้อความที่จะแยก แทร็กภาษาเยอรมันจะอยู่ก่อน และข้ามคำบรรยายแบบภาพและแบบบังคับแล้ว';
+
+  @override
+  String get subtitleTrackUnknownLanguage => 'ไม่ระบุภาษา';
+
+  @override
+  String get subtitleTrackUntitled => 'ไม่มีชื่อ';
 
   @override
   String customAiSavedSwitch(String label) {

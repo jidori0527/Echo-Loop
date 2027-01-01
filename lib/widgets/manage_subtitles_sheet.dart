@@ -89,10 +89,14 @@ class ManageSubtitlesSheet extends ConsumerStatefulWidget {
   /// 生产环境使用系统文件选择器；测试可注入失败或固定内容，避免依赖平台 channel。
   final Future<TranscriptDecodeResult?> Function()? transcriptContentPicker;
 
+  /// 内嵌字幕提取器；测试可注入假实现，避免调用 FFmpeg 与平台 channel。
+  final EmbeddedSubtitleExtractor? embeddedSubtitleExtractor;
+
   const ManageSubtitlesSheet({
     super.key,
     required this.audioItem,
     this.transcriptContentPicker,
+    this.embeddedSubtitleExtractor,
   });
 
   @override
@@ -1243,7 +1247,10 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     }
   }
 
-  /// 从视频内嵌字幕轨提取文本字幕：probe → ffmpeg 转 SRT → 走统一入库主干。
+  /// 从视频内嵌字幕轨提取文本字幕：probe → 手选文本轨 → ffmpeg 转 SRT → 统一入库。
+  ///
+  /// 手动提取复用同一次探测结果，不重复 ffprobe；无德语轨时也可选择其他
+  /// 语言的文本轨，取消选择不修改已有字幕。
   Future<void> _handleEmbeddedSubtitleExtract(
     BuildContext context,
     AudioItem audioItem,
@@ -1269,12 +1276,52 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     if (!mounted) return;
     setState(() => _isExtractingEmbeddedSubtitle = true);
     try {
+      final extractor =
+          widget.embeddedSubtitleExtractor ?? const EmbeddedSubtitleExtractor();
       AppLogger.log(
         'SubtitleEmbedded',
-        'start extract audioId=${audioItem.id} file=${audioItem.audioPath}',
+        'probe start audioId=${audioItem.id} file=${audioItem.audioPath}',
       );
-      final srt = await const EmbeddedSubtitleExtractor().extractTextTrack(
+      final tracks = await extractor.probe(fullPath);
+      if (!mounted || !context.mounted) return;
+      if (tracks.isEmpty) {
+        throw const EmbeddedSubtitleException('no-track');
+      }
+      final candidates = selectManualTextTracks(tracks);
+      if (candidates.isEmpty) {
+        throw EmbeddedSubtitleException(
+          'no-text-track',
+          detail: tracks.map((t) => t.codec).join(','),
+        );
+      }
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'probe done audioId=${audioItem.id} tracks=${tracks.length} '
+            'selectable=${candidates.length}',
+      );
+      // 选择轨道时先结束加载态，避免按钮转圈一直触发动画。
+      setState(() => _isExtractingEmbeddedSubtitle = false);
+      final selected = await _showEmbeddedSubtitleTrackPicker(
+        context,
+        candidates,
+        l10n,
+      );
+      if (!mounted || selected == null) {
+        AppLogger.log(
+          'SubtitleEmbedded',
+          'canceled track selection audioId=${audioItem.id}',
+        );
+        return;
+      }
+      setState(() => _isExtractingEmbeddedSubtitle = true);
+      AppLogger.log(
+        'SubtitleEmbedded',
+        'start extract audioId=${audioItem.id} stream=${selected.streamIndex} '
+            'codec=${selected.codec} language=${selected.language ?? 'und'}',
+      );
+      final srt = await extractor.extractTrackSrt(
         fullPath,
+        selected,
         cacheKey: audioItem.id,
       );
       await importLocalSubtitle(ref, audioItem, text: srt, ext: 'srt');
@@ -1326,6 +1373,173 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
     } finally {
       if (mounted) setState(() => _isExtractingEmbeddedSubtitle = false);
     }
+  }
+
+  /// 弹窗手选要提取的内嵌文本字幕轨，返回 null 表示取消。
+  Future<EmbeddedSubtitleTrack?> _showEmbeddedSubtitleTrackPicker(
+    BuildContext context,
+    List<EmbeddedSubtitleTrack> tracks,
+    AppLocalizations l10n,
+  ) {
+    var selected = selectPreferredTextTrack(tracks) ?? tracks.first;
+    return showDialog<EmbeddedSubtitleTrack>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              key: const ValueKey('embedded-subtitle-track-picker'),
+              scrollable: true,
+              title: Text(l10n.chooseSubtitleTrack),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.chooseSubtitleTrackHint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.s),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 360),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final track in tracks)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: _buildEmbeddedTrackTile(
+                                  theme: theme,
+                                  l10n: l10n,
+                                  track: track,
+                                  selected: identical(track, selected),
+                                  onTap: () =>
+                                      setDialogState(() => selected = track),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  key: const ValueKey('embedded-subtitle-track-cancel'),
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton(
+                  key: const ValueKey('embedded-subtitle-track-confirm'),
+                  onPressed: () => Navigator.pop(dialogContext, selected),
+                  child: Text(l10n.extractEmbeddedSubtitleButton),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// 字幕轨选项：标明语言与标题，下方显示编码。
+  Widget _buildEmbeddedTrackTile({
+    required ThemeData theme,
+    required AppLocalizations l10n,
+    required EmbeddedSubtitleTrack track,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final colorScheme = theme.colorScheme;
+    return Material(
+      color: selected
+          ? colorScheme.primaryContainer.withValues(alpha: 0.3)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('embedded-subtitle-track-${track.streamIndex}'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                selected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                size: 20,
+                color: selected
+                    ? colorScheme.primary
+                    : colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _formatEmbeddedTrackLabel(track, l10n),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
+                    ),
+                    Text(
+                      track.codec.toUpperCase(),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 语言与标题合并成一行，方便区分同一语言的多个字幕轨。
+  String _formatEmbeddedTrackLabel(
+    EmbeddedSubtitleTrack track,
+    AppLocalizations l10n,
+  ) {
+    final languageLabel = _embeddedTrackLanguageLabel(track, l10n);
+    final title = track.title?.trim();
+    if (title == null || title.isEmpty) {
+      return '$languageLabel · ${l10n.subtitleTrackUntitled}';
+    }
+    return '$languageLabel · $title';
+  }
+
+  String _embeddedTrackLanguageLabel(
+    EmbeddedSubtitleTrack track,
+    AppLocalizations l10n,
+  ) {
+    final language = track.language?.trim();
+    if (language == null || language.isEmpty) {
+      return l10n.subtitleTrackUnknownLanguage;
+    }
+    final lower = language.toLowerCase();
+    if (lower == 'und') return l10n.subtitleTrackUnknownLanguage;
+    if (isGermanLanguageCode(lower)) return l10n.languageGerman;
+    final primary = lower.split(RegExp(r'[-_]')).first;
+    if (primary == 'en' || primary == 'eng') return l10n.languageEnglish;
+    if (primary == 'zh' || primary == 'zho' || primary == 'chi') {
+      return l10n.languageChinese;
+    }
+    if (primary == 'th' || primary == 'tha') return l10n.languageThai;
+    return language.toUpperCase();
   }
 
   /// 把字幕解析异常映射为内联错误（种类决定图标，文案由 l10n 生成）。

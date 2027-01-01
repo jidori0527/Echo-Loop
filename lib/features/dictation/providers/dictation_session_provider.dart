@@ -6,7 +6,10 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../models/german_region.dart';
+import '../../../providers/german_region_provider.dart';
 import '../../../services/app_logger.dart';
+import '../../../utils/dictation_comparison.dart';
 import '../domain/dictation_attempt.dart';
 import '../domain/sentence_practice_mode.dart';
 
@@ -24,9 +27,19 @@ typedef DictationExerciseKey = ({
 
 /// 会话内的全部作答。
 class DictationSession {
-  const DictationSession([this._attempts = const {}]);
+  const DictationSession([
+    this._attempts = const {},
+    this.region = GermanRegion.germany,
+    this.checkMode = DictationCheckMode.standard,
+  ]);
 
   final Map<DictationExerciseKey, DictationAttempt> _attempts;
+
+  /// 当前地区设置：地区变体与瑞士 ß/ss 判定使用。
+  final GermanRegion region;
+
+  /// 判分严格程度（默认德语正字法严格模式）。
+  final DictationCheckMode checkMode;
 
   /// 读取作答；尚未作答时返回空白题目。
   DictationAttempt attemptFor(DictationExerciseKey key) =>
@@ -35,12 +48,14 @@ class DictationSession {
         mode: key.mode,
         text: key.text,
         blankRatioPercent: key.blankRatioPercent,
+        region: region,
+        checkMode: checkMode,
       );
 
   DictationSession _withAttempt(
     DictationExerciseKey key,
     DictationAttempt attempt,
-  ) => DictationSession({..._attempts, key: attempt});
+  ) => DictationSession({..._attempts, key: attempt}, region, checkMode);
 }
 
 class DictationSessionNotifier extends Notifier<DictationSession> {
@@ -49,7 +64,11 @@ class DictationSessionNotifier extends Notifier<DictationSession> {
   final String itemId;
 
   @override
-  DictationSession build() => const DictationSession();
+  DictationSession build() {
+    // 地区设置变化时重建会话，保证后续判分立即使用新地区规则。
+    final region = ref.watch(germanRegionProvider);
+    return DictationSession(const {}, region, DictationCheckMode.standard);
+  }
 
   /// 更新整句听写的输入。
   void updateInput(DictationExerciseKey key, String input) {

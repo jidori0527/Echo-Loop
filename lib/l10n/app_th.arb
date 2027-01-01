@@ -341,7 +341,7 @@
   "extractEmbeddedSubtitle": "แยกคำบรรยายจากวิดีโอ",
   "extractEmbeddedSubtitleSubtitle": "อ่านแทร็กคำบรรยายที่ฝังในวิดีโอและใช้เพื่อการเรียน",
   "extractEmbeddedSubtitleButton": "แยกคำบรรยาย",
-  "embeddedSubtitleNoTextTrack": "ไม่พบแทร็กคำบรรยายแบบข้อความ (อาจเป็นคำบรรยายภาพ)",
+  "embeddedSubtitleNoTextTrack": "ไม่พบแทร็กคำบรรยายแบบข้อความที่แปลงได้ (ข้ามคำบรรยายแบบบังคับและแบบภาพแล้ว)",
   "embeddedSubtitleExtractFailed": "แยกคำบรรยายไม่สำเร็จ: {error}",
   "@embeddedSubtitleExtractFailed": {
     "placeholders": {
@@ -1899,6 +1899,10 @@
   "subtitleHistoryFailed": "กู้คืนไม่สำเร็จ",
   "subtitleHistoryHint": "คำบรรยายเดิมจะถูกเก็บไว้ที่นี่ก่อนถูกแทนที่",
   "subtitleHistoryMeta": "{sentences} ประโยค · {words} คำ",
+  "chooseSubtitleTrack": "เลือกแทร็กคำบรรยาย",
+  "chooseSubtitleTrackHint": "เลือกแทร็กคำบรรยายแบบข้อความที่จะแยก แทร็กภาษาเยอรมันจะอยู่ก่อน และข้ามคำบรรยายแบบภาพและแบบบังคับแล้ว",
+  "subtitleTrackUnknownLanguage": "ไม่ระบุภาษา",
+  "subtitleTrackUntitled": "ไม่มีชื่อ",
   "customAiSavedSwitch": "บันทึกและสลับไปที่ \"{label}\"",
   "customAiSwitched": "สลับไปที่ \"{label}\"",
   "customAiTitle": "โมเดล AI ที่กำหนดเอง",

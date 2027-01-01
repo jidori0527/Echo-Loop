@@ -64,8 +64,12 @@ jobs:
 
       - name: Package Unsigned IPA
         run: |
+          APP_DIR=$(find build/ios/iphoneos -maxdepth 1 -type d -name '*.app' -print -quit)
+          test -n "$APP_DIR"
+          echo "Packaging $APP_DIR"
+          rm -rf Payload
           mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
+          cp -r "$APP_DIR" Payload/
           zip -r -9 EchoLoop-de-unsigned.ipa Payload/
 
       - name: Upload IPA Artifact

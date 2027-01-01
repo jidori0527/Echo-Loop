@@ -4,7 +4,7 @@ library;
 import 'dart:async';
 
 /// 用户可见消息的稳定标识；新增全局服务时可复用同一总线。
-enum AppNoticeMessage { playbackFailed, realtimeAsrUnavailable }
+enum AppNoticeMessage { playbackFailed }
 
 /// 通知展示方式。当前全局错误使用对话框，模型保留扩展空间。
 enum AppNoticePresentation { dialog, toast }

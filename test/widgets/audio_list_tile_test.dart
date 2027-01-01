@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +16,7 @@ import 'package:echo_loop/providers/learning_session/blind_listen_player_provide
 import 'package:echo_loop/providers/learning_session/learning_session_provider.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:echo_loop/providers/tag_provider.dart';
+import 'package:echo_loop/providers/transcription_task_provider.dart';
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
 import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
 import 'package:echo_loop/features/community_collections/download/download_progress.dart';
@@ -23,6 +26,7 @@ import 'package:echo_loop/widgets/audio_list_tile.dart';
 import 'package:echo_loop/widgets/common/pinned_badge.dart';
 import 'package:echo_loop/widgets/learning_progress_bar.dart';
 import 'package:echo_loop/widgets/media_type_icon.dart';
+import 'package:echo_loop/utils/app_data_dir.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -42,6 +46,30 @@ class _AudioListTileWrapper extends ConsumerWidget {
     final items = ref.watch(audioLibraryProvider.select((s) => s.audioItems));
     if (items.isEmpty) return const SizedBox.shrink();
     return AudioListTile(audioItem: items.first);
+  }
+}
+
+/// 记录 startTranscription 调用，供长音频分段流程断言任务已交给任务层。
+class _RecordingTranscriptionTaskManager extends TestTranscriptionTaskManager {
+  final List<
+    ({String audioId, String language, String accessToken, bool force})
+  >
+  startCalls = [];
+
+  @override
+  Future<void> startTranscription(
+    AudioItem audioItem,
+    String language, {
+    required String accessToken,
+    bool autoMergeShortSentences = false,
+    bool force = false,
+  }) async {
+    startCalls.add((
+      audioId: audioItem.id,
+      language: language,
+      accessToken: accessToken,
+      force: force,
+    ));
   }
 }
 
@@ -1316,11 +1344,14 @@ void main() {
       );
     });
 
-    testWidgets('菜单管理字幕 AI 转录音频过长时显示弹窗内错误提示', (tester) async {
+    testWidgets('菜单管理字幕 AI 转录长音频交给任务层自动分段（不再弹窗内拦截）', (tester) async {
+      appDataDirectoryOverride = Directory.systemTemp;
+      addTearDown(() => appDataDirectoryOverride = null);
       final item = createTestAudioItem(
         name: 'Long Audio',
-        totalDuration: 31 * 60, // 超过 AI 转录 30 分钟上限
+        totalDuration: 31 * 60, // 超过单片 30 分钟上限，应由任务层自动分段
       ).copyWith(transcriptSource: TranscriptSource.local);
+      final manager = _RecordingTranscriptionTaskManager();
 
       await tester.pumpWidget(
         createTestApp(
@@ -1336,6 +1367,7 @@ void main() {
             ),
             // 已登录用户视为已解锁（Pro），转录机制测试不被额度闸拦截。
             subscriptionEntitlementOverride(),
+            transcriptionTaskManagerProvider.overrideWith(() => manager),
           ]),
         ),
       );
@@ -1352,15 +1384,20 @@ void main() {
       await tester.tap(
         find.widgetWithText(FilledButton, 'Start Transcription'),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.textContaining('Audio too long'), findsOneWidget);
-      expect(appToastFinder, findsNothing);
-
-      await tester.pump(const Duration(seconds: 12));
+      // 已有字幕：确认覆盖后才启动，且强制跳过服务端缓存。
+      expect(find.text('Overwrite'), findsOneWidget);
+      await tester.tap(find.text('Overwrite'));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Audio too long'), findsNothing);
+      expect(manager.startCalls, hasLength(1));
+      expect(manager.startCalls.single.audioId, item.id);
+      expect(manager.startCalls.single.language, 'de');
+      expect(manager.startCalls.single.accessToken, 'token');
+      expect(manager.startCalls.single.force, isTrue);
+      expect(appToastFinder, findsNothing);
     });
 
     testWidgets('单集信息展示简介、网页链接和音频下载链接', (tester) async {

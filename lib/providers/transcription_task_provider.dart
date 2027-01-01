@@ -28,6 +28,7 @@ import '../features/auth/providers/auth_providers.dart'
 import '../features/audio_import/audio_finalization_service.dart';
 import '../features/audio_import/audio_transcode_service.dart';
 import '../features/audio_import/transcription_audio_extractor.dart';
+import '../features/audio_import/transcription_audio_segmenter.dart';
 import '../features/remote_config/remote_config_providers.dart';
 import '../features/subscription/providers/subscription_controller.dart'
     show entitlementQuotaDivergenceHandlerProvider;
@@ -49,6 +50,8 @@ import '../utils/media_duration.dart';
 import '../utils/srt_generator.dart';
 import '../utils/transcript_stats.dart';
 import '../utils/transcription_boundary_sync.dart';
+import '../utils/transcription_segment_merger.dart';
+import '../utils/transcription_segment_planner.dart';
 
 part 'transcription_task_provider.g.dart';
 
@@ -87,6 +90,12 @@ TranscriptionAudioExtractor transcriptionAudioExtractor(Ref ref) =>
 final transcriptionUploadTranscodeServiceProvider =
     Provider<AudioTranscodeService>((ref) => AudioTranscodeService());
 
+/// 长音频/视频自动分段转录的分段器（测试时可覆盖）。
+final transcriptionAudioSegmenterProvider =
+    Provider<TranscriptionAudioSegmenter>(
+      (ref) => TranscriptionAudioSegmenter(),
+    );
+
 // ─── 转录任务状态 ──────────────────────────────────────────
 
 /// 转录任务状态基类
@@ -106,21 +115,52 @@ class TranscriptionHashing extends TranscriptionTaskState {
 
 /// 上传音频到 R2 中
 class TranscriptionUploading extends TranscriptionTaskState {
-  /// 上传进度 0.0 ~ 1.0
+  /// 整体上传进度 0.0 ~ 1.0（分片时按「已完成分片 + 当前分片进度」折算）
   final double progress;
-  const TranscriptionUploading({this.progress = 0});
+
+  /// 当前处于第几个分片（从 0 开始）；0 且 segmentCount=0 表示未分片。
+  final int segmentIndex;
+
+  /// 总分片数；0/1 表示单文件流程。
+  final int segmentCount;
+
+  const TranscriptionUploading({
+    this.progress = 0,
+    this.segmentIndex = 0,
+    this.segmentCount = 0,
+  });
 }
 
-/// 正在将过大的上传文件压缩为临时音频。
+/// 正在将过大的上传文件压缩为临时音频，或正在准备长音频分片。
 class TranscriptionCompressing extends TranscriptionTaskState {
-  const TranscriptionCompressing();
+  /// 已准备好的分片数（分段压缩阶段）。
+  final int completedSegments;
+
+  /// 当前计划的分片总数（细分时会增加）；0 表示单文件压缩。
+  final int segmentCount;
+
+  const TranscriptionCompressing({
+    this.completedSegments = 0,
+    this.segmentCount = 0,
+  });
 }
 
 /// 转录处理中（已提交到 Deepgram）
 class TranscriptionProcessing extends TranscriptionTaskState {
   /// 后端任务 ID
   final String jobId;
-  const TranscriptionProcessing({required this.jobId});
+
+  /// 已完成并取回字幕的分片数（分段任务）。
+  final int completedSegments;
+
+  /// 总分片数；0/1 表示单文件流程。
+  final int segmentCount;
+
+  const TranscriptionProcessing({
+    required this.jobId,
+    this.completedSegments = 0,
+    this.segmentCount = 0,
+  });
 }
 
 /// 转录完成
@@ -236,10 +276,11 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
 
       String? accessToken;
       try {
-        accessToken = (await ref
-                .read(supabaseSessionProvider.future)
-                .timeout(const Duration(seconds: 3)))
-            ?.accessToken;
+        accessToken =
+            (await ref
+                    .read(supabaseSessionProvider.future)
+                    .timeout(const Duration(seconds: 3)))
+                ?.accessToken;
       } catch (_) {
         accessToken = null;
       }
@@ -283,23 +324,20 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
           _cancelTokens[audioId] = token;
           _updateState(audioId, TranscriptionProcessing(jobId: jobId));
           unawaited(
-            _pollJobStatus(
-              audioItem,
-              jobId,
-              transcriptionSha256,
-              finalAudioSha256,
-              language,
-              apiLanguage,
-              accessToken,
-              token,
-              autoMerge,
+            _pollRestoredJob(
+              audioItem: audioItem,
+              jobId: jobId,
+              transcriptionSha256: transcriptionSha256,
+              finalAudioSha256: finalAudioSha256,
+              language: language,
+              apiLanguage: apiLanguage,
+              accessToken: accessToken,
+              cancelToken: token,
+              autoMergeShortSentences: autoMerge,
             ),
           );
         } catch (e) {
-          AppLogger.log(
-            'Transcription',
-            '恢复单个任务失败(跳过) id=${entry.key} err=$e',
-          );
+          AppLogger.log('Transcription', '恢复单个任务失败(跳过) id=${entry.key} err=$e');
         }
       }
     } catch (e) {
@@ -331,9 +369,7 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     // 奥地利/瑞士选项：转写请求用 de-AT / de-CH（网关附地区提示并单独缓存），
     // 本地字幕语言仍记录为原始 language。先等地区设置加载完，避免冷启动
     // 第一次转录读到默认德国。
-    final region = await ref
-        .read(germanRegionProvider.notifier)
-        .ensureLoaded();
+    final region = await ref.read(germanRegionProvider.notifier).ensureLoaded();
     final apiLanguage = germanApiLanguageForRegion(language, region);
 
     // 防止重复发起
@@ -381,7 +417,9 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         final library = ref.read(audioLibraryProvider.notifier);
         final latest = library.getItemById(audioId);
         if (latest != null) {
-          await library.updateAudioItem(latest.copyWith(audioSha256: finalAudioSha256));
+          await library.updateAudioItem(
+            latest.copyWith(audioSha256: finalAudioSha256),
+          );
         }
       }
 
@@ -438,10 +476,47 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         uploadPath = extracted;
       }
 
-      final remoteMaxUploadBytes = ref
-          .read(remoteTranscriptionLimitsProvider)
-          .maxUploadBytes;
-      final maxUploadBytes = min(remoteMaxUploadBytes, _appMaxUploadBytes);
+      final transcriptionLimits = ref.read(remoteTranscriptionLimitsProvider);
+      final maxUploadBytes = min(
+        transcriptionLimits.maxUploadBytes,
+        _appMaxUploadBytes,
+      );
+      final maxDurationSeconds = transcriptionLimits.maxDurationSeconds;
+
+      // 实际音频时长：视频取抽出的音轨、音频取原文件，由 ffprobe 读取。
+      // 探测失败回退素材库时长（导入时已探测），再回退下方 media_kit 读数。
+      final segmenter = ref.read(transcriptionAudioSegmenterProvider);
+      final probedDuration = await segmenter.probeDuration(uploadPath);
+      if (cancelToken.isCancelled) return;
+      var actualDuration = probedDuration;
+      if (actualDuration == null && audioItem.totalDuration > 0) {
+        actualDuration = Duration(seconds: audioItem.totalDuration);
+      }
+
+      // 超过单片时长限制：客户端自动分段转录，每片再按远程字节上限约束。
+      if (actualDuration != null &&
+          actualDuration > Duration(seconds: maxDurationSeconds)) {
+        await _runSegmentedTranscription(
+          audioItem: audioItem,
+          uploadPath: uploadPath,
+          fullPath: fullPath,
+          docDir: docDir,
+          language: language,
+          apiLanguage: apiLanguage,
+          transcriptionSha256: transcriptionSha256,
+          finalAudioSha256: finalAudioSha256,
+          accessToken: accessToken,
+          autoMergeShortSentences: autoMergeShortSentences,
+          force: force,
+          cancelToken: cancelToken,
+          maxDurationSeconds: maxDurationSeconds,
+          maxUploadBytes: maxUploadBytes,
+          knownDuration: actualDuration,
+          segmenter: segmenter,
+        );
+        return;
+      }
+
       var mimeType = _getMimeType(uploadPath);
       var fileSize = await fileOps.getFileSize(uploadPath);
       if (fileSize > maxUploadBytes) {
@@ -468,9 +543,30 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         uploadPath = temporaryUploadFile.path;
         fileSize = await fileOps.getFileSize(uploadPath);
         if (fileSize > maxUploadBytes) {
-          _updateState(
-            audioId,
-            const TranscriptionFailed(message: 'compressedFileTooLarge'),
+          // 整段压缩后仍超过远程字节上限：按实际时长自动分段，逐片再压缩上线。
+          // 分片源仍用整段压缩前的原文件，避免低码率二次编码叠加损失。
+          AppLogger.log(
+            'Transcription',
+            '压缩后仍超字节上限，转分段转录 | size=$fileSize '
+                'max=$maxUploadBytes durationMs=${actualDuration?.inMilliseconds}',
+          );
+          await _runSegmentedTranscription(
+            audioItem: audioItem,
+            uploadPath: tempAudioPath ?? fullPath,
+            fullPath: fullPath,
+            docDir: docDir,
+            language: language,
+            apiLanguage: apiLanguage,
+            transcriptionSha256: transcriptionSha256,
+            finalAudioSha256: finalAudioSha256,
+            accessToken: accessToken,
+            autoMergeShortSentences: autoMergeShortSentences,
+            force: force,
+            cancelToken: cancelToken,
+            maxDurationSeconds: maxDurationSeconds,
+            maxUploadBytes: maxUploadBytes,
+            knownDuration: actualDuration,
+            segmenter: segmenter,
           );
           return;
         }
@@ -519,7 +615,9 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
       // ── 步骤 3: 提交转录 ──
       _updateState(audioId, const TranscriptionProcessing(jobId: ''));
 
-      final durationSeconds = audioItem.totalDuration > 0
+      final durationSeconds = actualDuration != null
+          ? (actualDuration.inMilliseconds / 1000).ceil()
+          : audioItem.totalDuration > 0
           ? audioItem.totalDuration
           : await getMediaDurationSeconds(audioPath);
       if (cancelToken.isCancelled) return;
@@ -571,17 +669,24 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
           autoMergeShortSentences: autoMergeShortSentences,
         ),
       );
-      await _pollJobStatus(
-        audioItem,
-        submitResp.jobId!,
-        transcriptionSha256,
-        finalAudioSha256,
-        language,
-        apiLanguage,
-        accessToken,
-        cancelToken,
-        autoMergeShortSentences,
+      final transcript = await _pollJobTranscript(
+        audioId: audioId,
+        jobId: submitResp.jobId!,
+        transcriptSha256: transcriptionSha256,
+        apiLanguage: apiLanguage,
+        accessToken: accessToken,
+        cancelToken: cancelToken,
+        autoMergeShortSentences: autoMergeShortSentences,
       );
+      if (transcript != null && !cancelToken.isCancelled) {
+        await _saveTranscriptAndFinish(
+          audioItem,
+          transcript,
+          language,
+          finalAudioSha256,
+          autoMergeShortSentences: autoMergeShortSentences,
+        );
+      }
     } on DioException catch (e) {
       if (e.type == DioExceptionType.cancel) return;
       AppLogger.log(
@@ -734,22 +839,52 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     state = Map.of(state)..[audioId] = taskState;
   }
 
-  /// 轮询任务状态（指数退避：2s 起步，×1.5 增长，封顶 15s，最多 5 分钟）
+  /// 恢复启动前持久化的单文件任务：轮询成功后按原流程保存字幕。
+  Future<void> _pollRestoredJob({
+    required AudioItem audioItem,
+    required String jobId,
+    required String transcriptionSha256,
+    required String finalAudioSha256,
+    required String language,
+    required String apiLanguage,
+    required String accessToken,
+    required CancelToken cancelToken,
+    required bool autoMergeShortSentences,
+  }) async {
+    final transcript = await _pollJobTranscript(
+      audioId: audioItem.id,
+      jobId: jobId,
+      transcriptSha256: transcriptionSha256,
+      apiLanguage: apiLanguage,
+      accessToken: accessToken,
+      cancelToken: cancelToken,
+      autoMergeShortSentences: autoMergeShortSentences,
+    );
+    if (transcript != null && !cancelToken.isCancelled) {
+      await _saveTranscriptAndFinish(
+        audioItem,
+        transcript,
+        language,
+        finalAudioSha256,
+        autoMergeShortSentences: autoMergeShortSentences,
+      );
+    }
+  }
+
+  /// 轮询单个转录任务并返回字幕结果（不落库）。
   ///
-  /// 转录任务本身耗时数十秒，固定高频轮询前期多为空查询、浪费请求。
-  /// 改用退避策略后 5 分钟内请求数从约 100 次降至约 23 次，显著减轻服务器压力；
-  /// 代价是任务完成后用户最多多等约 15s，对本就耗时的转录可接受。
-  Future<void> _pollJobStatus(
-    AudioItem audioItem,
-    String jobId,
-    String transcriptionSha256,
-    String finalAudioSha256,
-    String language,
-    String apiLanguage,
-    String accessToken,
-    CancelToken cancelToken,
-    bool autoMergeShortSentences,
-  ) async {
+  /// 指数退避：2s 起步，×1.5 增长，封顶 15s，最多 10 分钟（与网关 Whisper
+  /// 600 秒超时对齐）。失败/超时/响应异常会写入 Failed 状态并返回 null；
+  /// 取消直接返回 null（状态由取消入口重置）；额度拒绝向调用方抛出。
+  Future<TranscriptResult?> _pollJobTranscript({
+    required String audioId,
+    required String jobId,
+    required String transcriptSha256,
+    required String apiLanguage,
+    required String accessToken,
+    required CancelToken cancelToken,
+    required bool autoMergeShortSentences,
+  }) async {
     final api = ref.read(transcriptionApiClientProvider);
     const initialInterval = Duration(seconds: 2);
     const maxInterval = Duration(seconds: 15);
@@ -759,10 +894,10 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     var interval = initialInterval;
 
     while (DateTime.now().isBefore(deadline)) {
-      if (cancelToken.isCancelled) return;
+      if (cancelToken.isCancelled) return null;
 
       await Future<void>.delayed(interval);
-      if (cancelToken.isCancelled) return;
+      if (cancelToken.isCancelled) return null;
 
       // 下一轮间隔 ×1.5 增长，封顶 maxInterval
       final grown = (interval.inMilliseconds * 1.5).round();
@@ -775,21 +910,14 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
 
         if (status.isCompleted) {
           final transcript = await api.getTranscript(
-            transcriptionSha256,
+            transcriptSha256,
             apiLanguage,
             accessToken: accessToken,
             jobId: jobId,
             mergeSentences: autoMergeShortSentences,
           );
-          if (cancelToken.isCancelled) return;
-          await _saveTranscriptAndFinish(
-            audioItem,
-            transcript,
-            language,
-            finalAudioSha256,
-            autoMergeShortSentences: autoMergeShortSentences,
-          );
-          return;
+          if (cancelToken.isCancelled) return null;
+          return transcript;
         }
 
         if (status.isFailed) {
@@ -797,16 +925,13 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
             'Transcription',
             '❌ 后端任务失败 | jobId=$jobId errorMessage=${status.errorMessage}',
           );
-          unawaited(_clearPersistedJob(audioItem.id));
-          _updateState(
-            audioItem.id,
-            const TranscriptionFailed(message: 'server'),
-          );
-          return;
+          unawaited(_clearPersistedJob(audioId));
+          _updateState(audioId, const TranscriptionFailed(message: 'server'));
+          return null;
         }
       } on DioException catch (e) {
         if (cancelToken.isCancelled || e.type == DioExceptionType.cancel) {
-          return;
+          return null;
         }
         // 额度拒绝交给提交入口统一处理，避免轮询直到超时。
         if (AiQuotaRejection.isQuotaResponse(
@@ -824,22 +949,220 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         // 响应结构异常（例如 status 字段缺失/类型变了）会让循环异常逃逸，
         // 任务永远停在 Processing 且重试被「防止重复发起」挡住。这里明确
         // 失败并清掉持久化 job，让用户可以重试。
-        AppLogger.log(
-          'Transcription',
-          '❌ 轮询响应异常，任务终止 | jobId=$jobId err=$e',
-        );
-        unawaited(_clearPersistedJob(audioItem.id));
-        _updateState(
-          audioItem.id,
-          const TranscriptionFailed(message: 'invalid'),
-        );
-        return;
+        AppLogger.log('Transcription', '❌ 轮询响应异常，任务终止 | jobId=$jobId err=$e');
+        unawaited(_clearPersistedJob(audioId));
+        _updateState(audioId, const TranscriptionFailed(message: 'invalid'));
+        return null;
       }
     }
 
     // 超时
-    unawaited(_clearPersistedJob(audioItem.id));
-    _updateState(audioItem.id, const TranscriptionFailed(message: 'timeout'));
+    unawaited(_clearPersistedJob(audioId));
+    _updateState(audioId, const TranscriptionFailed(message: 'timeout'));
+    return null;
+  }
+
+  /// 长音频/视频分段转录：准备分片 → 逐片上传/提交/轮询 → 合并词句时间轴。
+  ///
+  /// 任一分片失败时整个任务失败且不调用 [_saveTranscriptAndFinish]，
+  /// 原有字幕保持不变。临时分片目录在 finally 中无条件清理。
+  Future<void> _runSegmentedTranscription({
+    required AudioItem audioItem,
+    required String uploadPath,
+    required String fullPath,
+    required Directory docDir,
+    required String language,
+    required String apiLanguage,
+    required String transcriptionSha256,
+    required String finalAudioSha256,
+    required String accessToken,
+    required bool autoMergeShortSentences,
+    required bool force,
+    required CancelToken cancelToken,
+    required int maxDurationSeconds,
+    required int maxUploadBytes,
+    required Duration? knownDuration,
+    required TranscriptionAudioSegmenter segmenter,
+  }) async {
+    final audioId = audioItem.id;
+    final api = ref.read(transcriptionApiClientProvider);
+    final segmentDir = Directory(
+      p.join(docDir.path, 'tmp', 'transcription_segments', _uuid.v4()),
+    );
+    try {
+      _updateState(audioId, const TranscriptionCompressing());
+      PreparedTranscriptionAudio prepared;
+      try {
+        prepared = await segmenter.prepare(
+          sourcePath: uploadPath,
+          outputDir: segmentDir,
+          maxDurationSeconds: maxDurationSeconds,
+          maxUploadBytes: maxUploadBytes,
+          knownDuration: knownDuration,
+          isCancelled: () => cancelToken.isCancelled,
+          onProgress: (completed, total) {
+            if (cancelToken.isCancelled) return;
+            _updateState(
+              audioId,
+              TranscriptionCompressing(
+                completedSegments: completed,
+                segmentCount: total,
+              ),
+            );
+          },
+        );
+      } on TranscriptionSegmentException catch (e) {
+        if (cancelToken.isCancelled ||
+            e.failure == TranscriptionSegmentFailure.cancelled) {
+          return;
+        }
+        final code = switch (e.failure) {
+          TranscriptionSegmentFailure.compression => 'compression',
+          TranscriptionSegmentFailure.compressedFileTooLarge =>
+            'compressedFileTooLarge',
+          _ => 'unknown',
+        };
+        _updateState(audioId, TranscriptionFailed(message: code));
+        return;
+      }
+      if (cancelToken.isCancelled) return;
+
+      final segments = prepared.segments;
+      final total = segments.length;
+      if (total == 0) {
+        _updateState(audioId, const TranscriptionFailed(message: 'unknown'));
+        return;
+      }
+
+      final displayName = _displayFileNameForTranscription(audioItem, fullPath);
+      final transcripts = <TranscriptResult>[];
+      for (var i = 0; i < total; i++) {
+        if (cancelToken.isCancelled) return;
+        final segment = segments[i];
+        final segmentSha = TranscriptionSegmentPlanner.cacheSha256(
+          parentSha256: transcriptionSha256,
+          range: segment.range,
+        );
+        _updateState(
+          audioId,
+          TranscriptionUploading(
+            progress: i / total,
+            segmentIndex: i,
+            segmentCount: total,
+          ),
+        );
+
+        final uploadResp = await api.getUploadUrl(
+          sha256: segmentSha,
+          mimeType: 'audio/mp4',
+          fileSize: segment.fileSize,
+          accessToken: accessToken,
+        );
+        if (cancelToken.isCancelled) return;
+
+        if (!uploadResp.audioExists && uploadResp.uploadUrl != null) {
+          await api.uploadToR2(
+            uploadUrl: uploadResp.uploadUrl!,
+            filePath: segment.filePath,
+            contentType: 'audio/mp4',
+            cancelToken: cancelToken,
+            onProgress: (sent, uploadedTotal) {
+              if (cancelToken.isCancelled || uploadedTotal <= 0) return;
+              final inSegment = (sent / uploadedTotal).clamp(0.0, 1.0);
+              final overall = ((i + inSegment) / total).clamp(0.0, 1.0);
+              _updateState(
+                audioId,
+                TranscriptionUploading(
+                  progress: overall,
+                  segmentIndex: i,
+                  segmentCount: total,
+                ),
+              );
+            },
+          );
+        }
+        if (cancelToken.isCancelled) return;
+
+        _updateState(
+          audioId,
+          TranscriptionProcessing(
+            jobId: '',
+            completedSegments: i,
+            segmentCount: total,
+          ),
+        );
+        final submitResp = await api.submitTranscription(
+          sha256: segmentSha,
+          fileName: '$displayName (${i + 1}/$total)',
+          objectName: uploadResp.objectName,
+          publicUrl: uploadResp.publicUrl,
+          mimeType: 'audio/mp4',
+          fileSize: segment.fileSize,
+          language: apiLanguage,
+          accessToken: accessToken,
+          mergeSentences: autoMergeShortSentences,
+          durationSeconds: segment.range.durationSeconds,
+          force: force,
+        );
+        if (cancelToken.isCancelled) return;
+
+        TranscriptResult? segmentTranscript;
+        if (submitResp.cached && submitResp.transcript != null) {
+          segmentTranscript = submitResp.transcript;
+        } else if (submitResp.jobId == null) {
+          _updateState(audioId, const TranscriptionFailed(message: 'server'));
+          return;
+        } else {
+          _updateState(
+            audioId,
+            TranscriptionProcessing(
+              jobId: submitResp.jobId!,
+              completedSegments: i,
+              segmentCount: total,
+            ),
+          );
+          segmentTranscript = await _pollJobTranscript(
+            audioId: audioId,
+            jobId: submitResp.jobId!,
+            transcriptSha256: segmentSha,
+            apiLanguage: apiLanguage,
+            accessToken: accessToken,
+            cancelToken: cancelToken,
+            autoMergeShortSentences: autoMergeShortSentences,
+          );
+        }
+        if (segmentTranscript == null || cancelToken.isCancelled) return;
+        transcripts.add(segmentTranscript);
+        AppLogger.log(
+          'Transcription',
+          '分段完成 ${i + 1}/$total rangeMs='
+              '${segment.range.startMs}-${segment.range.endMs} '
+              'sentences=${segmentTranscript.sentences.length}',
+        );
+      }
+      // 最后一片取回后用户可能已取消：不再合并落库，避免覆盖原字幕。
+      if (cancelToken.isCancelled) return;
+
+      final merged = mergeSegmentTranscripts(
+        segments: [for (final segment in segments) segment.range],
+        transcripts: transcripts,
+      );
+      await _saveTranscriptAndFinish(
+        audioItem,
+        merged,
+        language,
+        finalAudioSha256,
+        autoMergeShortSentences: autoMergeShortSentences,
+      );
+    } finally {
+      try {
+        if (await segmentDir.exists()) {
+          await segmentDir.delete(recursive: true);
+        }
+      } catch (e) {
+        AppLogger.log('Transcription', '分段临时目录清理失败: $e');
+      }
+    }
   }
 
   /// 保存转录结果到 DB（transcript_srt 列）并更新 AudioItem
@@ -1008,7 +1331,9 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
     // 同步失败只记录日志，不回滚已经落库的新字幕。
     if (oldSentences.isNotEmpty) {
       try {
-        final newSentences = await SubtitleParser.parseSubtitleString(srtContent);
+        final newSentences = await SubtitleParser.parseSubtitleString(
+          srtContent,
+        );
         await ref
             .read(transcriptChangeSyncProvider)
             .apply(

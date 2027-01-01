@@ -1032,7 +1032,6 @@ class _BenefitCard extends StatelessWidget {
     final benefits = [
       l10n.premiumBenefitPronunciationEvaluation,
       l10n.premiumBenefitRetellReview,
-      l10n.premiumBenefitRealtimeSpeechRecognition,
       l10n.premiumBenefitTranslation,
       l10n.premiumBenefitWordAnalysis,
       l10n.premiumBenefitAnalysis,

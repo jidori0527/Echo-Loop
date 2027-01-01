@@ -28,7 +28,6 @@ import 'package:universal_io/io.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/subscription/providers/subscription_controller.dart';
 import '../features/subscription/models/ai_quota_rejection.dart';
-import '../features/subscription/state/entitlement_state.dart';
 import '../models/speech_practice_models.dart';
 import 'german_region_provider.dart';
 import '../models/retell_review_evaluation.dart';
@@ -36,7 +35,6 @@ import '../models/rating_thresholds.dart';
 import '../services/app_logger.dart';
 import '../services/recording_service.dart';
 import '../services/listen_repeat_rating_transcriber.dart';
-import '../services/realtime_asr_client.dart';
 import '../services/speech_vad_pipeline.dart';
 import '../services/sentence_ai_api_client.dart';
 import '../services/speech_completion_detector.dart';
@@ -210,9 +208,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
   /// 绝对静音兜底阈值（检测到语音后，持续静音超过此时长即停止）
   Duration _silenceTimeout = const Duration(seconds: 20);
 
-  RealtimeAsrCaptureSession? _realtimeCapture;
-  AiQuotaRejection? _realtimeQuotaRejection;
-  StreamSubscription<String>? _realtimeTranscriptSub;
+  /// Silero VAD 管线与事件订阅（仅做静音检测/尾部裁剪，不接实时转写）。
   SpeechVadPipeline? _vadPipeline;
   StreamSubscription<SpeechPracticeEvent>? _vadEventSub;
 
@@ -224,7 +220,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     ref.onDispose(() {
       _cancelAllTimers();
       _eventSub?.cancel();
-      unawaited(_closeRealtimeAsr());
+      unawaited(_disposeVad());
       _recordingCompletionHandler = null;
       _recordingService.dispose();
     });
@@ -319,13 +315,9 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     );
     _startingGeneration = generation;
 
-    // 德语版：自建网关没有实时 WebSocket ASR（/realtime-session 回 503），
-    // 复述结束后统一走同步云端转写与基础评分（/api/v1/evaluate-review-basic）。
-    if (generation != _roundGeneration) {
-      await _closeRealtimeAsr();
-      return;
-    }
-
+    // 复述默认走自建同步云端转写（/api/v1/evaluate-review-basic）；仅 iOS
+    // 选择「系统识别」后端时才使用 Apple 设备端识别。
+    await _disposeVad();
     try {
       final vadPipeline = ref.read(speechVadPipelineFactoryProvider)(promptId);
       _vadPipeline = vadPipeline;
@@ -351,12 +343,12 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       // 页面可能在 warmup 或原生启动期间切段；旧回合不得接管事件流。
       if (generation != _roundGeneration) {
         AppLogger.log('RetellRec', '⏭ 丢弃过期录音启动: $promptId');
-        await _closeRealtimeAsr();
+        await _disposeVad();
         return;
       }
       state = state.copyWith(permissions: _recordingService.permissions);
     } on SpeechPracticePlatformException catch (error) {
-      await _closeRealtimeAsr();
+      await _disposeVad();
       if (generation != _roundGeneration) return;
       AppLogger.log('RetellRec', '└ 录音启动失败: ${error.code} → idle');
       state = state.copyWith(
@@ -369,7 +361,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       );
       return;
     } catch (error, stack) {
-      await _closeRealtimeAsr();
+      await _disposeVad();
       if (generation != _roundGeneration) return;
       AppLogger.log('RetellRec', '└ 录音启动未知异常: $error → idle\n$stack');
       state = state.copyWith(
@@ -430,7 +422,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     final cancellation = _recordingService.cancelRecording();
     await eventSub?.cancel();
     await cancellation;
-    await _closeRealtimeAsr();
+    await _disposeVad();
 
     if (generation != _roundGeneration) return;
     state = state.copyWith(
@@ -467,6 +459,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     final cancellation = _recordingService.cancelRecording();
     await eventSub?.cancel();
     await cancellation;
+    await _disposeVad();
     // 异步删除录音临时文件（fire-and-forget）
     if (filePath != null && filePath.isNotEmpty) {
       unawaited(_recordingService.deleteRecording(filePath));
@@ -519,12 +512,13 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       effectiveDurationMs: effectiveDurationMs,
       vadPipeline: _vadPipeline,
     );
+    // 裁剪已完成，VAD 管线本回合不再使用，立即释放。
+    await _disposeVad();
     if (generation != _roundGeneration) return;
     final filePath = stopResult.filePath;
     AppLogger.log('RetellRec', '│ backend=${backend.runtimeType}');
 
     if (stopResult.errorCode != null || filePath == null || filePath.isEmpty) {
-      await _closeRealtimeAsr();
       AppLogger.log('RetellRec', '✗ 停止录音失败: ${stopResult.errorCode}');
       state = state.copyWith(
         phase: RetellRecordingPhase.idle,
@@ -828,22 +822,6 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     RetellReviewBasicRating.perfect => RatingThresholds.retell.perfect,
   };
 
-  /// 实时识别不可用时保留录音。连接失败已由全局通知提示，这里不再重复文案。
-  void _finishWithRealtimeFailure({
-    required String promptId,
-    required String filePath,
-  }) {
-    final quotaRejection = _realtimeQuotaRejection;
-    _finishWithCloudFailure(
-      promptId: promptId,
-      filePath: filePath,
-      status: quotaRejection == null
-          ? SpeechPracticeAttemptStatus.error
-          : SpeechPracticeAttemptStatus.quotaExceeded,
-      quotaRejection: quotaRejection,
-    );
-  }
-
   /// 云端转录失败时保留录音，回到 idle 并写入失败状态。
   void _finishWithCloudFailure({
     required String promptId,
@@ -884,9 +862,8 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     final promptId = state.promptId;
     if (promptId == null || event.promptId != promptId) return;
     // 停录后仍需交付队列中的尾音，但不能让迟到的语音事件重新启动计时器。
+    // 实时转写已移除，VAD 输出的音频分块不再有消费者，直接丢弃。
     if (fromVad && event.type == SpeechPracticeEventType.realtimeAudioChunk) {
-      final chunk = event.audioChunk;
-      if (chunk != null) _realtimeCapture?.addAudio(chunk);
       return;
     }
     if (state.phase != RetellRecordingPhase.recording || _isStopping) return;
@@ -896,7 +873,7 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
       _isStopping = true;
       _cancelAllTimers();
       unawaited(_recordingService.cancelRecording());
-      unawaited(_closeRealtimeAsr());
+      unawaited(_disposeVad());
       state = state.copyWith(
         phase: RetellRecordingPhase.idle,
         currentAttempt: SpeechPracticeAttempt(promptId: promptId).copyWith(
@@ -923,86 +900,13 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     }
   }
 
-  Future<void> _openRealtimeAsrIfEntitled({
-    required RealtimeAsrFeature feature,
-    required int generation,
-  }) async {
-    final accessToken = ref.read(supabaseSessionProvider).value?.accessToken;
-    if (accessToken == null || accessToken.isEmpty) return;
-    try {
-      if (ref.read(subscriptionControllerProvider).status !=
-          EntitlementStatus.premium) {
-        AppLogger.log(
-          'RetellRec',
-          'ASR 路径=synchronous entitlement=free_or_unknown',
-        );
-        return;
-      }
-      final connectionFuture = ref
-          .read(realtimeAsrRepositoryProvider)
-          .openSession(feature: feature, accessToken: accessToken);
-      final capture = RealtimeAsrCaptureSession(
-        connectionFuture: connectionFuture,
-        onFailure: (error) {
-          AppLogger.log('RetellRec', '实时识别失败 code=${error.code}');
-          if (generation != _roundGeneration) {
-            return;
-          }
-          final quotaRejection = error.quotaRejection;
-          if (quotaRejection != null) {
-            _realtimeQuotaRejection = quotaRejection;
-            if (!quotaRejection.isPaidPlan) {
-              ref.read(entitlementQuotaDivergenceHandlerProvider)(
-                'retellReview',
-              );
-            }
-          }
-          // 识别只影响评分：录音继续，停止后仍保留可回放的录音。
-        },
-      );
-      _realtimeCapture = capture;
-      unawaited(
-        capture.ready
-            .then((_) {
-              if (generation != _roundGeneration) {
-                unawaited(capture.cancel());
-                return;
-              }
-              _realtimeTranscriptSub = capture.transcripts.listen(
-                (transcript) {
-                  if (generation != _roundGeneration ||
-                      state.promptId == null) {
-                    return;
-                  }
-                  _lastKnownTranscript = transcript;
-                  state = state.copyWith(liveTranscript: transcript);
-                  _checkSpeechAndAutoStop(transcript);
-                },
-                onError: (Object error) => AppLogger.log(
-                  'RetellRec',
-                  '实时转录事件失败: ${error.runtimeType}',
-                ),
-              );
-            })
-            .catchError((Object _) {}),
-      );
-      AppLogger.log('RetellRec', 'ASR 路径=realtime entitlement=premium');
-    } on Object catch (error) {
-      AppLogger.log('RetellRec', '实时会话启动异常: ${error.runtimeType}');
-    }
-  }
-
-  Future<void> _closeRealtimeAsr() async {
+  /// 释放本回合的 Silero VAD 管线与事件订阅。
+  Future<void> _disposeVad() async {
     await _vadEventSub?.cancel();
     _vadEventSub = null;
     final vadPipeline = _vadPipeline;
     _vadPipeline = null;
     if (vadPipeline != null) await vadPipeline.dispose();
-    await _realtimeTranscriptSub?.cancel();
-    _realtimeTranscriptSub = null;
-    final capture = _realtimeCapture;
-    _realtimeCapture = null;
-    if (capture != null) await capture.cancel();
   }
 
   void _handlePartialTranscript(SpeechPracticeEvent event) {

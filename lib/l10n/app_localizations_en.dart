@@ -3927,10 +3927,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get realtimeAsrUnavailable =>
-      'Real-time transcription could not connect. Please try again.';
-
-  @override
   String recentCompletions(int count) {
     return 'Recently Completed Tasks ($count)';
   }
@@ -5366,8 +5362,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Uploaded audio was not found. Please retry.';
 
   @override
-  String get transcriptionErrorCompressedFileTooLarge =>
-      'Compressed file still exceeds 25MB';
+  String transcriptionErrorCompressedFileTooLarge(int maxMb) {
+    return 'Compressed file still exceeds ${maxMb}MB';
+  }
 
   @override
   String get transcriptionErrorAudioExtractionFailed =>
@@ -5397,11 +5394,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transcriptionErrorTimeout => 'Request timed out, please retry';
 
   @override
-  String transcriptionErrorTooLong(int maxMin) {
-    return 'Audio too long (max $maxMin minutes)';
-  }
-
-  @override
   String get transcriptionErrorUnknown =>
       'Please check the audio and try again later';
 
@@ -5413,6 +5405,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transcriptionProcessing => 'Transcribing...';
+
+  @override
+  String transcriptionSegmentProgress(int current, int total) {
+    return 'Segment $current of $total';
+  }
 
   @override
   String get transcriptionSignInRequiredMessage =>
@@ -5920,10 +5917,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiQuotaWaitForResetMessage =>
       'You can use AI again after your credits reset.';
-
-  @override
-  String get premiumBenefitRealtimeSpeechRecognition =>
-      'Real-Time Speech Recognition';
 
   @override
   String get premiumBenefitPronunciationEvaluation => 'AI Shadowing Assessment';

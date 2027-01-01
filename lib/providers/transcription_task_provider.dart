@@ -483,40 +483,9 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
       );
       final maxDurationSeconds = transcriptionLimits.maxDurationSeconds;
 
-      // 实际音频时长：视频取抽出的音轨、音频取原文件，由 ffprobe 读取。
-      // 探测失败回退素材库时长（导入时已探测），再回退下方 media_kit 读数。
       final segmenter = ref.read(transcriptionAudioSegmenterProvider);
-      final probedDuration = await segmenter.probeDuration(uploadPath);
-      if (cancelToken.isCancelled) return;
-      var actualDuration = probedDuration;
-      if (actualDuration == null && audioItem.totalDuration > 0) {
-        actualDuration = Duration(seconds: audioItem.totalDuration);
-      }
-
-      // 超过单片时长限制：客户端自动分段转录，每片再按远程字节上限约束。
-      if (actualDuration != null &&
-          actualDuration > Duration(seconds: maxDurationSeconds)) {
-        await _runSegmentedTranscription(
-          audioItem: audioItem,
-          uploadPath: uploadPath,
-          fullPath: fullPath,
-          docDir: docDir,
-          language: language,
-          apiLanguage: apiLanguage,
-          transcriptionSha256: transcriptionSha256,
-          finalAudioSha256: finalAudioSha256,
-          accessToken: accessToken,
-          autoMergeShortSentences: autoMergeShortSentences,
-          force: force,
-          cancelToken: cancelToken,
-          maxDurationSeconds: maxDurationSeconds,
-          maxUploadBytes: maxUploadBytes,
-          knownDuration: actualDuration,
-          segmenter: segmenter,
-        );
-        return;
-      }
-
+      // 仅在文件超过上传字节限制时由客户端分片；未超限的长音频直接交给网关，
+      // 网关会按 300 秒切片并缓存，避免客户端与网关二次切分造成时间漂移。
       var mimeType = _getMimeType(uploadPath);
       var fileSize = await fileOps.getFileSize(uploadPath);
       if (fileSize > maxUploadBytes) {
@@ -545,6 +514,12 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         if (fileSize > maxUploadBytes) {
           // 整段压缩后仍超过远程字节上限：按实际时长自动分段，逐片再压缩上线。
           // 分片源仍用整段压缩前的原文件，避免低码率二次编码叠加损失。
+          final segmentSource = tempAudioPath ?? fullPath;
+          var actualDuration = await segmenter.probeDuration(segmentSource);
+          if (cancelToken.isCancelled) return;
+          if (actualDuration == null && audioItem.totalDuration > 0) {
+            actualDuration = Duration(seconds: audioItem.totalDuration);
+          }
           AppLogger.log(
             'Transcription',
             '压缩后仍超字节上限，转分段转录 | size=$fileSize '
@@ -574,6 +549,13 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
         // 的 sha 覆盖：ffmpeg 产物每次略有不同，覆盖会让同一素材永远命中不了
         // 上传去重与字幕缓存。压缩文件只作为上传内容，上传校验单独留在远端。
         mimeType = 'audio/mp4';
+      }
+
+      // 视频仍读取抽出的实际音轨时长用于提交；普通音频不额外探测，避免无谓开销。
+      Duration? videoDuration;
+      if (audioItem.isVideo) {
+        videoDuration = await segmenter.probeDuration(uploadPath);
+        if (cancelToken.isCancelled) return;
       }
 
       _updateState(audioId, const TranscriptionUploading());
@@ -615,8 +597,8 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
       // ── 步骤 3: 提交转录 ──
       _updateState(audioId, const TranscriptionProcessing(jobId: ''));
 
-      final durationSeconds = actualDuration != null
-          ? (actualDuration.inMilliseconds / 1000).ceil()
+      final durationSeconds = videoDuration != null
+          ? (videoDuration.inMilliseconds / 1000).ceil()
           : audioItem.totalDuration > 0
           ? audioItem.totalDuration
           : await getMediaDurationSeconds(audioPath);

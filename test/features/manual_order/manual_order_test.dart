@@ -1,9 +1,7 @@
-import 'package:echo_loop/features/manual_order/collection_list_preferences.dart';
 import 'package:echo_loop/features/manual_order/collection_order_key.dart';
 import 'package:echo_loop/features/manual_order/manual_order.dart';
 import 'package:echo_loop/models/collection.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

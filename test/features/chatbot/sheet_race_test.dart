@@ -19,14 +19,11 @@ import 'package:echo_loop/features/chatbot/services/ndjson_text_stream.dart';
 import 'package:echo_loop/features/chatbot/state/chat_session_state.dart';
 import 'package:echo_loop/features/chatbot/widgets/chat_view.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart';
-import 'package:echo_loop/features/ai_support/entitlement_provider.dart';
-import 'package:echo_loop/features/ai_support/entitlement_state.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
 import '../../helpers/mock_providers.dart';
 import 'widgets/chatbot_widget_harness.dart';

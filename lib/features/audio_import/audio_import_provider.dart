@@ -9,7 +9,6 @@ import '../../providers/collection_provider.dart';
 import '../../providers/download_clock_provider.dart';
 import '../../providers/download_provider.dart';
 import '../../services/download_speed_meter.dart';
-import '../../services/app_logger.dart';
 import 'audio_import_models.dart';
 import 'audio_import_service.dart';
 import 'embedded_subtitle_provider.dart';
@@ -207,7 +206,7 @@ class PodcastDownloadController extends _$PodcastDownloadController {
         await service.discardDownloadedAudio(result);
         return false;
       }
-      final downloadedItem = (latest ?? item).copyWith(
+      final downloadedItem = latest.copyWith(
         audioPath: result.relativePath,
         totalDuration: result.durationSeconds,
         audioSha256: result.audioSha256,

@@ -69,7 +69,6 @@ dependencies:
   drift: ^2.35.3
   scrollable_positioned_list: ^0.3.8
   package_info_plus: ^9.0.0
-  in_app_review: ^2.0.12
   universal_io: ^2.2.2
   go_router: ^17.1.0
   flutter_local_notifications: ^19.4.2
@@ -87,31 +86,17 @@ dependencies:
   lemmatizerx: ^1.0.0
   wakelock_plus: ^1.4.0
   url_launcher: ^6.3.1
-  app_links: ^7.0.0
   # LLM 流式 markdown 渲染（专为未闭合/流式 markdown 设计；纯 Dart）。
   gpt_markdown: ^1.1.8
   flutter_inappwebview: ^6.1.5
   permission_handler: ^12.0.1
   uuid: ^4.5.3
   flutter_secure_storage: ^10.0.0
-  firebase_messaging: ^16.7.1
-  firebase_core: ^4.15.1
-  firebase_analytics: ^12.6.1
-  posthog_flutter: ^6.6.0
   archive: ^4.0.4
   share_plus: ^10.1.4
-  # 打卡分享图保存到移动端系统相册。
-  gal: ^2.3.3
   table_calendar: ^3.2.0
   timeago: ^3.7.1
   showcaseview: ^5.0.1
-  # 认证：复用 fluency-frontend 的 Supabase 项目（auth.users 共享），
-  # 按平台与渠道走 native ID Token 或网页 OAuth（Apple/Google）+ 邮箱。详见 docs / plan。
-  supabase_flutter: ^2.18.0
-  sign_in_with_apple: ^8.2.0
-  google_sign_in: ^7.2.0
-  # 网页 OAuth 登录的系统浏览器会话。6.x 要求 AGP 9，项目升级 AGP 前保持 5.x。
-  flutter_web_auth_2: ^5.1.0
   # 注意：该插件的 ProGuard keep 规则用的是 proguardFiles 而非 consumerProguardFiles，
   # 不会传播到宿主 app。release（R8）构建必须在 android/app/proguard-rules.pro 保留
   # com.antonkarpenko.ffmpegkit.**，否则 R8 会裁掉仅由 JNI_OnLoad 注册的 native 方法
@@ -123,8 +108,6 @@ dependencies:
   pdf: ^3.12.0
   # PDF 预览：PdfPreview 组件把 PDF 栅格化在 App 内展示（导出预览页），与 pdf 同作者
   printing: ^5.15.1
-  purchases_flutter: ^10.3.0
-  in_app_purchase: ^3.3.0
   charset_converter: ^2.4.0
   flutter_svg: ^2.3.0
   fl_chart: ^1.2.0

@@ -343,6 +343,7 @@ class _EchoLoopAppState extends ConsumerState<EchoLoopApp>
           child: AppStartupGate(
             child: AppNoticePresenter(
               child: child ?? const SizedBox.shrink(),
+            ),
           ),
         ),
       ),

@@ -20,19 +20,6 @@
 	<string>Echo Loop</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Viewer</string>
-			<key>CFBundleURLName</key>
-			<string>top.echo-loop.paddle</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>echo-loop</string>
-			</array>
-		</dict>
-	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
@@ -209,27 +196,6 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
-		<string>remote-notification</string>
 	</array>
-	<key>FirebaseMessagingAutoInitEnabled</key>
-	<false/>
-	<key>FirebaseAutomaticScreenReportingEnabled</key>
-	<false/>
-	<!-- PostHog 配置：Project Token/Host 通过 plist 暴露，由 AppDelegate 读取后手动 setup。
-	     AUTO_INIT=false 关闭 posthog_flutter 插件 register() 阶段的自动 init，
-	     原因：插件 initPlugin 不支持 sessionReplay 配置项，会先用默认配置初始化 SDK，
-	     之后 Dart 端 Posthog().setup(sessionReplay:true) 因 SDK 已初始化而被忽略，
-	     导致 iOS 录制（Session Replay）失效。
-	     手动 setup 在 GeneratedPluginRegistrant.register 之前执行，确保
-	     ① sessionReplay 生效；② NotificationCenter observer 早于 didBecomeActive
-	     注册，不丢首次 Application Opened / Backgrounded 事件。 -->
-	<key>com.posthog.posthog.AUTO_INIT</key>
-	<false/>
-	<key>com.posthog.posthog.PROJECT_TOKEN</key>
-	<string>phc_s2ZWTJV3n57Tcz16OYZailIJroIUJhWEXmHMothJ5MZ</string>
-	<key>com.posthog.posthog.POSTHOG_HOST</key>
-	<string>https://us.i.posthog.com</string>
-	<key>com.posthog.posthog.CAPTURE_APPLICATION_LIFECYCLE_EVENTS</key>
-	<true/>
 </dict>
 </plist>

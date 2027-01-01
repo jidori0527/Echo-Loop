@@ -43,7 +43,7 @@ void main() {
       expect(find.text('你好世界'), findsOneWidget);
     });
 
-    testWidgets('额度用尽时就地提示订阅，不回退英文也不通知登录', (tester) async {
+    testWidgets('额度用尽时就地提示资源与自备密钥，不回退英文也不通知登录', (tester) async {
       var signInRequests = 0;
       await tester.pumpWidget(
         _buildText(
@@ -58,7 +58,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Not enough AI credits. Tap to upgrade.'),
+        find.text(
+          "You've used up the free AI quota. Try again after it resets, or configure your own API key in AI settings.",
+        ),
         findsOneWidget,
       );
       expect(find.text('Hello world'), findsNothing);

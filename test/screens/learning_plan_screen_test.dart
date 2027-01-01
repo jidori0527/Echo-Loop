@@ -1,11 +1,10 @@
 // 学习计划表页面测试
 import 'dart:async';
+import 'dart:io';
 
-import 'package:dio/dio.dart' show CancelToken;
 import 'package:echo_loop/models/intensive_listen_settings.dart';
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
 import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
-import 'package:echo_loop/features/audio_import/audio_import_service.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +17,7 @@ import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
+import 'package:echo_loop/utils/app_data_dir.dart';
 import 'package:echo_loop/screens/learning_plan_screen.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/models/learning_progress.dart';
@@ -27,6 +27,7 @@ import 'package:echo_loop/models/speech_practice_models.dart';
 import 'package:echo_loop/models/stage_settings_overrides.dart'
     show StageSettingsSlots, stageSlotKey;
 import 'package:echo_loop/database/enums.dart';
+import 'package:echo_loop/providers/transcription_task_provider.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/audio_sentences_provider.dart';
 import 'package:echo_loop/providers/learning_progress_provider.dart';
@@ -46,7 +47,6 @@ import 'package:echo_loop/widgets/listen_and_repeat/listen_and_repeat_briefing_s
     show ListenAndRepeatBriefingSheet;
 import 'package:echo_loop/widgets/intensive_listen/intensive_listen_briefing_sheet.dart'
     show IntensiveListenBriefingSheet;
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -401,7 +401,7 @@ void main() {
   }
 
   group('LearningPlanScreen', () {
-    testWidgets('网盘匹配字幕后仍从原添加字幕按钮进入管理字幕', (tester) async {
+    testWidgets('旧网盘元数据音频仍从原添加字幕按钮进入管理字幕', (tester) async {
       await tester.pumpWidget(
         createTestWidget(
           audioItem: testAudioItemNoTranscript.copyWith(
@@ -414,8 +414,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Add Subtitle'));
       await tester.pumpAndSettle();
-      expect(find.text('Import from cloud drive'), findsOneWidget);
-      expect(find.text('Download Subtitles'), findsOneWidget);
+      expect(find.text('Import from cloud drive'), findsNothing);
+      expect(find.text('Download Subtitles'), findsNothing);
+      expect(find.text('Cloud Transcription'), findsOneWidget);
     });
 
     testWidgets('AppBar 显示所属合集名，进度卡片标题显示文件名', (tester) async {
@@ -1583,7 +1584,7 @@ void main() {
       );
     });
 
-    testWidgets('添加字幕入口 AI 转录音频过长时显示弹窗内错误提示', (tester) async {
+    testWidgets('添加字幕入口不因 31 分钟时长前置拦截转录', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -1593,6 +1594,9 @@ void main() {
         totalDuration: 31 * 60,
         audioPath: 'audios/long.mp3',
       );
+      final transcriptionManager = TestTranscriptionTaskManager();
+      appDataDirectoryOverride = Directory.systemTemp;
+      addTearDown(() => appDataDirectoryOverride = null);
       await prefs.setBool('guide_v1_subtitle_sheet_transcription_seen', true);
 
       await tester.pumpWidget(
@@ -1601,6 +1605,9 @@ void main() {
             analyticsOverride(),
             sharedPreferencesProvider.overrideWithValue(prefs),
             ...learningSettingsOverrides(),
+            transcriptionTaskManagerProvider.overrideWith(
+              () => transcriptionManager,
+            ),
             audioLibraryProvider.overrideWith(
               () =>
                   TestAudioLibrary(AudioLibraryState(audioItems: [longAudio])),
@@ -1650,10 +1657,11 @@ void main() {
       await tester.tap(
         find.widgetWithText(FilledButton, 'Start Transcription'),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.textContaining('Audio too long'), findsOneWidget);
+      expect(find.textContaining('Audio too long'), findsNothing);
       expect(appToastFinder, findsNothing);
+      expect(transcriptionManager.startedAudioIds, [longAudio.id]);
 
       await tester.pump(const Duration(seconds: 12));
       await tester.pumpAndSettle();

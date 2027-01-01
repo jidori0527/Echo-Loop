@@ -6,7 +6,6 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:echo_loop/config/regional_service_endpoints.dart';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
-import 'package:echo_loop/features/remote_config/study_tab_banner.dart';
 import 'package:echo_loop/features/remote_config/remote_config_providers.dart';
 import 'package:echo_loop/features/remote_config/remote_config_service.dart';
 import 'package:echo_loop/features/remote_config/remote_config_store.dart';

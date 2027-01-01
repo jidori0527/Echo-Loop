@@ -457,7 +457,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text("The free plan doesn't support AI subtitle transcription"),
+          find.text('AI subtitle transcription is unavailable'),
           findsOneWidget,
         );
         expect(manager.getTaskState(item.id), isA<TranscriptionIdle>());
@@ -479,14 +479,14 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Not enough AI credits'), findsOneWidget);
-        expect(find.text('Current plan'), findsOneWidget);
-        expect(find.text('Free plan'), findsOneWidget);
+        expect(find.text('Current plan'), findsNothing);
+        expect(find.text('Free plan'), findsNothing);
         expect(find.text('Next reset'), findsOneWidget);
         expect(
           find.textContaining(RegExp(r'Dec 15.*8:30[ \u00a0\u202f]AM')),
           findsOneWidget,
         );
-        expect(find.text('Upgrade Now'), findsOneWidget);
+        expect(find.text('Upgrade Now'), findsNothing);
         expect(find.text('View usage'), findsNothing);
         await tester.tap(find.text('Got it'));
         await tester.pumpAndSettle();
@@ -525,7 +525,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Plus plan'), findsOneWidget);
+        expect(find.text('This AI feature is currently disabled'), findsOneWidget);
         expect(find.text('Next reset'), findsNothing);
         expect(find.text('View usage'), findsNothing);
         expect(find.text('Upgrade Now'), findsNothing);

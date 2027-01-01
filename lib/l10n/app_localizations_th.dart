@@ -13,9 +13,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get about => 'เกี่ยวกับ';
 
   @override
-  String get aboutCommunity => 'เข้าร่วมชุมชน';
-
-  @override
   String get account => 'บัญชี';
 
   @override
@@ -75,24 +72,14 @@ class AppLocalizationsTh extends AppLocalizations {
   String get aiNoAnalysis => 'ไม่มีผลวิเคราะห์จาก AI';
 
   @override
-  String get aiQuotaExceededCta => 'อัปเกรดเป็น Premium';
-
-  @override
   String get aiQuotaExceededDismiss => 'เข้าใจแล้ว';
 
   @override
   String get aiQuotaExceededGenericTitle => 'เครดิต AI ไม่เพียงพอ';
 
   @override
-  String get aiQuotaExceededMessage => 'อัปเกรดเพื่อใช้ฟีเจอร์ AI นี้ต่อ';
-
-  @override
-  String get aiQuotaExceededSubscribe => 'อัปเกรดเลย';
-
-  @override
-  String aiQuotaExceededTitle(String feature) {
-    return 'โควตา $feature ฟรีเดือนนี้ใช้หมดแล้ว';
-  }
+  String get aiQuotaExceededMessage =>
+      'โควตา AI ฟรีหมดแล้ว คุณสามารถใช้งานต่อได้หลังโควตารีเซ็ต หรือตั้งค่า API Key ของคุณเองในการตั้งค่า AI';
 
   @override
   String get aiQuotaFeatureAnalysis => 'การวิเคราะห์ประโยคด้วย AI';
@@ -127,32 +114,20 @@ class AppLocalizationsTh extends AppLocalizations {
   String get aiQuotaFeatureWordAnalysis => 'การวิเคราะห์คำด้วย AI';
 
   @override
-  String get aiQuotaPaidGenericTitle => 'การใช้งาน AI สูงในช่วงนี้';
-
-  @override
-  String get aiQuotaPaidMessage => 'โปรดลองใหม่ภายหลัง';
-
-  @override
   String aiQuotaPaidResetMessage(String resetDate) {
     return 'เครดิต AI ของแพ็กเกจคุณจะรีเซ็ตในวันที่ $resetDate';
   }
 
   @override
-  String aiQuotaPaidTitle(String feature) {
-    return 'การใช้ $feature สูงในช่วงนี้';
-  }
-
-  @override
-  String get aiQuotaUnsupportedGenericTitle =>
-      'แพ็กเกจฟรีไม่รองรับฟีเจอร์ AI นี้';
+  String get aiQuotaUnsupportedGenericTitle => 'ฟีเจอร์ AI นี้ไม่พร้อมใช้งาน';
 
   @override
   String get aiQuotaUnsupportedMessage =>
-      'อัปเกรดเพื่อปลดล็อกฟีเจอร์นี้และฟีเจอร์ AI อื่นๆ';
+      'ฟีเจอร์ AI นี้อาจไม่พร้อมใช้งานในขณะนี้';
 
   @override
   String aiQuotaUnsupportedTitle(String feature) {
-    return 'แพ็กเกจฟรีไม่รองรับ $feature';
+    return '$feature ไม่พร้อมใช้งาน';
   }
 
   @override
@@ -208,95 +183,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get appearance => 'รูปแบบ';
 
   @override
-  String get asrBackendOffline => 'Echo Loop AI';
-
-  @override
-  String get asrBackendOfflineDescription =>
-      'ใช้โมเดล AI ของแอป ใช้งานออฟไลน์ได้หลังจากดาวน์โหลด';
-
-  @override
-  String get asrBackendPlatform => 'Apple AI';
-
-  @override
-  String get asrBackendPlatformDescription =>
-      'ใช้การรู้จำเสียงพูดของระบบที่มีมาให้ ไม่ต้องดาวน์โหลด';
-
-  @override
-  String get asrDeleteAllModelsConfirm =>
-      'ลบโมเดลรู้จำเสียง Echo Loop ที่ดาวน์โหลดไว้ทั้งหมดหรือไม่ คุณสามารถดาวน์โหลดใหม่ได้ทุกเมื่อ';
-
-  @override
-  String get asrDownloadModel => 'ดาวน์โหลดโมเดล';
-
-  @override
-  String asrDownloadedModelsDesc(String size) {
-    return 'ไม่ได้ใช้งาน · $size';
-  }
-
-  @override
-  String get asrDownloadedModelsTitle => 'โมเดลรู้จำเสียงที่ดาวน์โหลดแล้ว';
-
-  @override
-  String get asrEngine => 'ระบบรู้จำเสียง';
-
-  @override
-  String get asrModelAccurateDescription =>
-      'แม่นยำกว่า แต่มีขนาดใหญ่และช้ากว่า';
-
-  @override
-  String get asrModelBalancedDescription => 'สมดุลระหว่างความแม่นยำและความเร็ว';
-
-  @override
-  String asrModelDownloadEstimate(String size) {
-    return 'ขนาดดาวน์โหลดโดยประมาณ: ~$size';
-  }
-
-  @override
-  String asrModelDownloadFailedMessage(String size) {
-    return 'ดาวน์โหลดไม่เสร็จสมบูรณ์ ขนาดดาวน์โหลดโดยประมาณ: ~$size';
-  }
-
-  @override
-  String get asrModelDownloadFailedTitle =>
-      'ดาวน์โหลดโมเดลการรู้จำเสียงพูดไม่สำเร็จ';
-
-  @override
-  String asrModelDownloadProgress(String progress) {
-    return 'เสร็จแล้ว $progress';
-  }
-
-  @override
-  String get asrModelDownloadRequiredTitle =>
-      'จำเป็นต้องมีโมเดลการรู้จำเสียงพูด';
-
-  @override
-  String get asrModelDownloadSettingsHint =>
-      'คุณสามารถเลือกโมเดลการรู้จำเสียงพูดอื่นได้ในการตั้งค่า';
-
-  @override
-  String asrModelDownloadingMessage(String size) {
-    return 'ขนาดดาวน์โหลดโดยประมาณ: ~$size';
-  }
-
-  @override
-  String get asrModelDownloadingTitle => 'กำลังดาวน์โหลดโมเดลการรู้จำเสียงพูด';
-
-  @override
-  String get asrModelFastDescription => 'เร็วที่สุด เหมาะกับอุปกรณ์สเปกต่ำ';
-
-  @override
-  String audioBelongsToCollections(String names) {
-    return 'อยู่ใน: $names ด้วย';
-  }
-
-  @override
   String get audioClipboardNoValidLink => 'คลิปบอร์ดไม่มีลิงก์ที่ถูกต้อง';
 
   @override
   String get audioContentDamagedWarning => 'เสียงมีปัญหา';
-
-  @override
-  String get audioContentEmptyWarning => 'อาจว่างเปล่า';
 
   @override
   String get audioContentSilentWarning => 'อาจไม่มีเสียง';
@@ -310,9 +200,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get audioDetailDescription => 'คำอธิบาย';
 
   @override
-  String get audioDetailDifficulty => 'ระดับความยาก';
-
-  @override
   String get audioDetailNoDescription => 'ยังไม่มีคำอธิบาย';
 
   @override
@@ -323,9 +210,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get audioDownloadInProgress => 'กำลังดาวน์โหลด';
-
-  @override
-  String get audioDownloaded => 'ดาวน์โหลดแล้ว';
 
   @override
   String get audioDownloading => 'กำลังดาวน์โหลด';
@@ -392,13 +276,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get audioNotDownloaded => 'ยังไม่ได้ดาวน์โหลด';
 
   @override
-  String get audioNotInOtherCollections =>
-      'ไม่ได้อยู่ในคอลเลกชันอื่น — ลบได้อย่างปลอดภัย';
-
-  @override
-  String get audioQueued => 'อยู่ในคิว';
-
-  @override
   String get audioReviewReminderDescription =>
       'รับการแจ้งเตือนเมื่อถึงเวลาทบทวน ช่วยให้คุณไม่หลุดกำหนด';
 
@@ -435,150 +312,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get audioUrlUnsupported => 'ลิงก์นี้ไม่ใช่รูปแบบไฟล์เสียงที่รองรับ';
 
   @override
-  String get authAppleAccount => 'บัญชี Apple';
-
-  @override
-  String authCheckEmailMessage(String email) {
-    return 'เราได้ส่งรหัส 6 หลักไปที่ $email';
-  }
-
-  @override
-  String get authCheckEmailTitle => 'ตรวจสอบอีเมลของคุณ';
-
-  @override
-  String get authContinueWithApple => 'ดำเนินการต่อด้วย Apple';
-
-  @override
-  String get authContinueWithEmail => 'ดำเนินการต่อด้วยรหัสอีเมล';
-
-  @override
-  String get authContinueWithGoogle => 'ดำเนินการต่อด้วย Google';
-
-  @override
-  String get authEmailInvalid => 'กรอกอีเมลที่ถูกต้อง';
-
-  @override
-  String get authEmailLabel => 'อีเมล';
-
-  @override
-  String get authEmailOtpAutoCreateHint =>
-      'การใช้งานครั้งแรกจะสร้างบัญชีของคุณโดยอัตโนมัติ';
-
-  @override
-  String get authEmailOtpDescription =>
-      'กรอกอีเมลของคุณ แล้วเราจะส่งรหัสใช้ครั้งเดียวให้';
-
-  @override
-  String get authEmailRequired => 'กรอกอีเมลของคุณ';
-
-  @override
-  String get authEmailUnavailable => 'ไม่สามารถใช้อีเมลได้';
-
-  @override
-  String get authGoogleAccount => 'บัญชี Google';
-
-  @override
-  String get authGoogleServicesOutdated =>
-      'บริการ Google ล้าสมัย โปรดอัปเดตแล้วลองอีกครั้ง';
-
-  @override
-  String get authGoogleUnavailable =>
-      'ลงชื่อเข้าใช้ด้วย Google ไม่พร้อมใช้งานบนอุปกรณ์นี้ โปรดใช้รหัสอีเมลแทน';
-
-  @override
-  String get authOtpHelpText => 'หากไม่พบอีเมล โปรดตรวจสอบในสแปม';
-
-  @override
-  String get authOtpIncorrectOrExpired => 'รหัสยืนยันไม่ถูกต้องหรือหมดอายุ';
-
-  @override
-  String get authOtpInvalid => 'กรอกรหัส 6 หลักที่ถูกต้อง';
-
-  @override
-  String get authOtpLabel => 'รหัส 6 หลัก';
-
-  @override
-  String get authOtpRequired => 'กรอกรหัส 6 หลัก';
-
-  @override
-  String get authOtpResent => 'ส่งรหัสใหม่แล้ว';
-
-  @override
-  String get authPasswordLabel => 'รหัสผ่าน';
-
-  @override
-  String get authPasswordRequired => 'กรอกรหัสผ่านของคุณ';
-
-  @override
-  String get authPasswordTooShort => 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร';
-
-  @override
-  String get authPrivacyPolicy => 'นโยบายความเป็นส่วนตัว';
-
-  @override
-  String get authResendOtpButton => 'ส่งรหัสอีกครั้ง';
-
-  @override
-  String authResendOtpCountdown(int seconds) {
-    return 'อีก $seconds วินาทีจึงส่งใหม่ได้';
-  }
-
-  @override
-  String get authSendOtpButton => 'ส่งรหัส';
-
-  @override
-  String get authSendingOtp => 'กำลังส่งรหัส';
-
-  @override
   String get authSignInButton => 'เข้าสู่ระบบ';
-
-  @override
-  String get authSignInTitle => 'ลงชื่อเข้าใช้ Echo Loop';
-
-  @override
-  String get authSignOut => 'ออกจากระบบ';
-
-  @override
-  String get authSignedInStatus => 'เข้าสู่ระบบแล้ว';
-
-  @override
-  String get authSignedInWithApple => 'เข้าสู่ระบบด้วย Apple';
-
-  @override
-  String get authSignedInWithGoogle => 'เข้าสู่ระบบด้วย Google';
-
-  @override
-  String get authSignedOutStatus => 'ออกจากระบบแล้ว';
-
-  @override
-  String get authSigningIn => 'กำลังเข้าสู่ระบบ';
-
-  @override
-  String get authTermsAgreementPrefix => 'ฉันได้อ่านและยอมรับ';
-
-  @override
-  String get authTermsContinuationPrefix => 'การดำเนินการต่อถือว่าคุณยอมรับ';
-
-  @override
-  String get authTermsJoiner => ' และ ';
-
-  @override
-  String get authTermsOfService => 'ข้อกำหนดการให้บริการ';
-
-  @override
-  String get authUnavailable => 'ยังไม่ได้ตั้งค่าการยืนยันตัวตน';
-
-  @override
-  String get authUnknownError => 'เกิดข้อผิดพลาด โปรดลองอีกครั้ง';
-
-  @override
-  String get authVerifyOtpButton => 'ดำเนินการต่อ';
-
-  @override
-  String get authVerifyingOtp => 'กำลังตรวจสอบ';
-
-  @override
-  String get autoCompletedNoDifficultReview => 'บันทึก 0 ประโยค, ข้ามแล้ว';
 
   @override
   String get autoMergeShortSentences => 'รวมประโยคสั้น';
@@ -653,109 +387,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get backgroundDownloadRunningTitle => 'กำลังดาวน์โหลด';
-
-  @override
-  String get backupAndRestore => 'สำรองและกู้คืนข้อมูล';
-
-  @override
-  String get backupData => 'สำรองข้อมูล';
-
-  @override
-  String backupFailed(String error) {
-    return 'การสำรองข้อมูลล้มเหลว: $error';
-  }
-
-  @override
-  String get backupFileCount => 'ไฟล์มีเดีย';
-
-  @override
-  String get backupFileName => 'ชื่อไฟล์';
-
-  @override
-  String get backupReadyTitle => 'ไฟล์สำรองข้อมูลพร้อมแล้ว';
-
-  @override
-  String get backupSize => 'ขนาดรวม';
-
-  @override
-  String get backupTime => 'เวลาสำรองข้อมูล';
-
-  @override
-  String get backupVersion => 'เวอร์ชันแอป';
-
-  @override
-  String baiduDisconnectActiveMessage(int count) {
-    return '$count ไฟล์กำลังดาวน์โหลดหรืออยู่ในคิว การตัดการเชื่อมต่อจะยกเลิกไฟล์เหล่านี้';
-  }
-
-  @override
-  String get baiduDisconnectActiveTitle => 'กำลังนำเข้าอยู่';
-
-  @override
-  String get baiduImportDuplicate => 'มีอยู่แล้ว';
-
-  @override
-  String baiduImportedToCollections(String names) {
-    return 'นำเข้าสู่: $names';
-  }
-
-  @override
-  String get baiduImportedToLibrary => 'นำเข้าสู่คลังแล้ว';
-
-  @override
-  String get baiduNetdisk => 'Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskAccountTitle => 'บัญชี Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskAccountTooltip => 'บัญชี Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskAllFiles => 'ไฟล์ทั้งหมด';
-
-  @override
-  String get baiduNetdiskClearSelectionAction => 'ล้าง';
-
-  @override
-  String get baiduNetdiskConnectAction => 'เชื่อมต่อ Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskConnectDescription =>
-      'อนุญาตให้ Echo Loop เรียกดู Baidu Netdisk ของคุณและนำเข้าไฟล์สื่อที่เลือก';
-
-  @override
-  String get baiduNetdiskConnectTitle => 'เชื่อมต่อ Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskDisconnect => 'ยกเลิกการเชื่อมต่อ Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskImportFailed => 'นำเข้าจาก Baidu Netdisk ไม่สำเร็จ';
-
-  @override
-  String get baiduNetdiskLoadingFiles => 'กำลังโหลดไฟล์จาก Baidu Netdisk...';
-
-  @override
-  String get baiduNetdiskMembership => 'สมาชิก';
-
-  @override
-  String get baiduNetdiskNetdiskName => 'ชื่อเล่น Baidu Netdisk';
-
-  @override
-  String get baiduNetdiskSelectAllAction => 'เลือก';
-
-  @override
-  String get baiduNetdiskUnavailable => 'ไม่ได้ระบุ';
-
-  @override
-  String get baiduNetdiskUsername => 'ชื่อผู้ใช้ Baidu';
-
-  @override
-  String get baiduNetdiskWaitingAuthorization => 'กำลังรอการอนุญาตจาก Baidu...';
-
-  @override
-  String get baiduSubtitleUnmatched => 'ไม่พบไฟล์เสียงที่ตรงกัน';
 
   @override
   String get blindListenAppBarTitle => 'ฟังโดยไม่มีคำบรรยาย';
@@ -958,13 +589,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get chatEditTitle => 'แก้ไขข้อความ';
 
   @override
-  String get chatEmptyGreeting => 'ถามอะไรก็ได้เกี่ยวกับประโยคนี้';
-
-  @override
   String get chatErrorGenerate => 'การสร้างล้มเหลว แตะเพื่อลองใหม่';
-
-  @override
-  String get chatErrorNetwork => 'เครือข่ายไม่พร้อมใช้งาน แตะเพื่อลองใหม่';
 
   @override
   String get chatFollowUp => 'ถาม AI';
@@ -1019,16 +644,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get chatThinking => 'กำลังคิด…';
 
   @override
-  String get chatUpgrade => 'อัปเกรด';
-
-  @override
   String get checkForUpdate => 'ตรวจสอบอัปเดต';
 
   @override
   String get checkUpdateFailed => 'ตรวจสอบไม่สำเร็จ โปรดตรวจสอบเครือข่าย';
-
-  @override
-  String get chinaRoutingIndicatorTooltip => 'ใช้เส้นทางบริการภูมิภาคจีน';
 
   @override
   String get clearCache => 'ล้างแคช';
@@ -1047,9 +666,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String clearCacheSuccessWithSize(String size) {
     return 'ล้างแคชแล้ว คืนพื้นที่ $size';
   }
-
-  @override
-  String get collapseSidebar => 'ย่อแถบด้านข้าง';
 
   @override
   String get collection => 'คอลเลกชัน';
@@ -1100,26 +716,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get collectionsTab => 'คอลเลกชัน';
 
   @override
-  String get communityBadge => 'แชร์แล้ว';
-
-  @override
   String get communityCollectionAdded => 'เพิ่มแล้ว';
-
-  @override
-  String communityCollectionAuthor(String nickname) {
-    return 'โดย $nickname';
-  }
-
-  @override
-  String get communityCollectionDeprecated =>
-      'คอลเลกชันนี้ถูกลบแล้ว คุณยังสามารถใช้สำเนาในเครื่องได้';
-
-  @override
-  String get communityCollectionEmpty => 'คอลเลกชันนี้ยังไม่มีเสียง';
-
-  @override
-  String get communityCollectionRefreshFailed =>
-      'ซิงก์ไม่สำเร็จ ดึงลงเพื่อลองอีกครั้ง';
 
   @override
   String get communityCollectionShowLess => 'ย่อ';
@@ -1128,42 +725,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get communityCollectionShowMore => 'เพิ่มเติม';
 
   @override
-  String get communityCollectionSignInRequiredMessage =>
-      'เข้าสู่ระบบเพื่อเพิ่มคอลเลกชันที่แชร์ไปยังคอลเลกชันของฉัน และซิงก์ไฟล์ใหม่';
-
-  @override
   String get communityCollectionSignInRequiredTitle =>
       'เข้าสู่ระบบเพื่อเพิ่มคอลเลกชัน';
-
-  @override
-  String get communityCollectionUnknownAuthor => 'ไม่ทราบผู้เขียน';
-
-  @override
-  String get communityCollectionUnknownUploader => 'ไม่ทราบผู้อัปโหลด';
-
-  @override
-  String communityCollectionUploader(String nickname) {
-    return 'อัปโหลดโดย $nickname';
-  }
-
-  @override
-  String get communityDeprecatedBadge => 'นำออกแล้ว';
-
-  @override
-  String get communityFileUnavailable =>
-      'ไฟล์นี้ถูกลบออกจากคอลเลกชันที่แชร์แล้ว';
-
-  @override
-  String communityFilesRemoved(int count) {
-    return '$count ไฟล์ถูกลบออกจากคอลเลกชันที่แชร์';
-  }
-
-  @override
-  String get communitySubtitleUpdateFailed =>
-      'อัปเดตคำบรรยายไม่สำเร็จ โปรดลองอีกครั้ง';
-
-  @override
-  String get communitySubtitleUpdated => 'อัปเดตคำบรรยายแล้ว';
 
   @override
   String get completeFirstStudy => 'รอบแรกเสร็จสิ้น';
@@ -1202,9 +765,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get createTag => 'สร้างแท็ก';
-
-  @override
-  String get dailyGoalAchievedTitle => 'บรรลุเป้าหมายรายวันแล้ว!';
 
   @override
   String dailyGoalCompletedToast(int minutes) {
@@ -1246,42 +806,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get deleteAudio => 'ลบเสียง';
 
   @override
-  String deleteAudioConfirm(String name) {
-    return 'ลบ \"$name\" อย่างถาวร?';
-  }
-
-  @override
-  String deleteAudioConfirmKeepFile(String name) {
-    return 'แน่ใจหรือไม่ว่าต้องการลบ \"$name\"? ไฟล์เสียงนี้ถูกใช้ร่วมกับรายการอื่นและจะถูกเก็บไว้';
-  }
-
-  @override
   String get deleteCollection => 'ลบคอลเลกชัน';
-
-  @override
-  String deleteCollectionConfirm(String name) {
-    return 'แน่ใจหรือไม่ว่าต้องการลบ \"$name\"?';
-  }
-
-  @override
-  String get deleteCollectionDeleteAudioHint =>
-      'สื่อการเรียนรู้ในคอลเลกชันนี้และบันทึกการเรียนรู้จะถูกลบไปด้วย สื่อที่อยู่ในคอลเลกชันอื่นจะไม่ได้รับผลกระทบ';
-
-  @override
-  String deleteModel(String size) {
-    return 'ลบโมเดล ($size)';
-  }
-
-  @override
-  String get deleteModelAction => 'ลบโมเดล';
-
-  @override
-  String deleteModelConfirmMessage(String size) {
-    return 'การดำเนินการนี้จะเพิ่มพื้นที่ว่างในการจัดเก็บ $size';
-  }
-
-  @override
-  String get deleteModelConfirmTitle => 'ลบโมเดล?';
 
   @override
   String get deleteSentence => 'ลบประโยค';
@@ -1464,12 +989,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get discardSubtitleEditsTitle => 'ทิ้งการเปลี่ยนแปลง?';
 
   @override
-  String get discoverCommunityCollections => 'ค้นพบแหล่งเรียนรู้';
-
-  @override
-  String get discoverEmpty => 'ยังไม่มีคอลเลกชันที่คัดสรร';
-
-  @override
   String get discoverEntrySubtitleA =>
       'พอดแคสต์ ข่าว ภาษาเยอรมันช้า ๆ รายการสำหรับเด็ก...';
 
@@ -1477,13 +996,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get discoverEntryTitleA => 'สำรวจแหล่งเรียนรู้';
 
   @override
-  String get discoverLoadFailed => 'โหลดไม่สำเร็จ แตะเพื่อลองอีกครั้ง';
-
-  @override
   String get discoverPodcastEmpty => 'ยังไม่มีพอดแคสต์ที่คัดสรร';
-
-  @override
-  String get discoverPodcastEntryTitle => 'Apple Podcasts';
 
   @override
   String get discoverRetry => 'ลองอีกครั้ง';
@@ -1499,13 +1012,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get downloadAndImportAudio => 'ดาวน์โหลดและนำเข้า';
-
-  @override
-  String get downloadCancel => 'ยกเลิกการดาวน์โหลด';
-
-  @override
-  String get downloadErrorCorrupted =>
-      'ตรวจสอบไฟล์ที่ดาวน์โหลดไม่ผ่าน โปรดลองใหม่';
 
   @override
   String get downloadErrorNetwork =>
@@ -1537,9 +1043,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get downloadSubtitleFailed => 'ดาวน์โหลดคำบรรยายไม่สำเร็จ';
 
   @override
-  String get downloadSuccess => 'ดาวน์โหลดเสร็จสิ้น';
-
-  @override
   String duplicateExistingFileName(String name) {
     return 'ชื่อไฟล์ซ้ำ: $name';
   }
@@ -1562,20 +1065,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String durationMinutesSeconds(int minutes, int seconds) {
     return '$minutes นาที $seconds วินาที';
   }
-
-  @override
-  String get edgeTtsUnavailableDismiss => 'ตกลง';
-
-  @override
-  String get edgeTtsUnavailableNetworkMessage =>
-      'คุณออฟไลน์อยู่ Edge Online Voice ต้องเชื่อมต่ออินเทอร์เน็ต ตรวจสอบเครือข่ายแล้วลองอีกครั้ง หรือเลือกเครื่องยนต์เสียงอื่นในการตั้งค่า';
-
-  @override
-  String get edgeTtsUnavailableServiceMessage =>
-      'Edge Online Voice ไม่พร้อมใช้งานชั่วคราว คุณสามารถเลือกเครื่องยนต์เสียงอื่นในการตั้งค่า';
-
-  @override
-  String get edgeTtsUnavailableTitle => 'Edge Online Voice ไม่พร้อมใช้งาน';
 
   @override
   String get editCollection => 'แก้ไข';
@@ -1603,10 +1092,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get enableAutoScroll => 'เปิดใช้เลื่อนอัตโนมัติ';
-
-  @override
-  String get enrollFailed =>
-      'เพิ่มไม่สำเร็จ โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง';
 
   @override
   String get enrollSucceeded => 'เพิ่มไปยังคอลเลกชันของฉันแล้ว';
@@ -1654,16 +1139,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get exitReviewDifficultPracticeTitle => 'ออกจากการฝึก?';
 
   @override
-  String get expandSidebar => 'ขยายแถบด้านข้าง';
-
-  @override
   String get exportAudio => 'ส่งออกเสียง';
 
   @override
   String get exportAudioFile => 'เสียง';
-
-  @override
-  String get exportData => 'ส่งออกข้อมูล';
 
   @override
   String get exportPdf => 'ส่งออก PDF';
@@ -1682,21 +1161,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get exportVideoFile => 'วิดีโอ';
-
-  @override
-  String get exportingDatabase => 'กำลังส่งออกฐานข้อมูล...';
-
-  @override
-  String get exportingMedia => 'กำลังส่งออกไฟล์มีเดีย...';
-
-  @override
-  String get exportingPacking => 'กำลังแพ็กไฟล์สำรองข้อมูล...';
-
-  @override
-  String get exportingPreferences => 'กำลังส่งออกการตั้งค่า...';
-
-  @override
-  String get exportingResources => 'กำลังสำรองพจนานุกรมออฟไลน์...';
 
   @override
   String get extractEmbeddedSubtitle => 'แยกคำบรรยายจากวิดีโอ';
@@ -1768,9 +1232,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get favorites => 'บันทึกไว้';
-
-  @override
-  String get favoritesAiLookup => 'AI';
 
   @override
   String favoritesBookmarkCount(int count) {
@@ -2065,9 +1526,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get importAudioFromCloudDrive => 'นำเข้าจากพื้นที่จัดเก็บคลาวด์';
-
-  @override
   String get importAudioFromFile => 'นำเข้าจากไฟล์';
 
   @override
@@ -2086,23 +1544,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get importIncompatible =>
-      'ข้อมูลสำรองนี้สร้างจากแอปเวอร์ชันใหม่กว่า กรุณาอัปเดตแอปก่อน';
-
-  @override
-  String get importInvalidFile => 'ไฟล์สำรองข้อมูลไม่ถูกต้อง';
-
-  @override
-  String get importSuccess => 'นำเข้าเสร็จสิ้น';
-
-  @override
   String get importing => 'กำลังนำเข้า...';
-
-  @override
-  String get importingDatabase => 'กำลังกู้คืนฐานข้อมูล...';
-
-  @override
-  String get importingExtracting => 'กำลังแตกไฟล์สำรองข้อมูล...';
 
   @override
   String importingFileProgress(int current, int total, String name) {
@@ -2110,19 +1552,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get importingMedia => 'กำลังกู้คืนไฟล์มีเดีย...';
-
-  @override
-  String get importingPreferences => 'กำลังกู้คืนการตั้งค่า...';
-
-  @override
-  String get importingResources => 'กำลังกู้คืนพจนานุกรมออฟไลน์...';
-
-  @override
   String get infiniteRepeat => 'ไม่สิ้นสุด ∞';
-
-  @override
-  String get inputWordsShort => 'อินพุต';
 
   @override
   String get insertWordAfter => 'แทรกคำถัดไป';
@@ -2244,12 +1674,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get intervalTime => 'ระยะเวลาพัก';
-
-  @override
-  String get joinCommunity => 'เข้าร่วมชุมชน';
-
-  @override
-  String get joinCommunityInviteSubtitle => 'เรียนรู้ ถาม และแบ่งปัน';
 
   @override
   String get language => 'ภาษาของแอป';
@@ -2424,13 +1848,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get listenAndRepeatRatingPerfect => 'สมบูรณ์แบบ!';
 
   @override
-  String get listenAndRepeatRatingSubtitle =>
-      'เมื่อปิด ไฟล์บันทึกจะยังถูกเก็บไว้ แต่จะข้ามการรู้จำและการให้คะแนน';
-
-  @override
-  String get listenAndRepeatRatingToggle => 'แสดงคะแนนหลังพูดตามแต่ละครั้ง';
-
-  @override
   String get listenAndRepeatRecognitionAuthRequired =>
       'เข้าสู่ระบบเพื่อใช้การรู้จำบนคลาวด์ บันทึกเสียงแล้ว';
 
@@ -2494,34 +1911,6 @@ class AppLocalizationsTh extends AppLocalizations {
       'เข้าสู่ระบบเพื่อใช้การรู้จำบนคลาวด์';
 
   @override
-  String listenTimeWords(String time, String words) {
-    return 'ฟัง: $time · $words';
-  }
-
-  @override
-  String get localCollectionBadge => 'ในเครื่อง';
-
-  @override
-  String get localSpeechRecognition => 'การรู้จำเสียงในเครื่อง';
-
-  @override
-  String get localTranscriptionDecoding => 'กำลังถอดรหัสเสียง...';
-
-  @override
-  String get localTranscriptionForegroundHint =>
-      'โปรดเปิดแอปค้างไว้บนหน้าจอจนกว่าจะเสร็จ — การถอดเสียงจะหยุดชั่วคราวหากคุณสลับแอปหรือล็อกหน้าจอ';
-
-  @override
-  String localTranscriptionModelRequiredMessage(String modelName) {
-    return 'การถอดเสียงบนอุปกรณ์ต้องดาวน์โหลดโมเดลเสียงพูด $modelName หนึ่งครั้ง (หลังจากนั้นใช้แบบออฟไลน์ได้)';
-  }
-
-  @override
-  String localTranscriptionProgressPercent(int percent) {
-    return 'เสร็จแล้ว $percent%';
-  }
-
-  @override
   String get localUpload => 'อัปโหลดจากเครื่อง';
 
   @override
@@ -2556,10 +1945,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get lookupSignInRequiredTitle => 'เข้าสู่ระบบเพื่อค้นคำ';
 
   @override
-  String get lookupWordlistUnavailable =>
-      'รายการคำไม่พร้อมใช้งาน แต่ยังค้นคำได้โดยตรง';
-
-  @override
   String get loopCount => 'จำนวนรอบวน';
 
   @override
@@ -2571,9 +1956,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String loopIntervalValue(int seconds) {
     return '$seconds วินาที';
   }
-
-  @override
-  String get loopSettings => 'การตั้งค่าลูป';
 
   @override
   String get manageCollections => 'จัดการคอลเลกชัน';
@@ -2890,16 +2272,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get mediaTrimZoomOut => 'ย่อ';
 
   @override
-  String get mediaTrimZoomToClip => 'ขยายไปที่คลิป';
-
-  @override
   String get mergeWithNextSentence => 'รวมกับประโยคถัดไป';
 
   @override
   String get mergeWithPreviousSentence => 'รวมกับประโยคก่อนหน้า';
-
-  @override
-  String get mixedLanguageNotSupported => 'ยังไม่รองรับเสียงที่มีหลายภาษา';
 
   @override
   String get monthlyActiveDays => 'วันที่ใช้งาน';
@@ -2920,11 +2296,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get monthlyTotal => 'รวม';
-
-  @override
-  String multipleAudioAdded(int count) {
-    return 'เพิ่ม $count รายการ';
-  }
 
   @override
   String get myLibrary => 'คลังของฉัน';
@@ -3020,13 +2391,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get notificationPromptTitleLearning => 'ทบทวนขณะยังสดใหม่';
 
   @override
-  String get offlineTranscription => 'ถอดเสียงบนอุปกรณ์';
-
-  @override
-  String get offlineTranscriptionSubtitle =>
-      'ออฟไลน์ เป็นส่วนตัว ไม่ต้องลงชื่อเข้าใช้';
-
-  @override
   String get ok => 'ตกลง';
 
   @override
@@ -3069,9 +2433,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get onboardingPermissionsNotification => 'การแจ้งเตือน';
-
-  @override
-  String get onboardingPermissionsSpeech => 'การรู้จำเสียงพูด';
 
   @override
   String get onboardingQ1OptionContent => 'วิดีโอและพอดแคสต์';
@@ -3203,9 +2564,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get onboardingSummarySourceLabel => 'แหล่งที่มา';
 
   @override
-  String get outputWordsShort => 'เอาต์พุต';
-
-  @override
   String overdueDays(int count) {
     return 'เลยกำหนด $count วัน';
   }
@@ -3278,9 +2636,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get pdfExportReminderTitle => 'PDF คือบันทึกทบทวนของคุณ';
 
   @override
-  String get pdfExporting => 'กำลังสร้าง PDF…';
-
-  @override
   String pdfMetaDuration(String duration) {
     return 'ระยะเวลา $duration';
   }
@@ -3323,20 +2678,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get pdfShare => 'แชร์';
 
   @override
-  String get permanentlyDeleteAudio => 'ลบเสียงอย่างถาวร';
-
-  @override
-  String get permanentlyDeleteAudioHint => 'นำเสียงออกจากทุกคอลเลกชัน';
-
-  @override
-  String permanentlyDeleteBatch(int count) {
-    return 'ลบเสียง $count รายการอย่างถาวร';
-  }
-
-  @override
-  String get permanentlyDeleteBatchHint => 'นำเสียงออกจากทุกคอลเลกชัน';
-
-  @override
   String get pickAudioFileFailed => 'เลือกไฟล์เสียงไม่สำเร็จ';
 
   @override
@@ -3364,9 +2705,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get playbackMode => 'โหมดเล่น';
 
   @override
-  String get playbackSection => 'การเล่น';
-
-  @override
   String get playbackSettings => 'การตั้งค่าการเล่น';
 
   @override
@@ -3390,26 +2728,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get podcastAppleLink => 'Apple Podcasts';
 
   @override
-  String get podcastAudioType => 'ประเภทเสียง';
-
-  @override
-  String get podcastAuthor => 'ผู้จัดรายการ';
-
-  @override
-  String get podcastCollectionBadge => 'พอดแคสต์';
-
-  @override
   String get podcastDetails => 'รายละเอียด';
 
   @override
   String get podcastEnclosureUrl => 'URL เสียง';
-
-  @override
-  String get podcastEnrollNeededMessage =>
-      'เพิ่มพอดแคสต์นี้ไปยังคอลเลกชันของฉัน แล้วคุณจะสามารถดาวน์โหลดและเรียนตอนนี้ได้';
-
-  @override
-  String get podcastEnrollNeededTitle => 'เพิ่มพอดแคสต์ก่อน';
 
   @override
   String get podcastEpisodeGuid => 'GUID';
@@ -3422,15 +2744,7 @@ class AppLocalizationsTh extends AppLocalizations {
       'แหล่งพอดแคสต์นี้กำลังบล็อกการเข้าถึงอัตโนมัติบนเครือข่ายปัจจุบัน ลองอีกครั้งภายหลังหรือสลับไปใช้เครือข่ายอื่น';
 
   @override
-  String get podcastFeedInfo => 'ข้อมูลฟีด';
-
-  @override
   String get podcastFeedUrl => 'URL ของ RSS';
-
-  @override
-  String podcastLastRefreshed(String time) {
-    return 'รีเฟรชล่าสุด: $time';
-  }
 
   @override
   String get podcastOpenLinkFailed => 'ไม่สามารถเปิดลิงก์ได้';
@@ -3463,9 +2777,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get podcastRefreshFeed => 'รีเฟรชฟีด';
-
-  @override
   String get podcastSearchEmpty => 'ไม่พบพอดแคสต์';
 
   @override
@@ -3473,9 +2784,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get podcastSearchHint => 'ค้นหาพอดแคสต์หรือวางลิงก์';
-
-  @override
-  String get podcastShowLess => 'น้อยลง';
 
   @override
   String get podcastShowMore => 'เพิ่มเติม';
@@ -3490,13 +2798,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get podcastSubscribeThisLink => 'สมัครรับลิงก์นี้';
-
-  @override
   String get podcastSubscribing => 'กำลังดึงฟีดพอดแคสต์…';
-
-  @override
-  String get podcastTitle => 'ชื่อเรื่อง';
 
   @override
   String get podcastTranscriptReminderConfirm => 'เข้าใจแล้ว';
@@ -3512,26 +2814,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get podcastUnsubscribe => 'ยกเลิกการสมัครรับ';
 
   @override
-  String get podcastUnsubscribeConfirmMessage =>
-      'ตอนทั้งหมดและไฟล์เสียงที่ดาวน์โหลดในคอลเลกชันนี้จะถูกลบ';
-
-  @override
-  String podcastUnsubscribeConfirmTitle(String name) {
-    return 'ยกเลิกการสมัครรับจาก $name?';
-  }
-
-  @override
-  String get podcastUrlHint =>
-      'https://podcasts.apple.com/... หรือ https://…/feed.xml';
-
-  @override
-  String get podcastUrlLabel => 'URL ของ Apple Podcasts หรือ RSS';
-
-  @override
   String get practiceAddMark => 'ทำเครื่องหมายอีกครั้ง';
-
-  @override
-  String get practiceAgain => 'ฝึกอีกครั้ง';
 
   @override
   String get practiceControlModeAuto => 'อัตโนมัติ';
@@ -3541,284 +2824,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get practiceRemoveMark => 'ยกเลิกการทำเครื่องหมาย';
-
-  @override
-  String get premiumActive => 'คุณอยู่ในแพ็กเกจ Premium แล้ว';
-
-  @override
-  String get premiumAlreadyEntitledSyncFailed =>
-      'พบการสมัครสมาชิกที่ใช้งานอยู่ แต่การซิงก์ล้มเหลว แตะกู้คืนการซื้อที่มุมขวาบน';
-
-  @override
-  String get premiumBenefitAiAssistant => 'ผู้ช่วย AI สนทนา';
-
-  @override
-  String get premiumBenefitAnalysis => 'การวิเคราะห์ประโยคด้วย AI';
-
-  @override
-  String get premiumBenefitPrioritySupport => 'บริการช่วยเหลือแบบเร่งด่วน';
-
-  @override
-  String get premiumBenefitRetellReview => 'การประเมินการเล่าใหม่ด้วย AI';
-
-  @override
-  String get premiumBenefitSenseGroups => 'การแบ่งกลุ่มประโยคด้วย AI';
-
-  @override
-  String get premiumBenefitTranscription => 'การสร้างคำบรรยายด้วย AI';
-
-  @override
-  String get premiumBenefitTranslation => 'การแปลด้วย AI';
-
-  @override
-  String get premiumBenefitWordAnalysis => 'การอธิบายคำศัพท์ด้วย AI';
-
-  @override
-  String get premiumBuyOneYear => 'ซื้อหนึ่งปี';
-
-  @override
-  String get premiumCheckingEntitlement =>
-      'กำลังตรวจสอบสถานะการเป็นสมาชิกของคุณ…';
-
-  @override
-  String get premiumCurrentPlan => 'แพ็กเกจปัจจุบัน';
-
-  @override
-  String get premiumEntitlementCheckFailed =>
-      'เราไม่สามารถยืนยันสถานะการเป็นสมาชิกของคุณได้ โปรดลองอีกครั้งก่อนซื้อ';
-
-  @override
-  String get premiumEntitlementUpdated => 'อัปเดตสถานะการเป็นสมาชิกของคุณแล้ว';
-
-  @override
-  String get premiumEntryBadgeActive => 'พรีเมียม';
-
-  @override
-  String get premiumEntryBadgeUpgrade => 'อัปเกรด';
-
-  @override
-  String get premiumEntryTitle => 'การสมัครสมาชิก';
-
-  @override
-  String premiumExpiresOn(String date) {
-    return 'หมดอายุวันที่ $date';
-  }
-
-  @override
-  String premiumIntroFirstMonth(String price) {
-    return 'เดือนแรก $price';
-  }
-
-  @override
-  String premiumIntroFirstYear(String price) {
-    return 'ปีแรก $price';
-  }
-
-  @override
-  String get premiumLifetimeAccessNote => 'เข้าถึงได้ตลอดชีพ ไม่ต้องต่ออายุ';
-
-  @override
-  String get premiumLoginRequired => 'โปรดลงชื่อเข้าใช้ก่อนสมัครสมาชิก';
-
-  @override
-  String get premiumManage => 'จัดการการสมัครสมาชิก';
-
-  @override
-  String get premiumNoPlans =>
-      'ขณะนี้ไม่มีแพ็กเกจให้เลือก โปรดลองอีกครั้งในภายหลัง';
-
-  @override
-  String get premiumOfferPeriodMonth => 'เดือน';
-
-  @override
-  String get premiumOfferPeriodYear => 'ปี';
-
-  @override
-  String premiumOfferThen(String intro, String renewal) {
-    return '$intro, จากนั้น $renewal';
-  }
-
-  @override
-  String get premiumOneTimeYearAccess =>
-      'จ่ายครั้งเดียว ใช้ได้ 1 ปี ไม่ต่ออายุอัตโนมัติ';
-
-  @override
-  String premiumPerMonthEquivalent(String price) {
-    return '≈ $price/เดือน';
-  }
-
-  @override
-  String get premiumPeriodLifetime => 'ตลอดชีพ';
-
-  @override
-  String get premiumPeriodMonthly => 'รายเดือน';
-
-  @override
-  String get premiumPeriodYearly => 'รายปี';
-
-  @override
-  String get premiumPeriodYearlyOneTime => '1 ปี · ซื้อครั้งเดียว';
-
-  @override
-  String get premiumPlanGeneric => 'สมาชิก';
-
-  @override
-  String get premiumPlanLifetime => 'สมาชิกตลอดชีพ';
-
-  @override
-  String get premiumPlanMonthly => 'สมาชิกรายเดือน';
-
-  @override
-  String get premiumPlanYearly => 'สมาชิกรายปี';
-
-  @override
-  String get premiumPlanYearlyOneTime => 'สมาชิกหนึ่งปี';
-
-  @override
-  String get premiumPriceSuffixFirstMonth => '/เดือนแรก';
-
-  @override
-  String get premiumPriceSuffixFirstYear => '/ปีแรก';
-
-  @override
-  String get premiumPriceSuffixLifetime => 'ครั้งเดียว';
-
-  @override
-  String get premiumPriceSuffixMonth => '/เดือน';
-
-  @override
-  String get premiumPriceSuffixYear => '/ปี';
-
-  @override
-  String get premiumPrivacyShort => 'ความเป็นส่วนตัว';
-
-  @override
-  String get premiumPurchaseFailed => 'การซื้อไม่สำเร็จ โปรดลองอีกครั้ง';
-
-  @override
-  String get premiumPurchaseLoginRequired => 'โปรดลงชื่อเข้าใช้ก่อนซื้อ';
-
-  @override
-  String get premiumPurchasePendingSync =>
-      'ซื้อสำเร็จ กำลังซิงก์การเป็นสมาชิกของคุณและจะเปิดใช้งานในไม่ช้า';
-
-  @override
-  String get premiumRefresh => 'รีเฟรช';
-
-  @override
-  String get premiumRefreshStatus => 'รีเฟรชสถานะ Premium';
-
-  @override
-  String premiumRenewalPricePerMonth(String price) {
-    return '$price/เดือน';
-  }
-
-  @override
-  String premiumRenewalPricePerPeriod(String price) {
-    return '$price';
-  }
-
-  @override
-  String premiumRenewalPricePerYear(String price) {
-    return '$price/ปี';
-  }
-
-  @override
-  String premiumRenewsOn(String date) {
-    return 'ต่ออายุวันที่ $date';
-  }
-
-  @override
-  String get premiumRestore => 'กู้คืนการซื้อ';
-
-  @override
-  String get premiumRestoreAccountMismatch =>
-      'การสมัครสมาชิกนี้เชื่อมโยงกับบัญชี Echo Loop อื่น โปรดลงชื่อเข้าใช้บัญชีเดิมแล้วลองอีกครั้ง';
-
-  @override
-  String get premiumRestoreLoginRequired =>
-      'โปรดลงชื่อเข้าใช้ก่อนกู้คืนการซื้อ';
-
-  @override
-  String get premiumRestoreNone => 'ไม่พบรายการซื้อที่ต้องการกู้คืน';
-
-  @override
-  String get premiumRestored => 'กู้คืนการซื้อแล้ว';
-
-  @override
-  String premiumSavePercent(int percent) {
-    return 'ประหยัด $percent%';
-  }
-
-  @override
-  String premiumSpecialOfferIntro(String intro, String renewal) {
-    return 'ข้อเสนอพิเศษช่วงแรก: $intro, จากนั้น $renewal';
-  }
-
-  @override
-  String premiumSpecialOfferPercent(int percent, String period) {
-    return 'ข้อเสนอพิเศษช่วงแรก: ลด $percent% สำหรับ$periodแรก';
-  }
-
-  @override
-  String premiumStartTrial(int days) {
-    return 'เริ่มทดลองใช้ฟรี $days วัน';
-  }
-
-  @override
-  String get premiumStatusActive => 'ใช้งานอยู่';
-
-  @override
-  String get premiumStatusExpiring => 'ใกล้หมดอายุ';
-
-  @override
-  String get premiumStatusFixedTerm => 'ซื้อครั้งเดียว';
-
-  @override
-  String get premiumStatusLifetime => 'ตลอดชีพ';
-
-  @override
-  String get premiumSubscribe => 'สมัครสมาชิก';
-
-  @override
-  String get premiumTagline => 'เครื่องมือ AI ช่วยเสริมการเรียนของคุณ';
-
-  @override
-  String get premiumTermsShort => 'ข้อกำหนด';
-
-  @override
-  String get premiumTitle => 'Echo Loop Premium';
-
-  @override
-  String premiumTryFreeThen(int days, String renewal) {
-    return 'ทดลองใช้ฟรี $days วัน จากนั้น $renewal';
-  }
-
-  @override
-  String get premiumUnavailableOnPlatform =>
-      'การสมัครสมาชิกยังไม่พร้อมใช้งานบนแพลตฟอร์มนี้';
-
-  @override
-  String get premiumUseStoreCheckout => 'ดำเนินการต่อด้วยการชำระเงินผ่านสโตร์';
-
-  @override
-  String get premiumUseWebCheckoutFallback =>
-      'ชำระเงินผ่านสโตร์ไม่ได้? ใช้ชำระเงินผ่านเว็บ';
-
-  @override
-  String premiumValidUntil(String date) {
-    return 'ใช้ได้ถึง $date';
-  }
-
-  @override
-  String get premiumWebCheckoutCta => 'ดำเนินการต่อเพื่อชำระเงินอย่างปลอดภัย';
-
-  @override
-  String get premiumWebOpenFailed =>
-      'ไม่สามารถเปิดหน้าชำระเงินได้ โปรดลองอีกครั้ง';
-
-  @override
-  String get premiumWebVerifying => 'กำลังรอการยืนยันการชำระเงิน…';
 
   @override
   String get previousSentence => 'ประโยคก่อนหน้า';
@@ -3835,53 +2840,11 @@ class AppLocalizationsTh extends AppLocalizations {
       'ดูนโยบายความเป็นส่วนตัวของ upstream';
 
   @override
-  String processingFileOf(int current, int total) {
-    return 'กำลังประมวลผล $current จาก $total...';
-  }
-
-  @override
   String get profile => 'โปรไฟล์';
-
-  @override
-  String get profileAvatar => 'รูปโปรไฟล์';
-
-  @override
-  String get profileChangeAvatar => 'เปลี่ยนรูปโปรไฟล์';
-
-  @override
-  String get profileCropTitle => 'ครอปรูปโปรไฟล์';
 
   @override
   String get profileImageUnsupported =>
       'ไม่สามารถใช้รูปนี้ได้ ลองใช้รูป JPEG, PNG หรือ WebP';
-
-  @override
-  String get profileLoadFailed => 'โหลดโปรไฟล์ไม่สำเร็จ แตะเพื่อลองอีกครั้ง';
-
-  @override
-  String get profileNickname => 'ชื่อเล่น';
-
-  @override
-  String get profileNicknameEmpty => 'ชื่อเล่นห้ามว่าง';
-
-  @override
-  String get profileNicknameHint => '1–30 ตัวอักษร';
-
-  @override
-  String get profileNicknameInvalid =>
-      'ชื่อเล่นต้องไม่มีอักขระขึ้นบรรทัดใหม่หรืออักขระควบคุม';
-
-  @override
-  String get profileNicknameTooLong => 'ชื่อเล่นต้องไม่เกิน 30 ตัวอักษร';
-
-  @override
-  String get profileRemoveAvatar => 'ลบรูปโปรไฟล์';
-
-  @override
-  String get profileSaveFailed => 'บันทึกโปรไฟล์ไม่สำเร็จ โปรดลองอีกครั้ง';
-
-  @override
-  String get profileSection => 'โปรไฟล์';
 
   @override
   String get pronunciationPlay => 'ฟังการออกเสียง';
@@ -3897,9 +2860,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String publishedOn(String date) {
     return 'เผยแพร่ $date';
   }
-
-  @override
-  String get rateUs => 'ให้คะแนนเรา';
 
   @override
   String readyToReview(int count) {
@@ -3952,39 +2912,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get removeBookmark => 'ลบบุ๊กมาร์ก';
 
   @override
-  String get removeCommunityConfirmConfirm => 'นำออก';
-
-  @override
-  String get removeCommunityConfirmMessage =>
-      'ไฟล์สื่อ คำบรรยายของไฟล์เหล่านั้น และบันทึกการเรียนรู้ทั้งหมดในคอลเลกชันนี้จะถูกลบ ไม่สามารถย้อนกลับได้';
-
-  @override
-  String removeCommunityConfirmTitle(String name) {
-    return 'นำออก \"$name\"?';
-  }
-
-  @override
   String get removeFile => 'นำออก';
 
   @override
   String get removeFromCollection => 'นำออกจากคอลเลกชัน';
-
-  @override
-  String removeFromCollectionBatch(int count) {
-    return 'นำ $count ออกจากคอลเลกชัน';
-  }
-
-  @override
-  String get removeFromCollectionBatchHint =>
-      'นำออกจากคอลเลกชันนี้เท่านั้น; ไฟล์เสียงจะยังคงอยู่';
-
-  @override
-  String removeFromCollectionConfirm(String name) {
-    return 'นำ \"$name\" ออกจากคอลเลกชันนี้หรือไม่?';
-  }
-
-  @override
-  String get removeFromMyCollections => 'นำออกจากคอลเลกชันของฉัน';
 
   @override
   String get renameAudio => 'เปลี่ยนชื่อ';
@@ -4032,24 +2963,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get resetOnboardingDone =>
       'รีเซ็ตการเริ่มต้นใช้งานแล้ว โปรดรีสตาร์ทแอปเพื่อทำแบบสำรวจอีกครั้ง';
-
-  @override
-  String get restoreData => 'กู้คืน';
-
-  @override
-  String restoreFailed(String error) {
-    return 'การกู้คืนล้มเหลว: $error';
-  }
-
-  @override
-  String get restoreOverwriteAction => 'เขียนทับและกู้คืน';
-
-  @override
-  String get restoreOverwriteMessage =>
-      'การดำเนินการนี้จะเขียนทับข้อมูลการเรียนรู้ การตั้งค่า ไฟล์เสียง คำบรรยาย และพจนานุกรมบนอุปกรณ์นี้ ไม่สามารถยกเลิกได้';
-
-  @override
-  String get restoreOverwriteTitle => 'เขียนทับและกู้คืนข้อมูลทั้งหมด?';
 
   @override
   String get resumeFromSentenceStartDisabledDescription =>
@@ -4191,9 +3104,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get retellBriefingTitle => 'ฟังแล้วเล่าใหม่';
 
   @override
-  String get retellCompleteFreePlay => 'ฝึกเสร็จสิ้น';
-
-  @override
   String get retellCompleteTitle => 'ฟังแล้วเล่าใหม่เสร็จสิ้น';
 
   @override
@@ -4229,9 +3139,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get retellKeywordMethodAi => 'AI';
-
-  @override
-  String get retellKeywordMethodAiComingSoon => 'เร็ว ๆ นี้';
 
   @override
   String get retellKeywordMethodOff => 'ปิด';
@@ -4281,13 +3188,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get retellPromptLanguageTranslationDesc =>
       'แสดงคำแปล AI แทนข้อความภาษาเยอรมัน เพื่อให้คุณเล่าเป็นภาษาเยอรมันจากคำแปล';
-
-  @override
-  String get retellRatingSubtitle =>
-      'เมื่อปิด คุณยังเล่นไฟล์บันทึกได้ แต่จะไม่แสดงคะแนน';
-
-  @override
-  String get retellRatingToggle => 'แสดงคะแนนหลังเล่าเรื่องแต่ละครั้ง';
 
   @override
   String get retellRepeatCount => 'ทำซ้ำต่อช่วง';
@@ -4578,13 +3478,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get selectDifficulty => 'ยากแค่ไหน?';
 
   @override
-  String get selectDifficultyRequired => 'เลือกระดับความยากเพื่อดำเนินการต่อ';
-
-  @override
   String get selectLanguage => 'เลือกภาษา';
-
-  @override
-  String get selectTranscript => 'เลือกคำบรรยาย (ไม่บังคับ)';
 
   @override
   String selectedCount(int count) {
@@ -4596,36 +3490,11 @@ class AppLocalizationsTh extends AppLocalizations {
       'แบ่งกลุ่มความหมายไม่สำเร็จ โปรดลองอีกครั้ง';
 
   @override
-  String get senseGroupLoading => 'กำลังแบ่ง...';
-
-  @override
-  String get senseGroupNotAvailable => 'ยังเล่นกลุ่มความหมายของเสียงนี้ไม่ได้';
-
-  @override
-  String get senseGroupSave => 'บันทึก';
-
-  @override
-  String get senseGroupSaved => 'บันทึกแล้ว';
-
-  @override
   String get senseGroupSignInRequiredMessage =>
       'โปรดลงชื่อเข้าใช้ก่อนใช้ฟีเจอร์ AI';
 
   @override
   String get senseGroupSignInRequiredTitle => 'ลงชื่อเข้าใช้เพื่อใช้ฟีเจอร์ AI';
-
-  @override
-  String get senseGroupSingleGroup => 'ประโยคนี้เป็นกลุ่มความหมายเดียว';
-
-  @override
-  String get senseGroupSplit => 'แบ่งเป็นกลุ่มความหมาย';
-
-  @override
-  String get senseGroupSyntheticTimingNoticeMessage =>
-      'เวลาการเล่นกลุ่มความหมายนี้อ้างอิงจากซับไตเติลที่คุณอัปโหลดและอาจไม่แม่นยำ';
-
-  @override
-  String get senseGroupSyntheticTimingNoticeTitle => 'เวลาอาจไม่แม่นยำ';
 
   @override
   String get sentenceAudioUnavailable =>
@@ -4671,10 +3540,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sentenceTranslationLoadFailed => 'แปลไม่สำเร็จ แตะเพื่อลองใหม่';
 
   @override
-  String get sentenceTranslationQuotaExceeded =>
-      'เครดิต AI ไม่เพียงพอ แตะเพื่ออัปเกรด';
-
-  @override
   String get settings => 'การตั้งค่า';
 
   @override
@@ -4684,52 +3549,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String shadowingPassInfo(int count) {
     return 'ฝึกแล้ว $count ครั้ง';
   }
-
-  @override
-  String get shareCardActionFailed => 'ดำเนินการไม่สำเร็จ โปรดลองอีกครั้ง';
-
-  @override
-  String get shareCardChange => 'ลองการ์ดอื่น';
-
-  @override
-  String get shareCardNoAlternative => 'ไม่มีการ์ดอื่นให้ใช้';
-
-  @override
-  String get shareCardNoCards =>
-      'ยังไม่มีการ์ดสำหรับแชร์ในขณะนี้ โปรดลองอีกครั้งภายหลัง';
-
-  @override
-  String get shareCardNotSignedIn => 'เข้าสู่ระบบเพื่อแชร์การ์ดของคุณ';
-
-  @override
-  String get shareCardPermissionDenied =>
-      'อนุญาตการเข้าถึงรูปภาพในการตั้งค่าระบบเพื่อบันทึกการ์ดของคุณ';
-
-  @override
-  String get shareCardPreparationFailed =>
-      'เตรียมการ์ดไม่สำเร็จ กำลังลองใหม่ โปรดลองอีกครั้งในอีกสักครู่';
-
-  @override
-  String get shareCardPreparing =>
-      'กำลังเตรียมการ์ดของคุณ โปรดลองอีกครั้งในอีกสักครู่';
-
-  @override
-  String get shareCardSave => 'บันทึก';
-
-  @override
-  String get shareCardSaveDesktop => 'บันทึกรูปภาพ';
-
-  @override
-  String get shareCardSaved => 'บันทึกรูปภาพแล้ว';
-
-  @override
-  String get shareCardShare => 'แชร์';
-
-  @override
-  String get shareCardTitle => 'โมเมนต์วันนี้';
-
-  @override
-  String get shortcutKey => 'ปุ่มลัด';
 
   @override
   String get showPlaybackSpeedButtonSubtitle =>
@@ -4756,9 +3575,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get showWeeklyChartToggle => 'แสดงกราฟการเรียนรายสัปดาห์';
 
   @override
-  String get signInSection => 'การเข้าสู่ระบบ';
-
-  @override
   String silenceSkipped(int seconds) {
     return 'ข้ามช่วงเงียบ $seconds วินาที';
   }
@@ -4779,12 +3595,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get singleSentenceMode => 'การฟังแบบเข้มข้น';
-
-  @override
-  String get singleSentenceModeDesc => 'แสดงเฉพาะประโยคปัจจุบัน';
-
-  @override
-  String get skipCountdown => 'ข้าม';
 
   @override
   String get skipSilenceDescription => 'ข้ามช่วงเงียบยาวระหว่างประโยค';
@@ -4809,12 +3619,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sleepTimerOff => 'ปิดตัวจับเวลา';
 
   @override
-  String get sleepTimerRemaining => 'เวลาที่เหลือ';
-
-  @override
-  String get sortAudio => 'เรียงลำดับ';
-
-  @override
   String get sortByDateAsc => 'เก่าสุดก่อน';
 
   @override
@@ -4833,9 +3637,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get sortByOriginalDateDesc => 'เผยแพร่ล่าสุด';
 
   @override
-  String get sortCollections => 'เรียงลำดับ';
-
-  @override
   String get sortDefault => 'ค่าเริ่มต้น';
 
   @override
@@ -4843,43 +3644,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get soundSettings => 'เสียง';
-
-  @override
-  String speakTimeWords(String time, String words) {
-    return 'พูด: $time · $words';
-  }
-
-  @override
-  String get speakingPracticeSection => 'ฝึกพูด';
-
-  @override
-  String speechModelApproxSize(String size) {
-    return '~$size';
-  }
-
-  @override
-  String get speechModelDownloadFailed => 'ดาวน์โหลดไม่สำเร็จ แตะเพื่อลองใหม่';
-
-  @override
-  String speechModelDownloading(String progress) {
-    return 'กำลังดาวน์โหลด... $progress';
-  }
-
-  @override
-  String speechModelReady(String size) {
-    return 'พร้อม · $size';
-  }
-
-  @override
-  String speechModelSize(String size) {
-    return 'ขนาดโมเดล: ~$size';
-  }
-
-  @override
-  String get speechModelStatusNeedsDownload => 'ดาวน์โหลด';
-
-  @override
-  String get speechModelStatusReady => 'พร้อม';
 
   @override
   String get speechPermActionGrant => 'อนุญาต';
@@ -4908,12 +3672,6 @@ class AppLocalizationsTh extends AppLocalizations {
       'บันทึกเสียงพูดของคุณเพื่อประเมินการออกเสียง';
 
   @override
-  String get speechPermItemSpeech => 'การรู้จำเสียงพูด';
-
-  @override
-  String get speechPermItemSpeechDesc => 'ตรวจจับคำที่ออกเสียงไม่ถูกต้อง';
-
-  @override
   String get speechPermRestrictedHint =>
       'การบันทึกเสียงถูกจำกัดบนอุปกรณ์นี้โดยการควบคุมของผู้ปกครองหรือ MDM';
 
@@ -4931,31 +3689,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get speechRecognition => 'การรู้จำเสียงพูด';
 
   @override
-  String get speechRecognitionDescription =>
-      'การรู้จำเสียงช่วยให้คะแนนการฝึกและรองรับการถอดเสียงในเครื่องในอนาคต เลือกโมเดลที่เหมาะกับอุปกรณ์ของคุณ';
-
-  @override
-  String get speechRecognitionDisabled => 'ปิดใช้งาน';
-
-  @override
-  String get speechRecognitionEnabled => 'เปิดใช้งาน';
-
-  @override
-  String get speechRecognitionNotConfigured => 'ยังไม่ได้ตั้งค่า';
-
-  @override
-  String get speechRecognitionNotEnabled =>
-      'ยังไม่ได้เปิดใช้งานการรู้จำเสียง เปิดได้ในการตั้งค่า';
-
-  @override
-  String get speechRecognitionRequiredMessage =>
-      'การรู้จำเสียงใช้เพื่อประเมินการออกเสียงและการเล่าของคุณโดยอัตโนมัติ ต้องดาวน์โหลดโมเดลก่อนเริ่ม';
-
-  @override
   String get splitSentenceHere => 'แยกประโยคตรงนี้';
-
-  @override
-  String get stageBlindListen => 'ฟังโดยไม่ดูคำบรรยาย';
 
   @override
   String get stageBookmarkReview => 'ทบทวนประโยค';
@@ -4977,30 +3711,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get stageBreakdownSpeakShort => 'พูด';
 
   @override
-  String stageBreakdownTitle(String date) {
-    return '$date';
-  }
-
-  @override
-  String get stageBreakdownToday => ' (วันนี้)';
-
-  @override
   String get stageBreakdownTotal => 'รวม';
 
   @override
   String get stageFlashcard => 'ทบทวนคำศัพท์';
-
-  @override
-  String get stageIntensiveListen => 'ฟังทีละประโยค';
-
-  @override
-  String get stageListenAndRepeat => 'ฟังและพูดตาม';
-
-  @override
-  String get stageRetell => 'ฟังและเล่าใหม่';
-
-  @override
-  String get stageReviewDifficultPractice => 'ฝึกอ่านตามทั้งบท';
 
   @override
   String get startButton => 'เริ่ม';
@@ -5013,9 +3727,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get startTranscription => 'เริ่มถอดเสียง';
-
-  @override
-  String get startupLocalDataContactUs => 'ติดต่อเรา';
 
   @override
   String get startupLocalDataErrorMessage =>
@@ -5092,9 +3803,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get study => 'เรียน';
-
-  @override
-  String get studyComingSoon => 'ฟีเจอร์การเรียนเร็วๆ นี้';
 
   @override
   String get studyDurationNoRecords => 'ไม่มีบันทึกการเรียน';
@@ -5378,9 +4086,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get transcriptionFailed => 'ถอดเสียงไม่สำเร็จ';
 
   @override
-  String get transcriptionModelTier => 'โมเดลการรู้จำ';
-
-  @override
   String get transcriptionProcessing => 'กำลังถอดเสียง...';
 
   @override
@@ -5408,150 +4113,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get transcriptionUploading => 'กำลังอัปโหลด...';
-
-  @override
-  String get ttsAccent => 'สำเนียง';
-
-  @override
-  String get ttsAccentHint => '(ฉบับภาษาเยอรมัน: จัดกลุ่มตามเสียงหญิง / ชาย)';
-
-  @override
-  String get ttsAccentUk => 'เยอรมัน (ชาย)';
-
-  @override
-  String get ttsAccentUs => 'เยอรมัน (หญิง)';
-
-  @override
-  String get ttsCancelDownload => 'ยกเลิก';
-
-  @override
-  String get ttsDeleteModel => 'ลบโมเดล';
-
-  @override
-  String get ttsDeleteModelConfirm =>
-      'ลบโมเดลเสียง Echo Loop หรือไม่ คุณสามารถดาวน์โหลดใหม่ได้ทุกเมื่อ';
-
-  @override
-  String get ttsDownloadModel => 'ดาวน์โหลดโมเดล';
-
-  @override
-  String ttsDownloadedModelsDesc(String size) {
-    return 'ไม่ได้ใช้งาน · $size';
-  }
-
-  @override
-  String get ttsDownloadedModelsTitle => 'โมเดล Echo Loop ที่ดาวน์โหลดแล้ว';
-
-  @override
-  String get ttsEngine => 'เครื่องยนต์เสียง';
-
-  @override
-  String get ttsEngineEchoLoop => 'Echo Loop AI (ขั้นสูง)';
-
-  @override
-  String get ttsEngineEchoLoopDescription =>
-      'คุณภาพเสียงดีที่สุด ต้องดาวน์โหลดโมเดล แนะนำสำหรับอุปกรณ์ประสิทธิภาพสูง';
-
-  @override
-  String get ttsEngineEdge => 'Edge TTS';
-
-  @override
-  String get ttsEngineEdgeDescription =>
-      'ใช้เสียงประสาทของ Microsoft เพื่อการออกเสียงที่เป็นธรรมชาติ ต้องเชื่อมต่ออินเทอร์เน็ต';
-
-  @override
-  String get ttsEnginePiper => 'Echo Loop AI (สมดุล)';
-
-  @override
-  String get ttsEnginePiperDescription =>
-      'เสียงเป็นธรรมชาติและลื่นไหล ต้องดาวน์โหลดโมเดล แนะนำสำหรับอุปกรณ์ระดับกลาง';
-
-  @override
-  String get ttsEnginePlatform => 'เสียงของระบบ';
-
-  @override
-  String get ttsEnginePlatformApple => 'Apple AI';
-
-  @override
-  String get ttsEnginePlatformDescription =>
-      'มีอยู่ในอุปกรณ์ของคุณ เร็ว ไม่ต้องดาวน์โหลด คุณภาพปานกลาง';
-
-  @override
-  String get ttsModel => 'โมเดล';
-
-  @override
-  String ttsModelDownloadEstimate(Object size) {
-    return 'ขนาดดาวน์โหลดโดยประมาณ: ~$size';
-  }
-
-  @override
-  String ttsModelDownloadFailedMessage(Object size) {
-    return 'การดาวน์โหลดไม่เสร็จสมบูรณ์ ขนาดดาวน์โหลดโดยประมาณ: ~$size';
-  }
-
-  @override
-  String get ttsModelDownloadFailedTitle =>
-      'ดาวน์โหลดโมเดลสังเคราะห์เสียงไม่สำเร็จ';
-
-  @override
-  String get ttsModelDownloadIntro => 'เสียงนี้ต้องดาวน์โหลดโมเดลหนึ่งครั้ง';
-
-  @override
-  String ttsModelDownloadProgress(Object progress) {
-    return 'เสร็จสิ้น $progress';
-  }
-
-  @override
-  String get ttsModelDownloadRequiredTitle =>
-      'จำเป็นต้องมีโมเดลสังเคราะห์เสียง';
-
-  @override
-  String get ttsModelDownloadSettingsHint =>
-      'คุณยังสามารถเลือกโมเดลเสียงอื่นในการตั้งค่าได้';
-
-  @override
-  String ttsModelDownloadingMessage(Object size) {
-    return 'ขนาดดาวน์โหลดโดยประมาณ: ~$size';
-  }
-
-  @override
-  String get ttsModelDownloadingTitle => 'กำลังดาวน์โหลดโมเดลสังเคราะห์เสียง';
-
-  @override
-  String get ttsModelHighQuality => 'คุณภาพสูง';
-
-  @override
-  String get ttsModelHighQualityDescription =>
-      'เสียงดีที่สุดด้วยความเร็วที่ยอมรับได้ ประมาณ 300 MB';
-
-  @override
-  String get ttsModelLite => 'น้ำหนักเบา';
-
-  @override
-  String get ttsModelLiteDescription =>
-      'ขนาดเล็กและประหยัดหน่วยความจำสำหรับอุปกรณ์ระดับล่าง แต่ช้ากว่า ประมาณ 100 MB';
-
-  @override
-  String get ttsModelNotDownloaded => 'ยังไม่ได้ดาวน์โหลด';
-
-  @override
-  String get ttsModelRecommended => 'แนะนำ';
-
-  @override
-  String get ttsSettings => 'แปลงข้อความเป็นเสียง';
-
-  @override
-  String get ttsSettingsDescription =>
-      'เลือกเครื่องยนต์เสียงและสำเนียงที่ใช้เมื่ออ่านคำและประโยคตัวอย่างออกเสียง';
-
-  @override
-  String get ttsVoice => 'เสียง';
-
-  @override
-  String get ttsVoiceFemale => 'หญิง';
-
-  @override
-  String get ttsVoiceMale => 'ชาย';
 
   @override
   String get unclearAutoSaveDialogConfirm => 'เข้าใจแล้ว';
@@ -5611,16 +4172,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get updateCommunitySubtitle => 'อัปเดตคำบรรยาย';
-
-  @override
-  String get updateCommunitySubtitleConfirm => 'อัปเดตคำบรรยายหรือไม่?';
-
-  @override
-  String get updateCommunitySubtitleWarning =>
-      'การอัปเดตคำบรรยายจะแทนที่คำบรรยายในเครื่อง และล้างประโยคที่บันทึกไว้ทั้งหมดรวมถึงความคืบหน้าการเรียนรู้ของสื่อนี้';
-
-  @override
   String get updateLater => 'ภายหลัง';
 
   @override
@@ -5635,66 +4186,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get uploadTranscript => 'อัปโหลดคำบรรยาย';
 
   @override
-  String get usageEntrySubtitle => 'ดูความคืบหน้าของแต่ละฟีเจอร์';
-
-  @override
-  String get usageEntryTitle => 'การใช้งาน AI';
-
-  @override
-  String get usageFeatureAnalyze => 'การวิเคราะห์ด้วย AI';
-
-  @override
-  String get usageFeatureChat => 'แชท AI';
-
-  @override
-  String get usageFeatureDictionary => 'การค้นคำด้วย AI';
-
-  @override
-  String get usageFeatureListenRepeat => 'การรู้จำบนคลาวด์';
-
-  @override
-  String get usageFeatureRetellReview => 'การตรวจการเล่าใหม่ด้วย AI';
-
-  @override
-  String get usageFeatureSenseGroups => 'การแบ่งกลุ่มด้วย AI';
-
-  @override
-  String get usageFeatureTranscription => 'การถอดเสียงด้วย AI';
-
-  @override
-  String get usageFeatureTranslate => 'การแปลด้วย AI';
-
-  @override
-  String get usageFeatureTts => 'การสังเคราะห์เสียงด้วย AI';
-
-  @override
-  String get usageLoadFailed => 'โหลดการใช้งานไม่สำเร็จ แตะเพื่อลองใหม่';
-
-  @override
-  String usageMonthlyQuota(String month) {
-    return 'โควตา $month';
-  }
-
-  @override
-  String usagePercentLabel(String percent) {
-    return '$percent%';
-  }
-
-  @override
-  String get usagePlanFree => 'แพ็กเกจฟรี';
-
-  @override
-  String usageResetsOn(String date) {
-    return 'รีเซ็ต $date';
-  }
-
-  @override
-  String get usageTitle => 'การใช้งานและขีดจำกัด';
-
-  @override
-  String get usageUnlimited => 'ไม่จำกัด';
-
-  @override
   String get version => 'เวอร์ชัน';
 
   @override
@@ -5705,15 +4196,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get videoLoading => 'กำลังโหลดวิดีโอ…';
-
-  @override
-  String get videoLoopSentence => 'เล่นซ้ำประโยค';
-
-  @override
-  String get videoLoopWhole => 'เล่นซ้ำทั้งหมด';
-
-  @override
-  String get videoNoTranscript => 'ไม่มีข้อความถอดเสียง';
 
   @override
   String get videoRetry => 'ลองอีกครั้ง';
@@ -5766,21 +4248,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get wholeTextLoop => 'เล่นวนทั้งไฟล์สื่อ';
 
   @override
-  String get wordAiAnalysis => 'วิเคราะห์ด้วย AI';
-
-  @override
-  String get wordAiCollocations => 'คำที่มักใช้คู่กัน';
-
-  @override
-  String get wordAiContextMeaning => 'ความหมายตามบริบท';
-
-  @override
-  String get wordAiUsage => 'หมายเหตุการใช้งาน';
-
-  @override
-  String get wordAiWordFamily => 'ตระกูลคำ';
-
-  @override
   String wordCountLabel(int count) {
     return '$count คำ';
   }
@@ -5793,16 +4260,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get wordHighlightTitle => 'ไฮไลต์คำระหว่างเล่น';
-
-  @override
-  String get wordSplitBeforeAction => 'แยก';
-
-  @override
-  String get wordTimestampsNotFound =>
-      'ไม่พบเวลาของแต่ละคำ โปรดรีสตาร์ตแอปเพื่อลองอีกครั้ง';
-
-  @override
-  String get writeFeedback => 'เขียนข้อเสนอแนะ';
 
   @override
   String get germanVoiceSpeaker => 'เสียงภาษาเยอรมัน';
@@ -5871,43 +4328,11 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get aiQuotaCurrentPlan => 'แพ็กเกจปัจจุบัน';
-
-  @override
-  String get aiQuotaPlusPlan => 'แพ็กเกจ Plus';
-
-  @override
-  String get aiQuotaPlanUnknown => 'ยังไม่ยืนยันแพ็กเกจ';
-
-  @override
   String get aiQuotaNextReset => 'รีเซ็ตครั้งถัดไป';
-
-  @override
-  String get aiQuotaViewUsage => 'ดูการใช้งาน';
-
-  @override
-  String get aiQuotaFreePlanLimitMessage =>
-      'อัปเกรดเป็น Plus เพื่อรับเครดิต AI เพิ่มเติม';
 
   @override
   String get aiQuotaWaitForResetMessage =>
       'สามารถใช้ AI ได้อีกครั้งหลังเครดิตรีเซ็ต';
-
-  @override
-  String get premiumBenefitPronunciationEvaluation =>
-      'การประเมินการพูดตามด้วย AI';
-
-  @override
-  String get usageCurrentDay => 'วันนี้';
-
-  @override
-  String get usageCurrentWeek => 'สัปดาห์นี้';
-
-  @override
-  String get usageCurrentMonth => 'เดือนนี้';
-
-  @override
-  String get importCloudSubtitle => 'นำเข้าจากคลาวด์ไดรฟ์';
 
   @override
   String get importVideoFromGallery => 'นำเข้าจากแกลเลอรี';
@@ -5918,98 +4343,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get pickVideoFailed =>
       'ไม่สามารถอ่านวิดีโอได้ โปรดตรวจสอบสิทธิ์เข้าถึงคลังภาพแล้วลองอีกครั้ง';
-
-  @override
-  String get cloudBadge => 'คลาวด์';
-
-  @override
-  String get cloudConnectHint =>
-      'เลือกโฟลเดอร์เพื่อสร้างคอลเลกชัน เสียงและวิดีโอใหม่จะปรากฏขึ้นอัตโนมัติ ไฟล์จะดาวน์โหลดเมื่อคุณแตะเท่านั้น';
-
-  @override
-  String get cloudCreate => 'สร้างจาก Cloud Drive';
-
-  @override
-  String get cloudSubscribe => 'สมัครสมาชิกโฟลเดอร์นี้';
-
-  @override
-  String get cloudRefreshHint => 'แตะชื่อเรื่องสองครั้งเพื่อรีเฟรช';
-
-  @override
-  String get cloudEmpty => 'ยังไม่มีเสียงหรือวิดีโอในโฟลเดอร์นี้';
-
-  @override
-  String get cloudError =>
-      'ไม่สามารถอ่านโฟลเดอร์คลาวด์ได้ โปรดลองอีกครั้งภายหลัง';
-
-  @override
-  String get cloudConnected => 'เชื่อมต่อแล้ว';
-
-  @override
-  String get cloudDisconnected => 'ยกเลิกการเชื่อมต่อแล้ว';
-
-  @override
-  String get cloudBoundAccount => 'บัญชีที่เชื่อมอยู่';
-
-  @override
-  String get cloudLoginHint =>
-      'ลงชื่อเข้าใช้ Baidu Netdisk ด้วยบัญชีด้านล่าง บัญชีอื่นไม่สามารถใช้แทนได้';
-
-  @override
-  String get cloudDisconnectHint =>
-      'คอลเลกชัน Baidu Netdisk ทั้งหมดบนอุปกรณ์นี้จะหยุดซิงก์ ไฟล์ที่ดาวน์โหลดไว้จะยังคงอยู่ในอุปกรณ์นี้';
-
-  @override
-  String get cloudDisconnectFailed =>
-      'ยกเลิกการเชื่อมต่อไม่สำเร็จ โปรดลองอีกครั้ง';
-
-  @override
-  String get cloudWrongLogin =>
-      'บัญชีไม่ถูกต้อง ลงชื่อเข้าใช้ด้วยบัญชีด้านล่าง';
-
-  @override
-  String get cloudReconnect =>
-      'เชื่อมต่อบัญชี Baidu Netdisk ที่ใช้สร้างคอลเลกชันนี้';
-
-  @override
-  String get cloudNetwork =>
-      'ไม่สามารถเชื่อมต่อไดรฟ์ได้ โปรดตรวจสอบเครือข่ายแล้วลองใหม่';
-
-  @override
-  String get cloudMissingFolder =>
-      'ไม่พบโฟลเดอร์ ตรวจสอบว่าโฟลเดอร์ถูกย้ายหรือลบหรือไม่';
-
-  @override
-  String get cloudRateLimited => 'คำขอมากเกินไป โปรดลองอีกครั้งภายหลัง';
-
-  @override
-  String get cloudAccountChanged => 'กลับไปใช้บัญชีที่สร้างคอลเลกชันนี้';
-
-  @override
-  String get cloudAuthFailed =>
-      'การอนุญาตไม่สมบูรณ์ โปรดเชื่อมต่อ Baidu Netdisk อีกครั้ง';
-
-  @override
-  String get cloudRemove =>
-      'ลบข้อมูลในเครื่องและการดาวน์โหลดหรือไม่? ไฟล์บนคลาวด์จะยังอยู่';
-
-  @override
-  String get premiumFairUseNote =>
-      'ข้อจำกัดการใช้งานตามสมควรมีไว้เพื่อป้องกันการใช้ในทางที่ผิดและรักษาประสบการณ์ที่เชื่อถือได้สำหรับทุกคน การเรียนรู้ตามปกติไม่ได้รับผลกระทบ';
-
-  @override
-  String get aiQuotaFreePlan => 'แพ็กเกจฟรี';
-
-  @override
-  String get aiQuotaPaceTitle => 'ใช้คำอธิบาย AI ตามต้องการ';
-
-  @override
-  String get aiQuotaPaceBody =>
-      'ช่วงนี้มีการใช้ AI บ่อยครั้ง ปิดการแสดงอัตโนมัติสำหรับรายการที่คุณใช้ไม่บ่อยเพื่อลดคำขอ AI คุณยังเปิดเองได้';
-
-  @override
-  String get aiQuotaPaceHint =>
-      'ปิดการแสดงอัตโนมัติในการตั้งค่าการเรียนรู้แล้ว คุณยังเปิดคำอธิบาย AI เองได้';
 
   @override
   String get aiQuotaPauseTitle => 'AI กำลังพักสักครู่';
@@ -6027,9 +4360,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get aiQuotaPausedRecording =>
       'การรู้จำบนคลาวด์ถูกพัก บันทึกเสียงของคุณแล้ว';
-
-  @override
-  String get premiumBenefitMultiDeviceSync => 'ซิงก์หลายอุปกรณ์';
 
   @override
   String get collectionContentLoading => 'กำลังโหลดเนื้อหา…';
@@ -6084,39 +4414,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get feedback => 'ข้อเสนอแนะและคำแนะนำ';
 
   @override
-  String get feedbackHint => 'แบ่งปันข้อเสนอแนะหรืออธิบายปัญหาที่คุณพบ';
-
-  @override
-  String get feedbackAdd => 'เพิ่มไฟล์แนบ';
-
-  @override
-  String get feedbackPrivacy => 'สูงสุด 10 ไฟล์แนบ รวมไม่เกิน 100 MB';
-
-  @override
-  String get feedbackLogin => 'ลงชื่อเข้าใช้เพื่อส่งข้อเสนอแนะ';
-
-  @override
-  String get feedbackSubmit => 'ส่งข้อเสนอแนะ';
-
-  @override
-  String get feedbackSubmitting => 'กำลังส่ง…';
-
-  @override
-  String get feedbackSuccess => 'ขอบคุณสำหรับข้อเสนอแนะ!';
-
-  @override
-  String get feedbackFailed => 'ส่งไม่สำเร็จ โปรดลองอีกครั้ง';
-
-  @override
-  String get feedbackInvalid => 'ตรวจสอบการเข้าถึงไฟล์ จำนวน และขนาด';
-
-  @override
-  String get rateOnAppStore => 'ให้คะแนนบน App Store';
-
-  @override
-  String get rateOnGooglePlay => 'ให้คะแนนบน Google Play';
-
-  @override
   String get favoriteSignInRequiredTitle =>
       'ลงชื่อเข้าใช้เพื่อบันทึกรายการโปรด';
 
@@ -6142,226 +4439,7 @@ class AppLocalizationsTh extends AppLocalizations {
       'แทนที่ด้วยการเล่นช่องว่างสำหรับวิดีโอและเสียง จึงไม่ข้ามความเงียบ';
 
   @override
-  String get userSyncTitle => 'เปิดใช้การซิงก์';
-
-  @override
-  String get userSyncDeferredSetupHint => 'สามารถตั้งค่าภายหลังได้ในการตั้งค่า';
-
-  @override
-  String get userSyncStartFromSettings => 'เริ่มซิงก์';
-
-  @override
-  String get userSyncResetStateTitle => 'รีเซ็ตสถานะการซิงก์';
-
-  @override
-  String get userSyncResetStateMessage =>
-      'การดำเนินการนี้จะล้างความคืบหน้าการซิงก์และรายการอัปโหลดที่รอดำเนินการบนอุปกรณ์นี้ เก็บข้อมูลในเครื่องไว้ และเริ่มตั้งค่าการซิงก์ใหม่ การเปลี่ยนแปลงที่ยังไม่ถึงคลาวด์จะสูญหาย';
-
-  @override
-  String get userSyncResetStateConfirm => 'รีเซ็ต';
-
-  @override
-  String get userSyncResetStateDone =>
-      'รีเซ็ตสถานะการซิงก์แล้ว กำลังเริ่มการซิงก์ใหม่';
-
-  @override
-  String get userSyncResetStateFailed =>
-      'รีเซ็ตสถานะการซิงก์ไม่ได้ ตรวจสอบบันทึก';
-
-  @override
-  String get userSyncScope =>
-      'การสมัครสมาชิกและข้อมูลการเรียนรู้ของคอลเลกชันที่แชร์และพอดแคสต์จะซิงก์ ส่วนคอลเลกชันในเครื่องจะไม่ซิงก์';
-
-  @override
-  String get userSyncCloud => 'ใช้การสมัครสมาชิกคลาวด์';
-
-  @override
-  String get userSyncMerge => 'รวมทั้งสองฝั่ง';
-
-  @override
-  String get userSyncLocal => 'ใช้อุปกรณ์นี้';
-
-  @override
-  String get userSyncStart => 'เริ่มซิงก์';
-
-  @override
-  String get userSyncLater => 'ภายหลัง';
-
-  @override
-  String get userSyncFailed =>
-      'ซิงก์ไม่สำเร็จ ลองใหม่ หรืออัปเดตแอปหากโปรโตคอลไม่รองรับ';
-
-  @override
-  String get userSyncCollectionPending =>
-      'คอลเลกชันที่แชร์ (กำลังรอรายละเอียด)';
-
-  @override
-  String get userSyncSettingsTitle => 'ซิงก์หลายอุปกรณ์';
-
-  @override
-  String get userSyncSettingsOn => 'เปิด';
-
-  @override
-  String get userSyncSettingsOff => 'ปิด';
-
-  @override
-  String get userSyncMasterSwitchTitle => 'ซิงก์ข้ามอุปกรณ์';
-
-  @override
-  String get userSyncMasterSwitchSubtitle =>
-      'ซิงก์ข้อมูลระหว่างอุปกรณ์ที่ลงชื่อเข้าใช้บัญชีเดียวกัน';
-
-  @override
-  String get userSyncMembersOnlySubtitle =>
-      'ฟีเจอร์ Plus อัปเกรดเพื่อซิงก์ข้ามอุปกรณ์';
-
-  @override
-  String get userSyncMembersOnlyTitle => 'การซิงก์หลายอุปกรณ์เป็นฟีเจอร์ Plus';
-
-  @override
-  String get userSyncMembersOnlyMessage =>
-      'อัปเกรดเป็น Plus เพื่อซิงก์การสมัครสมาชิก รายการโปรด ความคืบหน้าการเรียนรู้ และเวลาเรียนข้ามอุปกรณ์';
-
-  @override
-  String get userSyncViewMembership => 'ดู Plus';
-
-  @override
-  String get userSyncSignInRequiredTitle => 'ลงชื่อเข้าใช้เพื่อซิงก์';
-
-  @override
-  String get userSyncSignInRequiredMessage => 'การซิงก์หลายอุปกรณ์ต้องใช้บัญชี';
-
-  @override
-  String get userSyncMembershipPaused =>
-      'สมาชิก Plus ของคุณสิ้นสุดแล้ว การซิงก์จึงหยุดชั่วคราว จะกลับมาเมื่อต่ออายุ';
-
-  @override
-  String get userSyncContentSection => 'สิ่งที่ซิงก์';
-
-  @override
-  String get userSyncCategoryCollections => 'คอลเลกชันที่สมัครสมาชิก';
-
-  @override
-  String get userSyncCategoryCollectionsSubtitle =>
-      'คอลเลกชันที่แชร์ พอดแคสต์ และคอลเลกชันคลาวด์ไดรฟ์';
-
-  @override
-  String get userSyncCategoryFavorites => 'รายการโปรด';
-
-  @override
-  String get userSyncCategoryFavoritesSubtitle =>
-      'ประโยค คำ วลี และความคืบหน้าการทบทวน';
-
-  @override
-  String get userSyncCategoryLearningProgress => 'ความคืบหน้าการเรียนรู้';
-
-  @override
-  String get userSyncCategoryStudyTime => 'เวลาเรียน';
-
-  @override
-  String get userSyncContentFooter =>
-      'เสียงและประโยคที่บันทึกในคอลเลกชันในเครื่องจะไม่ซิงก์';
-
-  @override
-  String get userSyncStatusSection => 'สถานะ';
-
-  @override
-  String get userSyncNeverSynced => 'ยังไม่ได้ซิงก์';
-
-  @override
-  String get userSyncNow => 'ซิงก์เลย';
-
-  @override
-  String get userSyncSyncingNow => 'กำลังซิงก์…';
-
-  @override
-  String get userSyncRetrying => 'ซิงก์ไม่สำเร็จ กำลังลองใหม่โดยอัตโนมัติ';
-
-  @override
-  String get userSyncSignInExpired =>
-      'เซสชันลงชื่อเข้าใช้ของคุณหมดอายุ โปรดลงชื่อเข้าใช้อีกครั้ง';
-
-  @override
-  String get userSyncSignOutPendingMessage =>
-      'ข้อมูลการเรียนรู้บางส่วนยังไม่ได้ซิงก์ขึ้นคลาวด์ แนะนำให้ซิงก์ก่อนออกจากระบบ';
-
-  @override
-  String get userSyncSyncAndSignOut => 'ซิงก์แล้วออกจากระบบ';
-
-  @override
-  String get userSyncSignOutDirectly => 'ออกจากระบบเลย';
-
-  @override
-  String get userSyncSignOutSyncFailed =>
-      'ซิงก์ไม่เสร็จ ตรวจสอบการเชื่อมต่อแล้วลองใหม่';
-
-  @override
-  String get authWelcomeBackTitle => 'ยินดีต้อนรับกลับ';
-
-  @override
   String get authWelcomeBackSubtitle => 'ลงชื่อเข้าใช้เพื่อเรียนภาษาเยอรมันต่อ';
-
-  @override
-  String get authLastSignedInAccount => 'บัญชีที่ลงชื่อล่าสุด';
-
-  @override
-  String get authContinueSignIn => 'ดำเนินการต่อ';
-
-  @override
-  String get authUseAnotherAccount => 'ใช้บัญชีอื่น';
-
-  @override
-  String get authSwitchAccountTitle => 'ลงชื่อเข้าใช้ด้วยบัญชีอื่น';
-
-  @override
-  String get authSwitchAccountMessage =>
-      'การลงชื่อเข้าใช้ด้วยบัญชีอื่นจะล้างข้อมูลการเรียนรู้ทั้งหมดบนอุปกรณ์นี้ (คอลเลกชัน เสียง รายการโปรด และบันทึกการเรียน) และคืนค่าเป็นแอปที่เพิ่งติดตั้ง การดำเนินการนี้ย้อนกลับไม่ได้ และข้อมูลที่ยังไม่ซิงก์ขึ้นคลาวด์จะสูญหาย';
-
-  @override
-  String get authSwitchAccountConfirm => 'ดำเนินการต่อ';
-
-  @override
-  String get authAccountMismatchTitle => 'เปลี่ยนบัญชี';
-
-  @override
-  String authAccountMismatchMessage(String account) {
-    return 'บัญชีนี้ต่างจากบัญชีที่คุณลงชื่อเข้าใช้ล่าสุด ($account) หากดำเนินการต่อจะล้างข้อมูลการเรียนรู้ทั้งหมดบนอุปกรณ์นี้และคืนค่าเป็นแอปที่เพิ่งติดตั้ง การดำเนินการนี้ย้อนกลับไม่ได้';
-  }
-
-  @override
-  String get authAccountMismatchConfirm => 'ล้างข้อมูลและดำเนินการต่อ';
-
-  @override
-  String get authAccountMismatchCancel => 'ยกเลิกการลงชื่อเข้าใช้';
-
-  @override
-  String get authResettingLocalData => 'กำลังล้างข้อมูลบนอุปกรณ์นี้…';
-
-  @override
-  String get authResetLocalDataDone =>
-      'เปลี่ยนบัญชีแล้ว ข้อมูลบนอุปกรณ์นี้ถูกล้าง';
-
-  @override
-  String get authResetLocalDataFailed =>
-      'ล้างข้อมูลบนอุปกรณ์นี้ไม่สำเร็จ ออกจากระบบบัญชีใหม่แล้ว โปรดลองอีกครั้ง';
-
-  @override
-  String userSyncLastSynced(String time) {
-    return 'ซิงก์ล่าสุด: $time';
-  }
-
-  @override
-  String get pushSection => 'การแจ้งเตือนแบบพุชบนอุปกรณ์นี้';
-
-  @override
-  String get pushToggle => 'รับการแจ้งเตือนแบบพุช';
-
-  @override
-  String get pushDescription =>
-      'อนุญาตให้แจ้งเตือนการเรียนและข้อเสนอพิเศษบนอุปกรณ์นี้';
-
-  @override
-  String get pushPending => 'การเปลี่ยนแปลงรอดำเนินการ แตะเพื่อลองอีกครั้ง';
 
   @override
   String get sortManual => 'ลำดับเอง';
@@ -6372,15 +4450,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get manualOrderSaveFailed =>
       'บันทึกลำดับใหม่ไม่สำเร็จ โปรดลองอีกครั้ง';
-
-  @override
-  String userSyncResetStatePending(int count) {
-    return 'การเปลี่ยนแปลงที่ยังไม่ได้ส่ง $count รายการจะถูกละทิ้ง';
-  }
-
-  @override
-  String get userSyncIdentityHalted =>
-      'การซิงก์หยุดชั่วคราวเพราะบันทึกการซิงก์ของอุปกรณ์นี้ไม่ตรงกับคลาวด์ ข้อมูลในเครื่องและการเปลี่ยนแปลงที่ยังไม่ได้ส่งถูกเก็บไว้';
 
   @override
   String get listenAndRepeatAutoPlaybackPromptTitle =>
@@ -6585,9 +4654,6 @@ class AppLocalizationsTh extends AppLocalizations {
       'ใช้โมเดลเริ่มต้นของระบบ ไม่ส่งคีย์ API ภายนอก';
 
   @override
-  String get customAiUsingDefault => 'กำลังใช้โมเดลเริ่มต้นในแอป';
-
-  @override
   String get customAiSwitchedDefault => 'สลับกลับไปใช้โมเดลเริ่มต้นในแอปแล้ว';
 
   @override
@@ -6624,11 +4690,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String customAiConnectivityFailed(String message) {
     return 'ทดสอบการเชื่อมต่อล้มเหลว: $message';
-  }
-
-  @override
-  String customAiRequestFailed(String message) {
-    return 'คำขอ AI ที่ตั้งค่าเองล้มเหลว: $message';
   }
 
   @override
@@ -6836,47 +4897,6 @@ class AppLocalizationsTh extends AppLocalizations {
       'ให้คะแนนเสียงไม่สำเร็จ ลองอีกครั้ง';
 
   @override
-  String get cancellationSurveyTitle => 'ทำไมคุณจึงปิดการต่ออายุอัตโนมัติ?';
-
-  @override
-  String cancellationSurveyBody(String date) {
-    return 'สมาชิกยังใช้งานได้จนถึง $date';
-  }
-
-  @override
-  String get cancellationSurveyAvoidAutoRenew =>
-      'ฉันแค่ไม่ต้องการต่ออายุอัตโนมัติ';
-
-  @override
-  String get cancellationSurveyTooExpensive => 'ราคาแพงเกินไป';
-
-  @override
-  String get cancellationSurveyLowUsage => 'ฉันใช้งานไม่ค่อยบ่อย';
-
-  @override
-  String get cancellationSurveyMissingFeature =>
-      'ขาดฟีเจอร์หรือเนื้อหาที่ฉันต้องการ';
-
-  @override
-  String get cancellationSurveyBadExperience => 'ฉันพบปัญหา หรือใช้งานยาก';
-
-  @override
-  String get cancellationSurveyOther => 'อื่นๆ';
-
-  @override
-  String get cancellationSurveyCommentHint => 'มีอะไรจะเสริมไหม? (ไม่บังคับ)';
-
-  @override
-  String get cancellationSurveySkip => 'ข้าม';
-
-  @override
-  String get cancellationSurveySubmit => 'ส่ง';
-
-  @override
-  String get premiumWebConfirmTimeout =>
-      'ยังไม่ยืนยันการชำระเงิน หากคุณชำระแล้ว สมาชิกจะเปิดใช้งานในไม่ช้า กรุณาอย่าชำระซ้ำ';
-
-  @override
   String deleteConfirmTitle(String name) {
     return 'ลบ \"$name\"?';
   }
@@ -6900,9 +4920,6 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get feedbackEmailHint => 'คุณสามารถส่งอีเมลถึงเราได้เช่นกัน';
-
-  @override
   String get senseGroupWordTimestampsMissing =>
       'ซับไตเติลที่นำเข้ามาไม่มี timestamp ระดับคำ จึงไม่สามารถเล่นเป็นท่อนได้ ลองใช้การถอดเสียงบนคลาวด์';
 
@@ -6922,14 +4939,7 @@ class AppLocalizationsTh extends AppLocalizations {
       'บันทึกการเรียนรู้ ประโยคและคำศัพท์ที่บันทึกไว้จะถูกลบด้วย ดำเนินการนี้ย้อนกลับไม่ได้';
 
   @override
-  String get authBrowserSignInPending => 'ลงชื่อเข้าใช้ให้เสร็จในเบราว์เซอร์';
-
-  @override
   String get subtitleSplitAtCursor => 'แยกที่เคอร์เซอร์';
-
-  @override
-  String get removeCloudCollectionHint =>
-      'บันทึกการเรียนรู้ ประโยคและคำศัพท์ที่บันทึกไว้จะถูกลบด้วย ดำเนินการนี้ย้อนกลับไม่ได้ ไฟล์ในคลาวด์ไดรฟ์ของคุณจะไม่ได้รับผลกระทบ';
 
   @override
   String get mediaNotDownloadedTapToDownload =>
@@ -6942,252 +4952,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get favoriteSentenceTextPending =>
       'เปิดและดาวน์โหลดสื่อและซับไตเติลเพื่อแสดงประโยคนี้';
-
-  @override
-  String get authEraseLocalDataFailed =>
-      'ไม่สามารถลบข้อมูลในอุปกรณ์นี้ได้ กรุณาลองอีกครั้ง';
-
-  @override
-  String get englishLevelTitle => 'ระดับภาษาอังกฤษ';
-
-  @override
-  String englishLevelRange(String low, String high) {
-    return '$low–$high';
-  }
-
-  @override
-  String get englishLevelCurrent => 'ระดับปัจจุบัน';
-
-  @override
-  String get englishLevelNotSet => 'ยังไม่ได้ตั้ง';
-
-  @override
-  String get englishLevelNotSetTitle => 'ยังไม่มีระดับภาษาอังกฤษ';
-
-  @override
-  String get englishLevelNotSetHint =>
-      'ทำแบบทดสอบการฟัง (ประมาณ 3–5 นาที) หรือตั้งระดับด้วยตัวเอง';
-
-  @override
-  String get englishLevelSourceAssessment => 'จากแบบทดสอบการฟังของคุณ';
-
-  @override
-  String get englishLevelSourceManual => 'คุณตั้งเอง';
-
-  @override
-  String get englishLevelSourceSelfAssessment => 'อิงจากการประเมินด้วยตัวเอง';
-
-  @override
-  String englishLevelLastAssessed(String date) {
-    return 'ทดสอบล่าสุด: $date';
-  }
-
-  @override
-  String get englishLevelSetManually => 'ตั้งระดับเอง';
-
-  @override
-  String get englishLevelManualTitle => 'เลือกระดับของคุณ';
-
-  @override
-  String get englishLevelManualHint =>
-      'เลือกระดับที่อธิบายสิ่งที่คุณฟังเข้าใจได้ใกล้เคียงที่สุด';
-
-  @override
-  String englishLevelUpdated(String level) {
-    return 'ตั้งระดับภาษาอังกฤษเป็น $level แล้ว';
-  }
-
-  @override
-  String get englishLevelTakeTest => 'ทำแบบทดสอบ';
-
-  @override
-  String get englishLevelPreA1Description => 'แทบไม่เข้าใจภาษาอังกฤษที่พูด';
-
-  @override
-  String get englishLevelA1Description =>
-      'เข้าใจได้เฉพาะคำง่ายๆ และประโยคสั้นๆ';
-
-  @override
-  String get englishLevelA2Description =>
-      'เข้าใจบทสนทนาประจำวันที่ช้าและง่ายได้';
-
-  @override
-  String get englishLevelB1Description =>
-      'เข้าใจประเด็นหลักของหัวข้อที่คุ้นเคยได้';
-
-  @override
-  String get englishLevelB2Description =>
-      'เข้าใจบทสนทนาที่ค่อนข้างซับซ้อนและคำพูดต่อเนื่องได้';
-
-  @override
-  String get englishLevelC1PlusDescription =>
-      'เข้าใจหัวข้อซับซ้อนและไม่คุ้นเคย รวมถึงรายละเอียดและความหมายแฝงได้';
-
-  @override
-  String get levelAssessmentTitle => 'แบบทดสอบการฟัง';
-
-  @override
-  String get levelAssessmentStart => 'เริ่มแบบทดสอบ';
-
-  @override
-  String get levelAssessmentRestart => 'ทำแบบทดสอบอีกครั้ง';
-
-  @override
-  String get levelAssessmentSelfRatingTitle =>
-      'ก่อนอื่น ประเมินการฟังของตัวเอง';
-
-  @override
-  String get levelAssessmentSelfRatingHint =>
-      'ปกติคุณเข้าใจภาษาอังกฤษที่พูดมากแค่ไหน? เลือกตัวเลือกที่ใกล้ที่สุด';
-
-  @override
-  String get levelAssessmentSelfRatingNext => 'ดำเนินการต่อ';
-
-  @override
-  String get levelAssessmentIntroTitle => 'วิธีทำแบบทดสอบ';
-
-  @override
-  String get levelAssessmentIntroListen => 'ฟังโดยไม่มีซับไตเติล';
-
-  @override
-  String get levelAssessmentIntroListenDetail =>
-      'คลิปยาวประมาณ 5–20 วินาที คุณเล่นแต่ละคลิปได้สองครั้ง';
-
-  @override
-  String get levelAssessmentIntroAnswer => 'ตอบคำถามหนึ่งข้อ';
-
-  @override
-  String get levelAssessmentIntroAnswerDetail =>
-      'ไม่เข้าใจ? เลือก “ฉันฟังไม่ทัน” แทนการเดา';
-
-  @override
-  String get levelAssessmentIntroTime => 'ประมาณ 3–5 นาที';
-
-  @override
-  String get levelAssessmentExampleLabel => 'ตัวอย่างคำถาม';
-
-  @override
-  String get levelAssessmentExampleQuestion =>
-      'วันนี้ผู้พูดเดินทางไปทำงานอย่างไร?';
-
-  @override
-  String get levelAssessmentExampleOptionWalk => 'เดิน';
-
-  @override
-  String get levelAssessmentExampleOptionBus => 'โดยรถประจำทาง';
-
-  @override
-  String get levelAssessmentExampleOptionCar => 'โดยรถยนต์';
-
-  @override
-  String get levelAssessmentRatingUnsure => 'ฉันไม่แน่ใจระดับของฉัน';
-
-  @override
-  String get levelAssessmentUsePreA1 => 'ใช้ระดับนี้';
-
-  @override
-  String get levelAssessmentTestAnyway => 'ทำแบบทดสอบต่อไป';
-
-  @override
-  String get levelAssessmentPlay => 'เล่นเสียง';
-
-  @override
-  String get levelAssessmentPlaying => 'กำลังเล่น…';
-
-  @override
-  String levelAssessmentPlaysLeft(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'เหลือเล่น $count ครั้ง',
-      one: 'เหลือเล่น 1 ครั้ง',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get levelAssessmentPlaysUsed => 'เล่นครบแล้ว';
-
-  @override
-  String get levelAssessmentPlaybackFailed =>
-      'ไม่สามารถเล่นเสียงได้ แตะเพื่อลองอีกครั้ง การเล่นครั้งนี้ไม่ถูกนับ';
-
-  @override
-  String get levelAssessmentListenFirst =>
-      'คำถามจะปรากฏหลังจากคุณฟังหนึ่งครั้ง';
-
-  @override
-  String get levelAssessmentUnsure => 'ฉันฟังไม่ทัน';
-
-  @override
-  String get levelAssessmentNext => 'ถัดไป';
-
-  @override
-  String get levelAssessmentLoading => 'กำลังโหลดคำถาม';
-
-  @override
-  String get levelAssessmentLoadFailed =>
-      'ไม่สามารถโหลดคำถามได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
-
-  @override
-  String get levelAssessmentViewResult => 'ดูผลลัพธ์';
-
-  @override
-  String get levelAssessmentKeepGoing => 'ทำต่อ';
-
-  @override
-  String get levelAssessmentOfferTitle => 'ผลลัพธ์ของคุณพร้อมแล้ว';
-
-  @override
-  String get levelAssessmentOfferMessage =>
-      'ตอบคำถามเพิ่มอีกสองสามข้อเพื่อผลลัพธ์ที่แม่นยำขึ้น';
-
-  @override
-  String get levelAssessmentExitTitle => 'ออกจากแบบทดสอบ?';
-
-  @override
-  String get levelAssessmentExitMessage =>
-      'แบบทดสอบยังไม่เสร็จ คุณจึงยังไม่ได้รับผลลัพธ์';
-
-  @override
-  String get levelAssessmentExitWithResultMessage =>
-      'ผลลัพธ์ที่ได้จนถึงตอนนี้จะถูกบันทึก';
-
-  @override
-  String get levelAssessmentExitResultSaved => 'บันทึกผลการทดสอบแล้ว';
-
-  @override
-  String get levelAssessmentExitSelfRatingSaved =>
-      'แบบทดสอบยังไม่เสร็จ ใช้การประเมินของคุณไปก่อน';
-
-  @override
-  String get levelAssessmentExitLevelKept =>
-      'แบบทดสอบยังไม่เสร็จ ระดับของคุณไม่เปลี่ยนแปลง';
-
-  @override
-  String get levelAssessmentExitNotFinished =>
-      'แบบทดสอบยังไม่เสร็จ ยังไม่ได้ตั้งระดับของคุณ';
-
-  @override
-  String get levelAssessmentResultTitle => 'ระดับการฟังของคุณ';
-
-  @override
-  String get levelAssessmentMoreAccurate =>
-      'ตอบคำถามเพิ่มอีกสองสามข้อเพื่อผลลัพธ์ที่แม่นยำขึ้น';
-
-  @override
-  String get levelAssessmentSavedNote =>
-      'บันทึกเป็นระดับภาษาอังกฤษของคุณ เปลี่ยนได้ทุกเมื่อในหน้าฉัน';
-
-  @override
-  String get levelAssessmentContinue => 'ตอบเพิ่มอีกสองสามข้อ';
-
-  @override
-  String get levelAssessmentReminderTitle => 'ค้นหาระดับการฟังภาษาอังกฤษของคุณ';
-
-  @override
-  String get levelAssessmentReminderMessage =>
-      'ฟังคลิปสั้นๆ สองสามคลิปแล้วตอบคำถามปรนัย ใช้เวลาประมาณ 3–5 นาที';
 
   @override
   String get deleteKeepFavorites => 'ลบแต่เก็บรายการที่บันทึกไว้';
@@ -7398,119 +5162,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get dictationNoWords => 'ประโยคนี้ไม่มีคำให้เขียน';
-
-  @override
-  String difficultyRangeLabel(String min, String max) {
-    return 'ระดับความยาก: $min ถึง $max';
-  }
-
-  @override
-  String communityCollectionVocabulary(String count) {
-    return '$count คำ';
-  }
-
-  @override
-  String get communityTagFilterTitle => 'กรองตามแท็ก';
-
-  @override
-  String get audioDetailKeyVocabulary => 'คำศัพท์สำคัญ';
-
-  @override
-  String get levelAssessmentDurationShort => '3–5 นาที';
-
-  @override
-  String get guidedLessonTitle => 'ฟังให้ละเอียด';
-
-  @override
-  String get guidedLessonPreparing => 'กำลังหาประโยคที่น่าฟังซ้ำ…';
-
-  @override
-  String get guidedLessonOfferTitle => 'ฟังซ้ำประโยคที่คุณฟังไม่ทัน';
-
-  @override
-  String get guidedLessonOfferMessage =>
-      'ใช้เวลา 1 นาทีเพื่อทำความเข้าใจให้ครบ';
-
-  @override
-  String get guidedLessonListenTitle => 'ฟังโดยไม่ดูข้อความ';
-
-  @override
-  String get guidedLessonListenHint => 'พยายามเข้าใจประโยคโดยไม่ต้องอ่าน';
-
-  @override
-  String get guidedLessonShowGroupsTitle => 'แบ่งเป็นช่วงสั้น ๆ';
-
-  @override
-  String get guidedLessonShowGroupsHint =>
-      'แตะ “ช่วงคำ” เพื่อแยกประโยคเป็นท่อนสั้น ๆ';
-
-  @override
-  String get guidedLessonGroupTitle => 'ฟังทีละช่วง';
-
-  @override
-  String get guidedLessonGroupHint => 'แตะช่วงนี้เพื่อฟังเฉพาะส่วนนั้น';
-
-  @override
-  String get guidedLessonPlayGroup => 'เล่นช่วงนี้';
-
-  @override
-  String get guidedLessonGroupNoteUnderstood => 'เข้าใจแล้ว ดำเนินการต่อ';
-
-  @override
-  String get guidedLessonAnalysisTitle => 'ดูการวิเคราะห์';
-
-  @override
-  String get guidedLessonAnalysisHint =>
-      'สำรวจคำศัพท์สำคัญ จุดที่ฟังยาก และไวยากรณ์';
-
-  @override
-  String get guidedLessonUnderstood => 'เข้าใจแล้ว';
-
-  @override
-  String get guidedLessonPlaybackFailed => 'เล่นเสียงไม่สำเร็จ';
-
-  @override
-  String get guidedLessonContinueWithoutAudio => 'ดำเนินการต่อโดยไม่เล่นเสียง';
-
-  @override
-  String get guidedLessonCannotSkip => 'เหลืออีกไม่กี่ขั้น ต้องจบประโยคนี้ก่อน';
-
-  @override
-  String get guidedLessonDoneTitle => 'คุณผ่านประโยคนี้แล้ว!';
-
-  @override
-  String get guidedLessonDoneMessage =>
-      'คุณใช้วิธีนี้กับประโยคยาว ๆ ได้ทุกประโยค';
-
-  @override
-  String get guidedLessonMethodsTitle => 'จากประโยคเดียวสู่การสนทนาคล่องแคล่ว';
-
-  @override
-  String get guidedLessonMethodListenTitle => 'ฟังให้ละเอียด';
-
-  @override
-  String get guidedLessonMethodListenBody =>
-      'แตกประโยคยาว ๆ และฟังทุกส่วนให้ชัด';
-
-  @override
-  String get guidedLessonMethodSpeakTitle => 'พูดตามและเล่าใหม่';
-
-  @override
-  String get guidedLessonMethodSpeakBody =>
-      'เปลี่ยนสิ่งที่คุณเข้าใจให้เป็นสิ่งที่คุณพูดได้';
-
-  @override
-  String get guidedLessonMethodReviewTitle => 'ทบทวนแบบเว้นระยะ';
-
-  @override
-  String get guidedLessonMethodReviewBody => 'ทบทวนก่อนลืม เพื่อให้จำได้นาน';
-
-  @override
-  String get guidedLessonStartJourney => 'เริ่มเส้นทางการเรียนของคุณ';
-
-  @override
-  String get guidedLessonDoneEncouragement =>
-      'ฝึกนิดหน่อยทุกวันจะค่อย ๆ สร้างการฟังและการพูดให้แข็งแรง';
 
   @override
   String get miniPlayerOpen => 'เครื่องเล่นขนาดย่อ';

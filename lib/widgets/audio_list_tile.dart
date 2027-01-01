@@ -355,8 +355,11 @@ class AudioListTile extends ConsumerWidget {
         ),
       );
       if (collection == null) return null;
+      // 保留旧社区合集的遗留封面展示，确保历史数据仍可正常浏览。
       final hasCover =
-          collection.isPodcast || collection.localCoverPath != null;
+          collection.isCommunity ||
+          collection.isPodcast ||
+          collection.localCoverPath != null;
       return hasCover ? collection : null;
     }
     return ref.watch(
@@ -731,7 +734,7 @@ class AudioListTile extends ConsumerWidget {
     final isPodcastEpisode = audioItem.podcastEpisodeGuid != null;
     void onSelected(String value) {
       if (value == 'cancelDownload') {
-        if (isPodcastEpisode) {
+        if (isPodcastEpisode || audioItem.podcastEnclosureUrl != null) {
           ref
               .read(podcastDownloadControllerProvider.notifier)
               .cancel(audioItem.id);

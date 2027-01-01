@@ -80,7 +80,6 @@ Widget _aiView(SourceLookupState state) => AiDictResultView(
   state: state,
   onRetry: () {},
   onSignIn: () {},
-  onUpgrade: () {},
 );
 
 void main() {

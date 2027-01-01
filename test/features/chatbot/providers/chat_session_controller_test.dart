@@ -21,7 +21,6 @@ import 'package:echo_loop/services/custom_ai_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
 import '../../../helpers/mock_providers.dart';
 

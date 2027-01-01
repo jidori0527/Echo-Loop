@@ -18,8 +18,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../utils/file_size.dart';
 import '../utils/app_data_dir.dart';
+import '../utils/file_size.dart';
 import 'app_logger.dart';
 import 'record_speech_practice_backend.dart';
 
@@ -43,6 +43,21 @@ Future<CleanupResult> cleanupRecordingTempFiles({
     totalBytes += (await _cleanupDirectory(dir, minAge: minAge)).freedBytes;
   }
   return CleanupResult(freedBytes: totalBytes);
+}
+
+/// 清理旧版百度网盘下载遗留的临时目录（仅清理临时 .part 文件，不涉及任何入口）。
+Future<CleanupResult> cleanupStaleBaiduNetdiskTemp({
+  Duration minAge = const Duration(days: 1),
+  Future<Directory> Function() resolveDataDir = getAppDataDirectory,
+}) async {
+  try {
+    final dataDir = await resolveDataDir();
+    final dir = Directory('${dataDir.path}/tmp/baidu_netdisk');
+    if (!await dir.exists()) return const CleanupResult(freedBytes: 0);
+    return await _cleanupDirectory(dir, minAge: minAge);
+  } catch (_) {
+    return const CleanupResult(freedBytes: 0);
+  }
 }
 
 /// 启动时清理：删除 `Library/Caches` 中超过 [minAge] 的分享导出临时目录。
@@ -105,6 +120,9 @@ Future<CleanupResult> cleanupAllTempFiles() async {
       nameFilter: _isOwnCacheTemp,
     )).freedBytes;
   } catch (_) {}
+  totalBytes += (await cleanupStaleBaiduNetdiskTemp(
+    minAge: Duration.zero,
+  )).freedBytes;
 
   return CleanupResult(freedBytes: totalBytes);
 }

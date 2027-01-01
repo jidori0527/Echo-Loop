@@ -36,12 +36,18 @@ Future<void> showAiQuotaExceededDialog({
   final resetAt = quotaReason == AiQuotaRejectionReason.exhausted
       ? quotaRejection.resetAt
       : null;
+  // 付费套餐用量过高时沿用暂停提醒的措辞与恢复时间展示，但不提供任何订阅入口。
+  final paused =
+      quotaRejection.isPaidPlan &&
+      quotaReason == AiQuotaRejectionReason.exhausted;
   if (respectReminderCooldown && !isPreview) {
-    if (!store.shouldShowReminder(userId)) {
+    if (!store.shouldShowReminder(userId, paidPause: paused)) {
       return;
     }
   }
-  final message = resetAt == null
+  final message = paused
+      ? l10n.aiQuotaPauseBody
+      : resetAt == null
       ? aiQuotaMessageFor(l10n, quotaReason)
       : l10n.aiQuotaWaitForResetMessage;
   final dialog = showDialog<void>(
@@ -57,10 +63,48 @@ Future<void> showAiQuotaExceededDialog({
           vertical: AppSpacing.m,
         ),
         title: Text(
-          aiQuotaTitleFor(l10n, feature, quotaReason),
+          paused
+              ? l10n.aiQuotaPauseTitle
+              : aiQuotaTitleFor(l10n, feature, quotaReason),
           style: theme.textTheme.titleLarge,
         ),
-        content: Text(message),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.m,
+          children: [
+            Text(message),
+            if (resetAt != null)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(AppSpacing.m),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.m),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: AppSpacing.xs,
+                    children: [
+                      Text(
+                        paused
+                            ? l10n.aiQuotaResumeAt
+                            : l10n.aiQuotaNextReset,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        formatAiQuotaReset(l10n, resetAt),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
@@ -70,12 +114,14 @@ Future<void> showAiQuotaExceededDialog({
       );
     },
   );
-  final analytics = ref.read(analyticsServiceProvider);
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(analytics.track(Events.aiPauseReminderShown));
-  });
+  if (paused) {
+    final analytics = ref.read(analyticsServiceProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(analytics.track(Events.aiPauseReminderShown));
+    });
+  }
   await dialog;
   if (context.mounted && !isPreview) {
-    await store.markReminderShown(userId);
+    await store.markReminderShown(userId, paidPause: paused);
   }
 }

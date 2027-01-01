@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import '../helpers/svg_icon_finder.dart';
 
 class _MockInspector extends Mock implements DownloadTaskInspector {}
 

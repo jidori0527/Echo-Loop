@@ -131,9 +131,6 @@ class _ManageSubtitlesSheetState extends ConsumerState<ManageSubtitlesSheet> {
   @override
   void initState() {
     super.initState();
-    if (_hasPodcastTranscript(widget.audioItem)) {
-      _selectedAction = _SubtitleAction.podcastDownload;
-    }
     // 取上次记住的「自动合并短句」选择作为默认值
     _autoMergeShortSentences = ref
         .read(appSettingsProvider)

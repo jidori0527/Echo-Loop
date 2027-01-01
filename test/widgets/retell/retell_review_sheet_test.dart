@@ -7,7 +7,6 @@ library;
 import 'dart:async';
 
 import 'package:echo_loop/l10n/app_localizations.dart';
-import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'package:echo_loop/models/retell_review_evaluation.dart';
 import 'package:echo_loop/providers/retell_review_evaluation_provider.dart';
 import 'package:echo_loop/services/audio_playback_service.dart';

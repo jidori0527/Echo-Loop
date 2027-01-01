@@ -5,17 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:echo_loop/database/enums.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/models/collection.dart';
-import 'package:echo_loop/models/learning_progress.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/collection_provider.dart';
-import 'package:echo_loop/providers/learning_progress_provider.dart';
-import 'package:echo_loop/providers/learning_session/blind_listen_player_provider.dart';
-import 'package:echo_loop/providers/learning_session/learning_session_provider.dart';
-import 'package:echo_loop/providers/settings_provider.dart';
-import 'package:echo_loop/providers/tag_provider.dart';
 import 'package:echo_loop/providers/transcription_task_provider.dart';
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
 import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
@@ -204,7 +197,7 @@ void main() {
       expect(find.byKey(const Key('audio_list_tile_badge_row')), findsNothing);
       expect(find.byIcon(Icons.subtitles_outlined), findsNothing);
       expect(find.text('subtitles'), findsNothing);
-      expect(find.byKey(const Key('community_difficulty_badge')), findsNothing);
+      expect(find.byKey(const Key('german_cefr_badge')), findsNothing);
     });
 
     testWidgets('合集社区材料显示 CEFR 难度，窄屏长标题仍可布局', (tester) async {
@@ -219,10 +212,10 @@ void main() {
 
       expect(find.text('B1'), findsOneWidget);
       expect(
-        find.byKey(const Key('community_difficulty_badge')),
+        find.byKey(const Key('german_cefr_badge')),
         findsOneWidget,
       );
-      final badge = find.byKey(const Key('community_difficulty_badge'));
+      final badge = find.byKey(const Key('german_cefr_badge'));
       final scheduleIcon = find.byIcon(Icons.schedule_outlined);
       final metadataRow = find.byKey(const Key('audio_list_tile_metadata_row'));
       expect(
@@ -246,7 +239,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('community_difficulty_badge')),
+        find.byKey(const Key('german_cefr_badge')),
         findsOneWidget,
       );
     });
@@ -258,7 +251,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('community_difficulty_badge')),
+        find.byKey(const Key('german_cefr_badge')),
         findsOneWidget,
       );
     });
@@ -671,7 +664,7 @@ void main() {
       );
     }
 
-    testWidgets('社区已下载音频菜单含「删除下载」', (tester) async {
+    testWidgets('旧社区已下载音频按本地音频提供普通删除', (tester) async {
       final item = createTestAudioItem(name: 'Official Audio')
           .copyWith(remoteAudioId: 'remote-1');
 
@@ -680,9 +673,8 @@ void main() {
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Delete Audio'), findsOneWidget);
-      // 社区音频不提供整条删除
-      expect(find.text('Delete'), findsNothing);
+      expect(find.text('Delete'), findsOneWidget);
+      expect(find.text('Delete Audio'), findsNothing);
     });
 
     testWidgets('社区未下载音频菜单不含「删除下载」', (tester) async {
@@ -792,8 +784,8 @@ void main() {
     });
 
     testWidgets('点「删除下载」清空 audioPath', (tester) async {
-      final item = createTestAudioItem(name: 'Official Audio')
-          .copyWith(remoteAudioId: 'remote-1');
+      final item = createTestAudioItem(name: 'Podcast Episode')
+          .copyWith(podcastEpisodeGuid: 'guid-1');
       final library = TestAudioLibrary(AudioLibraryState(audioItems: [item]));
 
       await tester.pumpWidget(
@@ -1661,25 +1653,25 @@ void main() {
       expect(activeCardHighlights(), isEmpty, reason: '菜单关闭后卡片不应残留灰底');
     });
 
-    testWidgets('社区音频菜单显示更新字幕，不显示管理字幕', (tester) async {
-      final communityItem = baseItem.copyWith(
+    testWidgets('旧社区音频按本地音频处理，显示统一字幕菜单', (tester) async {
+      final legacyItem = baseItem.copyWith(
         remoteAudioId: 'remote-audio-1',
         transcriptPath: null,
       );
       await tester.pumpWidget(
-        buildCompactTile(AudioLibraryState(audioItems: [communityItem])),
+        buildCompactTile(AudioLibraryState(audioItems: [legacyItem])),
       );
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Update Subtitles'), findsOneWidget);
-      expect(find.text('Subtitles'), findsNothing);
+      expect(find.text('Subtitles'), findsOneWidget);
+      expect(find.text('Update Subtitles'), findsNothing);
       expect(find.text('Edit subtitles'), findsNothing);
     });
 
-    testWidgets('已下载的网盘素材菜单隐藏重命名', (tester) async {
+    testWidgets('旧网盘路径素材按本地音频处理，菜单仍可重命名', (tester) async {
       final item = baseItem.copyWith(
         audioPath: 'audio/cloud.mp3',
         podcastEnclosureUrl: 'cloud://baidu/1/2.mp3',
@@ -1692,7 +1684,7 @@ void main() {
       await tester.tap(find.byKey(const Key('audio_list_tile_menu_hit_area')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rename'), findsNothing);
+      expect(find.text('Rename'), findsOneWidget);
       expect(find.text('Subtitles'), findsOneWidget);
     });
 

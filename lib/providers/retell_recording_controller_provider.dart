@@ -28,7 +28,6 @@ import 'package:universal_io/io.dart';
 import '../features/auth/providers/auth_providers.dart';
 import '../features/ai_support/entitlement_provider.dart';
 import '../features/ai_support/ai_quota_rejection.dart';
-import '../features/ai_support/entitlement_state.dart';
 import '../models/speech_practice_models.dart';
 import 'german_region_provider.dart';
 import '../models/retell_review_evaluation.dart';

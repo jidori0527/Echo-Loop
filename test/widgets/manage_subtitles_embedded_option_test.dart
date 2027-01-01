@@ -18,7 +18,6 @@ import 'package:echo_loop/services/transcription_api_client.dart';
 import 'package:echo_loop/utils/app_data_dir.dart';
 import 'package:echo_loop/widgets/manage_subtitles_sheet.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
 import '../helpers/mock_providers.dart';
 import '../helpers/test_app.dart';

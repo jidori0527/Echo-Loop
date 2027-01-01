@@ -1,4 +1,3 @@
-import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -11,7 +10,6 @@ import 'package:dio/dio.dart';
 import 'package:echo_loop/models/speech_practice_models.dart';
 import 'package:echo_loop/models/retell_review_evaluation.dart';
 import 'package:echo_loop/models/rating_thresholds.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/ai_support/entitlement_provider.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart';
 import 'package:echo_loop/providers/retell_recording_controller_provider.dart';

@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
-import 'package:echo_loop/features/ai_support/entitlement_provider.dart';
-import 'package:echo_loop/features/ai_support/entitlement_state.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart'
     show sharedPreferencesProvider;
 import 'package:echo_loop/features/usage/usage_event.dart';
@@ -21,7 +19,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
 import '../../helpers/mock_providers.dart';
 

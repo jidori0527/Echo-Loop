@@ -18,7 +18,6 @@ import 'package:echo_loop/services/sentence_ai_api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:universal_io/io.dart';
 
 import '../helpers/cloud_recognition_fakes.dart';

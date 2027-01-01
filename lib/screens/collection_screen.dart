@@ -10,8 +10,6 @@ import 'package:go_router/go_router.dart';
 
 import '../features/collection_cover/collection_cover_image.dart';
 import '../features/collection_cover/local_collection_dialog.dart';
-import '../widgets/import_audio_sheet.dart';
-import '../features/auth/sign_in_required_dialog.dart';
 import '../features/podcast/podcast_info_sheet.dart';
 import '../models/collection.dart';
 import '../models/collection_resource_time.dart';
@@ -25,7 +23,6 @@ import '../services/app_network_image_cache.dart';
 import '../theme/app_theme.dart';
 import '../theme/list_item_text_styles.dart';
 import '../utils/time_format.dart';
-import '../widgets/app_toast.dart';
 import '../widgets/common/app_popup_menu.dart';
 import '../widgets/common/pinned_badge.dart';
 import '../widgets/common/reorderable_group_list.dart';
@@ -396,12 +393,10 @@ class _CollectionSheetHeader extends StatelessWidget {
   const _CollectionSheetHeader({
     required this.title,
     required this.onClose,
-    this.onBack,
   });
 
   final String title;
   final VoidCallback onClose;
-  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -413,14 +408,11 @@ class _CollectionSheetHeader extends StatelessWidget {
           SizedBox(
             width: 40,
             height: 40,
-            child: onBack != null
-                ? BackButton(onPressed: onBack)
-                : IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: onClose,
-                    tooltip: MaterialLocalizations.of(context)
-                        .closeButtonTooltip,
-                  ),
+            child: IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: onClose,
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            ),
           ),
           Expanded(
             child: Text(

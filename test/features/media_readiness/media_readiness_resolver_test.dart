@@ -174,7 +174,7 @@ void main() {
         ),
       );
       expect(readiness, isA<MediaFailed>());
-      expect((readiness as MediaFailed).error, 'network');
+      expect((readiness as MediaFailed).error.toString(), 'network');
     });
   });
 

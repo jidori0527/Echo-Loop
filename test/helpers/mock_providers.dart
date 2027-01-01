@@ -301,6 +301,7 @@ class TestAppUpdate extends AppUpdate {
 /// 测试用 TranscriptionTaskManager — 不执行真实转录
 class TestTranscriptionTaskManager extends TranscriptionTaskManager {
   final Map<String, TranscriptionTaskState> _initialState;
+  final List<String> startedAudioIds = [];
 
   TestTranscriptionTaskManager([this._initialState = const {}]);
 
@@ -314,7 +315,9 @@ class TestTranscriptionTaskManager extends TranscriptionTaskManager {
     required String accessToken,
     bool autoMergeShortSentences = false,
     bool force = false,
-  }) async {}
+  }) async {
+    startedAudioIds.add(audioItem.id);
+  }
 
   @override
   void cancelTranscription(String audioId) {

@@ -129,11 +129,6 @@ class FavoriteSentenceLifecycle {
     await _ref
         .read(bookmarkDaoProvider)
         .softDeleteByIds(bookmarks.map((b) => b.id));
-    for (final bookmark in bookmarks) {
-      final subjectId = bookmark.memorySubjectId;
-      if (subjectId != null && subjectId.isNotEmpty) {
-      }
-    }
   }
 
   String _requireSubjectId(Bookmark bookmark) {
@@ -154,14 +149,7 @@ class FavoriteSentenceLifecycle {
           .archiveSentenceSchedulesForAudios({
             audioItemId,
           }, archivedAt: DateTime.now().toUtc());
-      final subjectIds = (await dao.getByAudioId(audioItemId))
-          .where((bookmark) => bookmark.deletedAt == null)
-          .map((bookmark) => bookmark.memorySubjectId)
-          .whereType<String>()
-          .toList();
       await dao.removeAllForAudio(audioItemId);
-      for (final subjectId in subjectIds) {
-      }
     });
     _invalidateDueCount();
   }

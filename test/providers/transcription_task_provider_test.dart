@@ -3015,7 +3015,7 @@ void main() {
 
   group('长音频自动分段转录', () {
     const maxDurationSeconds = 1800;
-    const maxUploadBytes = 6 * 1024 * 1024;
+    const maxUploadBytes = 25 * 1024 * 1024;
     const limits = RemoteTranscriptionLimits(
       maxDurationSeconds: maxDurationSeconds,
       maxUploadBytes: maxUploadBytes,
@@ -3182,12 +3182,15 @@ void main() {
             : segmentTranscript('Zweiter Satz', ['Zweiter', 'Satz']);
       });
 
+      when(() => mockFileOps.getFileSize(any()))
+          .thenAnswer((_) async => 26 * 1024 * 1024);
       final container = _createContainer(
         mockApi: mockApi,
         mockFileOps: mockFileOps,
         database: database,
         audioItems: [audioItem],
         audioSegmenter: segmenter,
+        transcodeService: _FakeTranscodeService(),
         remoteLimits: limits,
       );
       addTearDown(container.dispose);
@@ -3347,12 +3350,15 @@ void main() {
         ),
       );
 
+      when(() => mockFileOps.getFileSize(any()))
+          .thenAnswer((_) async => 26 * 1024 * 1024);
       final container = _createContainer(
         mockApi: mockApi,
         mockFileOps: mockFileOps,
         database: database,
         audioItems: [audioItem],
         audioSegmenter: segmenter,
+        transcodeService: _FakeTranscodeService(),
         remoteLimits: limits,
       );
       addTearDown(container.dispose);
@@ -3400,12 +3406,15 @@ void main() {
         prepareStarted: started,
         prepareGate: gate,
       );
+      when(() => mockFileOps.getFileSize(any()))
+          .thenAnswer((_) async => 26 * 1024 * 1024);
       final container = _createContainer(
         mockApi: mockApi,
         mockFileOps: mockFileOps,
         database: database,
         audioItems: [audioItem],
         audioSegmenter: segmenter,
+        transcodeService: _FakeTranscodeService(),
         remoteLimits: limits,
       );
       addTearDown(container.dispose);
@@ -3499,12 +3508,15 @@ void main() {
         );
       });
 
+      when(() => mockFileOps.getFileSize(any()))
+          .thenAnswer((_) async => 26 * 1024 * 1024);
       final container = _createContainer(
         mockApi: mockApi,
         mockFileOps: mockFileOps,
         database: database,
         audioItems: [audioItem],
         audioSegmenter: segmenter,
+        transcodeService: _FakeTranscodeService(),
         remoteLimits: limits,
       );
       addTearDown(container.dispose);
@@ -3604,6 +3616,8 @@ void main() {
         );
       });
 
+      when(() => mockFileOps.getFileSize(any()))
+          .thenAnswer((_) async => 26 * 1024 * 1024);
       final container = _createContainer(
         mockApi: mockApi,
         mockFileOps: mockFileOps,
@@ -3611,6 +3625,7 @@ void main() {
         audioItems: [video],
         audioExtractor: extractor,
         audioSegmenter: segmenter,
+        transcodeService: _FakeTranscodeService(),
         remoteLimits: limits,
         germanRegion: GermanRegion.austria,
       );
@@ -3638,6 +3653,80 @@ void main() {
       expect(savedSrt, contains('Erster Satz'));
       expect(savedSrt, contains('Zweiter Satz'));
       expect(await segmenter.lastOutputDir!.exists(), isFalse);
+    });
+
+    test('超过 1800 秒的小文件不上传分片，直接交给网关按 300 秒切片', () async {
+      const audioId = 'long-direct';
+      final audioItem = _testAudioItem(
+        id: audioId,
+        name: 'Long Direct Audio',
+        audioSha256: 'directsha',
+      ).copyWith(totalDuration: 3600);
+      final segmenter = _FakeAudioSegmenter(
+        probeResult: const Duration(seconds: 3600),
+      );
+      final uploadShas = <String>[];
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer((invocation) async {
+        uploadShas.add(invocation.namedArguments[#sha256] as String);
+        return const UploadUrlResponse(
+          audioExists: true,
+          objectName: 'user-audio/directsha.m4a',
+          publicUrl: 'https://cdn.test/directsha.m4a',
+        );
+      });
+      int? submittedDuration;
+      when(
+        () => mockApi.submitTranscription(
+          durationSeconds: any(named: 'durationSeconds'),
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+          mergeSentences: any(named: 'mergeSentences'),
+          force: any(named: 'force'),
+        ),
+      ).thenAnswer((invocation) async {
+        submittedDuration =
+            invocation.namedArguments[#durationSeconds] as int?;
+        return SubmitTranscriptionResponse(
+          cached: true,
+          transcript: segmentTranscript('Lang', ['Lang']),
+        );
+      });
+      when(() => mockFileOps.getFileSize(any())).thenAnswer((_) async => 1024);
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        audioItems: [audioItem],
+        audioSegmenter: segmenter,
+        remoteLimits: limits,
+      );
+      addTearDown(container.dispose);
+      await _seedAudioRows(database, [audioItem]);
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      await notifier.startTranscription(audioItem, 'de', accessToken: 'token');
+
+      expect(notifier.getTaskState(audioId), isA<TranscriptionCompleted>());
+      expect(segmenter.probeCalls, 0);
+      expect(segmenter.prepareCalls, 0);
+      expect(uploadShas, ['directsha']);
+      expect(submittedDuration, 3600);
     });
 
     test('短视频/短音频按实际时长走原单文件流程，不进入分段', () async {
@@ -3699,6 +3788,8 @@ void main() {
         );
       });
 
+      when(() => mockFileOps.getFileSize(any()))
+          .thenAnswer((_) async => 26 * 1024 * 1024);
       final container = _createContainer(
         mockApi: mockApi,
         mockFileOps: mockFileOps,
@@ -3706,6 +3797,7 @@ void main() {
         audioItems: [video],
         audioExtractor: extractor,
         audioSegmenter: segmenter,
+        transcodeService: _FakeTranscodeService(),
         remoteLimits: limits,
         germanRegion: GermanRegion.austria,
       );

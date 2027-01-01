@@ -11,7 +11,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
 import 'package:echo_loop/database/daos/sentence_ai_cache_dao.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/models/sentence_ai_result.dart';
 import 'package:echo_loop/providers/sentence_ai_prewarm.dart';
 import 'package:echo_loop/providers/sentence_ai_provider.dart';

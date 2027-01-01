@@ -94,30 +94,26 @@ MultiWordDictionaryEntry _multiEntry() => MultiWordDictionaryEntry(
 );
 
 void main() {
-  AiDictResultView view(SourceLookupState state, {VoidCallback? onUpgrade}) =>
-      AiDictResultView(
+  AiDictResultView view(SourceLookupState state) => AiDictResultView(
         state: state,
         onRetry: () {},
         onSignIn: () {},
-        onUpgrade: onUpgrade ?? () {},
       );
 
-  testWidgets('额度用尽态渲染升级引导卡并回调 onUpgrade', (tester) async {
-    var upgraded = false;
-    await tester.pumpWidget(
-      _wrap(
-        view(const LookupQuotaExceeded(), onUpgrade: () => upgraded = true),
-      ),
-    );
-    // 高亮升级按钮 + premium 图标（locale 无关）
+  testWidgets('额度用尽态渲染说明且不提供订阅升级入口', (tester) async {
+    await tester.pumpWidget(_wrap(view(const LookupQuotaExceeded())));
     expect(find.text("Not enough AI credits"), findsOneWidget);
-    expect(find.byType(FilledButton), findsOneWidget);
+    expect(
+      find.text(
+        "You've used up the free AI quota. Try again after it resets, or configure your own API key in AI settings.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(FilledButton), findsNothing);
     expect(find.byIcon(Icons.workspace_premium), findsOneWidget);
-    await tester.tap(find.byType(FilledButton));
-    expect(upgraded, isTrue);
   });
 
-  testWidgets('免费版禁用态渲染专属文案', (tester) async {
+  testWidgets('免费版禁用态渲染不可用文案且不提供升级入口', (tester) async {
     await tester.pumpWidget(
       _wrap(
         view(
@@ -128,14 +124,12 @@ void main() {
       ),
     );
 
+    expect(find.text('AI word analysis is unavailable'), findsOneWidget);
     expect(
-      find.text("The free plan doesn't support AI word analysis"),
+      find.text("This AI feature isn't available right now."),
       findsOneWidget,
     );
-    expect(
-      find.text('Upgrade to unlock this feature and more AI features.'),
-      findsOneWidget,
-    );
+    expect(find.byType(FilledButton), findsNothing);
   });
 
   testWidgets('Loaded 渲染词性/对应词/英文释义/例句/近义词 chip', (tester) async {

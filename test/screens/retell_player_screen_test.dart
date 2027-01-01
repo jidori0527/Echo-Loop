@@ -20,7 +20,6 @@ import 'package:echo_loop/widgets/common/shimmer_placeholder.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/providers/sentence_translation_provider.dart';
 import 'package:echo_loop/providers/audio_sentences_provider.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:echo_loop/models/speech_practice_models.dart';
 import 'package:echo_loop/screens/retell_player_screen.dart';
@@ -446,7 +445,7 @@ void main() {
   }
 
   group('RetellPlayerScreen — SegmentedButton 位置', () {
-    testWidgets('AI 复述评估额度用尽时先提示，确认升级后才进入订阅页', (tester) async {
+    testWidgets('AI 复述评估额度用尽时先提示且不提供订阅入口', (tester) async {
       final reviewController = _ManualRetellReviewController();
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -473,7 +472,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text("The free plan doesn't support AI retell review"),
+        find.text("AI retell review is unavailable"),
         findsOneWidget,
       );
       expect(find.text('Paywall'), findsNothing);
@@ -481,7 +480,7 @@ void main() {
       await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
       expect(
-        find.text("The free plan doesn't support AI retell review"),
+        find.text("AI retell review is unavailable"),
         findsNothing,
       );
 
@@ -502,13 +501,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.text("The free plan doesn't support AI retell review"),
+        find.text("AI retell review is unavailable"),
         findsOneWidget,
       );
 
-      await tester.tap(find.text('Upgrade Now'));
+      expect(find.text('Upgrade Now'), findsNothing);
+      await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
-      expect(find.text('Paywall'), findsOneWidget);
+      expect(find.text('Paywall'), findsNothing);
     });
 
     testWidgets('SegmentedButton 存在且位于句子列表之后', (tester) async {
@@ -716,7 +716,7 @@ void main() {
       expect(find.text('Sign In'), findsNothing);
     });
 
-    testWidgets('看译文额度用尽：保持看译文，字幕位置提示订阅', (tester) async {
+    testWidgets('看译文额度用尽：保持看译文，字幕位置就地提示', (tester) async {
       late TestRetellPlayer player;
       await tester.pumpWidget(
         createTestWidget(
@@ -741,7 +741,9 @@ void main() {
         RetellPromptLanguage.translation,
       );
       expect(
-        find.text('Not enough AI credits. Tap to upgrade.'),
+        find.text(
+          "You've used up the free AI quota. Try again after it resets, or configure your own API key in AI settings.",
+        ),
         findsNWidgets(3),
       );
       expect(find.byType(AlertDialog), findsNothing);

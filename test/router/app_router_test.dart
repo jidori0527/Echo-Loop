@@ -54,7 +54,7 @@ void main() {
   group('AppRoutes', () {
     test('路径常量正确', () {
       expect(AppRoutes.collections, '/collections');
-      expect(AppRoutes.discoverResources, '/collections/discover');
+      expect(AppRoutes.discoverResources, '/collections/podcast-subscribe');
       expect(AppRoutes.study, '/study');
       expect(AppRoutes.favorites, '/favorites');
       expect(AppRoutes.settings, '/settings');

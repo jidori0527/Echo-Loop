@@ -19,7 +19,6 @@ import '../models/learning_progress.dart';
 import '../models/reminder_settings.dart';
 import '../analytics/analytics_providers.dart';
 import '../analytics/models/event_names.dart';
-import '../services/runtime_endpoint_router.dart';
 import '../database/providers.dart';
 import '../features/podcast/podcast_refresh_controller.dart';
 import '../features/daily_goal_check_in/providers/daily_goal_check_in_provider.dart';
@@ -42,7 +41,6 @@ import '../providers/study_task_provider.dart';
 import '../providers/tag_provider.dart';
 import '../providers/time_provider.dart';
 import '../services/app_logger.dart';
-import '../services/temp_cleanup_service.dart';
 import '../services/startup_trace.dart';
 import '../services/app_update_launcher.dart';
 import '../services/review_reminder_service.dart';
@@ -54,7 +52,7 @@ import '../widgets/app_update_dialog.dart';
 import '../widgets/notification_permission_dialog.dart';
 import '../widgets/common/prewarm_visibility.dart';
 import '../widgets/startup_splash_screen.dart';
-import 'app_router.dart' show AppRoutes, rootNavigatorKey, rootRouteObserver;
+import 'app_router.dart' show rootNavigatorKey, rootRouteObserver;
 import 'widgets/main_shell_destination.dart';
 import 'widgets/main_shell_navigation_rail.dart';
 import 'widgets/navigation_item_highlight.dart';
@@ -566,15 +564,6 @@ class _MainShellState extends ConsumerState<MainShell>
       rethrow;
     }
   }
-
-  /// 学习首页可见且没有新手引导时，才适合弹出提醒或分享。
-  bool _canPresentOnStudyHome() =>
-      mounted &&
-      _rootRouteVisible &&
-      widget.navigationShell.currentIndex == 1 &&
-      GoRouter.of(context).routeInformationProvider.value.uri.path ==
-          '/study' &&
-      !ref.read(guideControllerProvider).isActive;
 
   /// App 回到前台回调：刷新学习数据 + 后台检查版本更新 + 同步通知权限
   void _onAppResume() {

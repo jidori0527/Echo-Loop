@@ -63,14 +63,6 @@ void main() {
     createdDate: DateTime(2026, 1, 1),
   );
 
-  Collection communityCollection() => Collection(
-    id: 'c1',
-    name: 'Official',
-    createdDate: DateTime(2026, 1, 1),
-    source: CollectionSource.community,
-    remoteId: 'remote-1',
-  );
-
   Future<void> pumpScreen(
     WidgetTester tester, {
     required Collection collection,

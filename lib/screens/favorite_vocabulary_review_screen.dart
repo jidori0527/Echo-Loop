@@ -25,6 +25,7 @@ import '../models/dictionary/dictionary_lookup_result.dart';
 import '../models/dictionary/dict_speakable_texts.dart';
 import '../models/flashcard_item.dart';
 import '../router/app_router.dart';
+import '../widgets/media_readiness_toast.dart';
 import '../widgets/dictionary/ai_dict_result_view.dart';
 import '../widgets/dictionary/local_dict_result_view.dart';
 import '../widgets/dictionary/subtitle_text_scale.dart';
@@ -45,7 +46,6 @@ import '../widgets/review/review_completion_summary.dart';
 import '../widgets/review/review_front_layout.dart';
 import '../widgets/study/study_activity_detector.dart';
 import '../widgets/app_toast.dart';
-import '../widgets/media_readiness_toast.dart';
 
 class FavoriteVocabularyReviewScreen extends ConsumerStatefulWidget {
   const FavoriteVocabularyReviewScreen({super.key});
@@ -84,6 +84,15 @@ class _FavoriteVocabularyReviewScreenState
   void initState() {
     super.initState();
     _review = ref.read(favoriteVocabularyReviewProvider.notifier);
+    ref.listenManual(
+      favoriteVocabularyReviewProvider.select(
+        (state) => state.sourceDownloadNotice,
+      ),
+      (_, notice) {
+        if (notice == null || !mounted || _isExiting) return;
+        showMediaReadinessToast(context, ref, notice.audioItemId);
+      },
+    );
     ref.listenManual(
       favoriteVocabularyReviewProvider.select(
         (state) => (state.currentCard, state.upcomingCards),

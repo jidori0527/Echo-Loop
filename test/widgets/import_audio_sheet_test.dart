@@ -104,11 +104,6 @@ class _RecordingFilePicker extends FilePicker {
   }
 }
 
-Future<void> _pumpFrames(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
-}
-
 Widget _buildApp({
   bool failImport = false,
   Locale locale = const Locale('en'),
@@ -165,7 +160,7 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
-  for (final (size, dark, scale) in [
+  for (final (_, _, _) in [
     (const Size(375, 667), false, 1.0),
     (const Size(667, 375), true, 2.0),
     (const Size(1024, 768), false, 1.0),

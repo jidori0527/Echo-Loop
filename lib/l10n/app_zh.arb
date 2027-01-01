@@ -1,22 +1,8 @@
 {
   "@@locale": "zh",
-  "@aiQuotaExceededTitle": {
-    "placeholders": {
-      "feature": {
-        "type": "String"
-      }
-    }
-  },
   "@aiQuotaPaidResetMessage": {
     "placeholders": {
       "resetDate": {
-        "type": "String"
-      }
-    }
-  },
-  "@aiQuotaPaidTitle": {
-    "placeholders": {
-      "feature": {
         "type": "String"
       }
     }
@@ -28,72 +14,9 @@
       }
     }
   },
-  "@asrModelDownloadEstimate": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "@asrModelDownloadFailedMessage": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
-  "@asrModelDownloadProgress": {
-    "placeholders": {
-      "progress": {
-        "type": "String"
-      }
-    }
-  },
-  "@asrModelDownloadingMessage": {
-    "placeholders": {
-      "size": {
-        "type": "String"
-      }
-    }
-  },
   "@audioUnsupportedFormat": {
     "placeholders": {
       "ext": {
-        "type": "String"
-      }
-    }
-  },
-  "@authCheckEmailMessage": {
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
-  "@authResendOtpCountdown": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
-  "@backupFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "@baiduDisconnectActiveMessage": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@baiduImportedToCollections": {
-    "placeholders": {
-      "names": {
         "type": "String"
       }
     }
@@ -109,27 +32,6 @@
     "placeholders": {
       "size": {
         "type": "String"
-      }
-    }
-  },
-  "@communityCollectionAuthor": {
-    "placeholders": {
-      "nickname": {
-        "type": "String"
-      }
-    }
-  },
-  "@communityCollectionUploader": {
-    "placeholders": {
-      "nickname": {
-        "type": "String"
-      }
-    }
-  },
-  "@communityFilesRemoved": {
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -337,30 +239,6 @@
       }
     }
   },
-  "@listenTimeWords": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      },
-      "words": {
-        "type": "String"
-      }
-    }
-  },
-  "@localTranscriptionModelRequiredMessage": {
-    "placeholders": {
-      "modelName": {
-        "type": "String"
-      }
-    }
-  },
-  "@localTranscriptionProgressPercent": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
   "@monthlySummaryTitle": {
     "placeholders": {
       "month": {
@@ -375,23 +253,9 @@
       }
     }
   },
-  "@permanentlyDeleteBatch": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "@podcastAlreadySubscribed": {
     "placeholders": {
       "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@podcastLastRefreshed": {
-    "placeholders": {
-      "time": {
         "type": "String"
       }
     }
@@ -410,154 +274,9 @@
       }
     }
   },
-  "@podcastUnsubscribeConfirmTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumExpiresOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumIntroFirstMonth": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumIntroFirstYear": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumOfferThen": {
-    "placeholders": {
-      "intro": {
-        "type": "String"
-      },
-      "renewal": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumPerMonthEquivalent": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumRenewalPricePerMonth": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumRenewalPricePerPeriod": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumRenewalPricePerYear": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumRenewsOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumSavePercent": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "@premiumSpecialOfferIntro": {
-    "placeholders": {
-      "intro": {
-        "type": "String"
-      },
-      "renewal": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumSpecialOfferPercent": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "period": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumStartTrial": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "@premiumTryFreeThen": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      },
-      "renewal": {
-        "type": "String"
-      }
-    }
-  },
-  "@premiumValidUntil": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "@publishedOn": {
     "placeholders": {
       "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@removeCommunityConfirmTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "@removeFromCollectionBatch": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@restoreFailed": {
-    "placeholders": {
-      "error": {
         "type": "String"
       }
     }
@@ -662,23 +381,6 @@
       }
     }
   },
-  "@speakTimeWords": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      },
-      "words": {
-        "type": "String"
-      }
-    }
-  },
-  "@stageBreakdownTitle": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "@stepProgressLabel": {
     "placeholders": {
       "current": {
@@ -723,27 +425,6 @@
       }
     }
   },
-  "@usageMonthlyQuota": {
-    "placeholders": {
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "@usagePercentLabel": {
-    "placeholders": {
-      "percent": {
-        "type": "String"
-      }
-    }
-  },
-  "@usageResetsOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "@warmUpCardBadge": {
     "description": "听前预热卡右上角徽章，标示推荐先做"
   },
@@ -754,7 +435,6 @@
     "description": "学习计划页「首次学习」上方的听前预热卡标题，引导用户精听前先随心听熟悉内容"
   },
   "about": "关于",
-  "aboutCommunity": "加入社区",
   "account": "账户",
   "activityCalendar": "学习日历",
   "activityDayCheckedInSemantics": "，已完成每日目标",
@@ -774,12 +454,9 @@
   "aiListening": "听力提示",
   "aiLoadFailed": "加载失败，点击重试",
   "aiNoAnalysis": "暂无 AI 解析",
-  "aiQuotaExceededCta": "升级会员",
   "aiQuotaExceededDismiss": "知道了",
   "aiQuotaExceededGenericTitle": "AI 积分不足",
   "aiQuotaExceededMessage": "免费 AI 额度已用完。额度重置后可继续使用，或在 AI 设置中填写自备 API Key。",
-  "aiQuotaExceededSubscribe": "立即升级",
-  "aiQuotaExceededTitle": "本月 {feature}免费额度已用完",
   "aiQuotaFeatureAnalysis": "AI 句子解析",
   "aiQuotaFeatureChat": "AI 助手",
   "aiQuotaFeatureDisabledMessage": "此功能暂不可用。",
@@ -790,10 +467,7 @@
   "aiQuotaFeatureTranscription": "AI 转录",
   "aiQuotaFeatureTranslation": "AI 翻译",
   "aiQuotaFeatureWordAnalysis": "AI 词汇解析",
-  "aiQuotaPaidGenericTitle": "本周期 AI 使用过于频繁",
-  "aiQuotaPaidMessage": "请稍后再试。",
   "aiQuotaPaidResetMessage": "AI 辅助已暂时停用，将于 {resetDate} 自动恢复。",
-  "aiQuotaPaidTitle": "本周期 {feature}使用过于频繁",
   "aiQuotaUnsupportedGenericTitle": "此 AI 功能暂不可用",
   "aiQuotaUnsupportedMessage": "当前版本暂不支持此 AI 功能。",
   "aiQuotaUnsupportedTitle": "{feature} 暂不可用",
@@ -814,39 +488,15 @@
   "annotationBtnSenseGroupMedium": "大意群",
   "annotationBtnTranslation": "翻译",
   "appearance": "外观与音效",
-  "asrBackendOffline": "Echo Loop AI",
-  "asrBackendOfflineDescription": "使用应用自带的 AI 模型，支持离线使用，需下载",
-  "asrBackendPlatform": "Apple AI",
-  "asrBackendPlatformDescription": "使用系统自带的语音识别，无需下载",
-  "asrDeleteAllModelsConfirm": "删除所有已下载的 Echo Loop 语音识别模型？可随时重新下载。",
-  "asrDownloadModel": "下载模型",
-  "asrDownloadedModelsDesc": "未在使用 · 占用 {size}",
-  "asrDownloadedModelsTitle": "已下载的语音识别模型",
-  "asrEngine": "语音引擎",
-  "asrModelAccurateDescription": "准确率更高，但体积更大、速度更慢。",
-  "asrModelBalancedDescription": "准确率和速度平衡。",
-  "asrModelDownloadEstimate": "预计下载量：约 {size}",
-  "asrModelDownloadFailedMessage": "下载未完成。预计下载量：约 {size}",
-  "asrModelDownloadFailedTitle": "语音识别模型下载失败",
-  "asrModelDownloadProgress": "已完成 {progress}",
-  "asrModelDownloadRequiredTitle": "需要下载语音识别模型",
-  "asrModelDownloadSettingsHint": "你也可以前往设置选择其他语音识别模型。",
-  "asrModelDownloadingMessage": "预计下载量：约 {size}",
-  "asrModelDownloadingTitle": "正在下载语音识别模型",
-  "asrModelFastDescription": "速度最快，适合低端设备。",
-  "audioBelongsToCollections": "此音频还在以下合集：{names}",
   "audioClipboardNoValidLink": "剪切板中没有可用链接",
   "audioContentDamagedWarning": "音频异常",
-  "audioContentEmptyWarning": "疑似空音频",
   "audioContentSilentWarning": "疑似静音音频",
   "audioCount": "{count} 个素材",
   "audioDetailDescription": "简介",
-  "audioDetailDifficulty": "难度",
   "audioDetailNoDescription": "暂无简介",
   "audioDetailTitle": "文件详情",
   "audioDownloadFailed": "下载音频失败",
   "audioDownloadInProgress": "正在下载",
-  "audioDownloaded": "已下载",
   "audioDownloading": "下载中",
   "audioDuration": "时长：{duration}",
   "audioErrorFolderEmptyTitle": "文件夹中没有音频",
@@ -865,8 +515,6 @@
   "audioName": "音频名称",
   "audioNoAudioSelected": "字幕需要和音频一起导入，请把音频文件也选上：MP3、WAV、M4A、AAC、FLAC、OPUS、OGG。",
   "audioNotDownloaded": "未下载",
-  "audioNotInOtherCollections": "未被其它合集引用，可放心删除。",
-  "audioQueued": "排队中",
   "audioReviewReminderDescription": "到复习时间时通知你，帮你保持复习节奏",
   "audioReviewReminderSection": "音频复习提醒",
   "audioReviewReminderToggle": "音频到期提醒",
@@ -878,52 +526,7 @@
   "audioUrlLabel": "音频链接",
   "audioUrlNotDirectAudio": "该链接不是可直接下载的音频文件",
   "audioUrlUnsupported": "链接不是支持的音频格式",
-  "authAppleAccount": "Apple 账号",
-  "authCheckEmailMessage": "我们已向 {email} 发送 6 位验证码。",
-  "authCheckEmailTitle": "请查收邮件",
-  "authContinueWithApple": "使用 Apple 继续",
-  "authContinueWithEmail": "使用邮箱验证码继续",
-  "authContinueWithGoogle": "使用 Google 继续",
-  "authEmailInvalid": "请输入有效邮箱",
-  "authEmailLabel": "邮箱",
-  "authEmailOtpAutoCreateHint": "首次使用会自动创建账号。",
-  "authEmailOtpDescription": "输入你的邮箱，我们会发送一次性验证码。",
-  "authEmailRequired": "请输入邮箱",
-  "authEmailUnavailable": "邮箱暂不可用",
-  "authGoogleAccount": "Google 账号",
-  "authGoogleServicesOutdated": "当前设备的 Google 服务版本过低，暂不可用。",
-  "authGoogleUnavailable": "当前设备无法使用 Google 登录，请改用邮箱验证码登录。",
-  "authOtpHelpText": "如果没有收到邮件，请检查垃圾邮件箱。",
-  "authOtpIncorrectOrExpired": "验证码不正确或已过期。",
-  "authOtpInvalid": "请输入有效的 6 位验证码",
-  "authOtpLabel": "6 位验证码",
-  "authOtpRequired": "请输入 6 位验证码",
-  "authOtpResent": "已重新发送验证码。",
-  "authPasswordLabel": "密码",
-  "authPasswordRequired": "请输入密码",
-  "authPasswordTooShort": "密码至少 6 位",
-  "authPrivacyPolicy": "隐私政策",
-  "authResendOtpButton": "重新发送验证码",
-  "authResendOtpCountdown": "{seconds} 秒后可重发",
-  "authSendOtpButton": "发送验证码",
-  "authSendingOtp": "发送中",
   "authSignInButton": "登录",
-  "authSignInTitle": "登录 Echo Loop",
-  "authSignOut": "退出登录",
-  "authSignedInStatus": "已登录",
-  "authSignedInWithApple": "已通过 Apple 登录",
-  "authSignedInWithGoogle": "已通过 Google 登录",
-  "authSignedOutStatus": "未登录",
-  "authSigningIn": "登录中",
-  "authTermsAgreementPrefix": "我已阅读并同意",
-  "authTermsContinuationPrefix": "继续即表示你同意",
-  "authTermsJoiner": "和",
-  "authTermsOfService": "服务条款",
-  "authUnavailable": "认证服务尚未配置，请稍后再试。",
-  "authUnknownError": "操作失败，请稍后重试。",
-  "authVerifyOtpButton": "继续",
-  "authVerifyingOtp": "验证中",
-  "autoCompletedNoDifficultReview": "0 个难句，已跳过",
   "autoMergeShortSentences": "合并短句",
   "autoMergeShortSentencesHint": "目标 3-7 秒",
   "autoPlayRetellRecordingSubtitle": "复述结束后自动回听自己的录音，用于对照和纠音",
@@ -945,38 +548,6 @@
   "backgroundDownloadCompleteTitle": "下载完成",
   "backgroundDownloadFailedTitle": "下载失败",
   "backgroundDownloadRunningTitle": "正在下载",
-  "backupAndRestore": "备份与恢复",
-  "backupData": "备份",
-  "backupFailed": "备份失败：{error}",
-  "backupFileCount": "媒体文件",
-  "backupFileName": "文件名",
-  "backupReadyTitle": "备份文件已准备好",
-  "backupSize": "总大小",
-  "backupTime": "备份时间",
-  "backupVersion": "应用版本",
-  "baiduDisconnectActiveMessage": "{count} 个文件正在下载或排队，断开连接后这些导入会被取消。",
-  "baiduDisconnectActiveTitle": "有文件正在导入",
-  "baiduImportDuplicate": "已存在",
-  "baiduImportedToCollections": "已导入到：{names}",
-  "baiduImportedToLibrary": "已导入到资源库",
-  "baiduNetdisk": "百度网盘",
-  "baiduNetdiskAccountTitle": "百度网盘账户",
-  "baiduNetdiskAccountTooltip": "百度网盘账户",
-  "baiduNetdiskAllFiles": "全部文件",
-  "baiduNetdiskClearSelectionAction": "取消",
-  "baiduNetdiskConnectAction": "连接百度网盘",
-  "baiduNetdiskConnectDescription": "授权 Echo Loop 浏览你的百度网盘，并导入选中的素材文件。",
-  "baiduNetdiskConnectTitle": "连接百度网盘",
-  "baiduNetdiskDisconnect": "断开百度网盘连接",
-  "baiduNetdiskImportFailed": "百度网盘导入失败。",
-  "baiduNetdiskLoadingFiles": "正在加载百度网盘文件...",
-  "baiduNetdiskMembership": "会员状态",
-  "baiduNetdiskNetdiskName": "网盘昵称",
-  "baiduNetdiskSelectAllAction": "全选",
-  "baiduNetdiskUnavailable": "未提供",
-  "baiduNetdiskUsername": "百度用户名",
-  "baiduNetdiskWaitingAuthorization": "等待百度授权...",
-  "baiduSubtitleUnmatched": "没有匹配到同名音频",
   "blindListenAppBarTitle": "全文盲听",
   "blindListenBriefingReviewSubtitle": "第{round}轮复习 - 全文盲听",
   "blindListenBriefingSubtitle": "首次学习 - 全文盲听",
@@ -1038,9 +609,7 @@
   "chatCopy": "复制",
   "chatEdit": "编辑",
   "chatEditTitle": "编辑消息",
-  "chatEmptyGreeting": "关于这句话，有什么想问的？",
   "chatErrorGenerate": "生成失败，点击重试。",
-  "chatErrorNetwork": "网络不可用，点击重试。",
   "chatFollowUp": "问 AI",
   "chatFollowUpExample": "举个例子",
   "chatFollowUpExplain": "详细解释",
@@ -1058,16 +627,13 @@
   "chatSignInTitle": "需要登录",
   "chatStop": "停止",
   "chatThinking": "思考中…",
-  "chatUpgrade": "升级",
   "checkForUpdate": "检查更新",
   "checkUpdateFailed": "检查失败，请检查网络",
-  "chinaRoutingIndicatorTooltip": "当前使用中国区服务路由",
   "clearCache": "清除缓存",
   "clearCacheConfirm": "将清理临时缓存以释放空间，不影响学习记录和收藏，需要时自动重新生成。是否继续？",
   "clearCacheEmpty": "缓存已为空",
   "clearCacheSuccess": "缓存已清除",
   "clearCacheSuccessWithSize": "缓存已清除，释放了 {size}",
-  "collapseSidebar": "收起侧边栏",
   "collection": "合集",
   "collectionCoverAdd": "添加封面",
   "collectionCoverChange": "更换图片",
@@ -1084,24 +650,10 @@
   "collectionSearchTooltip": "搜索",
   "collections": "合集",
   "collectionsTab": "合集",
-  "communityBadge": "共享",
   "communityCollectionAdded": "已添加",
-  "communityCollectionAuthor": "作者：{nickname}",
-  "communityCollectionDeprecated": "该合集已移除，本地副本仍可继续使用。",
-  "communityCollectionEmpty": "该合集暂无文件",
-  "communityCollectionRefreshFailed": "同步失败，下拉重试",
   "communityCollectionShowLess": "收起",
   "communityCollectionShowMore": "展开",
-  "communityCollectionSignInRequiredMessage": "登录后可以将共享合集添加到我的合集，并同步后续内容。",
   "communityCollectionSignInRequiredTitle": "登录后添加合集",
-  "communityCollectionUnknownAuthor": "未知作者",
-  "communityCollectionUnknownUploader": "未知上传者",
-  "communityCollectionUploader": "上传者：{nickname}",
-  "communityDeprecatedBadge": "已下架",
-  "communityFileUnavailable": "该文件已从共享合集中移除",
-  "communityFilesRemoved": "共享合集中有 {count} 个文件已移除",
-  "communitySubtitleUpdateFailed": "字幕更新失败，请重试",
-  "communitySubtitleUpdated": "字幕已更新",
   "completeFirstStudy": "完成首次学习",
   "completeReview": "完成本轮复习",
   "completedSection": "已学完的材料 ({count})",
@@ -1114,7 +666,6 @@
   "copyDownloadLink": "复制下载链接",
   "createCollection": "创建合集",
   "createTag": "创建标签",
-  "dailyGoalAchievedTitle": "今日目标达成！",
   "dailyGoalCompletedToast": "今日 {minutes} 分钟学习目标已完成！",
   "dailyGoalMinutesValue": "{minutes} 分钟",
   "dailyGoalSetting": "每日学习目标",
@@ -1125,15 +676,7 @@
   "dailyGoalTodayTitle": "今日目标",
   "delete": "删除",
   "deleteAudio": "删除音频",
-  "deleteAudioConfirm": "确定要永久删除「{name}」吗？",
-  "deleteAudioConfirmKeepFile": "确定要删除「{name}」吗？",
   "deleteCollection": "删除合集",
-  "deleteCollectionConfirm": "确定要删除「{name}」吗？",
-  "deleteCollectionDeleteAudioHint": "合集内的材料及其学习记录将一并删除，同时在其他合集中的材料不受影响。",
-  "deleteModel": "删除模型（{size}）",
-  "deleteModelAction": "删除模型",
-  "deleteModelConfirmMessage": "删除后将释放 {size} 存储空间。",
-  "deleteModelConfirmTitle": "确认删除模型？",
   "deleteSentence": "删除句子",
   "deleteSubtitle": "删除字幕",
   "deleteSubtitleConfirm": "确定删除字幕？",
@@ -1187,20 +730,14 @@
   "discard": "放弃",
   "discardSubtitleEditsMessage": "当前字幕修改尚未保存。",
   "discardSubtitleEditsTitle": "放弃修改？",
-  "discoverCommunityCollections": "发现资源",
-  "discoverEmpty": "暂无精选合集",
   "discoverEntrySubtitleA": "播客、新闻、慢速德语、儿童节目...",
   "discoverEntryTitleA": "发现资源",
-  "discoverLoadFailed": "加载失败，点击重试",
   "discoverPodcastEmpty": "暂无精选播客",
-  "discoverPodcastEntryTitle": "Apple 播客",
   "discoverRetry": "重试",
   "displaySettings": "显示设置",
   "done": "完成",
   "download": "下载",
   "downloadAndImportAudio": "下载并导入",
-  "downloadCancel": "取消下载",
-  "downloadErrorCorrupted": "下载文件校验失败，请重试。",
   "downloadErrorNetwork": "网络异常，请检查网络后重试。",
   "downloadErrorStorage": "存储空间不足，请清理后重试。",
   "downloadFailed": "《{name}》下载失败，请重试",
@@ -1209,16 +746,11 @@
   "downloadPodcastSubtitleSubtitle": "播客已提供字幕，无需转录",
   "downloadSubtitle": "下载字幕",
   "downloadSubtitleFailed": "下载字幕失败",
-  "downloadSuccess": "下载完成",
   "duplicateExistingFileName": "重复文件名: {name}",
   "duplicateOfExisting": "与「{name}」内容相同",
   "duplicatesSkipped": "跳过 {count} 个重复项",
   "duplicatesSkippedDetail": "以下素材与本合集中已有素材内容完全相同，已跳过：",
   "durationMinutesSeconds": "{minutes}分{seconds}秒",
-  "edgeTtsUnavailableDismiss": "知道了",
-  "edgeTtsUnavailableNetworkMessage": "网络不可用，Edge 在线语音需要联网。请检查网络后重试，或到设置中选择其他语音引擎。",
-  "edgeTtsUnavailableServiceMessage": "Edge 在线语音服务暂时无法使用，可以到设置中选择其他语音引擎。",
-  "edgeTtsUnavailableTitle": "Edge 在线语音暂时不可用",
   "editCollection": "编辑",
   "editCollectionTitle": "编辑合集",
   "editSubtitles": "编辑字幕",
@@ -1227,7 +759,6 @@
   "embeddedSubtitleNoTextTrack": "没有可转换的文字字幕（强制字幕与图片字幕已跳过）",
   "emptyCollection": "合集暂无内容",
   "enableAutoScroll": "启用自动滚动",
-  "enrollFailed": "添加失败，请检查网络后重试",
   "enrollSucceeded": "已添加到我的合集",
   "enterCollectionName": "请输入合集名称",
   "enterTagName": "输入标签名称",
@@ -1241,21 +772,14 @@
   "exitListenAndRepeatTitle": "退出跟读？",
   "exitReviewDifficultPracticeConfirmMessage": "进度会保存，下次可继续。",
   "exitReviewDifficultPracticeTitle": "退出补练？",
-  "expandSidebar": "展开侧边栏",
   "exportAudio": "导出音频",
   "exportAudioFile": "音频",
-  "exportData": "导出数据",
   "exportPdf": "导出 PDF",
   "exportSelectFiles": "选择要导出的文件",
   "exportSubtitleFile": "字幕",
   "exportSuccess": "导出完成",
   "exportVideo": "导出视频",
   "exportVideoFile": "视频",
-  "exportingDatabase": "正在导出数据库...",
-  "exportingMedia": "正在导出媒体文件...",
-  "exportingPacking": "正在打包备份文件...",
-  "exportingPreferences": "正在导出设置...",
-  "exportingResources": "正在备份离线词典...",
   "extractEmbeddedSubtitle": "从视频字幕提取",
   "extractEmbeddedSubtitleButton": "提取字幕",
   "extractEmbeddedSubtitleSubtitle": "读取视频内嵌字幕轨，转换为学习字幕",
@@ -1278,7 +802,6 @@
   "favoriteVocabularyReviewTapRetry": "点按重试",
   "favoriteVocabularyReviewTitle": "收藏词汇复习",
   "favorites": "收藏",
-  "favoritesAiLookup": "AI",
   "favoritesBookmarkCount": "{count} 句",
   "favoritesExportAnkiImportHint": "UTF-8 制表符分隔文本。Anki 导入时选「文本文件」，按提示对应三列。",
   "favoritesExportAnkiPreviewTitle": "Anki 卡片",
@@ -1359,24 +882,14 @@
   "hourMinuteUnit": "小时{minutes}分",
   "importAudio": "导入音视频",
   "importAudioAndSubtitleCount": "导入（{audioCount, plural, =0{} other{{audioCount} 个素材}}{subtitleCount, plural, =0{} other{，{subtitleCount} 个字幕}}）",
-  "importAudioFromCloudDrive": "从网盘导入",
   "importAudioFromFile": "从文件导入",
   "importAudioFromUrl": "从链接导入",
   "importAudioFromUrlDescription": "粘贴音频直链，下载后加入资源库",
   "importAudioShort": "导入",
   "importFailedCount": "失败 {count} 个",
-  "importIncompatible": "此备份由更新版本的应用创建，请先更新应用。",
-  "importInvalidFile": "无效的备份文件",
-  "importSuccess": "导入完成",
   "importing": "正在导入...",
-  "importingDatabase": "正在恢复数据库...",
-  "importingExtracting": "正在解压备份...",
   "importingFileProgress": "正在导入 {current}/{total}：{name}",
-  "importingMedia": "正在恢复媒体文件...",
-  "importingPreferences": "正在恢复设置...",
-  "importingResources": "正在恢复离线词典...",
   "infiniteRepeat": "无限 ∞",
-  "inputWordsShort": "输入",
   "insertWordAfter": "在后面插入词",
   "insertWordBefore": "在前面插入词",
   "intensiveListenAnnotationReplayUsesRepeatCount": "讲解页按循环次数播放",
@@ -1411,8 +924,6 @@
   "intensiveListenUnclear": "听不太懂",
   "intensiveListenWordDictNotFound": "未收录该单词",
   "intervalTime": "间隔时长",
-  "joinCommunity": "加入学习社群",
-  "joinCommunityInviteSubtitle": "找资源，找搭子，反馈建议",
   "language": "应用语言",
   "languageAutoDetect": "自动检测",
   "languageChinese": "简体中文",
@@ -1464,8 +975,6 @@
   "listenAndRepeatRatingGood": "不错",
   "listenAndRepeatRatingKeepGoing": "继续加油",
   "listenAndRepeatRatingPerfect": "完美!",
-  "listenAndRepeatRatingSubtitle": "关闭后保留录音回听，但不再识别和评分",
-  "listenAndRepeatRatingToggle": "跟读时显示评分",
   "listenAndRepeatRecognitionAuthRequired": "登录后可使用云端识别，录音已保存",
   "listenAndRepeatRecognitionError": "识别错误",
   "recordingRatingFailed": "评分失败，录音已保存",
@@ -1484,13 +993,6 @@
   "listenAndRepeatSettingsTemporaryHint": "设置仅对本次跟读有效",
   "listenAndRepeatSignInRequiredMessage": "跟读和复述评分使用云端识别，登录后即可获得评分。",
   "listenAndRepeatSignInRequiredTitle": "登录后使用云端识别",
-  "listenTimeWords": "听: {time} · {words}词",
-  "localCollectionBadge": "本地",
-  "localSpeechRecognition": "本地语音识别",
-  "localTranscriptionDecoding": "正在解码音频…",
-  "localTranscriptionForegroundHint": "转录完成前请保持应用在前台，切到后台或锁屏会中断转录。",
-  "localTranscriptionModelRequiredMessage": "本地转录需先下载 {modelName} 语音模型（仅一次，之后完全离线）。",
-  "localTranscriptionProgressPercent": "已完成 {percent}%",
   "localUpload": "本地上传",
   "lookupAutoSpeak": "自动发音",
   "lookupClearHistory": "清空",
@@ -1502,11 +1004,9 @@
   "lookupSettingsTooltip": "查词设置",
   "lookupSignInRequiredMessage": "查词需要使用账号服务，请先登录。",
   "lookupSignInRequiredTitle": "登录后查词",
-  "lookupWordlistUnavailable": "词表暂不可用，仍可直接查询",
   "loopCount": "循环次数",
   "loopCountValue": "{count} 次",
   "loopIntervalValue": "{seconds} 秒",
-  "loopSettings": "循环设置",
   "manageCollections": "管理合集",
   "manageSubtitles": "管理字幕",
   "manageTags": "管理标签",
@@ -1599,17 +1099,14 @@
   "mediaTrimZoomFit": "显示全部",
   "mediaTrimZoomIn": "放大",
   "mediaTrimZoomOut": "缩小",
-  "mediaTrimZoomToClip": "放大到当前片段",
   "mergeWithNextSentence": "合并下一句",
   "mergeWithPreviousSentence": "合并上一句",
-  "mixedLanguageNotSupported": "暂不支持混合语言音频",
   "monthlyActiveDays": "学习天数",
   "monthlyAvgPerDay": "日均",
   "monthlyBestStreak": "最长连续",
   "monthlyCheckInDays": "打卡天数",
   "monthlySummaryTitle": "{month}月统计",
   "monthlyTotal": "总计",
-  "multipleAudioAdded": "已添加 {count} 个素材",
   "myLibrary": "我的资源库",
   "nativeLanguage": "母语",
   "nativeLanguageDescription": "翻译和解析使用的语言",
@@ -1639,8 +1136,6 @@
   "notificationPromptTitle": "开启提醒，让记忆更牢",
   "notificationPromptTitleBookmark": "收藏后别忘复习",
   "notificationPromptTitleLearning": "记得及时复习",
-  "offlineTranscription": "本地转录",
-  "offlineTranscriptionSubtitle": "离线、隐私，无需登录",
   "ok": "确定",
   "onboardingBack": "上一步",
   "onboardingContinue": "继续",
@@ -1655,7 +1150,6 @@
   "onboardingPermissionsLater": "关闭后不会立即请求，可稍后在设置中开启",
   "onboardingPermissionsMicrophone": "录音",
   "onboardingPermissionsNotification": "系统通知",
-  "onboardingPermissionsSpeech": "语音识别",
   "onboardingQ1OptionContent": "听懂影视播客",
   "onboardingQ1OptionDaily": "日常交流",
   "onboardingQ1OptionExam": "应对考试",
@@ -1697,7 +1191,6 @@
   "onboardingSummaryPoint3": "通过大量精听和跟读积累输入与语感",
   "onboardingSummaryPoint4": "通过复述练习口语，把听懂变成会说",
   "onboardingSummarySourceLabel": "来源",
-  "outputWordsShort": "输出",
   "overdueDays": "{count}天前到期",
   "overdueHours": "{count}小时前到期",
   "overwrite": "覆盖",
@@ -1719,7 +1212,6 @@
   "pdfExportReminderConfirm": "知道了",
   "pdfExportReminderMessage": "建议完成首次学习后再导出 PDF。\n\n精听、跟读、盲听帮助你掌握内容，PDF 会整理你的翻译、解析和收藏词汇，方便之后复习。",
   "pdfExportReminderTitle": "PDF 是你的复习笔记",
-  "pdfExporting": "正在生成 PDF…",
   "pdfMetaDuration": "时长 {duration}",
   "pdfMetaSentences": "{count} 句",
   "pdfMetaWords": "{count} 词",
@@ -1728,10 +1220,6 @@
   "pdfOptionVocab": "收藏词汇释义",
   "pdfPreviewTitle": "导出预览",
   "pdfShare": "分享",
-  "permanentlyDeleteAudio": "彻底删除该音频",
-  "permanentlyDeleteAudioHint": "将删除音频文件，并从所有合集中移除。",
-  "permanentlyDeleteBatch": "彻底删除 {count} 项音频",
-  "permanentlyDeleteBatchHint": "将删除音频文件，并从所有合集移除。",
   "pickAudioFileFailed": "选择音频文件失败",
   "pickTranscriptFileFailed": "选择字幕文件失败",
   "pinAudio": "置顶",
@@ -1741,7 +1229,6 @@
   "playbackFailedMessage": "请稍后重试。",
   "playbackFailedTitle": "播放失败",
   "playbackMode": "播放模式",
-  "playbackSection": "播放",
   "playbackSettings": "播放设置",
   "playbackSpeed": "播放速度",
   "playbackSpeedDragHint": "上下滑动 · 松手应用",
@@ -1749,19 +1236,12 @@
   "playing": "上次",
   "podcastAlreadySubscribed": "已订阅该播客，合集名为「{name}」",
   "podcastAppleLink": "Apple 播客",
-  "podcastAudioType": "音频类型",
-  "podcastAuthor": "作者",
-  "podcastCollectionBadge": "播客",
   "podcastDetails": "详情",
   "podcastEnclosureUrl": "音频链接",
-  "podcastEnrollNeededMessage": "添加到我的合集后，就可以下载并学习这期节目。",
-  "podcastEnrollNeededTitle": "需要先添加播客",
   "podcastEpisodeGuid": "GUID",
   "podcastEpisodeMeta": "单集信息",
   "podcastFeedBlocked": "该播客源在当前网络下拦截了自动访问。请稍后重试，或切换到其他网络。",
-  "podcastFeedInfo": "Feed 信息",
   "podcastFeedUrl": "RSS 链接",
-  "podcastLastRefreshed": "上次刷新：{time}",
   "podcastOpenLinkFailed": "无法打开链接",
   "podcastOriginalLink": "链接",
   "podcastPreviewAppleFailed": "无法解析 Apple Podcasts 链接。当前网络可能无法访问 Apple 播客查询服务，请稍后重试或切换网络。",
@@ -1770,133 +1250,31 @@
   "podcastPreviewParseFailed": "播客源格式暂不支持，无法读取单集列表。",
   "podcastPreviewSubscribeFailed": "添加失败。部分 RSS 或 Apple Podcasts 在当前网络环境下可能不可访问，请稍后重试或切换网络。",
   "podcastRefreshFailed": "刷新失败：{error}",
-  "podcastRefreshFeed": "刷新 Feed",
   "podcastSearchEmpty": "没有找到相关播客",
   "podcastSearchFailed": "搜索失败，请重试",
   "podcastSearchHint": "搜索播客或粘贴链接",
-  "podcastShowLess": "收起",
   "podcastShowMore": "更多",
   "podcastSignInRequiredMessage": "登录后可以将精选播客添加到我的合集，并继续学习后续单集。",
   "podcastSubscribeFailed": "订阅失败：{error}",
-  "podcastSubscribeThisLink": "订阅此链接",
   "podcastSubscribing": "正在获取 Podcast Feed…",
-  "podcastTitle": "标题",
   "podcastTranscriptReminderConfirm": "知道了",
   "podcastTranscriptReminderMessage": "播客提供的字幕质量参差不齐，可能与音频对不上。如果不准确，可以改用云端转录重新生成字幕。",
   "podcastTranscriptReminderTitle": "播客字幕可能不准确",
   "podcastUnsubscribe": "退订",
-  "podcastUnsubscribeConfirmMessage": "将删除播客合集、仅属于此播客的单集、已下载的音频和字幕及相关学习记录。收藏词汇和意群会保留。",
-  "podcastUnsubscribeConfirmTitle": "退订「{name}」？",
-  "podcastUrlHint": "https://podcasts.apple.com/... 或 https://…/feed.xml",
-  "podcastUrlLabel": "Apple Podcasts 或 RSS 链接",
   "practiceAddMark": "重新收藏",
-  "practiceAgain": "再练一遍",
   "practiceControlModeAuto": "自动",
   "practiceControlModeManual": "手动",
   "practiceRemoveMark": "取消收藏",
-  "premiumActive": "你已是会员",
-  "premiumAlreadyEntitledSyncFailed": "检测到已有有效订阅，但同步失败，请点击右上角恢复购买。",
-  "premiumBenefitAiAssistant": "AI 助手对话",
-  "premiumBenefitAnalysis": "AI 句子解析",
-  "premiumBenefitPrioritySupport": "优先客户支持",
-  "premiumBenefitRetellReview": "AI 复述评估",
-  "premiumBenefitSenseGroups": "AI 句子意群拆分",
-  "premiumBenefitTranscription": "AI 字幕生成",
-  "premiumBenefitTranslation": "AI 翻译",
-  "premiumBenefitWordAnalysis": "AI 词汇解析",
-  "premiumBuyOneYear": "购买一年会员",
-  "premiumCheckingEntitlement": "正在确认会员状态…",
-  "premiumCurrentPlan": "当前套餐",
-  "premiumEntitlementCheckFailed": "暂时无法确认会员状态，请重试。确认完成前无法购买。",
-  "premiumEntitlementUpdated": "会员状态已更新。",
-  "premiumEntryBadgeActive": "会员",
-  "premiumEntryBadgeUpgrade": "升级",
-  "premiumEntryTitle": "会员与订阅",
-  "premiumExpiresOn": "{date} 到期",
-  "premiumIntroFirstMonth": "首月 {price}",
-  "premiumIntroFirstYear": "首年 {price}",
-  "premiumLifetimeAccessNote": "永久有效，无需续订",
-  "premiumLoginRequired": "订阅前请先登录。",
-  "premiumManage": "管理订阅",
-  "premiumNoPlans": "暂无可用套餐，请稍后再试。",
-  "premiumOfferPeriodMonth": "月",
-  "premiumOfferPeriodYear": "年",
-  "premiumOfferThen": "{intro}，之后 {renewal}",
-  "premiumOneTimeYearAccess": "一次付款，享受 1 年会员，不自动续费",
-  "premiumPerMonthEquivalent": "≈ {price}/月",
-  "premiumPeriodLifetime": "终身",
-  "premiumPeriodMonthly": "月付",
-  "premiumPeriodYearly": "年付",
-  "premiumPeriodYearlyOneTime": "一年期 · 一次性购买",
-  "premiumPlanGeneric": "会员",
-  "premiumPlanLifetime": "终身会员",
-  "premiumPlanMonthly": "月度会员",
-  "premiumPlanYearly": "年度会员",
-  "premiumPlanYearlyOneTime": "一年期会员",
-  "premiumPriceSuffixFirstMonth": "/首月",
-  "premiumPriceSuffixFirstYear": "/首年",
-  "premiumPriceSuffixLifetime": "一次性",
-  "premiumPriceSuffixMonth": "/月",
-  "premiumPriceSuffixYear": "/年",
-  "premiumPrivacyShort": "隐私政策",
-  "premiumPurchaseFailed": "购买失败，请重试。",
-  "premiumPurchaseLoginRequired": "购买前请先登录。",
-  "premiumPurchasePendingSync": "购买成功，会员权益同步中，稍后自动生效。",
-  "premiumRefresh": "刷新",
-  "premiumRefreshStatus": "刷新会员状态",
-  "premiumRenewalPricePerMonth": "{price}/月",
-  "premiumRenewalPricePerPeriod": "{price}",
-  "premiumRenewalPricePerYear": "{price}/年",
-  "premiumRenewsOn": "{date} 自动续订",
-  "premiumRestore": "恢复购买",
-  "premiumRestoreAccountMismatch": "此订阅已绑定到另一个 Echo Loop 账号。请登录原账号后重试。",
-  "premiumRestoreLoginRequired": "恢复购买前请先登录。",
-  "premiumRestoreNone": "未找到可恢复的购买。",
-  "premiumRestored": "已恢复购买。",
-  "premiumSavePercent": "立省 {percent}%",
-  "premiumSpecialOfferIntro": "早鸟优惠：{intro}，之后 {renewal}",
-  "premiumSpecialOfferPercent": "早鸟优惠：首{period}立减 {percent}%",
-  "premiumStartTrial": "开始 {days} 天免费试用",
-  "premiumStatusActive": "有效",
-  "premiumStatusExpiring": "即将到期",
-  "premiumStatusFixedTerm": "一次性购买",
-  "premiumStatusLifetime": "永久",
-  "premiumSubscribe": "订阅",
-  "premiumTagline": "畅享 AI，学习无忧。",
-  "premiumTermsShort": "服务条款",
-  "premiumTitle": "Echo Loop 会员",
-  "premiumTryFreeThen": "免费试用 {days} 天，之后 {renewal}",
-  "premiumUnavailableOnPlatform": "当前平台暂不支持订阅",
-  "premiumUseStoreCheckout": "继续使用商店支付",
-  "premiumUseWebCheckoutFallback": "中国用户请使用 Paddle 支付",
-  "premiumValidUntil": "有效期至 {date}",
-  "premiumWebCheckoutCta": "查看订阅方案",
-  "premiumWebOpenFailed": "无法打开结账页面，请重试。",
-  "premiumWebVerifying": "正在等待支付结果确认…",
   "previousSentence": "上一句",
   "privacyPolicy": "隐私政策",
   "privacyPolicyLocalNote": "Echo Loop 德语版是本地优先的学习客户端：收藏句子、错词、学习进度与字幕历史都保存在本机数据库。\n\n使用云端转录、AI 讲解等功能时，相关音频或文本会发送到你在设置中配置的服务地址处理。\n\n本分支的改动代码公开在本仓库；上游隐私政策适用于原版功能，德语版新增处理以代码为准。",
   "privacyPolicyUpstreamAction": "查看上游隐私政策",
-  "processingFileOf": "正在处理 {current}/{total}...",
   "profile": "我的",
-  "profileAvatar": "头像",
-  "profileChangeAvatar": "更换头像",
-  "profileCropTitle": "裁剪头像",
   "profileImageUnsupported": "无法使用这张图片，请换一张 JPEG、PNG 或 WebP 格式的照片",
-  "profileLoadFailed": "资料加载失败，点击重试",
-  "profileNickname": "昵称",
-  "profileNicknameEmpty": "昵称不能为空",
-  "profileNicknameHint": "1–30 个字符",
-  "profileNicknameInvalid": "昵称不能包含换行或控制字符",
-  "profileNicknameTooLong": "昵称最多 30 个字符",
-  "profileRemoveAvatar": "移除头像",
-  "profileSaveFailed": "保存失败，请稍后重试",
-  "profileSection": "个人资料",
   "pronunciationPlay": "播放发音",
   "pronunciationSignInRequiredMessage": "请登录后播放单词或句子发音。",
   "pronunciationSignInRequiredTitle": "登录后播放发音",
   "publishedOn": "发布于 {date}",
-  "rateUs": "评价我们",
   "readyToReview": "待复习 ({count})",
   "recentCompletions": "最近完成任务 ({count})",
   "recommendedForYou": "为你推荐",
@@ -1911,15 +1289,8 @@
   "releaseNotesTitle": "更新内容",
   "reminderSettings": "复习提醒",
   "removeBookmark": "取消收藏",
-  "removeCommunityConfirmConfirm": "确认移除",
-  "removeCommunityConfirmMessage": "将删除本合集所有媒体、字幕和相关学习记录，此操作不可恢复。",
-  "removeCommunityConfirmTitle": "移除《{name}》？",
   "removeFile": "移除",
   "removeFromCollection": "删除",
-  "removeFromCollectionBatch": "从合集移除 {count} 项",
-  "removeFromCollectionBatchHint": "仅从当前合集移除，音频文件保留。",
-  "removeFromCollectionConfirm": "确定要删除「{name}」吗？",
-  "removeFromMyCollections": "从我的合集移除",
   "renameAudio": "重命名",
   "renameCollection": "重命名",
   "repeatCount": "重复次数",
@@ -1934,11 +1305,6 @@
   "resetNewUserGuideDone": "新手引导已重置",
   "resetOnboarding": "重置 Onboarding 问卷",
   "resetOnboardingDone": "Onboarding 已重置，请重启 App 以重新进入问卷",
-  "restoreData": "恢复",
-  "restoreFailed": "恢复失败：{error}",
-  "restoreOverwriteAction": "覆盖并恢复",
-  "restoreOverwriteMessage": "恢复后将覆盖当前设备上的学习数据、设置、音频、字幕和词典，且无法撤销。",
-  "restoreOverwriteTitle": "覆盖并恢复全部数据？",
   "resumeFromSentenceStartDisabledDescription": "重播当前句子时将从暂停位置继续播放。",
   "resumeFromSentenceStartEnabledDescription": "重播当前句子时将从句首开始播放",
   "resumeFromSentenceStartTitle": "重播时从句首开始",
@@ -1982,7 +1348,6 @@
   "retellBriefingSentenceLevel": "逐句",
   "retellBriefingSubtitle": "直接开始复述；想听原文点播放。",
   "retellBriefingTitle": "段落复述",
-  "retellCompleteFreePlay": "练习完成",
   "retellCompleteTitle": "复述完成",
   "retellDisplayHide": "隐藏",
   "retellDisplayHideAll": "全部隐藏",
@@ -1995,7 +1360,6 @@
   "retellExitConfirmTitle": "退出复述？",
   "retellKeywordMethod": "可见词生成方式",
   "retellKeywordMethodAi": "AI",
-  "retellKeywordMethodAiComingSoon": "即将推出",
   "retellKeywordMethodOff": "关闭",
   "retellKeywordMethodRandom": "随机",
   "retellKeywordRatio": "可见词比例",
@@ -2010,8 +1374,6 @@
   "retellPromptLanguageOriginal": "看德语",
   "retellPromptLanguageTranslation": "看译文",
   "retellPromptLanguageTranslationDesc": "字幕显示 AI 译文而非德语，对照译文用德语复述。",
-  "retellRatingSubtitle": "关闭后只保留录音回听，不再显示评分",
-  "retellRatingToggle": "复述时显示评分",
   "retellRepeatCount": "每段重复次数",
   "retellSettingsTitle": "复述设置",
   "retellSkip": "跳过",
@@ -2096,21 +1458,11 @@
   "selectCollection": "合集（可选）",
   "selectColor": "选择颜色",
   "selectDifficulty": "感觉如何？",
-  "selectDifficultyRequired": "请选择难度后继续",
   "selectLanguage": "选择语言",
-  "selectTranscript": "选择字幕（可选）",
   "selectedCount": "已选 {count} 项",
   "senseGroupLoadFailed": "意群拆分失败，请重试",
-  "senseGroupLoading": "拆分中...",
-  "senseGroupNotAvailable": "当前音频暂不支持意群播放",
-  "senseGroupSave": "收藏",
-  "senseGroupSaved": "已收藏",
   "senseGroupSignInRequiredMessage": "使用 AI 功能前，请先登录。",
   "senseGroupSignInRequiredTitle": "登录后使用 AI 功能",
-  "senseGroupSingleGroup": "此句为单个意群",
-  "senseGroupSplit": "拆分意群",
-  "senseGroupSyntheticTimingNoticeMessage": "这个意群播放时间是从你上传的字幕推测出来的，可能不准确。",
-  "senseGroupSyntheticTimingNoticeTitle": "意群时间可能不准",
   "sentenceAudioUnavailable": "音频文件不可用，无法播放。",
   "sentenceCountLabel": "{count} 句",
   "sentenceDetailLoadFailed": "字幕加载失败，请重试。",
@@ -2123,24 +1475,9 @@
   "sentenceMenuUnsave": "取消收藏",
   "sentenceMenuUnsaved": "已取消收藏",
   "sentenceTranslationLoadFailed": "翻译失败，点击重试",
-  "sentenceTranslationQuotaExceeded": "AI 积分不足，点此升级",
   "settings": "设置",
   "settingsSessionOnly": "设置仅对本次会话生效",
   "shadowingPassInfo": "已练习 {count} 遍",
-  "shareCardActionFailed": "操作失败，请稍后重试",
-  "shareCardChange": "换一个",
-  "shareCardNoAlternative": "暂无其它卡片",
-  "shareCardNoCards": "暂时没有可用的分享卡片，请稍后再试",
-  "shareCardNotSignedIn": "请先登录后分享",
-  "shareCardPermissionDenied": "没有保存图片的权限，请在系统设置中允许访问相册",
-  "shareCardPreparationFailed": "今日卡片准备失败，正在重试，请稍后再试",
-  "shareCardPreparing": "今日卡片正在准备中，请稍后再试",
-  "shareCardSave": "保存",
-  "shareCardSaveDesktop": "保存图片",
-  "shareCardSaved": "图片已保存",
-  "shareCardShare": "分享",
-  "shareCardTitle": "今日一刻",
-  "shortcutKey": "快捷键",
   "showPlaybackSpeedButtonSubtitle": "在学习任务中显示倍速调节按钮。",
   "showPlaybackSpeedButtonToggle": "显示倍速调节按钮",
   "showRecommendationSubtitle": "在学习页显示「为你推荐」卡片",
@@ -2148,42 +1485,27 @@
   "showTranscript": "显示字幕",
   "showWeeklyChartSubtitle": "在学习页显示本周学习时长图",
   "showWeeklyChartToggle": "显示周学习时长",
-  "signInSection": "登录方式",
   "silenceSkipped": "已跳过 {seconds} 秒静音部分",
   "silenceThreshold": "静音阈值",
   "silenceThresholdValue": "{seconds} 秒",
   "singleSentence": "单句播放",
   "singleSentenceLoop": "单句循环",
   "singleSentenceMode": "精听模式",
-  "singleSentenceModeDesc": "只展示当前播放的句子",
-  "skipCountdown": "跳过",
   "skipSilenceDescription": "跳过句子之间较长的静音部分",
   "skipSilenceTitle": "自动跳过静音",
   "sleepTimer": "定时停止",
   "sleepTimerA11yActive": "定时停止，剩余 {time}，点击调整",
   "sleepTimerMinutes": "{count} 分钟",
   "sleepTimerOff": "关闭定时",
-  "sleepTimerRemaining": "剩余时间",
-  "sortAudio": "排序",
   "sortByDateAsc": "最早创建",
   "sortByDateDesc": "最近创建",
   "sortByNameAsc": "名称 (A-Z)",
   "sortByNameDesc": "名称 (Z-A)",
   "sortByOriginalDateAsc": "最早发布",
   "sortByOriginalDateDesc": "最新发布",
-  "sortCollections": "排序",
   "sortDefault": "默认",
   "soundEffects": "音效",
   "soundSettings": "声效",
-  "speakTimeWords": "说: {time} · {words}词",
-  "speakingPracticeSection": "口语练习",
-  "speechModelApproxSize": "约 {size}",
-  "speechModelDownloadFailed": "下载失败，点击重试。",
-  "speechModelDownloading": "正在下载... {progress}",
-  "speechModelReady": "就绪 · {size}",
-  "speechModelSize": "模型大小：约 {size}",
-  "speechModelStatusNeedsDownload": "需下载",
-  "speechModelStatusReady": "就绪",
   "speechPermActionGrant": "授权",
   "speechPermActionOpenSettings": "前往设置",
   "speechPermDeniedHint": "你曾拒绝过权限，需要在系统设置中手动开启",
@@ -2192,40 +1514,24 @@
   "speechPermDialogTitleRestricted": "设备已限制",
   "speechPermItemMic": "麦克风",
   "speechPermItemMicDesc": "录制你的朗读用于发音评估",
-  "speechPermItemSpeech": "语音识别",
-  "speechPermItemSpeechDesc": "对比朗读内容，逐字标注错误",
   "speechPermRestrictedHint": "当前设备被家长控制或 MDM 限制，无法使用录音",
   "speechPermStatusDenied": "已拒绝",
   "speechPermStatusPending": "待授权",
   "speechPermUnsupportedToast": "当前平台不支持录音",
   "speechRecognition": "语音识别",
-  "speechRecognitionDescription": "语音识别用于练习评分和后续本地转录。你可以选择适合当前设备的模型。",
-  "speechRecognitionDisabled": "已关闭",
-  "speechRecognitionEnabled": "已开启",
-  "speechRecognitionNotConfigured": "未设置",
-  "speechRecognitionNotEnabled": "语音识别未启用，可在设置中开启",
-  "speechRecognitionRequiredMessage": "语音识别用于自动评估跟读和复述效果，开始前需要先下载模型。",
   "splitSentenceHere": "从此处分句",
-  "stageBlindListen": "盲听",
   "stageBookmarkReview": "句子复习",
   "stageBreakdownLessThanOneMin": "<1分",
   "stageBreakdownListenShort": "听",
   "stageBreakdownNoRecord": "当天没有学习记录",
   "stageBreakdownNoStageData": "详细分布数据从此版本开始记录",
   "stageBreakdownSpeakShort": "说",
-  "stageBreakdownTitle": "{date}",
-  "stageBreakdownToday": "（今天）",
   "stageBreakdownTotal": "合计",
   "stageFlashcard": "词汇复习",
-  "stageIntensiveListen": "精听",
-  "stageListenAndRepeat": "跟读",
-  "stageRetell": "复述",
-  "stageReviewDifficultPractice": "全文补练",
   "startButton": "开始",
   "startLearning": "开始学习",
   "startPractice": "开始练习",
   "startTranscription": "开始转录",
-  "startupLocalDataContactUs": "联系我们",
   "startupLocalDataErrorMessage": "数据暂时无法正常加载。请重试；如果问题持续，请联系我们。",
   "startupLocalDataErrorTitle": "抱歉，出错了",
   "startupLocalDataViewLogs": "查看日志",
@@ -2248,7 +1554,6 @@
   "storage": "数据",
   "streakDays": "连续 {count} 天",
   "study": "学习",
-  "studyComingSoon": "学习功能即将上线",
   "studyDurationNoRecords": "暂无学习记录",
   "studyLookupEntry": "查词",
   "studyTasks": "学习任务",
@@ -2330,7 +1635,6 @@
   "transcriptionErrorTimeout": "请求超时，请重试",
   "transcriptionErrorUnknown": "请检查音频是否正常，稍后再试",
   "transcriptionFailed": "转录失败",
-  "transcriptionModelTier": "识别模型",
   "transcriptionProcessing": "转录中…",
   "transcriptionSegmentProgress": "第 {current}/{total} 段",
   "transcriptionSignInRequiredMessage": "AI 转录需要使用云端转录服务。登录后可以继续用 AI 生成字幕。",
@@ -2339,47 +1643,6 @@
   "transcriptionSilentConfirmProceed": "仍要转录",
   "transcriptionSilentConfirmTitle": "音频疑似为空",
   "transcriptionUploading": "上传中…",
-  "ttsAccent": "口音",
-  "ttsAccentHint": "（德语版：按男声 / 女声分组）",
-  "ttsAccentUk": "德语男声",
-  "ttsAccentUs": "德语女声",
-  "ttsCancelDownload": "取消",
-  "ttsDeleteModel": "删除模型",
-  "ttsDeleteModelConfirm": "删除 Echo Loop 语音模型？可随时重新下载。",
-  "ttsDownloadModel": "下载模型",
-  "ttsDownloadedModelsDesc": "未在使用 · 占用 {size}",
-  "ttsDownloadedModelsTitle": "已下载的 Echo Loop 模型",
-  "ttsEngine": "语音引擎",
-  "ttsEngineEchoLoop": "Echo Loop AI (Advanced)",
-  "ttsEngineEchoLoopDescription": "音质最好，需下载模型，推荐高性能设备使用。",
-  "ttsEngineEdge": "Edge TTS",
-  "ttsEngineEdgeDescription": "采用微软 Neural 音色，语音自然，需联网使用。",
-  "ttsEnginePiper": "Echo Loop AI (Balanced)",
-  "ttsEnginePiperDescription": "音质自然流畅，需下载模型，推荐中等配置设备使用。",
-  "ttsEnginePlatform": "系统语音",
-  "ttsEnginePlatformApple": "Apple AI",
-  "ttsEnginePlatformDescription": "设备自带，速度快、无需下载，但音质一般。",
-  "ttsModel": "模型",
-  "ttsModelDownloadEstimate": "预计下载量：约 {size}",
-  "ttsModelDownloadFailedMessage": "下载未完成。预计下载量：约 {size}",
-  "ttsModelDownloadFailedTitle": "语音合成模型下载失败",
-  "ttsModelDownloadIntro": "首次使用此语音需要下载模型。",
-  "ttsModelDownloadProgress": "已完成 {progress}",
-  "ttsModelDownloadRequiredTitle": "需要下载语音合成模型",
-  "ttsModelDownloadSettingsHint": "你也可以前往设置选择其他语音合成模型。",
-  "ttsModelDownloadingMessage": "预计下载量：约 {size}",
-  "ttsModelDownloadingTitle": "正在下载语音合成模型",
-  "ttsModelHighQuality": "高质量",
-  "ttsModelHighQualityDescription": "音质最佳，速度可接受。约 300 MB。",
-  "ttsModelLite": "轻量",
-  "ttsModelLiteDescription": "体积小、速度慢，适合低端设备。约 100 MB。",
-  "ttsModelNotDownloaded": "未下载",
-  "ttsModelRecommended": "推荐",
-  "ttsSettings": "语音合成",
-  "ttsSettingsDescription": "选择朗读单词和例句时使用的语音引擎与口音。",
-  "ttsVoice": "音色",
-  "ttsVoiceFemale": "女",
-  "ttsVoiceMale": "男",
   "unclearAutoSaveDialogConfirm": "知道了",
   "unclearAutoSaveDialogHint": "随时可在「我的 → 学习设置」中修改。",
   "unclearAutoSaveDialogMessage": "点「听不太懂」时，会自动收藏本句，方便你之后集中复习。",
@@ -2397,38 +1660,14 @@
   "unpinCollection": "取消置顶",
   "upcomingReviews": "待解锁 ({count})",
   "updateAvailable": "发现新版本 v{version}",
-  "updateCommunitySubtitle": "更新字幕",
-  "updateCommunitySubtitleConfirm": "确定更新字幕？",
-  "updateCommunitySubtitleWarning": "更新字幕将替换本地字幕，并清空该媒体的所有收藏句子和学习进度。",
   "updateLater": "稍后提醒",
   "updateNow": "立即更新",
   "updatedOn": "更新于 {date}",
   "uploadTranscript": "上传字幕",
-  "usageEntrySubtitle": "查看各项功能的使用进度",
-  "usageEntryTitle": "AI 用量",
-  "usageFeatureAnalyze": "AI 解析",
-  "usageFeatureChat": "AI 对话",
-  "usageFeatureDictionary": "AI 查词",
-  "usageFeatureListenRepeat": "云端识别",
-  "usageFeatureRetellReview": "AI 复述点评",
-  "usageFeatureSenseGroups": "AI 意群划分",
-  "usageFeatureTranscription": "AI 转写",
-  "usageFeatureTranslate": "AI 翻译",
-  "usageFeatureTts": "AI 语音朗读",
-  "usageLoadFailed": "用量加载失败，点击重试",
-  "usageMonthlyQuota": "{month}额度",
-  "usagePercentLabel": "{percent}%",
-  "usagePlanFree": "免费版",
-  "usageResetsOn": "{date} 重置",
-  "usageTitle": "用量与额度",
-  "usageUnlimited": "不限量",
   "version": "版本",
   "videoHideTrack": "隐藏画面",
   "videoLoadFailed": "视频加载失败",
   "videoLoading": "正在加载视频…",
-  "videoLoopSentence": "单句循环",
-  "videoLoopWhole": "整篇循环",
-  "videoNoTranscript": "无字幕",
   "videoRetry": "重试",
   "viewSentenceExplanation": "查看句子讲解",
   "viewSourceCode": "开源项目",
@@ -2444,18 +1683,10 @@
   "waveformZoomOut": "缩小波形",
   "weekStudyTimeShort": "本周",
   "wholeTextLoop": "整篇循环",
-  "wordAiAnalysis": "AI 解析",
-  "wordAiCollocations": "常见搭配",
-  "wordAiContextMeaning": "语境释义",
-  "wordAiUsage": "用法要点",
-  "wordAiWordFamily": "词族扩展",
   "wordCountLabel": "{count} 词",
   "wordEditAction": "编辑",
   "wordHighlightDescription": "播放原音时高亮当前读到的单词",
   "wordHighlightTitle": "逐词高亮",
-  "wordSplitBeforeAction": "断句",
-  "wordTimestampsNotFound": "词级字幕未找到，请重启应用重试",
-  "writeFeedback": "意见反馈",
   "germanVoiceSpeaker": "德语发音人",
   "asrBackendCloudWhisper": "云端 Whisper",
   "asrBackendSystem": "系统识别",
@@ -2482,53 +1713,16 @@
       }
     }
   },
-  "aiQuotaCurrentPlan": "当前套餐",
-  "aiQuotaPlusPlan": "Plus 会员",
-  "aiQuotaPlanUnknown": "套餐未确认",
   "aiQuotaNextReset": "下次重置",
-  "aiQuotaViewUsage": "查看用量",
-  "aiQuotaFreePlanLimitMessage": "升级 Plus 会员可获得更多 AI 积分。",
   "aiQuotaWaitForResetMessage": "积分重置后可继续使用 AI 功能。",
-  "premiumBenefitPronunciationEvaluation": "AI 跟读评估",
-  "usageCurrentDay": "今天",
-  "usageCurrentWeek": "本周",
-  "usageCurrentMonth": "本月",
-  "importCloudSubtitle": "从网盘导入匹配字幕",
   "importVideoFromGallery": "从相册导入",
   "selectVideo": "选择视频",
   "pickVideoFailed": "无法读取视频，请检查相册权限后重试",
-  "cloudBadge": "网盘",
-  "cloudConnectHint": "连接后，选择一个文件夹作为合集。新增的音视频会自动出现在合集中，点按时才下载。",
-  "cloudCreate": "从网盘创建",
-  "cloudSubscribe": "订阅此文件夹",
-  "cloudRefreshHint": "双击标题刷新合集",
-  "cloudEmpty": "此文件夹暂无音视频",
-  "cloudError": "无法读取网盘文件夹，请稍后重试",
-  "cloudConnected": "已连接",
-  "cloudDisconnected": "未连接",
-  "cloudBoundAccount": "绑定账号",
-  "cloudLoginHint": "请使用下方账号登录百度网盘。登录其他账号不会更改此合集。",
-  "cloudDisconnectHint": "断开后，本设备上的所有百度网盘合集将暂停同步。已下载的文件会保留。",
-  "cloudDisconnectFailed": "断开失败，请重试",
-  "cloudWrongLogin": "登录的账号与合集不匹配，请用下方账号重试。",
-  "cloudReconnect": "请连接创建此合集时使用的百度网盘账号。",
-  "cloudNetwork": "网盘连接失败，请检查网络后重试",
-  "cloudMissingFolder": "找不到网盘文件夹，请确认文件夹是否已移动或删除",
-  "cloudRateLimited": "网盘请求过于频繁，请稍后重试",
-  "cloudAccountChanged": "当前网盘账号与合集不匹配，请切换回原账号",
-  "cloudAuthFailed": "百度网盘授权未完成，请重新连接",
-  "cloudRemove": "将删除合集内的本地记录和下载文件，网盘文件不受影响。",
-  "premiumFairUseNote": "为保障公平使用，系统设有防滥用机制，正常学习不受影响。",
-  "aiQuotaFreePlan": "免费版",
-  "aiQuotaPaceTitle": "按需查看 AI 讲解",
-  "aiQuotaPaceBody": "最近 AI 辅助使用较频繁。关闭不常用的自动显示项，可以减少 AI 调用。需要时，仍可手动查看。",
-  "aiQuotaPaceHint": "你已在学习设置中关闭自动显示，仍可手动查看 AI 讲解。",
   "aiQuotaPauseTitle": "AI 辅助暂时休息一下",
   "aiQuotaPauseBody": "近期使用较频繁，AI 辅助已暂时停用，稍后将自动恢复。",
   "aiQuotaResumeAt": "恢复时间",
   "aiQuotaPauseMessage": "AI 辅助已暂时停用，稍后将自动恢复。",
   "aiQuotaPausedRecording": "云端识别暂时停用，录音已保存",
-  "premiumBenefitMultiDeviceSync": "多端同步",
   "collectionContentLoading": "正在加载资料…",
   "collectionContentLoadFailed": "资料加载失败，下拉重试",
   "collectionContentLoadFailedBadge": "加载失败",
@@ -2556,17 +1750,6 @@
   },
   "favoriteReviewAutoAdvanceCountdown": "倒计时结束后自动执行",
   "feedback": "反馈与建议",
-  "feedbackHint": "请描述你的建议或遇到的问题",
-  "feedbackAdd": "添加附件",
-  "feedbackPrivacy": "最多 10 个附件，总计不超过 100 MB。",
-  "feedbackLogin": "登录后提交反馈",
-  "feedbackSubmit": "提交反馈",
-  "feedbackSubmitting": "正在提交…",
-  "feedbackSuccess": "反馈已提交，感谢你的帮助！",
-  "feedbackFailed": "提交失败，请重试",
-  "feedbackInvalid": "无法添加附件，请检查文件和大小限制",
-  "rateOnAppStore": "去 App Store 评价",
-  "rateOnGooglePlay": "去 Google Play 评价",
   "favoriteSignInRequiredTitle": "登录后收藏",
   "favoriteSignInRequiredMessage": "收藏会同步到你的账号，登录后即可保存。",
   "playGapTitle": "播放句间间隔",
@@ -2574,98 +1757,10 @@
   "playGapVideoTitle": "视频素材",
   "playGapAudioTitle": "音频素材",
   "skipSilenceTakenOverByPlayGap": "已由播放句间间隔接管视频与音频素材，不再跳过静音",
-  "userSyncTitle": "开启同步",
-  "userSyncDeferredSetupHint": "稍后可在设置中继续。",
-  "userSyncStartFromSettings": "启动同步",
-  "userSyncResetStateTitle": "重置同步状态",
-  "userSyncResetStateMessage": "将清除本机的同步进度和待上传修改，保留本机资料，并重新开始同步初始化。尚未上传的修改将无法恢复。",
-  "userSyncResetStateConfirm": "重置",
-  "userSyncResetStateDone": "已重置同步状态，正在重新初始化",
-  "userSyncResetStateFailed": "重置同步状态失败，请查看日志",
-  "userSyncScope": "共享合集、播客和网盘合集的订阅和学习数据可同步；本地合集不会同步。网盘文件需在每台设备上分别连接网盘后才能下载。",
-  "userSyncCloud": "以云端为准",
-  "userSyncMerge": "合并两端",
-  "userSyncLocal": "以本机为准",
-  "userSyncStart": "开始同步",
-  "userSyncLater": "稍后",
-  "userSyncFailed": "同步失败，请重试；若提示版本不兼容，请更新应用",
-  "userSyncCollectionPending": "共享合集（资料待补全）",
-  "userSyncSettingsTitle": "多端同步",
-  "userSyncSettingsOn": "已开启",
-  "userSyncSettingsOff": "未开启",
-  "userSyncMasterSwitchTitle": "开启多端同步",
-  "userSyncMasterSwitchSubtitle": "在登录同一账号的设备间同步数据",
-  "userSyncMembersOnlySubtitle": "会员功能，开通后可在多台设备间同步",
-  "userSyncMembersOnlyTitle": "多端同步是会员功能",
-  "userSyncMembersOnlyMessage": "开通会员后，即可在多台设备间同步订阅、收藏、学习进度和学习时长。",
-  "userSyncViewMembership": "了解会员",
-  "userSyncSignInRequiredTitle": "登录后开启同步",
-  "userSyncSignInRequiredMessage": "多端同步需要登录账号。",
-  "userSyncMembershipPaused": "会员已到期，同步已暂停。续费后自动恢复。",
-  "userSyncContentSection": "同步内容",
-  "userSyncCategoryCollections": "订阅的合集",
-  "userSyncCategoryCollectionsSubtitle": "共享合集、播客和网盘合集",
-  "userSyncCategoryFavorites": "收藏",
-  "userSyncCategoryFavoritesSubtitle": "句子、单词、意群及其复习进度",
-  "userSyncCategoryLearningProgress": "学习进度",
-  "userSyncCategoryStudyTime": "学习时长",
-  "userSyncContentFooter": "本地合集中的音频和收藏句不参与同步。",
-  "userSyncStatusSection": "同步状态",
-  "userSyncNeverSynced": "尚未同步",
-  "userSyncNow": "立即同步",
-  "userSyncSyncingNow": "正在同步…",
-  "userSyncRetrying": "同步暂时失败，将自动重试",
-  "userSyncSignInExpired": "登录已失效，请重新登录",
-  "userSyncSignOutPendingMessage": "部分学习数据尚未同步至云端。建议同步完成后再退出登录。",
-  "userSyncSyncAndSignOut": "同步并退出",
-  "userSyncSignOutDirectly": "直接退出",
-  "userSyncSignOutSyncFailed": "同步未完成，请检查网络后重试",
-  "authWelcomeBackTitle": "欢迎回来",
   "authWelcomeBackSubtitle": "登录账号，继续你的德语学习",
-  "authLastSignedInAccount": "上次登录的账号",
-  "authContinueSignIn": "继续登录",
-  "authUseAnotherAccount": "使用其他账号登录",
-  "authSwitchAccountTitle": "使用其他账号登录",
-  "authSwitchAccountMessage": "继续后将清空本机所有学习数据。未同步至云端的数据将永久丢失，此操作无法撤销。清空后即可登录其他账号。",
-  "authSwitchAccountConfirm": "清空并继续",
-  "authAccountMismatchTitle": "切换账号",
-  "authAccountMismatchMessage": "当前登录的账号与上次登录的账号（{account}）不同。继续使用该账号将清空本机的所有学习数据，恢复到刚安装时的状态，且无法撤销。",
-  "@authAccountMismatchMessage": {
-    "placeholders": {
-      "account": {
-        "type": "String"
-      }
-    }
-  },
-  "authAccountMismatchConfirm": "清空并继续",
-  "authAccountMismatchCancel": "取消登录",
-  "authResettingLocalData": "正在清空本机数据…",
-  "authResetLocalDataDone": "已切换账号，本机数据已清空",
-  "authResetLocalDataFailed": "清空本机数据失败，已退出新账号，请重试",
-  "userSyncLastSynced": "上次同步：{time}",
-  "@userSyncLastSynced": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "pushSection": "本机远程通知",
-  "pushToggle": "接收推送通知",
-  "pushDescription": "允许在本机接收学习提醒和优惠信息。",
-  "pushPending": "更改尚未生效，点此重试",
   "sortManual": "手动排序",
   "dragToReorder": "拖动排序",
   "manualOrderSaveFailed": "排序保存失败，请重试",
-  "userSyncResetStatePending": "其中 {count} 条尚未上传的修改将被丢弃。",
-  "@userSyncResetStatePending": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "userSyncIdentityHalted": "同步已暂停：本机与云端的同步记录不一致。本机资料和未上传的修改已保留。",
   "listenAndRepeatAutoPlaybackPromptTitle": "跟读后自动回听？",
   "listenAndRepeatAutoPlaybackPromptMessage": "开启后，跟读后会自动播放录音，方便你及时纠正发音。你也可以随时在设置中修改。",
   "favoriteReviewAutoAdvancePromptTitle": "收藏复习自动推进？",
@@ -2724,7 +1819,6 @@
   "customAiSaveAndSwitch": "保存并切换",
   "customAiDefaultProfile": "内置默认模型",
   "customAiDefaultProfileHint": "使用自建默认模型，不发送自定义 API Key",
-  "customAiUsingDefault": "当前使用内置默认模型",
   "customAiSwitchedDefault": "已切回内置默认模型",
   "customAiTestConnection": "测试连通",
   "customAiTesting": "测试中…",
@@ -2736,7 +1830,6 @@
   "customAiLastActualModel": "最近实际返回：{model}",
   "customAiNoActualModelYet": "尚未收到实际模型回报",
   "customAiConnectivityFailed": "连通测试失败：{message}",
-  "customAiRequestFailed": "自定义 AI 请求失败：{message}",
   "settingsDefaultModel": "默认模型",
   "dictAiArticleCases": "定冠词变格：Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
   "dictAiPluralCases": "复数定冠词变格：Nom. {nom} · Akk. {akk} · Dat. {dat} · Gen. {gen}",
@@ -2794,25 +1887,6 @@
   "pronunciationDrillProcessing": "正在评分…",
   "pronunciationDrillRecordScore": "跟读评分 {score}% · 识别：{text}",
   "pronunciationDrillRecordFailed": "录音评分失败，请重试",
-  "cancellationSurveyTitle": "方便告诉我们为什么取消续费吗？",
-  "cancellationSurveyBody": "会员在 {date} 前仍可正常使用。",
-  "@cancellationSurveyBody": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "cancellationSurveyAvoidAutoRenew": "只是不想自动续费",
-  "cancellationSurveyTooExpensive": "价格太贵",
-  "cancellationSurveyLowUsage": "最近用得少",
-  "cancellationSurveyMissingFeature": "缺少需要的功能或内容",
-  "cancellationSurveyBadExperience": "遇到问题或不好用",
-  "cancellationSurveyOther": "其他",
-  "cancellationSurveyCommentHint": "补充说明（选填）",
-  "cancellationSurveySkip": "跳过",
-  "cancellationSurveySubmit": "提交",
-  "premiumWebConfirmTimeout": "暂未确认到支付结果。如已付款，会员稍后会自动生效，请勿重复支付。",
   "deleteConfirmTitle": "删除「{name}」？",
   "deleteLearningDataKeepFileHint": "学习记录和收藏的句子、词汇将一并删除，不可恢复。媒体文件会保留。",
   "favoritesEditVocabulary": "编辑",
@@ -2833,7 +1907,6 @@
       }
     }
   },
-  "feedbackEmailHint": "也可以发邮件联系我们",
   "senseGroupWordTimestampsMissing": "导入的字幕没有词级时间戳，无法播放意群，可尝试云端转录",
   "discoverCategoryAll": "全部",
   "removeCollection": "移除",
@@ -2846,112 +1919,10 @@
     }
   },
   "deleteLearningDataHint": "学习记录和收藏的句子、词汇将一并删除，不可恢复。",
-  "authBrowserSignInPending": "请在浏览器中完成登录",
   "subtitleSplitAtCursor": "在光标处分句",
-  "removeCloudCollectionHint": "学习记录和收藏的句子、词汇将一并删除，不可恢复。网盘原文件不受影响。",
   "mediaNotDownloadedTapToDownload": "素材未下载，点击此处下载",
   "mediaFailedTapToRetry": "素材下载失败，点击此处重试",
   "favoriteSentenceTextPending": "打开并下载素材和字幕后显示句子",
-  "authEraseLocalDataFailed": "清空本机数据失败，请重试",
-  "englishLevelTitle": "英语水平",
-  "englishLevelRange": "{low}～{high}",
-  "@englishLevelRange": {
-    "placeholders": {
-      "low": {
-        "type": "String"
-      },
-      "high": {
-        "type": "String"
-      }
-    }
-  },
-  "englishLevelCurrent": "当前水平",
-  "englishLevelNotSet": "未设置",
-  "englishLevelNotSetTitle": "尚未设置英语水平",
-  "englishLevelNotSetHint": "测一测听力水平，找到适合你的学习材料。",
-  "englishLevelSourceAssessment": "来自听力测评",
-  "englishLevelSourceManual": "由你手动设置",
-  "englishLevelSourceSelfAssessment": "根据你的自评",
-  "englishLevelLastAssessed": "上次测评：{date}",
-  "@englishLevelLastAssessed": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "englishLevelSetManually": "手动设置",
-  "englishLevelManualTitle": "选择你的英语水平",
-  "englishLevelManualHint": "选择最接近你听力情况的一项。",
-  "englishLevelUpdated": "英语水平已设为 {level}",
-  "@englishLevelUpdated": {
-    "placeholders": {
-      "level": {
-        "type": "String"
-      }
-    }
-  },
-  "englishLevelTakeTest": "去测评",
-  "englishLevelPreA1Description": "几乎听不懂英语",
-  "englishLevelA1Description": "只能听懂简单的单词和短句",
-  "englishLevelA2Description": "能听懂慢速、简单的日常对话",
-  "englishLevelB1Description": "能听懂熟悉话题的主要内容",
-  "englishLevelB2Description": "能听懂较复杂的对话和长篇表达",
-  "englishLevelC1PlusDescription": "能听懂复杂、陌生的话题，并理解细节和隐含意义",
-  "levelAssessmentTitle": "听力水平测评",
-  "levelAssessmentStart": "开始测评",
-  "levelAssessmentRestart": "再次测评",
-  "levelAssessmentSelfRatingTitle": "开始前，先自评一下",
-  "levelAssessmentSelfRatingHint": "你平时能听懂多少英语？选最接近的一项。",
-  "levelAssessmentSelfRatingNext": "下一步",
-  "levelAssessmentIntroTitle": "测评怎么做",
-  "levelAssessmentIntroListen": "盲听一小段英语",
-  "levelAssessmentIntroListenDetail": "每段 5～20 秒，最多听两遍",
-  "levelAssessmentIntroAnswer": "回答一道选择题",
-  "levelAssessmentIntroAnswerDetail": "听不懂就选“没听懂”，不要猜测",
-  "levelAssessmentIntroTime": "预计用时 3～5 分钟",
-  "levelAssessmentExampleLabel": "题目示例",
-  "levelAssessmentExampleQuestion": "说话人今天怎么去上班？",
-  "levelAssessmentExampleOptionWalk": "走路",
-  "levelAssessmentExampleOptionBus": "坐公交",
-  "levelAssessmentExampleOptionCar": "开车",
-  "levelAssessmentRatingUnsure": "我不确定自己的水平",
-  "levelAssessmentUsePreA1": "就用这个水平",
-  "levelAssessmentTestAnyway": "还是想测一下",
-  "levelAssessmentPlay": "播放音频",
-  "levelAssessmentPlaying": "正在播放…",
-  "levelAssessmentPlaysLeft": "还可以听 {count} 遍",
-  "@levelAssessmentPlaysLeft": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "levelAssessmentPlaysUsed": "已听完，不能再播放",
-  "levelAssessmentPlaybackFailed": "播放失败，请点击重试，本次不计入次数。",
-  "levelAssessmentListenFirst": "听完一遍后显示题目",
-  "levelAssessmentUnsure": "没听懂",
-  "levelAssessmentNext": "下一题",
-  "levelAssessmentLoading": "正在加载题目",
-  "levelAssessmentLoadFailed": "题目加载失败，请检查网络后重试。",
-  "levelAssessmentViewResult": "查看结果",
-  "levelAssessmentKeepGoing": "继续测试",
-  "levelAssessmentOfferTitle": "已经可以看结果了",
-  "levelAssessmentOfferMessage": "再答几题会更准。",
-  "levelAssessmentExitTitle": "退出测评？",
-  "levelAssessmentExitMessage": "测评还没有完成，现在退出不会得出测评结果。",
-  "levelAssessmentExitWithResultMessage": "会保存根据目前作答得出的结果。",
-  "levelAssessmentExitResultSaved": "测评结果已保存",
-  "levelAssessmentExitSelfRatingSaved": "测评未完成，暂用你的自评水平",
-  "levelAssessmentExitLevelKept": "测评未完成，英语水平保持不变",
-  "levelAssessmentExitNotFinished": "测评未完成，尚未得出英语水平",
-  "levelAssessmentResultTitle": "你的听力水平",
-  "levelAssessmentMoreAccurate": "再测几题会更准。",
-  "levelAssessmentSavedNote": "已保存为你的英语水平，可随时在“我的”中修改。",
-  "levelAssessmentContinue": "再测几题",
-  "levelAssessmentReminderTitle": "测测你的英语听力水平",
-  "levelAssessmentReminderMessage": "听几段短音频，回答选择题，大约 3～5 分钟。",
   "deleteKeepFavorites": "删除并保留收藏",
   "deleteKeepFavoritesHint": "学习进度和字幕将删除；收藏的句子和词汇会保留，但不再关联这段音频。",
   "favoritesExportAnkiExample": "例句",
@@ -3031,57 +2002,6 @@
   "dictationYourAnswer": "你的答案",
   "dictationCorrectAnswer": "正确答案",
   "dictationNoWords": "这句话没有可听写的单词",
-  "difficultyRangeLabel": "难度: {min} 至 {max}",
-  "@difficultyRangeLabel": {
-    "placeholders": {
-      "min": {
-        "type": "String"
-      },
-      "max": {
-        "type": "String"
-      }
-    }
-  },
-  "communityCollectionVocabulary": "词汇量 {count}",
-  "@communityCollectionVocabulary": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "communityTagFilterTitle": "按标签筛选",
-  "audioDetailKeyVocabulary": "关键词汇",
-  "levelAssessmentDurationShort": "约 3～5 分钟",
-  "guidedLessonTitle": "精听一句话",
-  "guidedLessonPreparing": "正在挑一句值得精听的话…",
-  "guidedLessonOfferTitle": "精听刚才没听懂的句子",
-  "guidedLessonOfferMessage": "花 1 分钟，彻底听懂它",
-  "guidedLessonListenTitle": "盲听一遍",
-  "guidedLessonListenHint": "不看字幕，试着听懂这句话。",
-  "guidedLessonShowGroupsTitle": "把长句拆开听",
-  "guidedLessonShowGroupsHint": "点“意群”，把这句话分成几小段。",
-  "guidedLessonGroupTitle": "一段一段听清",
-  "guidedLessonGroupHint": "点这个意群，只播放这一小段。",
-  "guidedLessonPlayGroup": "播放这个意群",
-  "guidedLessonGroupNoteUnderstood": "听懂了，继续",
-  "guidedLessonAnalysisTitle": "查看解析",
-  "guidedLessonAnalysisHint": "了解重点词汇、听力难点和语法。",
-  "guidedLessonUnderstood": "我听懂了",
-  "guidedLessonPlaybackFailed": "音频播放失败",
-  "guidedLessonContinueWithoutAudio": "先不听，继续",
-  "guidedLessonCannotSkip": "只差几步，先把这句话听懂吧",
-  "guidedLessonDoneTitle": "这句话，你已经听懂了！",
-  "guidedLessonDoneMessage": "再难的长句，也可以这样一步步听懂。",
-  "guidedLessonMethodsTitle": "从听懂一句，到听说自如",
-  "guidedLessonMethodListenTitle": "逐句精听",
-  "guidedLessonMethodListenBody": "拆解长难句，听清每一段",
-  "guidedLessonMethodSpeakTitle": "跟读与复述",
-  "guidedLessonMethodSpeakBody": "把听懂的变成说得出的",
-  "guidedLessonMethodReviewTitle": "间隔复习",
-  "guidedLessonMethodReviewBody": "在快忘记时复习，记得更牢",
-  "guidedLessonStartJourney": "开启听说之旅",
-  "guidedLessonDoneEncouragement": "每天练透一点，让听说能力稳步提升。",
   "miniPlayerOpen": "小窗播放",
   "miniPlayerOpenFailed": "无法切换到小窗，请重试",
   "miniPlayerRestore": "还原窗口",

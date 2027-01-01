@@ -67,7 +67,7 @@ void main() {
     (const MediaDownloading(progress: 0.456), '正在下载 46%'),
     (const MediaDownloading(), '正在下载'),
     (const MediaQueued(), '排队中...'),
-    (const MediaUnavailable(), '该文件已从共享合集中移除'),
+    (const MediaUnavailable(), '音频文件不可用，无法播放。'),
     (const MediaFileMissing(), '音频文件不可用，无法播放。'),
     // 文件存在但解码失败。
     (const MediaReady(), '音频文件不可用，无法播放。'),

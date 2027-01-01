@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
-		1C3629DDCE2A69B123691FDC /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = CF8FF2EED2FD1ED026436365 /* GoogleService-Info.plist */; };
 		AD4A7E0C1B2D3E4F5A6B7003 /* RecordingTrimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4A7E0C1B2D3E4F5A6B7001 /* RecordingTrimmer.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -80,7 +79,6 @@
 		B233CCEA2FE983B4009FCE32 /* EchoLoop.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = EchoLoop.storekit; sourceTree = "<group>"; };
 		BD905BC006DAC63DC8D050D7 /* Pods-Runner.release-dev.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release-dev.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release-dev.xcconfig"; sourceTree = "<group>"; };
 		CBE9068F77B26F85B1C90E7D /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
-		CF8FF2EED2FD1ED026436365 /* GoogleService-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Runner/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		DBB8F7843E0692DBA876E15E /* Pods-RunnerTests.debug-dev.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug-dev.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug-dev.xcconfig"; sourceTree = "<group>"; };
 		DD19D4FF2FB0628A49B24DC5 /* Pods-RunnerTests.release-dev.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release-dev.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release-dev.xcconfig"; sourceTree = "<group>"; };
 		DF01A2B3C4D5E6F7A8B91001 /* NotificationPermissionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionHandler.swift; sourceTree = "<group>"; };
@@ -155,7 +153,6 @@
 				331C8082294A63A400263BE5 /* RunnerTests */,
 				A6DF45979F3B9E3108F7FDB1 /* Pods */,
 				67D44F86E0AA4E270BEF7201 /* Frameworks */,
-				CF8FF2EED2FD1ED026436365 /* GoogleService-Info.plist */,
 			);
 			sourceTree = "<group>";
 		};
@@ -319,7 +316,6 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				B233CCEB2FE983B4009FCE32 /* EchoLoop.storekit in Resources */,
-				1C3629DDCE2A69B123691FDC /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

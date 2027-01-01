@@ -6483,6 +6483,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chooseSubtitleTrack => 'Choose subtitle track';
+
+  @override
+  String get chooseSubtitleTrackHint =>
+      'Pick the text subtitle track to extract. German tracks are listed first; image-based and forced subtitles are skipped.';
+
+  @override
+  String get subtitleTrackUnknownLanguage => 'Unknown language';
+
+  @override
+  String get subtitleTrackUntitled => 'Untitled';
+
+  @override
   String customAiSavedSwitch(String label) {
     return 'Saved and switched to \"$label\"';
   }

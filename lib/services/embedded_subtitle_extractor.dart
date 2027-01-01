@@ -48,6 +48,27 @@ class EmbeddedSubtitleTrack {
   bool get isText => isTextSubtitleCodec(codec);
 }
 
+/// 列出手动提取可选的文本字幕轨：跳过图片字幕（PGS/DVD/DVB）与强制字幕，
+/// 德语轨排在前面，其余保持原有顺序。
+///
+/// 手动提取允许用户在没有德语轨时选择其它语言的文本轨；自动导入不使用
+/// 这个列表，仍只提取德语轨。
+List<EmbeddedSubtitleTrack> selectManualTextTracks(
+  List<EmbeddedSubtitleTrack> tracks,
+) {
+  final german = <EmbeddedSubtitleTrack>[];
+  final others = <EmbeddedSubtitleTrack>[];
+  for (final track in tracks) {
+    if (!track.isText || track.isForced) continue;
+    if (isGermanLanguageCode(track.language)) {
+      german.add(track);
+    } else {
+      others.add(track);
+    }
+  }
+  return [...german, ...others];
+}
+
 /// 选择优先提取的文本字幕轨（手动提取仍需保留非德语文本轨兜底，
 /// 由用户主动触发时降级顺序：德语文本轨 > 第一条非强制文本轨 > null）。
 ///
@@ -55,13 +76,8 @@ class EmbeddedSubtitleTrack {
 EmbeddedSubtitleTrack? selectPreferredTextTrack(
   List<EmbeddedSubtitleTrack> tracks,
 ) {
-  EmbeddedSubtitleTrack? firstText;
-  for (final track in tracks) {
-    if (!track.isText || track.isForced) continue;
-    firstText ??= track;
-    if (isGermanLanguageCode(track.language)) return track;
-  }
-  return firstText;
+  final candidates = selectManualTextTracks(tracks);
+  return candidates.isEmpty ? null : candidates.first;
 }
 
 /// 读取流标签字段，trim 后为空视为未标注。
@@ -141,7 +157,21 @@ class EmbeddedSubtitleExtractor {
         detail: tracks.map((t) => t.codec).join(','),
       );
     }
+    return extractTrackSrt(mediaPath, textTrack, cacheKey: cacheKey);
+  }
 
+  /// 提取指定字幕轨为 SRT 文本。
+  ///
+  /// 调用方已通过 [probe] 拿到轨道时使用，避免再次执行 ffprobe；手动选择
+  /// 字幕轨的流程复用同一次探测结果。
+  Future<String> extractTrackSrt(
+    String mediaPath,
+    EmbeddedSubtitleTrack track, {
+    String? cacheKey,
+  }) async {
+    if (!track.isText) {
+      throw EmbeddedSubtitleException('no-text-track', detail: track.codec);
+    }
     final cacheRoot = await resolveAppCacheDirectory();
     final outputDir = Directory(p.join(cacheRoot.path, 'embedded_subtitles'));
     if (!await outputDir.exists()) {
@@ -162,7 +192,7 @@ class EmbeddedSubtitleExtractor {
       '-i',
       mediaPath,
       '-map',
-      '0:${textTrack.streamIndex}',
+      '0:${track.streamIndex}',
       '-c:s',
       'srt',
       outputPath,

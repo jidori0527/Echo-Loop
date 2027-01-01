@@ -3407,6 +3407,10 @@
       }
     }
   },
+  "chooseSubtitleTrack": "Choose subtitle track",
+  "chooseSubtitleTrackHint": "Pick the text subtitle track to extract. German tracks are listed first; image-based and forced subtitles are skipped.",
+  "subtitleTrackUnknownLanguage": "Unknown language",
+  "subtitleTrackUntitled": "Untitled",
   "customAiSavedSwitch": "Saved and switched to \"{label}\"",
   "@customAiSavedSwitch": {
     "placeholders": {

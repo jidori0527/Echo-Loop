@@ -11452,6 +11452,30 @@ abstract class AppLocalizations {
   /// **'{sentences} sentences · {words} words'**
   String subtitleHistoryMeta(int sentences, int words);
 
+  /// No description provided for @chooseSubtitleTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose subtitle track'**
+  String get chooseSubtitleTrack;
+
+  /// No description provided for @chooseSubtitleTrackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the text subtitle track to extract. German tracks are listed first; image-based and forced subtitles are skipped.'**
+  String get chooseSubtitleTrackHint;
+
+  /// No description provided for @subtitleTrackUnknownLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown language'**
+  String get subtitleTrackUnknownLanguage;
+
+  /// No description provided for @subtitleTrackUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled'**
+  String get subtitleTrackUntitled;
+
   /// No description provided for @customAiSavedSwitch.
   ///
   /// In en, this message translates to:

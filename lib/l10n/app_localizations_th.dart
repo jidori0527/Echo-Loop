@@ -6459,6 +6459,19 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get chooseSubtitleTrack => 'เลือกแทร็กคำบรรยาย';
+
+  @override
+  String get chooseSubtitleTrackHint =>
+      'เลือกแทร็กคำบรรยายแบบข้อความที่จะแยก แทร็กภาษาเยอรมันจะอยู่ก่อน และข้ามคำบรรยายแบบภาพและแบบบังคับแล้ว';
+
+  @override
+  String get subtitleTrackUnknownLanguage => 'ไม่ระบุภาษา';
+
+  @override
+  String get subtitleTrackUntitled => 'ไม่มีชื่อ';
+
+  @override
   String customAiSavedSwitch(String label) {
     return 'บันทึกและสลับไปที่ \"$label\"';
   }

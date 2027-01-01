@@ -6141,6 +6141,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get chooseSubtitleTrack => '选择字幕轨';
+
+  @override
+  String get chooseSubtitleTrackHint => '选择要提取的文本字幕轨，德语轨排在最前；图片和强制字幕已跳过';
+
+  @override
+  String get subtitleTrackUnknownLanguage => '未标注语言';
+
+  @override
+  String get subtitleTrackUntitled => '未命名';
+
+  @override
   String customAiSavedSwitch(String label) {
     return '已保存并切换到「$label」';
   }

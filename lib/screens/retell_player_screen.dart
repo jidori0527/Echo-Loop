@@ -511,11 +511,14 @@ class _RetellPlayerScreenState extends ConsumerState<RetellPlayerScreen>
           );
           return;
       }
-      final message = retellReviewErrorMessage(
-        AppLocalizations.of(context)!,
-        next.errorCode,
-        quotaReason: next.quotaReason,
-      );
+      final detail = next.errorMessage?.trim();
+      final message = detail != null && detail.isNotEmpty
+          ? detail
+          : retellReviewErrorMessage(
+              AppLocalizations.of(context)!,
+              next.errorCode,
+              quotaReason: next.quotaReason,
+            );
       showMessageToast(context, message);
     }
   }

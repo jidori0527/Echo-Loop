@@ -117,15 +117,147 @@ void main() {
       final dio = _dioWithInterceptor(adapter);
 
       await dio.post<Object?>('/api/v1/stream/translate', data: {'text': 'x'});
-      expect(adapter.headers.last[kCustomAiBaseUrlHeader], 'https://api.deepseek.com');
+      expect(
+        adapter.headers.last[kCustomAiBaseUrlHeader],
+        'https://api.deepseek.com',
+      );
       expect(adapter.headers.last[kCustomAiApiKeyHeader], 'sk-test');
       expect(adapter.headers.last[kCustomAiModelHeader], 'deepseek-chat');
 
       await dio.post<Object?>('/api/v1/evaluate-review-basic');
-      expect(adapter.headers.last[kCustomAiModelHeader], 'deepseek-chat');
+      expect(adapter.headers.last.containsKey(kCustomAiApiKeyHeader), isFalse);
+      expect(adapter.headers.last.containsKey(kCustomAiBaseUrlHeader), isFalse);
+      expect(adapter.headers.last.containsKey(kCustomAiModelHeader), isFalse);
 
       await dio.get<Object?>('/api/v1/me');
       expect(adapter.headers.last.containsKey(kCustomAiApiKeyHeader), isFalse);
+    });
+
+    test('只向 AI 路径发送密钥：ASR、TTS 与其它请求一律不带', () async {
+      CustomAiConfigStore.debugSetCurrent(
+        const CustomAiConfig(
+          baseUrl: 'https://api.deepseek.com',
+          apiKey: 'sk-secret',
+          model: 'deepseek-chat',
+        ),
+      );
+      final adapter = _RecordingAdapter();
+      final dio = _dioWithInterceptor(adapter);
+
+      const nonAiPaths = [
+        '/api/v1/evaluate-listen-repeat',
+        '/api/v1/evaluate-review-basic',
+        '/api/v1/evaluate-review-basic-transcript',
+        '/api/v1/evaluate-review/realtime-session',
+        '/api/v1/evaluate-listen-repeat/realtime-session',
+        '/api/v1/speak-word',
+        '/api/v1/speak-sentence',
+        '/v1/audio/speech',
+        '/api/v2/speech/transcribe',
+        '/api/v2/user-audio/submit-transcription',
+        '/api/entitlements',
+        '/api/v1/me',
+      ];
+      for (final path in nonAiPaths) {
+        await dio.post<Object?>(path, data: {});
+        expect(
+          adapter.headers.last.containsKey(kCustomAiApiKeyHeader),
+          isFalse,
+          reason: '$path 不得携带用户 API Key',
+        );
+        expect(
+          adapter.headers.last.containsKey(kCustomAiBaseUrlHeader),
+          isFalse,
+          reason: '$path 不得携带自定义 Base URL',
+        );
+        expect(
+          adapter.headers.last.containsKey(kCustomAiModelHeader),
+          isFalse,
+          reason: '$path 不得携带自定义模型',
+        );
+      }
+
+      const aiPaths = [
+        '/api/v1/stream/translate',
+        '/api/v1/stream/analyze',
+        '/api/v1/stream/sense-groups',
+        '/api/v1/stream/chat/sentence',
+        '/api/v1/stream/lookup-word',
+        '/api/v1/stream/lookup-phrase',
+        '/api/v1/stream/evaluate-review-transcript',
+        '/api/v1/stream/connectivity-test',
+        '/api/v1/dictionary/de_zh?word=Hund',
+      ];
+      for (final path in aiPaths) {
+        await dio.post<Object?>(path, data: {});
+        expect(
+          adapter.headers.last[kCustomAiApiKeyHeader],
+          'sk-secret',
+          reason: '$path 应携带自定义密钥',
+        );
+        expect(adapter.headers.last[kCustomAiModelHeader], 'deepseek-chat');
+      }
+    });
+
+    test('已显式带自定义头时不覆盖调用方选择', () async {
+      CustomAiConfigStore.debugSetCurrent(
+        const CustomAiConfig(
+          baseUrl: 'https://saved.example.com',
+          apiKey: 'sk-saved',
+          model: 'saved-model',
+        ),
+      );
+      final adapter = _RecordingAdapter();
+      final dio = _dioWithInterceptor(adapter);
+
+      await dio.post<Object?>(
+        '/api/v1/stream/connectivity-test',
+        data: {},
+        options: Options(
+          headers: {
+            kCustomAiBaseUrlHeader: 'https://test.example.com',
+            kCustomAiApiKeyHeader: 'sk-test',
+            kCustomAiModelHeader: 'test-model',
+          },
+        ),
+      );
+      expect(
+        adapter.headers.last[kCustomAiBaseUrlHeader],
+        'https://test.example.com',
+      );
+      expect(adapter.headers.last[kCustomAiApiKeyHeader], 'sk-test');
+      expect(adapter.headers.last[kCustomAiModelHeader], 'test-model');
+    });
+
+    test('isAiRequestPath 精确匹配前缀，不误伤 evaluate-* 与 realtime', () {
+      expect(
+        CustomAiHeadersInterceptor.isAiRequestPath('/api/v1/stream/translate'),
+        isTrue,
+      );
+      expect(
+        CustomAiHeadersInterceptor.isAiRequestPath(
+          '/api/v1/dictionary/de_zh?word=Hund',
+        ),
+        isTrue,
+      );
+      expect(
+        CustomAiHeadersInterceptor.isAiRequestPath(
+          '/api/v1/evaluate-review-basic',
+        ),
+        isFalse,
+      );
+      expect(
+        CustomAiHeadersInterceptor.isAiRequestPath(
+          '/api/v1/evaluate-listen-repeat',
+        ),
+        isFalse,
+      );
+      expect(
+        CustomAiHeadersInterceptor.isAiRequestPath(
+          '/api/v1/stream/../evaluate-review-basic',
+        ),
+        isFalse,
+      );
     });
 
     test('未配置时不附带自定义模型头', () async {

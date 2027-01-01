@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/app_logger.dart';
+import '../services/custom_ai_error.dart';
 
 import '../database/daos/sentence_ai_cache_dao.dart';
 import '../database/providers.dart';
@@ -383,6 +384,14 @@ class SentenceAiNotifier {
           }
           await pending.addError(e, stackTrace);
           return;
+        } on CustomAiRequestException catch (e, stackTrace) {
+          // 自定义 AI 的配置/上游错误明确失败，不重试、不回落默认模型。
+          if (pending.cancelToken.isCancelled) {
+            await pending.close();
+            return;
+          }
+          await pending.addError(e, stackTrace);
+          return;
         } catch (e, stackTrace) {
           if (pending.cancelToken.isCancelled) {
             await pending.close();
@@ -545,6 +554,14 @@ class SentenceAiNotifier {
           }
           await pending.addError(e, stackTrace);
           return;
+        } on CustomAiRequestException catch (e, stackTrace) {
+          // 自定义 AI 的配置/上游错误明确失败，不重试、不回落默认模型。
+          if (pending.cancelToken.isCancelled) {
+            await pending.close();
+            return;
+          }
+          await pending.addError(e, stackTrace);
+          return;
         } catch (e, stackTrace) {
           if (pending.cancelToken.isCancelled) {
             await pending.close();
@@ -703,6 +720,14 @@ class SentenceAiNotifier {
           if (attempt < 2) {
             AppLogger.log('SenseGroup', '意群 L3 失败，重试一次: $e');
             continue;
+          }
+          await pending.addError(e, stackTrace);
+          return;
+        } on CustomAiRequestException catch (e, stackTrace) {
+          // 自定义 AI 的配置/上游错误明确失败，不重试、不回落默认模型。
+          if (pending.cancelToken.isCancelled) {
+            await pending.close();
+            return;
           }
           await pending.addError(e, stackTrace);
           return;

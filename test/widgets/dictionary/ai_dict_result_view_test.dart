@@ -3,6 +3,7 @@ import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
 import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 import 'package:echo_loop/models/dictionary/dictionary_lookup_result.dart';
 import 'package:echo_loop/providers/dictionary/lookup_controller.dart';
+import 'package:echo_loop/services/custom_ai_error.dart';
 import 'package:echo_loop/widgets/common/shimmer_placeholder.dart';
 import 'package:echo_loop/widgets/dictionary/ai_dict_result_view.dart';
 import 'package:flutter/material.dart';
@@ -555,10 +556,30 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
+  testWidgets('自定义 AI 失败时直接展示网关返回的具体原因', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        view(
+          const LookupError(
+            CustomAiRequestException(
+              code: 'custom_ai_upstream_auth',
+              message: '自定义 AI 鉴权失败：HTTP 401',
+              statusCode: 502,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('自定义 AI 鉴权失败：HTTP 401'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
   testWidgets('词组过长显示提示且无重试按钮', (tester) async {
     await tester.pumpWidget(_wrap(view(const LookupPhraseTooLong())));
     expect(
-      find.text('The selected text is too long to look up. Try a shorter selection.'),
+      find.text(
+        'The selected text is too long to look up. Try a shorter selection.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Retry'), findsNothing);
@@ -646,9 +667,7 @@ void main() {
       etymology: '',
       learnerTips: const [],
     );
-    await tester.pumpWidget(
-      _wrap(view(LookupLoaded(AiDictResult(entry)))),
-    );
+    await tester.pumpWidget(_wrap(view(LookupLoaded(AiDictResult(entry)))));
     expect(
       find.text(
         'Definite article by case: Nom. die · Akk. die · Dat. der · Gen. der',

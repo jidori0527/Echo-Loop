@@ -11,6 +11,7 @@ import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
 import 'package:echo_loop/models/retell_review_evaluation.dart';
 import 'package:echo_loop/providers/retell_review_evaluation_provider.dart';
 import 'package:echo_loop/services/listen_repeat_rating_transcriber.dart';
+import 'package:echo_loop/services/custom_ai_error.dart';
 import 'package:echo_loop/services/listen_repeat_transcription_client.dart';
 import 'package:echo_loop/services/retell_review_audio_preparer.dart';
 import 'package:echo_loop/services/sentence_ai_api_client.dart';
@@ -328,6 +329,36 @@ void main() {
 
     expect(st(c).errorCode, 'request_failed');
     expect(divergenceContexts, isEmpty);
+  });
+
+  test('自定义 AI 明确拒绝：保存可展示的具体错误文案', () async {
+    final api = _ScriptApi(
+      () => Stream.error(
+        const CustomAiRequestException(
+          code: 'custom_ai_upstream_auth',
+          message: '自定义 AI 上游鉴权失败：HTTP 401，请检查 API Key',
+          statusCode: 502,
+        ),
+      ),
+    );
+    final c = await make(api);
+    await evaluate(c);
+
+    expect(st(c).phase, RetellReviewEvaluationPhase.failed);
+    expect(st(c).errorCode, 'request_failed');
+    expect(st(c).errorMessage, '自定义 AI 上游鉴权失败：HTTP 401，请检查 API Key');
+  });
+
+  test('流内错误帧文案透传到 errorMessage', () async {
+    final api = _ScriptApi(
+      () => Stream.error(const RetellReviewStreamException('自定义 AI 返回内容无法解析')),
+    );
+    final c = await make(api);
+    await evaluate(c);
+
+    expect(st(c).phase, RetellReviewEvaluationPhase.failed);
+    expect(st(c).errorCode, 'stream_failed');
+    expect(st(c).errorMessage, '自定义 AI 返回内容无法解析');
   });
 
   test('云端识别：复用录音评分的同一份转录，不转码、不上传音频，也不重复识别', () async {

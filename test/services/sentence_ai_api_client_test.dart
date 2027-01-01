@@ -11,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:echo_loop/models/dictionary/dictionary_entry.dart';
 import 'package:echo_loop/models/retell_review_evaluation.dart';
 import 'package:echo_loop/services/ai_http_client_adapter.dart';
+import 'package:echo_loop/services/custom_ai_error.dart';
+import 'package:echo_loop/services/custom_ai_runtime.dart';
 import 'package:echo_loop/services/dictionary/dictionary_source.dart';
 import 'package:echo_loop/services/sentence_ai_api_client.dart';
 
@@ -25,6 +27,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    CustomAiRuntimeStore.debugReset();
     mockDio = MockDio();
     streamLogs = <String>[];
     client = SentenceAiApiClient.withDio(
@@ -698,26 +701,31 @@ void main() {
       },
     );
 
-    test('400 + 长度超限（无 code，仅 error 文案）→ DictionaryPhraseTooLongException', () async {
-      when(
-        () => mockDio.post<ResponseBody>(
-          '/api/v1/stream/lookup-phrase',
-          data: any(named: 'data'),
-          options: any(named: 'options'),
-          cancelToken: any(named: 'cancelToken'),
-        ),
-      ).thenAnswer(
-        (_) async => ndjsonResponse(
-          jsonEncode({'error': 'Query exceeds maximum length of 100 characters'}),
-          status: 400,
-        ),
-      );
+    test(
+      '400 + 长度超限（无 code，仅 error 文案）→ DictionaryPhraseTooLongException',
+      () async {
+        when(
+          () => mockDio.post<ResponseBody>(
+            '/api/v1/stream/lookup-phrase',
+            data: any(named: 'data'),
+            options: any(named: 'options'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        ).thenAnswer(
+          (_) async => ndjsonResponse(
+            jsonEncode({
+              'error': 'Query exceeds maximum length of 100 characters',
+            }),
+            status: 400,
+          ),
+        );
 
-      await expectLater(
-        client.lookupPhraseStream('a b c', accessToken: 'tok').toList(),
-        throwsA(isA<DictionaryPhraseTooLongException>()),
-      );
-    });
+        await expectLater(
+          client.lookupPhraseStream('a b c', accessToken: 'tok').toList(),
+          throwsA(isA<DictionaryPhraseTooLongException>()),
+        );
+      },
+    );
 
     test('401 → DictionaryAuthRequiredException', () async {
       when(
@@ -1207,6 +1215,174 @@ void main() {
         isFalse,
       );
       expect(dio.httpClientAdapter, isNot(isA<Http2Adapter>()));
+    });
+  });
+
+  group('自定义 AI 错误与 meta 帧', () {
+    Response<ResponseBody> ndjsonResponse(String body, {int status = 200}) {
+      final bytes = Uint8List.fromList(utf8.encode(body));
+      return Response(
+        data: ResponseBody(Stream<Uint8List>.fromIterable([bytes]), status),
+        statusCode: status,
+        requestOptions: RequestOptions(
+          path: '/api/v1/stream/translate',
+          method: 'POST',
+        ),
+      );
+    }
+
+    test('非 200 的 custom_ai_* 错误抛 CustomAiRequestException 且保留文案', () async {
+      when(
+        () => mockDio.post<ResponseBody>(
+          '/api/v1/stream/translate',
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => ndjsonResponse(
+          jsonEncode({
+            'error': '自定义 AI 配置无效：缺少模型名称',
+            'code': 'custom_ai_invalid_config',
+          }),
+          status: 400,
+        ),
+      );
+
+      await expectLater(
+        client.translateStream('test', accessToken: 'tok').toList(),
+        throwsA(
+          isA<CustomAiRequestException>()
+              .having((e) => e.code, 'code', 'custom_ai_invalid_config')
+              .having((e) => e.statusCode, 'statusCode', 400)
+              .having((e) => e.message, 'message', '自定义 AI 配置无效：缺少模型名称'),
+        ),
+      );
+    });
+
+    test('词典流非 200 的 custom_ai_* 错误不被当成词组过长或未收录', () async {
+      when(
+        () => mockDio.post<ResponseBody>(
+          '/api/v1/stream/lookup-word',
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => ndjsonResponse(
+          jsonEncode({
+            'error': '自定义 AI 上游鉴权失败：HTTP 401',
+            'code': 'custom_ai_upstream_auth',
+          }),
+          status: 502,
+        ),
+      );
+
+      await expectLater(
+        client.lookupWordStream('Hund', accessToken: 'tok').toList(),
+        throwsA(
+          isA<CustomAiRequestException>()
+              .having((e) => e.code, 'code', 'custom_ai_upstream_auth')
+              .having((e) => e.message, 'message', contains('HTTP 401')),
+        ),
+      );
+    });
+
+    test('复述评测流非 200 的 custom_ai_* 错误保留 code 与文案', () async {
+      when(
+        () => mockDio.post<ResponseBody>(
+          '/api/v1/stream/evaluate-review-transcript',
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => ndjsonResponse(
+          jsonEncode({
+            'error': '自定义 AI 上游连接失败',
+            'code': 'custom_ai_upstream_connection',
+          }),
+          status: 502,
+        ),
+      );
+
+      await expectLater(
+        client
+            .evaluateReviewTranscriptStream(
+              transcript: 'Der Hund bellt.',
+              originalText: 'Der Hund bellt.',
+              targetLanguage: 'zh',
+              accessToken: 'tok',
+            )
+            .toList(),
+        throwsA(
+          isA<CustomAiRequestException>()
+              .having((e) => e.code, 'code', 'custom_ai_upstream_connection')
+              .having((e) => e.message, 'message', '自定义 AI 上游连接失败'),
+        ),
+      );
+    });
+
+    test('200 的 meta.ai 帧记录配置模型与实际模型，业务帧照常累积', () async {
+      when(
+        () => mockDio.post<ResponseBody>(
+          '/api/v1/stream/translate',
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => ndjsonResponse(
+          '${jsonEncode({
+            'meta': {
+              'ai': {'configuredModel': 'deepseek-chat', 'actualModel': 'deepseek-v3.2', 'provider': 'custom', 'cacheHit': false},
+            },
+          })}\n'
+          '${jsonEncode({
+            'ops': [
+              {
+                'p': ['translation'],
+                'v': 'Hallo',
+              },
+            ],
+          })}\n'
+          '${jsonEncode({'done': true})}\n',
+        ),
+      );
+
+      final frames = await client
+          .translateStream('test', accessToken: 'tok')
+          .toList();
+      expect(frames.last.translation.translation, 'Hallo');
+      expect(frames.last.isFinal, isTrue);
+      expect(CustomAiRuntimeStore.last?.configuredModel, 'deepseek-chat');
+      expect(CustomAiRuntimeStore.last?.actualModel, 'deepseek-v3.2');
+      expect(CustomAiRuntimeStore.last?.provider, 'custom');
+    });
+
+    test('流内 __error 文案透传到领域异常，便于 UI 明确展示', () async {
+      when(
+        () => mockDio.post<ResponseBody>(
+          '/api/v1/stream/analyze',
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async =>
+            ndjsonResponse('${jsonEncode({'__error': '自定义 AI 上游超时'})}\n'),
+      );
+
+      await expectLater(
+        client.analyzeStream('test', accessToken: 'tok').toList(),
+        throwsA(
+          isA<SentenceAnalysisStreamException>().having(
+            (e) => e.message,
+            'message',
+            '自定义 AI 上游超时',
+          ),
+        ),
+      );
     });
   });
 }

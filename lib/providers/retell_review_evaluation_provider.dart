@@ -12,6 +12,7 @@ import '../features/subscription/providers/subscription_controller.dart';
 import '../models/retell_review_evaluation.dart';
 import '../models/retell_review_sample.dart';
 import '../services/app_logger.dart';
+import '../services/custom_ai_error.dart';
 import '../services/listen_repeat_rating_transcriber.dart';
 import '../services/listen_repeat_transcription_client.dart';
 import '../services/retell_review_audio_preparer.dart';
@@ -32,6 +33,9 @@ class RetellReviewEvaluationState {
   final RetellReviewEvaluationPhase phase;
   final RetellReviewEvaluation? evaluation;
   final String? errorCode;
+
+  /// 失败时的具体原因（如自定义 AI 上游返回的错误说明），优先于通用文案展示。
+  final String? errorMessage;
   final AiQuotaRejectionReason quotaReason;
   final AiQuotaRejection? quotaRejection;
 
@@ -40,6 +44,7 @@ class RetellReviewEvaluationState {
     this.phase = RetellReviewEvaluationPhase.idle,
     this.evaluation,
     this.errorCode,
+    this.errorMessage,
     this.quotaReason = AiQuotaRejectionReason.exhausted,
     this.quotaRejection,
   });
@@ -157,8 +162,20 @@ class RetellReviewEvaluationController
       if (!receivedFinalFrame && _isCurrent(generation, attemptKey)) {
         throw const RetellReviewStreamException();
       }
-    } on RetellReviewStreamException {
-      _setFailure(generation, attemptKey, 'stream_failed');
+    } on RetellReviewStreamException catch (error) {
+      _setFailure(
+        generation,
+        attemptKey,
+        'stream_failed',
+        errorMessage: error.message,
+      );
+    } on CustomAiRequestException catch (error) {
+      _setFailure(
+        generation,
+        attemptKey,
+        'request_failed',
+        errorMessage: error.message,
+      );
     } on ListenRepeatTranscriptionException catch (error) {
       _setFailure(
         generation,
@@ -203,7 +220,12 @@ class RetellReviewEvaluationController
         '评估失败: error=$error stack=$stackTrace '
             'baseUrl=${runtimeEndpointRouter.apiBaseUrl}',
       );
-      _setFailure(generation, attemptKey, 'request_failed');
+      _setFailure(
+        generation,
+        attemptKey,
+        'request_failed',
+        errorMessage: aiErrorMessage(error),
+      );
     } finally {
       if (identical(_cancelToken, cancelToken)) _cancelToken = null;
     }
@@ -262,12 +284,14 @@ class RetellReviewEvaluationController
     String errorCode, {
     AiQuotaRejectionReason quotaReason = AiQuotaRejectionReason.exhausted,
     AiQuotaRejection? quotaRejection,
+    String? errorMessage,
   }) {
     if (!_isCurrent(generation, attemptKey)) return;
     state = RetellReviewEvaluationState(
       attemptKey: attemptKey,
       phase: RetellReviewEvaluationPhase.failed,
       errorCode: errorCode,
+      errorMessage: errorMessage,
       quotaReason: quotaReason,
       quotaRejection: quotaRejection,
     );

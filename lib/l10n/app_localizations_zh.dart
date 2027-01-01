@@ -6251,6 +6251,59 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customAiSaveAndSwitch => '保存并切换';
 
   @override
+  String get customAiDefaultProfile => '内置默认模型';
+
+  @override
+  String get customAiDefaultProfileHint => '使用自建默认模型，不发送自定义 API Key';
+
+  @override
+  String get customAiUsingDefault => '当前使用内置默认模型';
+
+  @override
+  String get customAiSwitchedDefault => '已切回内置默认模型';
+
+  @override
+  String get customAiTestConnection => '测试连通';
+
+  @override
+  String get customAiTesting => '测试中…';
+
+  @override
+  String customAiTestSuccess(int ms) {
+    return '连接成功（$ms ms）';
+  }
+
+  @override
+  String get customAiConfiguredModel => '配置模型';
+
+  @override
+  String get customAiActualModel => '实际返回模型';
+
+  @override
+  String get customAiActualModelUnknown => '端点未返回模型名';
+
+  @override
+  String get customAiActualModelDifferent => '与配置不同';
+
+  @override
+  String customAiLastActualModel(String model) {
+    return '最近实际返回：$model';
+  }
+
+  @override
+  String get customAiNoActualModelYet => '尚未收到实际模型回报';
+
+  @override
+  String customAiConnectivityFailed(String message) {
+    return '连通测试失败：$message';
+  }
+
+  @override
+  String customAiRequestFailed(String message) {
+    return '自定义 AI 请求失败：$message';
+  }
+
+  @override
   String get settingsDefaultModel => '默认模型';
 
   @override

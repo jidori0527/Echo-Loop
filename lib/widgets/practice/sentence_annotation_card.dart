@@ -14,6 +14,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/subtitle_text_prefs_provider.dart';
 import '../../providers/sentence_ai_provider.dart';
 import '../../services/app_logger.dart';
+import '../../services/custom_ai_error.dart';
 import '../../models/sense_group_result.dart';
 import '../../models/word_highlight_binding.dart';
 import '../../models/sentence_ai_result.dart';
@@ -690,10 +691,11 @@ class SentenceAnnotationCardState
           'SentenceAnnotation',
           '翻译请求失败: source=$source error=$error',
         );
-        if (!automatic) {
+        final detail = aiErrorMessage(error);
+        if (!automatic || detail != null) {
           showMessageToast(
             context,
-            AppLocalizations.of(context)!.aiTranslationFailed,
+            detail ?? AppLocalizations.of(context)!.aiTranslationFailed,
           );
         }
       }
@@ -843,10 +845,11 @@ class SentenceAnnotationCardState
           'SentenceAnnotation',
           '解析请求失败: source=$source error=$error',
         );
-        if (!automatic) {
+        final detail = aiErrorMessage(error);
+        if (!automatic || detail != null) {
           showMessageToast(
             context,
-            AppLocalizations.of(context)!.aiAnalysisFailed,
+            detail ?? AppLocalizations.of(context)!.aiAnalysisFailed,
           );
         }
       }

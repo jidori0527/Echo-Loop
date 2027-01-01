@@ -12,6 +12,8 @@
 /// 枚举型字段一律可空（null = 未到达/无法识别），字符串型缺省为空串。
 library;
 
+import 'ai_error_message.dart';
+
 String _stringValue(Object? value) => value is String ? value : '';
 
 List<T> _objectList<T>(
@@ -181,8 +183,9 @@ RetellReviewCorrectionType? _correctionTypeValue(Object? value) =>
       'cohesion' => RetellReviewCorrectionType.cohesion,
       'gender' => RetellReviewCorrectionType.gender,
       'nounCase' || 'case' => RetellReviewCorrectionType.nounCase,
-      'wordOrder' || 'word_order' || 'wordorder' =>
-        RetellReviewCorrectionType.wordOrder,
+      'wordOrder' ||
+      'word_order' ||
+      'wordorder' => RetellReviewCorrectionType.wordOrder,
       'preposition' => RetellReviewCorrectionType.preposition,
       _ => null,
     };
@@ -285,6 +288,12 @@ class RetellReviewStreamFrame {
 }
 
 /// 评估接口返回损坏或未正常结束时抛出的领域异常。
-class RetellReviewStreamException implements Exception {
-  const RetellReviewStreamException();
+class RetellReviewStreamException implements Exception, AiErrorMessage {
+  const RetellReviewStreamException([this.message]);
+
+  @override
+  final String? message;
+
+  @override
+  String toString() => message ?? 'RetellReviewStreamException';
 }

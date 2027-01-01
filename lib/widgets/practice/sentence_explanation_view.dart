@@ -44,6 +44,7 @@ import '../../providers/saved_sense_group_provider.dart';
 import '../../providers/sense_group_playback_speed_provider.dart';
 import '../../providers/sense_group_range_playback_provider.dart';
 import '../../services/app_logger.dart';
+import '../../services/custom_ai_error.dart';
 import '../app_toast.dart';
 import '../../services/dictionary/ai_dictionary_source.dart';
 import '../../theme/app_theme.dart';
@@ -695,7 +696,9 @@ class _SentenceExplanationViewState
               final l10n = AppLocalizations.of(context);
               showMessageToast(
                 context,
-                l10n?.senseGroupLoadFailed ?? 'Chunking failed, please retry',
+                aiErrorMessage(e) ??
+                    l10n?.senseGroupLoadFailed ??
+                    'Chunking failed, please retry',
               );
             }
           },

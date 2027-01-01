@@ -6596,6 +6596,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customAiSaveAndSwitch => 'Save & switch';
 
   @override
+  String get customAiDefaultProfile => 'Built-in default model';
+
+  @override
+  String get customAiDefaultProfileHint =>
+      'Use the built-in default model; no custom API key is sent';
+
+  @override
+  String get customAiUsingDefault => 'Using built-in default model';
+
+  @override
+  String get customAiSwitchedDefault =>
+      'Switched back to the built-in default model';
+
+  @override
+  String get customAiTestConnection => 'Test connection';
+
+  @override
+  String get customAiTesting => 'Testing…';
+
+  @override
+  String customAiTestSuccess(int ms) {
+    return 'Connected ($ms ms)';
+  }
+
+  @override
+  String get customAiConfiguredModel => 'Configured model';
+
+  @override
+  String get customAiActualModel => 'Actual returned model';
+
+  @override
+  String get customAiActualModelUnknown =>
+      'Endpoint did not return a model name';
+
+  @override
+  String get customAiActualModelDifferent => 'differs from configured';
+
+  @override
+  String customAiLastActualModel(String model) {
+    return 'Last actual model: $model';
+  }
+
+  @override
+  String get customAiNoActualModelYet => 'No actual model reported yet';
+
+  @override
+  String customAiConnectivityFailed(String message) {
+    return 'Connection test failed: $message';
+  }
+
+  @override
+  String customAiRequestFailed(String message) {
+    return 'Custom AI request failed: $message';
+  }
+
+  @override
   String get settingsDefaultModel => 'Default model';
 
   @override

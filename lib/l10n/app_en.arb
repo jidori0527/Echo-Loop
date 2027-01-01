@@ -1908,7 +1908,7 @@
   "editSubtitles": "Edit subtitles",
   "editWord": "Edit word",
   "embeddedSubtitleExtractFailed": "Subtitle extraction failed: {error}",
-  "embeddedSubtitleNoTextTrack": "No convertible text subtitle track found (it may be image-based)",
+  "embeddedSubtitleNoTextTrack": "No convertible text subtitle track found (forced and image-based subtitles are skipped)",
   "emptyCollection": "This collection has no content yet",
   "enableAutoScroll": "Enable auto-scroll",
   "enrollFailed": "Failed to add, please check your network and retry",

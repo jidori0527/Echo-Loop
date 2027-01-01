@@ -1,8 +1,13 @@
 /// 整句听写判分：把用户输入与原句按单词对齐。
+///
+/// 词法与比较规则统一来自 `utils/dictation_comparison.dart`，与听写训练
+/// （`compareDictation`）共用同一套大小写、变音、数字、NFC 与地区规则。
 library;
 
 import 'dart:math' as math;
 
+import '../../../models/german_region.dart';
+import '../../../utils/dictation_comparison.dart';
 import 'dictation_word.dart';
 
 /// 整句听写的判分结果。
@@ -37,12 +42,21 @@ class DictationGrade {
 }
 
 /// 按最长公共子序列对齐两侧单词：保留语序，漏写一个词不会让后面全部判错。
+///
+/// 默认使用德语正字法严格模式：区分名词大小写（Haus/haus）、变音符号、
+/// 数字分隔符（1,5≠15、3,50≠350）与 NFC 组合字符；瑞士地区按 ss 等价 ß。
 DictationGrade gradeDictation({
   required String reference,
   required String input,
+  GermanRegion region = GermanRegion.germany,
+  DictationCheckMode mode = DictationCheckMode.standard,
 }) {
-  final referenceWords = tokenizeDictationWords(reference);
-  final inputWords = tokenizeDictationWords(input);
+  final referenceWords = tokenizeDictationWords(
+    reference,
+    region: region,
+    mode: mode,
+  );
+  final inputWords = tokenizeDictationWords(input, region: region, mode: mode);
   final rows = referenceWords.length;
   final columns = inputWords.length;
   bool isSame(int i, int j) =>

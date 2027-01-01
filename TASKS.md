@@ -4,6 +4,9 @@
 
 ## 已完成
 
+- [x] 德语学习修复：内嵌字幕自动提取与手动提取统一识别 `de/deu/ger/de-AT/de-CH` 并优先德语，跳过强制字幕与图片字幕；自动提取没有德语轨时不再套用英语或未标注字幕，保留已有字幕、手选语言与 AI 转录；听写输入统一改为德语原生键盘（提示德语 locale、支持 ä/ö/ü/ß、关闭联想纠错，macOS 聚焦切到德语布局、失焦恢复）；新版听写判分统一为严格德语正字法，区分名词大小写 Haus/haus、数字小数逗号 1,5≠15 / 3,50≠350、NFC 组合字符与变音，保留变音提示与错词删除线反馈，瑞士地区支持 ss/ß 并保留地区设置；停用词只保留德语，Not/Still/also/Most/Mine 等英语词不再被误吞。**完成时间**：2027-01-02 00:42
+  - 验证：`flutter gen-l10n` 重新生成并同步 en/zh/th 三语言文案；相关测试 489 项全部通过（`--concurrency=2`，含新增回归）；`flutter analyze` 无错误、改动文件无新增告警；`dart format` 完成。macOS 输入法 Swift 改动与 `integration_test/embedded_subtitle_import_test.dart` 未在本机运行（需 macOS / 设备与 ffmpeg 环境）。
+
 - [x] 听写相关命名整理（不改行为，仅两处文案调整）：“空”只指挖空（未作答改为 `isUnanswered`），用户填写内容统一称 input；听写会话参数改为 `itemId`；盲听与听写共用的逐句流程由 `BlindPracticeFlow*` 改名为 `SentencePracticeFlow*`；难句补练中文模式标题改为“练习模式”，选词听写英文改为 Word Bank Dictation。**完成时间**：2026-12-31 23:10
   - 验证：静态分析无错误，听写、逐句练习相关测试 546 项通过、9 项跳过；未运行 macOS 集成测试与 maestro 流程，未在真机验收。
 

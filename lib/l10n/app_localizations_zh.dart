@@ -1541,7 +1541,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get embeddedSubtitleNoTextTrack => '视频里没有可转换的文字字幕（可能是图片字幕）';
+  String get embeddedSubtitleNoTextTrack => '没有可转换的文字字幕（强制字幕与图片字幕已跳过）';
 
   @override
   String get emptyCollection => '合集暂无内容';

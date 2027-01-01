@@ -80,7 +80,7 @@ void main() {
       });
 
       test('单词句 + 该词是停用词 → 不收录', () {
-        final sentences = _makeSentences(['the']);
+        final sentences = _makeSentences(['der']);
         final result = extractKeywords(sentences, random: Random(1));
         expect(result, isEmpty);
       });
@@ -100,7 +100,7 @@ void main() {
         final sentences = _makeSentences([
           '',
           'a',
-          'the the the the the', // 全停用词
+          'der der der der der', // 全停用词
           'Hello world.',
           'You may take notes while you are listening.',
           'Understanding complex algorithms requires extensive practice with mathematical foundations and theoretical knowledge.',
@@ -238,11 +238,11 @@ void main() {
         expect(count, inInclusiveRange(10, 16));
       });
 
-      test('真实英文句高比例靠停用词补足，可见词数贴近总词×ratio', () {
-        // 模拟 UI 中实际场景：句子停用词较多，旧算法会被候选词数 clamp 住。
+      test('真实德语句高比例靠停用词补足，可见词数贴近总词×ratio', () {
+        // 模拟 UI 中实际场景：句子功能词较多，旧算法会被候选词数 clamp 住。
         final sentences = _makeSentences([
-          'You may take notes while you are listening.', // 8 词，候选 3
-          'You will hear the passage only once.', // 7 词，候选 2
+          'Der Mann ist in der Schule und lernt', // 8 词，候选 3
+          'Sie ist heute mit dem Bus gefahren', // 7 词，候选 3
         ]);
         final result = extractKeywords(
           sentences,
@@ -258,7 +258,7 @@ void main() {
     group('停用词过滤', () {
       test('停用词不会被选为关键词', () {
         final sentences = _makeSentences([
-          'The beautiful sunset was absolutely wonderful',
+          'Der schöne Sonnenuntergang war absolut wunderbar',
         ]);
         for (var seed = 0; seed < 100; seed++) {
           final result = extractKeywords(
@@ -280,13 +280,13 @@ void main() {
       });
 
       test('仅含停用词的句子不产生关键词', () {
-        final sentences = _makeSentences(['The and with from they were']);
+        final sentences = _makeSentences(['Der und mit von sie war']);
         final result = extractKeywords(sentences, random: Random(42));
         expect(result, isEmpty);
       });
 
       test('带标点的停用词也能正确过滤', () {
-        final sentences = _makeSentences(['The, beautiful through. wonderful']);
+        final sentences = _makeSentences(['Der, schöne durch. wunderbar']);
         for (var seed = 0; seed < 50; seed++) {
           final result = extractKeywords(
             sentences,
@@ -307,9 +307,9 @@ void main() {
       });
 
       test('候选不够时用停用词补足，达到总词数 × ratio', () {
-        // 12 个词：6 个停用词 (The/and/but/or/yet/also) + 6 个内容词
+        // 12 个词：6 个德语停用词 (Der/und/aber/oder/doch/auch) + 6 个内容词
         final sentences = _makeSentences([
-          'The beautiful and wonderful but magnificent or spectacular yet incredible also extraordinary',
+          'Der schöne und wunderbare aber großartige oder spektakuläre doch unglaubliche auch außergewöhnliche',
         ]);
         final result = extractKeywords(
           sentences,

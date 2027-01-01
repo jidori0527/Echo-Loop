@@ -4,6 +4,9 @@ import 'package:echo_loop/features/dictation/domain/dictation_attempt.dart';
 import 'package:echo_loop/features/dictation/domain/dictation_grader.dart';
 import 'package:echo_loop/features/dictation/domain/dictation_word.dart';
 import 'package:echo_loop/features/dictation/domain/sentence_practice_mode.dart';
+import 'package:echo_loop/models/german_region.dart';
+import 'package:echo_loop/utils/dictation_comparison.dart';
+import 'package:echo_loop/utils/stopwords.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -44,6 +47,23 @@ void main() {
       ]);
     });
 
+    test('数字小数逗号不与拼接后的整数等价，千分位仍归一', () {
+      expect(normalized('1,5 Liter'), ['1,5', 'liter']);
+      expect(normalized('3,50 Euro'), ['3,50', 'euro']);
+      expect(normalized('Die Rente beträgt 1.000 Euro'), [
+        'die',
+        'rente',
+        'beträgt',
+        '1000',
+        'euro',
+      ]);
+    });
+
+    test('组合变音符经 NFC 归一后与预组字符一致', () {
+      expect(normalized('Gru\u0308\u00dfe'), normalized('Grüße'));
+      expect(normalized('Cafe\u0301'), normalized('Café'));
+    });
+
     test('句末单个字母不吞掉下一句', () {
       expect(normalized('So do I. Then we left.'), [
         'so',
@@ -56,15 +76,98 @@ void main() {
     });
   });
 
-  group('整句听写判分', () {
+  group('整句听写判分（统一新版判分）', () {
     test('漏写一个词只影响该词', () {
       final grade = gradeDictation(
         reference: 'I went to the market.',
-        input: 'i went the market',
+        input: 'I went the market',
       );
       expect(grade.matchedReferenceIndexes, {0, 1, 3, 4});
       expect(grade.matchedInputIndexes, {0, 1, 2, 3});
       expect(grade.isPerfect, isFalse);
+    });
+
+    test('严格模式区分名词大小写 Haus/haus，宽松模式忽略大小写', () {
+      final strict = gradeDictation(
+        reference: 'Das Haus ist groß.',
+        input: 'Das haus ist groß.',
+      );
+      expect(strict.matchedReferenceIndexes, {0, 2, 3});
+      expect(strict.isPerfect, isFalse);
+
+      final lenient = gradeDictation(
+        reference: 'Das Haus ist groß.',
+        input: 'Das haus ist groß.',
+        mode: DictationCheckMode.lenient,
+      );
+      expect(lenient.isPerfect, isTrue);
+    });
+
+    test('数字 1,5≠15、3,50≠350 且千分位 1,000 等价 1000', () {
+      final decimal = gradeDictation(
+        reference: 'Das kostet 1,5 Euro.',
+        input: 'Das kostet 15 Euro.',
+      );
+      expect(decimal.isPerfect, isFalse);
+      expect(decimal.matchedReferenceIndexes, {0, 1, 3});
+
+      final trailingZero = gradeDictation(
+        reference: 'Das kostet 3,50 Euro.',
+        input: 'Das kostet 350 Euro.',
+      );
+      expect(trailingZero.isPerfect, isFalse);
+
+      final thousands = gradeDictation(
+        reference: 'Das kostet 1.000 Euro.',
+        input: 'Das kostet 1000 Euro.',
+      );
+      expect(thousands.isPerfect, isTrue);
+    });
+
+    test('NFC 组合字符与预组字符判为相同', () {
+      final grade = gradeDictation(
+        reference: 'Die Grüße sind schön.',
+        input: 'Die Gru\u0308\u00dfe sind scho\u0308n.',
+      );
+      expect(grade.isPerfect, isTrue);
+    });
+
+    test('严格模式区分变音符，反馈保留错词信息', () {
+      final grade = gradeDictation(
+        reference: 'Wir fahren nach München.',
+        input: 'Wir fahren nach Muenchen.',
+      );
+      expect(grade.isPerfect, isFalse);
+      expect(grade.matchedReferenceIndexes, {0, 1, 2});
+      expect(grade.matchedInputIndexes, {0, 1, 2});
+      final result = compareDictation(
+        'Wir fahren nach München.',
+        'Wir fahren nach Muenchen.',
+        mode: DictationCheckMode.standard,
+      );
+      expect(
+        result.wrongPairs.map((pair) => pair.expected),
+        contains('München'),
+      );
+      expect(result.umlautWords, contains('München'));
+    });
+
+    test('瑞士地区 strict 允许 ss 替代 ß，德国不允许', () {
+      final swiss = gradeDictation(
+        reference: 'Die Straße ist lang.',
+        input: 'Die Strasse ist lang.',
+        region: GermanRegion.switzerland,
+        mode: DictationCheckMode.standard,
+      );
+      expect(swiss.isPerfect, isTrue);
+
+      final germany = gradeDictation(
+        reference: 'Die Straße ist lang.',
+        input: 'Die Strasse ist lang.',
+        region: GermanRegion.germany,
+        mode: DictationCheckMode.standard,
+      );
+      expect(germany.isPerfect, isFalse);
     });
 
     test('写错与多写的词标为错误', () {
@@ -90,7 +193,8 @@ void main() {
   });
 
   group('挖空', () {
-    const sentence = 'The quick brown fox jumps over the lazy sleeping dog';
+    const sentence =
+        'Der große braune Fuchs springt über den faulen schlafenden Hund';
 
     ClozeExercise generate(String text, [int ratio = 40]) =>
         ClozeExercise.generate(text: text, blankRatioPercent: ratio);
@@ -98,7 +202,8 @@ void main() {
     test('按比例挖空、优先实词、按原文顺序排列', () {
       final blanks = generate(sentence).blanks;
       expect(blanks, hasLength(4));
-      expect(blanks.map((b) => b.normalized), isNot(contains('the')));
+      expect(blanks.every((blank) => !isStopword(blank.text)), isTrue);
+      expect(blanks.map((b) => b.normalized), isNot(contains('der')));
       final starts = blanks.map((b) => b.start).toList();
       expect(starts, [...starts]..sort());
     });
@@ -122,16 +227,28 @@ void main() {
   });
 
   group('作答', () {
-    DictationAttempt start(SentencePracticeMode mode, String text) =>
-        DictationAttempt.start(mode: mode, text: text, blankRatioPercent: 80);
+    DictationAttempt start(
+      SentencePracticeMode mode,
+      String text, {
+      GermanRegion region = GermanRegion.germany,
+      DictationCheckMode checkMode = DictationCheckMode.standard,
+    }) => DictationAttempt.start(
+      mode: mode,
+      text: text,
+      blankRatioPercent: 80,
+      region: region,
+      checkMode: checkMode,
+    );
 
-    test('填空忽略大小写判分，重做清空答案但题目不变', () {
+    test('填空严格模式区分大小写，重做清空答案但题目不变', () {
       var attempt = start(
         SentencePracticeMode.typedCloze,
         'Brown foxes jump',
       ) as TypedClozeAttempt;
       final blanks = attempt.exercise.blanks;
       attempt = attempt.withInputAt(0, ' ${blanks[0].text.toUpperCase()} ');
+      expect(attempt.isCorrectAt(0), isFalse);
+      attempt = attempt.withInputAt(0, ' ${blanks[0].text} ');
       expect(attempt.isCorrectAt(0), isTrue);
       expect(attempt.isCorrectAt(1), isFalse);
       expect(attempt.correctCount, 1);
@@ -140,6 +257,53 @@ void main() {
       expect(restarted.isChecked, isFalse);
       expect(restarted.isUnanswered, isTrue);
       expect(restarted.exercise, same(attempt.exercise));
+      expect(restarted.checkMode, DictationCheckMode.standard);
+    });
+
+    test('填空宽松模式忽略大小写；严格模式空串仍判错', () {
+      final strict = start(
+        SentencePracticeMode.typedCloze,
+        'Brown foxes jump',
+      ) as TypedClozeAttempt;
+      final lenient = start(
+        SentencePracticeMode.typedCloze,
+        'Brown foxes jump',
+        checkMode: DictationCheckMode.lenient,
+      ) as TypedClozeAttempt;
+      final first = strict.exercise.blanks.first.text;
+      expect(
+        lenient.withInputAt(0, first.toUpperCase()).isCorrectAt(0),
+        isTrue,
+      );
+      expect(strict.withInputAt(0, '').isCorrectAt(0), isFalse);
+    });
+
+    test('填空按地区判定：瑞士允许 ss 替代 ß，德国要求 ß', () {
+      final swiss = start(
+        SentencePracticeMode.typedCloze,
+        'Die Straße ist lang',
+        region: GermanRegion.switzerland,
+      ) as TypedClozeAttempt;
+      final germany = start(
+        SentencePracticeMode.typedCloze,
+        'Die Straße ist lang',
+      ) as TypedClozeAttempt;
+      final blankIndex = swiss.exercise.blanks.indexWhere(
+        (blank) => blank.text == 'Straße',
+      );
+      expect(blankIndex, greaterThanOrEqualTo(0));
+      expect(
+        swiss.withInputAt(blankIndex, 'Strasse').isCorrectAt(blankIndex),
+        isTrue,
+      );
+      expect(
+        germany.withInputAt(blankIndex, 'Strasse').isCorrectAt(blankIndex),
+        isFalse,
+      );
+      expect(
+        germany.withInputAt(blankIndex, 'Straße').isCorrectAt(blankIndex),
+        isTrue,
+      );
     });
 
     test('选词依次填入空位，取回后优先补回原空位', () {

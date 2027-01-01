@@ -9,7 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../theme/app_theme.dart';
 import '../domain/dictation_attempt.dart';
 import 'cloze_sentence.dart';
-import 'english_keyboard.dart';
+import 'german_keyboard.dart';
 
 /// 桌面端切到当前句时自动聚焦输入框；触屏端会弹出键盘遮挡内容，由用户点按触发。
 bool get _shouldFocusOnActivation => switch (defaultTargetPlatform) {
@@ -99,11 +99,11 @@ class _FullDictationInputState extends State<FullDictationInput> {
         minLines: 3,
         maxLines: 6,
         // 不用多行键盘，回车键才会提交检查而不是换行。
-        keyboardType: englishKeyboardConfig.keyboardType,
+        keyboardType: germanKeyboardConfig.keyboardType,
         textInputAction: TextInputAction.done,
         autocorrect: false,
-        enableSuggestions: englishKeyboardConfig.enableSuggestions,
-        hintLocales: kEnglishHintLocales,
+        enableSuggestions: germanKeyboardConfig.enableSuggestions,
+        hintLocales: kGermanHintLocales,
         autofillHints: null,
         smartQuotesType: SmartQuotesType.disabled,
         smartDashesType: SmartDashesType.disabled,
@@ -278,10 +278,10 @@ class _TypedClozeInputState extends State<TypedClozeInput> {
             textInputAction: index == lastIndex
                 ? TextInputAction.done
                 : TextInputAction.next,
-            keyboardType: englishKeyboardConfig.keyboardType,
+            keyboardType: germanKeyboardConfig.keyboardType,
             autocorrect: false,
-            enableSuggestions: englishKeyboardConfig.enableSuggestions,
-            hintLocales: kEnglishHintLocales,
+            enableSuggestions: germanKeyboardConfig.enableSuggestions,
+            hintLocales: kGermanHintLocales,
             autofillHints: null,
             smartQuotesType: SmartQuotesType.disabled,
             smartDashesType: SmartDashesType.disabled,

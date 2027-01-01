@@ -98,8 +98,17 @@ void main() {
       expect(selectPreferredTextTrack(tracks)?.streamIndex, 3);
     });
 
-    test('语言标记大小写混写也能识别', () {
-      for (final language in const ['DE', 'Ger', 'DEU', 'de-DE', 'DE_at']) {
+    test('语言标记大小写与地区变体均识别为德语', () {
+      for (final language in const [
+        'DE',
+        'Ger',
+        'DEU',
+        'de-DE',
+        'de-AT',
+        'de-CH',
+        'DE_at',
+        'de_CH',
+      ]) {
         final tracks = [
           const EmbeddedSubtitleTrack(
             streamIndex: 2,
@@ -121,6 +130,40 @@ void main() {
           reason: language,
         );
       }
+    });
+
+    test('强制字幕轨被跳过，即使标记为德语', () {
+      const tracks = [
+        EmbeddedSubtitleTrack(
+          streamIndex: 2,
+          subtitleOrdinal: 0,
+          codec: 'subrip',
+          language: 'ger',
+          isForced: true,
+        ),
+        EmbeddedSubtitleTrack(
+          streamIndex: 3,
+          subtitleOrdinal: 1,
+          codec: 'subrip',
+          language: 'de-AT',
+        ),
+      ];
+
+      expect(selectPreferredTextTrack(tracks)?.streamIndex, 3);
+    });
+
+    test('只有强制文本轨时返回 null', () {
+      const tracks = [
+        EmbeddedSubtitleTrack(
+          streamIndex: 2,
+          subtitleOrdinal: 0,
+          codec: 'subrip',
+          language: 'deu',
+          isForced: true,
+        ),
+      ];
+
+      expect(selectPreferredTextTrack(tracks), isNull);
     });
 
     test('无文本轨返回 null', () {

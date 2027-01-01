@@ -2929,7 +2929,7 @@ abstract class AppLocalizations {
   /// No description provided for @embeddedSubtitleNoTextTrack.
   ///
   /// In en, this message translates to:
-  /// **'No convertible text subtitle track found (it may be image-based)'**
+  /// **'No convertible text subtitle track found (forced and image-based subtitles are skipped)'**
   String get embeddedSubtitleNoTextTrack;
 
   /// No description provided for @emptyCollection.

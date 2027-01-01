@@ -15,7 +15,7 @@ import '../../../widgets/practice/selectable_sentence_text.dart';
 import '../domain/dictation_attempt.dart';
 import '../providers/dictation_session_provider.dart';
 import 'dictation_result_view.dart';
-import 'english_keyboard.dart';
+import 'german_keyboard.dart';
 import 'typed_dictation_inputs.dart';
 import 'word_bank_cloze_input.dart';
 
@@ -150,7 +150,7 @@ class _DictationPracticeViewState extends ConsumerState<DictationPracticeView> {
   Widget _buildInput(DictationAttempt attempt, TextStyle style) {
     final key = widget.exerciseKey;
     return switch (attempt) {
-      FullDictationAttempt() => EnglishInputScope(
+      FullDictationAttempt() => GermanInputScope(
         child: FullDictationInput(
           key: ValueKey(key),
           initialInput: attempt.input,
@@ -168,7 +168,7 @@ class _DictationPracticeViewState extends ConsumerState<DictationPracticeView> {
           style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
-      TypedClozeAttempt() => EnglishInputScope(
+      TypedClozeAttempt() => GermanInputScope(
         child: TypedClozeInput(
           key: ValueKey(key),
           initialAttempt: attempt,
@@ -196,6 +196,8 @@ class _DictationPracticeViewState extends ConsumerState<DictationPracticeView> {
     TextStyle style,
     TextStyle baseStyle,
   ) {
+    final l10n = AppLocalizations.of(context)!;
+    final umlautWords = attempt.umlautWords;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -211,6 +213,14 @@ class _DictationPracticeViewState extends ConsumerState<DictationPracticeView> {
           lookupOrigin: widget.lookupOrigin,
           onBeforeLookup: widget.onBeforeLookup,
         ),
+        if (umlautWords.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.s),
+          Text(
+            l10n.dictationPracticeUmlautHint(umlautWords.join(' / ')),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
       ],
     );
   }

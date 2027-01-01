@@ -1224,7 +1224,7 @@
   "editSubtitles": "编辑字幕",
   "editWord": "编辑单词",
   "embeddedSubtitleExtractFailed": "字幕提取失败：{error}",
-  "embeddedSubtitleNoTextTrack": "视频里没有可转换的文字字幕（可能是图片字幕）",
+  "embeddedSubtitleNoTextTrack": "没有可转换的文字字幕（强制字幕与图片字幕已跳过）",
   "emptyCollection": "合集暂无内容",
   "enableAutoScroll": "启用自动滚动",
   "enrollFailed": "添加失败，请检查网络后重试",

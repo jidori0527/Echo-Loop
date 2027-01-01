@@ -341,7 +341,7 @@
   "extractEmbeddedSubtitle": "แยกคำบรรยายจากวิดีโอ",
   "extractEmbeddedSubtitleSubtitle": "อ่านแทร็กคำบรรยายที่ฝังในวิดีโอและใช้เพื่อการเรียน",
   "extractEmbeddedSubtitleButton": "แยกคำบรรยาย",
-  "embeddedSubtitleNoTextTrack": "ไม่พบแทร็กคำบรรยายแบบข้อความ (อาจเป็นคำบรรยายภาพ)",
+  "embeddedSubtitleNoTextTrack": "ไม่พบแทร็กคำบรรยายแบบข้อความที่แปลงได้ (ข้ามคำบรรยายแบบบังคับและแบบภาพแล้ว)",
   "embeddedSubtitleExtractFailed": "แยกคำบรรยายไม่สำเร็จ: {error}",
   "@embeddedSubtitleExtractFailed": {
     "placeholders": {

@@ -5,6 +5,8 @@ import 'package:echo_loop/features/dictation/providers/dictation_session_provide
 import 'package:echo_loop/features/dictation/widgets/cloze_sentence.dart';
 import 'package:echo_loop/features/dictation/widgets/dictation_practice_view.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
+import 'package:echo_loop/models/german_region.dart';
+import 'package:echo_loop/providers/german_region_provider.dart';
 import 'package:echo_loop/theme/app_theme.dart';
 import 'package:echo_loop/widgets/dictionary/dictionary_panel_host.dart';
 import 'package:echo_loop/widgets/practice/selectable_sentence_text.dart';
@@ -13,11 +15,17 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _checkButton = ValueKey('dictation-check-button');
 const _nextButton = ValueKey('dictation-next-button');
 const _restartButton = ValueKey('dictation-restart-button');
+
+class _SwissRegionController extends GermanRegionController {
+  @override
+  GermanRegion build() => GermanRegion.switzerland;
+}
 
 void main() {
   late List<String> events;
@@ -31,9 +39,11 @@ void main() {
     WidgetTester tester,
     DictationExerciseKey key, {
     bool isLast = false,
+    List<Override>? overrides,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
+        overrides: overrides ?? const [],
         child: MaterialApp(
           locale: const Locale('zh'),
           supportedLocales: AppLocalizations.supportedLocales,
@@ -71,7 +81,13 @@ void main() {
     expect(find.text('显示答案'), findsOneWidget);
     expect(find.text('正确答案'), findsNothing);
 
-    await tester.enterText(find.byType(TextField), 'i want home early');
+    final input = tester.widget<TextField>(find.byType(TextField));
+    expect(input.keyboardType, TextInputType.text);
+    expect(input.enableSuggestions, isFalse);
+    expect(input.autocorrect, isFalse);
+    expect(input.hintLocales, const [Locale('de')]);
+
+    await tester.enterText(find.byType(TextField), 'I want home early');
     await tester.pump();
     expect(find.text('检查'), findsOneWidget);
     await tester.tap(find.byKey(_checkButton));
@@ -86,19 +102,101 @@ void main() {
     expect(events, ['changed', 'checked', 'next']);
   });
 
+  testWidgets('整句听写严格区分名词大小写并保留错词删除线反馈', (tester) async {
+    await pumpView(
+      tester,
+      keyFor(SentencePracticeMode.fullDictation, 'Das Haus ist groß.'),
+    );
+    await tester.enterText(find.byType(TextField), 'Das haus ist groß');
+    await tester.tap(find.byKey(_checkButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('3/4 个词正确'), findsOneWidget);
+    expect(find.text('你的答案'), findsOneWidget);
+    final richText = tester.widget<RichText>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText() == 'Das haus ist groß',
+      ),
+    );
+    final styles = <String, TextStyle?>{};
+    richText.text.visitChildren((span) {
+      if (span is TextSpan && span.text != null) {
+        styles[span.text!] = span.style;
+      }
+      return true;
+    });
+    expect(styles['haus']?.decoration, TextDecoration.lineThrough);
+
+    await tester.tap(find.byKey(_restartButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Das Haus ist groß');
+    await tester.tap(find.byKey(_checkButton));
+    await tester.pumpAndSettle();
+    expect(find.text('全部正确'), findsOneWidget);
+  });
+
+  testWidgets('整句听写保留变音提示（Muenchen → München）', (tester) async {
+    await pumpView(
+      tester,
+      keyFor(SentencePracticeMode.fullDictation, 'Ich wohne in München.'),
+    );
+    await tester.enterText(find.byType(TextField), 'Ich wohne in Muenchen');
+    await tester.tap(find.byKey(_checkButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('3/4 个词正确'), findsOneWidget);
+    expect(
+      find.text('变音符号：München 请写 ä/ö/ü/ß（ae/oe/ue/ss 不算正确）'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('整句听写在瑞士地区允许 ss 替代 ß', (tester) async {
+    await pumpView(
+      tester,
+      keyFor(SentencePracticeMode.fullDictation, 'Die Straße ist lang.'),
+      overrides: [
+        germanRegionProvider.overrideWith(_SwissRegionController.new),
+      ],
+    );
+    await tester.enterText(find.byType(TextField), 'Die Strasse ist lang');
+    await tester.tap(find.byKey(_checkButton));
+    await tester.pumpAndSettle();
+    expect(find.text('全部正确'), findsOneWidget);
+  });
+
   testWidgets('整句听写：键盘完成键直接检查，全对时只展示原句', (tester) async {
     await pumpView(
       tester,
       keyFor(SentencePracticeMode.fullDictation, 'Go home.'),
       isLast: true,
     );
-    await tester.enterText(find.byType(TextField), 'go home');
+    await tester.enterText(find.byType(TextField), 'Go home');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
     expect(find.text('全部正确'), findsOneWidget);
     expect(find.text('你的答案'), findsNothing);
     expect(find.text('完成'), findsOneWidget);
+  });
+
+  testWidgets('填空听写使用德语键盘且关闭联想纠错', (tester) async {
+    await pumpView(
+      tester,
+      keyFor(
+        SentencePracticeMode.typedCloze,
+        'Purple elephants quietly climb mountains',
+      ),
+    );
+    final TextField field = tester.widget<TextField>(
+      find.byKey(const ValueKey('dictation-blank-0')),
+    );
+    expect(field.keyboardType, TextInputType.text);
+    expect(field.enableSuggestions, isFalse);
+    expect(field.autocorrect, isFalse);
+    expect(field.hintLocales, const [Locale('de')]);
   });
 
   testWidgets('没有作答时直接显示答案，不显示得分', (tester) async {
@@ -209,7 +307,7 @@ void main() {
     expect(field.focusNode!.hasFocus, isTrue);
   });
 
-  testWidgets('macOS 上输入框聚焦时切到英文，检查后恢复原输入法', (tester) async {
+  testWidgets('macOS 上输入框聚焦时切到德语，检查后恢复原输入法', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     const channel = MethodChannel('top.echo-loop/input_source');
     final calls = <String>[];
@@ -234,16 +332,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(calls, ['activateEnglish']);
+      expect(calls, ['activateGerman']);
 
       // 在两个空之间移动不重复切换。
       tester.testTextInput.enterText('one ');
       await tester.pumpAndSettle();
-      expect(calls, ['activateEnglish']);
+      expect(calls, ['activateGerman']);
 
       await tester.tap(find.byKey(_checkButton));
       await tester.pumpAndSettle();
-      expect(calls, ['activateEnglish', 'restore']);
+      expect(calls, ['activateGerman', 'restore']);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

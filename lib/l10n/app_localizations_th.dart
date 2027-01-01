@@ -1596,7 +1596,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get embeddedSubtitleNoTextTrack =>
-      'ไม่พบแทร็กคำบรรยายแบบข้อความ (อาจเป็นคำบรรยายภาพ)';
+      'ไม่พบแทร็กคำบรรยายแบบข้อความที่แปลงได้ (ข้ามคำบรรยายแบบบังคับและแบบภาพแล้ว)';
 
   @override
   String get emptyCollection => 'คอลเลกชันนี้ยังไม่มีเนื้อหา';

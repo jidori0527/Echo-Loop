@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../features/auth/providers/auth_providers.dart';
 import '../features/auth/sign_in_required_dialog.dart';
@@ -524,9 +525,8 @@ class _MediaPlaybackScreenState extends ConsumerState<MediaPlaybackScreen>
     );
     final resolvedPlayingLocalIndex =
         playingLocalIndex ?? currentSentenceIndex ?? -1;
-    // 显示字幕时，收藏句原文下方附弱化译文；未登录不显示。
-    final showsBookmarkedTranslation =
-        state.settings.showTranscript && ref.watch(isAuthenticatedProvider);
+    // 收藏句原文下方附弱化译文（隐藏字幕时随原文一起遮蔽）；未登录不显示。
+    final showsBookmarkedTranslation = ref.watch(isAuthenticatedProvider);
 
     final singleSentencePane = FreePlayerSentencePager(
       key: PageStorageKey('media-single-sentence-${audioItem.id}-${mode.name}'),
@@ -1029,9 +1029,9 @@ class _MediaControls extends ConsumerWidget {
               SizedBox(width: compactControlGap),
               _toggleButton(
                 context,
-                icon: state.settings.singleSentenceMode
-                    ? Icons.format_quote
-                    : Icons.menu,
+                icon: _SentenceModeIcon(
+                  isSingleSentence: state.settings.singleSentenceMode,
+                ),
                 key: const ValueKey('media-list-mode-toggle-button'),
                 active: state.settings.singleSentenceMode,
                 onPressed: () => controller.updateSettings(
@@ -1045,9 +1045,11 @@ class _MediaControls extends ConsumerWidget {
               SizedBox(width: compactControlGap),
               _toggleButton(
                 context,
-                icon: state.settings.showTranscript
-                    ? Icons.visibility
-                    : Icons.visibility_off,
+                icon: Icon(
+                  state.settings.showTranscript
+                      ? Icons.visibility
+                      : Icons.visibility_off,
+                ),
                 active: state.settings.showTranscript,
                 onPressed: () => controller.updateSettings(
                   state.settings.copyWith(
@@ -1169,7 +1171,7 @@ class _MediaControls extends ConsumerWidget {
 
   static Widget _toggleButton(
     BuildContext context, {
-    required IconData icon,
+    required Widget icon,
     required bool active,
     required VoidCallback onPressed,
     Key? key,
@@ -1180,13 +1182,44 @@ class _MediaControls extends ConsumerWidget {
         : colorScheme.onSurface.withValues(alpha: 0.6);
     return IconButton(
       key: key,
-      icon: Icon(icon),
+      icon: icon,
       iconSize: 22,
       color: iconColor,
       style: active
           ? IconButton.styleFrom(backgroundColor: colorScheme.primaryContainer)
           : null,
       onPressed: onPressed,
+    );
+  }
+}
+
+/// 单句 / 全文模式图标；未指定尺寸和颜色时跟随外层 [IconTheme]。
+class _SentenceModeIcon extends StatelessWidget {
+  const _SentenceModeIcon({
+    super.key,
+    required this.isSingleSentence,
+    this.size,
+    this.color,
+  });
+
+  final bool isSingleSentence;
+  final double? size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconTheme = IconTheme.of(context);
+    final dimension = size ?? iconTheme.size;
+    final tint = color ?? iconTheme.color;
+    return SvgPicture.asset(
+      isSingleSentence
+          ? 'assets/icon/text-short.svg'
+          : 'assets/icon/text-long.svg',
+      width: dimension,
+      height: dimension,
+      colorFilter: tint == null
+          ? null
+          : ColorFilter.mode(tint, BlendMode.srcIn),
     );
   }
 }
@@ -1349,85 +1382,75 @@ class _MediaInfoBar extends StatelessWidget {
     final captionStyle = AppTextStyles.caption(context)
         .copyWith(color: mutedColor);
     final groupSpacing = MediaQuery.sizeOf(context).width <= 360 ? 4.0 : 12.0;
-    final row = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (state.hasSentences) ...[
+    final items = <Widget>[
+      if (state.hasSentences) ...[
+        if (state.playlistMode == PlaylistMode.bookmarks)
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 key: const ValueKey('media-info-playlist-mode-icon'),
-                state.playlistMode == PlaylistMode.bookmarks
-                    ? Icons.bookmarks
-                    : Icons.article,
+                Icons.bookmarks,
                 size: 14,
                 color: mutedColor,
               ),
               const SizedBox(width: 3),
-              Text(
-                state.playlistMode == PlaylistMode.bookmarks
-                    ? l10n.bookmarked
-                    : l10n.fullText,
-                style: captionStyle,
-              ),
+              Text(l10n.savedOnly, style: captionStyle),
             ],
           ),
-          SizedBox(width: groupSpacing),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SentenceModeIcon(
+              key: const ValueKey('media-info-sentence-mode-icon'),
+              isSingleSentence: state.settings.singleSentenceMode,
+              size: 14,
+              color: mutedColor,
+            ),
+            const SizedBox(width: 3),
+            Text(
+              state.settings.singleSentenceMode
+                  ? l10n.singleSentenceMode
+                  : l10n.listMode,
+              style: captionStyle,
+            ),
+          ],
+        ),
+      ],
+      if (state.settings.loopWhole)
+        _loopBadge(
+          Icons.repeat,
+          state.settings.wholeLoopCount,
+          state.wholeLoopsDone,
+          captionStyle,
+          mutedColor,
+        ),
+      if (state.settings.loopSentence)
+        _loopBadge(
+          Icons.repeat_one,
+          state.settings.sentenceLoopCount,
+          state.sentenceRepeatsDone,
+          captionStyle,
+          mutedColor,
+        ),
+    ];
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (items.isNotEmpty) ...[
           Row(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              if (state.settings.singleSentenceMode)
-                Icon(Icons.format_quote, size: 14, color: mutedColor)
-              else
-                Icon(
-                  key: const ValueKey('media-info-sentence-mode-icon'),
-                  Icons.menu,
-                  size: 14,
-                  color: mutedColor,
-                ),
-              const SizedBox(width: 3),
-              Text(
-                state.settings.singleSentenceMode
-                    ? l10n.singleSentenceMode
-                    : l10n.listMode,
-                style: captionStyle,
-              ),
-            ],
+            spacing: groupSpacing,
+            children: items,
           ),
-          SizedBox(width: groupSpacing),
-        ],
-        Text(
-          formatPlaybackSpeedLabel(state.settings.playbackSpeed),
-          style: captionStyle,
-        ),
-        if (state.settings.loopWhole) ...[
-          SizedBox(width: groupSpacing),
-          _loopBadge(
-            Icons.repeat,
-            state.settings.wholeLoopCount,
-            state.wholeLoopsDone,
-            captionStyle,
-            mutedColor,
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: groupSpacing),
+            child: SizedBox(
+              height: 12,
+              child: VerticalDivider(width: 1, thickness: 1, color: mutedColor),
+            ),
           ),
         ],
-        if (state.settings.loopSentence) ...[
-          SizedBox(width: groupSpacing),
-          _loopBadge(
-            Icons.repeat_one,
-            state.settings.sentenceLoopCount,
-            state.sentenceRepeatsDone,
-            captionStyle,
-            mutedColor,
-          ),
-        ],
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: groupSpacing),
-          child: SizedBox(
-            height: 12,
-            child: VerticalDivider(width: 1, thickness: 1, color: mutedColor),
-          ),
-        ),
         StudyElapsedLabel(
           key: const ValueKey('media-info-study-elapsed'),
           elapsed: studyElapsed,

@@ -7,7 +7,6 @@
 library;
 
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -61,6 +60,7 @@ import 'sentence_annotation_card.dart';
 import 'sense_group_action_bar.dart';
 import '../selection/selection_toolbar.dart';
 import 'sense_group_text.dart';
+import 'transcript_visibility_mask.dart';
 
 /// 用于 AI 自动预加载诊断的页面上下文。
 class SentenceExplanationContext {
@@ -142,6 +142,9 @@ class SentenceExplanationView extends ConsumerStatefulWidget {
   final SentenceExplanationContext? explanationContext;
   final bool showTranscript;
 
+  /// 是否显示原句；与 [showTranscript] 遮蔽整个讲解区不同，这里只遮蔽原句。
+  final bool showSentenceText;
+
   /// 当前页面是否是用户正在查看的句子。
   ///
   /// 分页器会保活相邻页面；从离屏页重新进入时，讲解滚动区必须回到顶部，
@@ -193,6 +196,7 @@ class SentenceExplanationView extends ConsumerStatefulWidget {
     this.diagnosticFlowPhase,
     this.explanationContext,
     this.showTranscript = true,
+    this.showSentenceText = true,
     this.isActiveSentence = true,
     this.autoShowAiExplanation,
     this.autoShowAiAnalysis,
@@ -1335,7 +1339,7 @@ class _SentenceExplanationViewState
           behavior: HitTestBehavior.translucent,
           onPointerDown: (event) => _pointerDownPosition = event.position,
           onPointerMove: _dismissActionBarOnDrag,
-          child: _TranscriptVisibilityMask(
+          child: TranscriptVisibilityMask(
             showTranscript: widget.showTranscript,
             child: _AnnotationContentLayout(
               scrollController: _scrollController,
@@ -1364,6 +1368,7 @@ class _SentenceExplanationViewState
                 text: _text,
                 wordHighlightBinding: _wordHighlightBinding,
                 contentHorizontalPadding: widget.contentHorizontalPadding,
+                showSentenceText: widget.showSentenceText,
                 showToolbar: false,
                 onToolbarStateChanged: _toolbarNotifier.notify,
                 onRequestTranslation: ai != null
@@ -1566,39 +1571,6 @@ class _AnnotationContentLayout extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [toolbar, content],
       ),
-    );
-  }
-}
-
-class _TranscriptVisibilityMask extends StatelessWidget {
-  const _TranscriptVisibilityMask({
-    required this.showTranscript,
-    required this.child,
-  });
-
-  final bool showTranscript;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (showTranscript) return child;
-    return Stack(
-      children: [
-        child,
-        Positioned.fill(
-          child: IgnorePointer(
-            child: ClipRRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                child: Container(
-                  color: Theme.of(context).colorScheme.onSurface
-                      .withValues(alpha: 0.05),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

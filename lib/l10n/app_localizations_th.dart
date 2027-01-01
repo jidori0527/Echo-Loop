@@ -1294,7 +1294,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get deleteSubtitleWarning =>
-      'การลบคำบรรยายจะล้างประโยคที่บันทึกไว้และความคืบหน้าการเรียนของเสียงนี้ทั้งหมดด้วย';
+      'การลบคำบรรยายจะลบเฉพาะข้อความคำบรรยาย ประโยคที่บันทึกไว้และความคืบหน้าการเรียนจะยังคงอยู่ และสามารถกู้คืนคำบรรยายได้จากประวัติ';
 
   @override
   String get deleteTag => 'ลบแท็ก';
@@ -3036,13 +3036,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get onboardingContinue => 'ดำเนินการต่อ';
 
   @override
-  String get onboardingExamCet => 'CET-4 / CET-6';
+  String get onboardingExamCet => 'TestDaF';
 
   @override
-  String get onboardingExamGaokao => 'Gaokao ของจีน';
+  String get onboardingExamGaokao => 'Goethe-Zertifikat';
 
   @override
-  String get onboardingExamIelts => 'IELTS';
+  String get onboardingExamIelts => 'DSD I/II';
 
   @override
   String get onboardingExamOther => 'อื่น ๆ';
@@ -3051,10 +3051,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get onboardingExamPrompt => 'คุณกำลังเตรียมสอบภาษาเยอรมันแบบใดอยู่?';
 
   @override
-  String get onboardingExamTem => 'TEM-4 / TEM-8';
+  String get onboardingExamTem => 'telc / ÖSD';
 
   @override
-  String get onboardingExamToefl => 'TOEFL';
+  String get onboardingExamToefl => 'DTZ (หลักสูตรบูรณาการ)';
 
   @override
   String get onboardingPermissionsHint =>
@@ -3827,6 +3827,14 @@ class AppLocalizationsTh extends AppLocalizations {
   String get privacyPolicy => 'นโยบายความเป็นส่วนตัว';
 
   @override
+  String get privacyPolicyLocalNote =>
+      'Echo Loop ฉบับภาษาเยอรมันเป็นไคลเอนต์การเรียนที่เก็บข้อมูลในเครื่องก่อน: ประโยคที่บันทึกไว้ คำที่เขียนผิด ความคืบหน้าการเรียน และประวัติคำบรรยาย เก็บอยู่ในฐานข้อมูลบนเครื่อง\n\nเมื่อใช้การถอดเสียงบนคลาวด์ คำอธิบาย AI และฟีเจอร์อื่น ๆ ไฟล์เสียงหรือข้อความที่เกี่ยวข้องจะถูกส่งไปยังที่อยู่บริการที่คุณตั้งค่าไว้ใน Settings เพื่อประมวลผล\n\nโค้ดที่ fork นี้แก้ไขเปิดเผยในรีโปนี้ นโยบายความเป็นส่วนตัวของ upstream ครอบคลุมฟีเจอร์เดิม ส่วนการประมวลผลที่เพิ่มโดย fork ให้ยึดตามโค้ด';
+
+  @override
+  String get privacyPolicyUpstreamAction =>
+      'ดูนโยบายความเป็นส่วนตัวของ upstream';
+
+  @override
   String processingFileOf(int current, int total) {
     return 'กำลังประมวลผล $current จาก $total...';
   }
@@ -4302,6 +4310,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get retry => 'ลองอีกครั้ง';
+
+  @override
+  String get exportCancelled => 'ยกเลิกการส่งออกแล้ว';
 
   @override
   String get retryDownload => 'ลองใหม่';
@@ -7196,7 +7207,248 @@ class AppLocalizationsTh extends AppLocalizations {
   String get pronunciationDrillAnswerFirst => 'เลือกคำที่คุณได้ยินก่อน';
 
   @override
+  String get wrongWordsReview => 'ทบทวน';
+
+  @override
+  String get wrongWordsReviewTitle => 'ทบทวนคำที่เขียนผิด';
+
+  @override
+  String get wrongWordsReviewEmpty =>
+      'ตอนนี้ยังไม่มีคำที่ครบกำหนดทบทวน เมื่อตอบถูกจะกลับมาอีกครั้งใน 1, 3, 7, 14 และ 30 วัน';
+
+  @override
+  String get wrongWordsReviewInputHint => 'พิมพ์คำที่ถูกต้อง';
+
+  @override
+  String get wrongWordsReviewCheck => 'ตรวจสอบ';
+
+  @override
+  String get wrongWordsReviewNext => 'ถัดไป';
+
+  @override
+  String get wrongWordsReviewCorrect => 'ถูกต้อง';
+
+  @override
+  String wrongWordsReviewWrong(String word) {
+    return 'ผิด — คำตอบที่ถูก: $word';
+  }
+
+  @override
+  String get wrongWordsReviewNoContext => 'เขียนคำที่ถูกต้อง';
+
+  @override
+  String wrongWordsReviewDone(int correct, int total) {
+    return 'ทบทวนเสร็จ — ถูก $correct จาก $total';
+  }
+
+  @override
   String wrongWordsWrote(String text) {
     return 'คุณเขียนว่า: $text';
   }
+
+  @override
+  String get hideTranscript => 'ซ่อนคำบรรยาย';
+
+  @override
+  String get savedOnly => 'เฉพาะที่บันทึกไว้';
+
+  @override
+  String get intensiveListenScopeLabel => 'ขอบเขตการฟัง';
+
+  @override
+  String get exitWithoutResumePointMessage =>
+      'ขอบเขตการฝึกนี้ไม่บันทึกจุดหยุดไว้ ครั้งหน้าจะเริ่มจากต้นใหม่';
+
+  @override
+  String get practiceModeTitle => 'โหมดฝึก';
+
+  @override
+  String get practiceModeDragHint => 'เลื่อนเพื่อเลือก · ปล่อยเพื่อใช้';
+
+  @override
+  String get practiceModeBlindListening => 'ฟังอย่างเดียว';
+
+  @override
+  String get practiceModeFullDictation => 'จดทั้งประโยค';
+
+  @override
+  String get practiceModeTypedCloze => 'จดเติมคำในช่องว่าง';
+
+  @override
+  String get practiceModeWordBankCloze => 'จดเลือกคำจากคลัง';
+
+  @override
+  String get practiceModeBlindListeningDesc =>
+      'ฟังโดยไม่ดูข้อความ แอบดูได้เมื่อจำเป็น';
+
+  @override
+  String get practiceModeFullDictationDesc =>
+      'พิมพ์ทั้งประโยค เสียงจะเล่นเฉพาะประโยคปัจจุบัน';
+
+  @override
+  String get practiceModeTypedClozeDesc =>
+      'พิมพ์คำที่หายไป เสียงจะเล่นเฉพาะประโยคปัจจุบัน';
+
+  @override
+  String get practiceModeWordBankClozeDesc =>
+      'เลือกคำที่หายไป เสียงจะเล่นเฉพาะประโยคปัจจุบัน';
+
+  @override
+  String get practiceModeWordBankClozeCaution =>
+      'การจดแบบเลือกจากคลังคำอาจทำให้รู้สึกเข้าใจได้ง่ายเกินจริง ลองใช้แบบเติมช่องว่างหรือจดทั้งประโยคแทน';
+
+  @override
+  String get dictationBlankRatio => 'สัดส่วนช่องว่าง';
+
+  @override
+  String dictationBlankRatioHint(int count) {
+    return 'เว้นช่องว่างได้สูงสุด $count ช่องต่อประโยค';
+  }
+
+  @override
+  String get dictationInputHint => 'พิมพ์สิ่งที่ได้ยิน';
+
+  @override
+  String dictationBlankLabel(int index) {
+    return 'ช่องที่ $index';
+  }
+
+  @override
+  String get dictationCheck => 'ตรวจคำตอบ';
+
+  @override
+  String get dictationShowAnswer => 'แสดงคำตอบ';
+
+  @override
+  String get dictationRestart => 'ทำใหม่';
+
+  @override
+  String dictationScore(int correct, int total) {
+    return 'ถูก $correct/$total คำ';
+  }
+
+  @override
+  String get dictationAllCorrect => 'ถูกทั้งหมด';
+
+  @override
+  String get dictationYourAnswer => 'คำตอบของคุณ';
+
+  @override
+  String get dictationCorrectAnswer => 'คำตอบที่ถูกต้อง';
+
+  @override
+  String get dictationNoWords => 'ประโยคนี้ไม่มีคำให้เขียน';
+
+  @override
+  String difficultyRangeLabel(String min, String max) {
+    return 'ระดับความยาก: $min ถึง $max';
+  }
+
+  @override
+  String communityCollectionVocabulary(String count) {
+    return '$count คำ';
+  }
+
+  @override
+  String get communityTagFilterTitle => 'กรองตามแท็ก';
+
+  @override
+  String get audioDetailKeyVocabulary => 'คำศัพท์สำคัญ';
+
+  @override
+  String get levelAssessmentDurationShort => '3–5 นาที';
+
+  @override
+  String get guidedLessonTitle => 'ฟังให้ละเอียด';
+
+  @override
+  String get guidedLessonPreparing => 'กำลังหาประโยคที่น่าฟังซ้ำ…';
+
+  @override
+  String get guidedLessonOfferTitle => 'ฟังซ้ำประโยคที่คุณฟังไม่ทัน';
+
+  @override
+  String get guidedLessonOfferMessage =>
+      'ใช้เวลา 1 นาทีเพื่อทำความเข้าใจให้ครบ';
+
+  @override
+  String get guidedLessonListenTitle => 'ฟังโดยไม่ดูข้อความ';
+
+  @override
+  String get guidedLessonListenHint => 'พยายามเข้าใจประโยคโดยไม่ต้องอ่าน';
+
+  @override
+  String get guidedLessonShowGroupsTitle => 'แบ่งเป็นช่วงสั้น ๆ';
+
+  @override
+  String get guidedLessonShowGroupsHint =>
+      'แตะ “ช่วงคำ” เพื่อแยกประโยคเป็นท่อนสั้น ๆ';
+
+  @override
+  String get guidedLessonGroupTitle => 'ฟังทีละช่วง';
+
+  @override
+  String get guidedLessonGroupHint => 'แตะช่วงนี้เพื่อฟังเฉพาะส่วนนั้น';
+
+  @override
+  String get guidedLessonPlayGroup => 'เล่นช่วงนี้';
+
+  @override
+  String get guidedLessonGroupNoteUnderstood => 'เข้าใจแล้ว ดำเนินการต่อ';
+
+  @override
+  String get guidedLessonAnalysisTitle => 'ดูการวิเคราะห์';
+
+  @override
+  String get guidedLessonAnalysisHint =>
+      'สำรวจคำศัพท์สำคัญ จุดที่ฟังยาก และไวยากรณ์';
+
+  @override
+  String get guidedLessonUnderstood => 'เข้าใจแล้ว';
+
+  @override
+  String get guidedLessonPlaybackFailed => 'เล่นเสียงไม่สำเร็จ';
+
+  @override
+  String get guidedLessonContinueWithoutAudio => 'ดำเนินการต่อโดยไม่เล่นเสียง';
+
+  @override
+  String get guidedLessonCannotSkip => 'เหลืออีกไม่กี่ขั้น ต้องจบประโยคนี้ก่อน';
+
+  @override
+  String get guidedLessonDoneTitle => 'คุณผ่านประโยคนี้แล้ว!';
+
+  @override
+  String get guidedLessonDoneMessage =>
+      'คุณใช้วิธีนี้กับประโยคยาว ๆ ได้ทุกประโยค';
+
+  @override
+  String get guidedLessonMethodsTitle => 'จากประโยคเดียวสู่การสนทนาคล่องแคล่ว';
+
+  @override
+  String get guidedLessonMethodListenTitle => 'ฟังให้ละเอียด';
+
+  @override
+  String get guidedLessonMethodListenBody =>
+      'แตกประโยคยาว ๆ และฟังทุกส่วนให้ชัด';
+
+  @override
+  String get guidedLessonMethodSpeakTitle => 'พูดตามและเล่าใหม่';
+
+  @override
+  String get guidedLessonMethodSpeakBody =>
+      'เปลี่ยนสิ่งที่คุณเข้าใจให้เป็นสิ่งที่คุณพูดได้';
+
+  @override
+  String get guidedLessonMethodReviewTitle => 'ทบทวนแบบเว้นระยะ';
+
+  @override
+  String get guidedLessonMethodReviewBody => 'ทบทวนก่อนลืม เพื่อให้จำได้นาน';
+
+  @override
+  String get guidedLessonStartJourney => 'เริ่มเส้นทางการเรียนของคุณ';
+
+  @override
+  String get guidedLessonDoneEncouragement =>
+      'ฝึกนิดหน่อยทุกวันจะค่อย ๆ สร้างการฟังและการพูดให้แข็งแรง';
 }

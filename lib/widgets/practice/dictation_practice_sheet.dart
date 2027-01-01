@@ -137,7 +137,13 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
                       }),
                       selected: _mode == mode,
                       onSelected: (selected) {
-                        if (selected) setState(() => _mode = mode);
+                        // 切换判定模式后旧成绩不再有效，必须重新判定。
+                        if (selected) {
+                          setState(() {
+                            _mode = mode;
+                            _result = null;
+                          });
+                        }
                       },
                     ),
                 ],
@@ -158,9 +164,17 @@ class _DictationPracticeSheetState extends State<DictationPracticeSheet> {
                   hintText: l10n.dictationPracticeInputHint,
                   border: const OutlineInputBorder(),
                 ),
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) {
+                  // 答案被修改过，旧的判定结果立即作废（否则「先答对再改错」
+                  // 仍显示全对），检查按钮重新出现。
+                  if (_result != null) {
+                    setState(() => _result = null);
+                  } else {
+                    setState(() {});
+                  }
+                },
                 onSubmitted: (value) {
-                  if (value.trim().isNotEmpty) _check();
+                  if (_result == null && value.trim().isNotEmpty) _check();
                 },
               ),
               const SizedBox(height: 12),

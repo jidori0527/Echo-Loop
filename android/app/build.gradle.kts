@@ -35,8 +35,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
+    buildFeatures {
+        // AGP 9 起默认关闭；各 flavor 的 app_name 依赖它生成。
+        resValues = true
     }
 
     defaultConfig {
@@ -130,6 +131,12 @@ androidComponents {
                 android.signingConfigs.getByName("debug"),
             )
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
     }
 }
 

@@ -1,4 +1,5 @@
 "CFBundleName" = "Echo Loop";
 "NSCameraUsageDescription" = "This app needs camera access only when you choose to take a photo for your profile avatar.";
-"NSMicrophoneUsageDescription" = "This app needs microphone access so you can record your spoken English practice.";
+"NSMicrophoneUsageDescription" = "This app needs microphone access so you can record your spoken German practice.";
 "NSLocationWhenInUseUsageDescription" = "This app does not use your location for any feature.";
+"NSSpeechRecognitionUsageDescription" = "Echo Loop uses speech recognition to transcribe your spoken German for pronunciation practice.";

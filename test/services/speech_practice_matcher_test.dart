@@ -225,6 +225,14 @@ void main() {
       );
       expect(half.status, SpeechPracticeAttemptStatus.passed);
       expect(half.score, closeTo(1.0, 0.001));
+
+      // 口语里整点只说小时数（«um acht»）也应当通过。
+      final hourOnly = matcher.evaluate(
+        referenceText: 'Ich komme um 8:00.',
+        transcript: 'Ich komme um acht.',
+      );
+      expect(hourOnly.status, SpeechPracticeAttemptStatus.passed);
+      expect(hourOnly.score, closeTo(1.0, 0.001));
     });
 
     test('跟读数词读错不通过（neun → zehn）', () {
@@ -249,6 +257,96 @@ void main() {
         transcript: 'der mann gibt dem kind ein buch ähm',
       );
       expect(result.score, closeTo(1.0, 0.001));
+    });
+  });
+
+  group('SpeechTranscriptMatcher 语义校验强化', () {
+    final matcher = SpeechTranscriptMatcher();
+
+    test('dreißig 读成 vierzig 必须判不通过（ß 归一后仍是数词）', () {
+      final result = matcher.evaluate(
+        referenceText: 'Die Fahrkarte kostet heute genau dreißig Euro pro Person.',
+        transcript: 'die fahrkarte kostet heute genau vierzig euro pro person',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+      expect(result.score, lessThan(0.85));
+    });
+
+    test('阿拉伯数字 30 读成 40 与德语数词口径一致', () {
+      final result = matcher.evaluate(
+        referenceText: 'Die Fahrkarte kostet heute genau 30 Euro pro Person.',
+        transcript: 'die fahrkarte kostet heute genau 40 euro pro person',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
+    test('数字 1 允许按语法读成 einen / ein', () {
+      final euro = matcher.evaluate(
+        referenceText: 'Ich habe 1 Euro.',
+        transcript: 'Ich habe einen Euro.',
+      );
+      expect(euro.status, SpeechPracticeAttemptStatus.passed);
+      expect(euro.score, closeTo(1.0, 0.001));
+
+      final uhr = matcher.evaluate(
+        referenceText: 'Der Zug fährt um 1:00 Uhr ab.',
+        transcript: 'Der Zug fährt um ein Uhr ab.',
+      );
+      expect(uhr.status, SpeechPracticeAttemptStatus.passed);
+    });
+
+    test('多说一个数词改变金额也判不通过', () {
+      final result = matcher.evaluate(
+        referenceText: 'Ich bezahle heute 20 Euro.',
+        transcript: 'Ich bezahle heute 20 000 Euro.',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
+    test('原文 2 Äpfel 说成 2 oder 3 Äpfel 判不通过', () {
+      final result = matcher.evaluate(
+        referenceText: 'Wir kaufen heute 2 Äpfel.',
+        transcript: 'Wir kaufen heute 2 oder 3 Äpfel.',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
+    test('反义可分前缀把 ausschalten 说成 einschalten 判不通过', () {
+      final result = matcher.evaluate(
+        referenceText: 'Man muss das Gerät vor der Reparatur immer ausschalten.',
+        transcript: 'Man muss das Gerät vor der Reparatur immer einschalten.',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+      expect(result.score, lessThan(0.85));
+    });
+
+    test('句中名词关键事实读错（Berlin → München）判不通过', () {
+      final result = matcher.evaluate(
+        referenceText: 'Ich fahre morgen mit dem Zug nach Berlin.',
+        transcript: 'Ich fahre morgen mit dem Zug nach München.',
+      );
+      expect(result.status, SpeechPracticeAttemptStatus.belowThreshold);
+    });
+
+    test('单字跟读出现两个候选词或别的词都不通过', () {
+      for (final transcript in ['Kirche Kirsche', 'Kirsche', 'kirche kirsche']) {
+        final result = matcher.evaluate(
+          referenceText: 'Kirche',
+          transcript: transcript,
+        );
+        expect(result.status, SpeechPracticeAttemptStatus.belowThreshold,
+            reason: transcript);
+      }
+      final exact = matcher.evaluate(
+        referenceText: 'Kirche',
+        transcript: 'Kirche',
+      );
+      expect(exact.status, SpeechPracticeAttemptStatus.passed);
+      final sharpS = matcher.evaluate(
+        referenceText: 'Straße',
+        transcript: 'Strasse',
+      );
+      expect(sharpS.status, SpeechPracticeAttemptStatus.passed);
     });
   });
 }

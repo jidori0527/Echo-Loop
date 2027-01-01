@@ -1137,7 +1137,7 @@
   "deleteSentence": "删除句子",
   "deleteSubtitle": "删除字幕",
   "deleteSubtitleConfirm": "确定删除字幕？",
-  "deleteSubtitleWarning": "删除字幕将同时清空该音频的所有收藏句子和学习进度。",
+  "deleteSubtitleWarning": "删除字幕只移除字幕内容，收藏句子和学习进度会保留，之后可在字幕历史中恢复。",
   "deleteTag": "删除标签",
   "deleteTagConfirm": "确定要删除「{name}」吗？将从所有音频中移除。",
   "deleteWord": "删除单词",
@@ -1161,7 +1161,7 @@
   "dictAiWordFamily": "词族",
   "dictCambridgeOpenInBrowser": "在浏览器中打开",
   "dictDefaultBadge": "默认",
-  "dictPhraseTooLong": "词组过长，最多选择 8 个单词",
+  "dictPhraseTooLong": "选中的内容过长，无法查询，请缩短后再试",
   "dictSourceAi": "AI 词典",
   "dictSourceAlwaysOn": "始终启用",
   "dictSourceCannotDisable": "{name}为基础词源，无法关闭",
@@ -1419,7 +1419,7 @@
   "languageDescription": "应用界面使用的语言",
   "languageEnglish": "English",
   "languageSystem": "跟随系统",
-  "languageThai": "泰语",
+  "languageThai": "ไทย",
   "later": "稍后",
   "learnedWordFormsShort": "词汇量",
   "learnedWordFormsSubtitle": "累计掌握的词元与累计接触的词形",
@@ -1875,6 +1875,8 @@
   "premiumWebVerifying": "正在等待支付结果确认…",
   "previousSentence": "上一句",
   "privacyPolicy": "隐私政策",
+  "privacyPolicyLocalNote": "Echo Loop 德语版是本地优先的学习客户端：收藏句子、错词、学习进度与字幕历史都保存在本机数据库。\n\n使用云端转录、AI 讲解等功能时，相关音频或文本会发送到你在设置中配置的服务地址处理。\n\n本分支的改动代码公开在本仓库；上游隐私政策适用于原版功能，德语版新增处理以代码为准。",
+  "privacyPolicyUpstreamAction": "查看上游隐私政策",
   "processingFileOf": "正在处理 {current}/{total}...",
   "profile": "我的",
   "profileAvatar": "头像",
@@ -2017,6 +2019,7 @@
   "retellSkippedSuffix": "已跳过",
   "retellTitle": "段落复述",
   "retry": "重试",
+  "exportCancelled": "已取消导出",
   "retryDownload": "重试",
   "retryTranscription": "重试",
   "review": "复习",
@@ -2847,10 +2850,10 @@
   },
   "englishLevelCurrent": "当前水平",
   "englishLevelNotSet": "未设置",
-  "englishLevelNotSetTitle": "还没有设置英语水平",
-  "englishLevelNotSetHint": "做一次约 3～5 分钟的听力测评，或自行设置。",
+  "englishLevelNotSetTitle": "尚未设置英语水平",
+  "englishLevelNotSetHint": "测一测听力水平，找到适合你的学习材料。",
   "englishLevelSourceAssessment": "来自听力测评",
-  "englishLevelSourceManual": "由你自行设置",
+  "englishLevelSourceManual": "由你手动设置",
   "englishLevelSourceSelfAssessment": "根据你的自评",
   "englishLevelLastAssessed": "上次测评：{date}",
   "@englishLevelLastAssessed": {
@@ -2860,7 +2863,7 @@
       }
     }
   },
-  "englishLevelSetManually": "自行设置",
+  "englishLevelSetManually": "手动设置",
   "englishLevelManualTitle": "选择你的英语水平",
   "englishLevelManualHint": "选择最接近你听力情况的一项。",
   "englishLevelUpdated": "英语水平已设为 {level}",
@@ -2880,16 +2883,16 @@
   "englishLevelC1PlusDescription": "能听懂复杂、陌生的话题，并理解细节和隐含意义",
   "levelAssessmentTitle": "听力水平测评",
   "levelAssessmentStart": "开始测评",
-  "levelAssessmentRestart": "重新测评",
+  "levelAssessmentRestart": "再次测评",
   "levelAssessmentSelfRatingTitle": "开始前，先自评一下",
   "levelAssessmentSelfRatingHint": "你平时能听懂多少英语？选最接近的一项。",
   "levelAssessmentSelfRatingNext": "下一步",
   "levelAssessmentIntroTitle": "测评怎么做",
   "levelAssessmentIntroListen": "盲听一小段英语",
-  "levelAssessmentIntroListenDetail": "每段约 5～20 秒，最多听 2 遍",
+  "levelAssessmentIntroListenDetail": "每段 5～20 秒，最多听两遍",
   "levelAssessmentIntroAnswer": "回答一道选择题",
-  "levelAssessmentIntroAnswerDetail": "听不懂就选“没听懂”，不要蒙",
-  "levelAssessmentIntroTime": "大约 3～5 分钟",
+  "levelAssessmentIntroAnswerDetail": "听不懂就选“没听懂”，不要猜测",
+  "levelAssessmentIntroTime": "预计用时 3～5 分钟",
   "levelAssessmentExampleLabel": "题目示例",
   "levelAssessmentExampleQuestion": "说话人今天怎么去上班？",
   "levelAssessmentExampleOptionWalk": "走路",
@@ -2956,5 +2959,110 @@
   "pronunciationDrillRecordSummary": "录音跟读平均 {average} 分（{count} 题）",
   "pronunciationDrillRetryWrong": "重练错题",
   "pronunciationDrillAnswerFirst": "先选出听到的词",
-  "wrongWordsWrote": "写成了：{text}"
+  "wrongWordsReview": "复习",
+  "wrongWordsReviewTitle": "错词复习",
+  "wrongWordsReviewEmpty": "现在没有到期的错词。答对后复习间隔按 1、3、7、14、30 天逐步拉长。",
+  "wrongWordsReviewInputHint": "输入正确的单词",
+  "wrongWordsReviewCheck": "检查",
+  "wrongWordsReviewNext": "下一个",
+  "wrongWordsReviewCorrect": "答对了",
+  "wrongWordsReviewWrong": "写错了，正确答案：{word}",
+  "@wrongWordsReviewWrong": {
+    "placeholders": {
+        "word": {
+          "type": "String"
+        }
+    }
+  },
+  "wrongWordsReviewNoContext": "写出正确拼写",
+  "wrongWordsReviewDone": "本轮复习完成——答对 {correct} / {total}",
+  "@wrongWordsReviewDone": {
+    "placeholders": {
+        "correct": {
+          "type": "int"
+        },
+        "total": {
+          "type": "int"
+        }
+    }
+  },
+  "wrongWordsWrote": "写成了：{text}",
+  "hideTranscript": "隐藏字幕",
+  "savedOnly": "仅收藏",
+  "intensiveListenScopeLabel": "精听范围",
+  "exitWithoutResumePointMessage": "本次练习范围不记录断点，下次从头开始。",
+  "practiceModeTitle": "练习模式",
+  "practiceModeDragHint": "上下滑动 · 松手应用",
+  "practiceModeBlindListening": "盲听",
+  "practiceModeFullDictation": "整句听写",
+  "practiceModeTypedCloze": "填空听写",
+  "practiceModeWordBankCloze": "选词听写",
+  "practiceModeBlindListeningDesc": "不看字幕逐句听，需要时可以偷看",
+  "practiceModeFullDictationDesc": "写出整句，播完停在当前句",
+  "practiceModeTypedClozeDesc": "写出空缺的单词，播完停在当前句",
+  "practiceModeWordBankClozeDesc": "从候选词中选出空缺的单词，播完停在当前句",
+  "practiceModeWordBankClozeCaution": "选词听写易产生听懂的错觉，建议优先使用填空或整句听写。",
+  "dictationBlankRatio": "挖空比例",
+  "dictationBlankRatioHint": "每句最多 {count} 个空",
+  "dictationInputHint": "写下你听到的句子",
+  "dictationBlankLabel": "第 {index} 空",
+  "dictationCheck": "检查",
+  "dictationShowAnswer": "显示答案",
+  "dictationRestart": "重做",
+  "dictationScore": "{correct}/{total} 个词正确",
+  "dictationAllCorrect": "全部正确",
+  "dictationYourAnswer": "你的答案",
+  "dictationCorrectAnswer": "正确答案",
+  "dictationNoWords": "这句话没有可听写的单词",
+  "difficultyRangeLabel": "难度: {min} 至 {max}",
+  "@difficultyRangeLabel": {
+  "placeholders": {
+    "min": {
+      "type": "String"
+    },
+    "max": {
+      "type": "String"
+    }
+  }
+},
+  "communityCollectionVocabulary": "词汇量 {count}",
+  "@communityCollectionVocabulary": {
+  "placeholders": {
+    "count": {
+      "type": "String"
+    }
+  }
+},
+  "communityTagFilterTitle": "按标签筛选",
+  "audioDetailKeyVocabulary": "关键词汇",
+  "levelAssessmentDurationShort": "约 3～5 分钟",
+  "guidedLessonTitle": "精听一句话",
+  "guidedLessonPreparing": "正在挑一句值得精听的话…",
+  "guidedLessonOfferTitle": "精听刚才没听懂的句子",
+  "guidedLessonOfferMessage": "花 1 分钟，彻底听懂它",
+  "guidedLessonListenTitle": "盲听一遍",
+  "guidedLessonListenHint": "不看字幕，试着听懂这句话。",
+  "guidedLessonShowGroupsTitle": "把长句拆开听",
+  "guidedLessonShowGroupsHint": "点“意群”，把这句话分成几小段。",
+  "guidedLessonGroupTitle": "一段一段听清",
+  "guidedLessonGroupHint": "点这个意群，只播放这一小段。",
+  "guidedLessonPlayGroup": "播放这个意群",
+  "guidedLessonGroupNoteUnderstood": "听懂了，继续",
+  "guidedLessonAnalysisTitle": "查看解析",
+  "guidedLessonAnalysisHint": "了解重点词汇、听力难点和语法。",
+  "guidedLessonUnderstood": "我听懂了",
+  "guidedLessonPlaybackFailed": "音频播放失败",
+  "guidedLessonContinueWithoutAudio": "先不听，继续",
+  "guidedLessonCannotSkip": "只差几步，先把这句话听懂吧",
+  "guidedLessonDoneTitle": "这句话，你已经听懂了！",
+  "guidedLessonDoneMessage": "再难的长句，也可以这样一步步听懂。",
+  "guidedLessonMethodsTitle": "从听懂一句，到听说自如",
+  "guidedLessonMethodListenTitle": "逐句精听",
+  "guidedLessonMethodListenBody": "拆解长难句，听清每一段",
+  "guidedLessonMethodSpeakTitle": "跟读与复述",
+  "guidedLessonMethodSpeakBody": "把听懂的变成说得出的",
+  "guidedLessonMethodReviewTitle": "间隔复习",
+  "guidedLessonMethodReviewBody": "在快忘记时复习，记得更牢",
+  "guidedLessonStartJourney": "开启听说之旅",
+  "guidedLessonDoneEncouragement": "每天练透一点，让听说能力稳步提升。"
 }

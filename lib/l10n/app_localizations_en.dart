@@ -1301,7 +1301,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteSubtitleWarning =>
-      'Deleting the subtitles will also clear all saved sentences and learning progress of this audio.';
+      'Deleting subtitles only removes the subtitle text. Saved sentences and learning progress are kept, and the subtitles can be restored from history.';
 
   @override
   String get deleteTag => 'Delete Tag';
@@ -1376,7 +1376,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictPhraseTooLong =>
-      'The phrase is too long. Select up to 8 words.';
+      'The selected text is too long to look up. Try a shorter selection.';
 
   @override
   String get dictSourceAi => 'AI Dictionary';
@@ -3847,6 +3847,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicy => 'Privacy Policy';
 
   @override
+  String get privacyPolicyLocalNote =>
+      'Echo Loop German edition is a local-first learning client: saved sentences, wrong words, study progress and subtitle history stay in the on-device database.\n\nWhen you use cloud transcription, AI explanations and similar features, the related audio or text is sent to the service address you configure in Settings for processing.\n\nCode changed by this fork is public in this repository. The upstream privacy policy covers original features; for fork-specific processing, the code is authoritative.';
+
+  @override
+  String get privacyPolicyUpstreamAction => 'View upstream privacy policy';
+
+  @override
   String processingFileOf(int current, int total) {
     return 'Processing $current of $total...';
   }
@@ -4322,6 +4329,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Retry';
+
+  @override
+  String get exportCancelled => 'Export cancelled';
 
   @override
   String get retryDownload => 'Retry';
@@ -6920,7 +6930,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get englishLevelNotSetHint =>
-      'Take a listening test (about 3–5 minutes), or set your level yourself.';
+      'Test your listening level to find material that suits you.';
 
   @override
   String get englishLevelSourceAssessment => 'From your listening test';
@@ -6937,7 +6947,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get englishLevelSetManually => 'Set level myself';
+  String get englishLevelSetManually => 'Set manually';
 
   @override
   String get englishLevelManualTitle => 'Choose your level';
@@ -7015,7 +7025,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Didn’t understand? Choose “I didn’t catch it” instead of guessing.';
 
   @override
-  String get levelAssessmentIntroTime => 'About 3–5 minutes';
+  String get levelAssessmentIntroTime => 'Takes about 3–5 minutes';
 
   @override
   String get levelAssessmentExampleLabel => 'Sample question';
@@ -7223,7 +7233,252 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pronunciationDrillAnswerFirst => 'Choose the word you hear first';
 
   @override
+  String get wrongWordsReview => 'Review';
+
+  @override
+  String get wrongWordsReviewTitle => 'Review wrong words';
+
+  @override
+  String get wrongWordsReviewEmpty =>
+      'No wrong words are due right now. Correct reviews come back after 1, 3, 7, 14 and 30 days.';
+
+  @override
+  String get wrongWordsReviewInputHint => 'Type the correct word';
+
+  @override
+  String get wrongWordsReviewCheck => 'Check';
+
+  @override
+  String get wrongWordsReviewNext => 'Next';
+
+  @override
+  String get wrongWordsReviewCorrect => 'Correct';
+
+  @override
+  String wrongWordsReviewWrong(String word) {
+    return 'Incorrect — correct answer: $word';
+  }
+
+  @override
+  String get wrongWordsReviewNoContext => 'Write the correct spelling';
+
+  @override
+  String wrongWordsReviewDone(int correct, int total) {
+    return 'Review complete — $correct of $total correct';
+  }
+
+  @override
   String wrongWordsWrote(String text) {
     return 'You wrote: $text';
   }
+
+  @override
+  String get hideTranscript => 'Hide subtitles';
+
+  @override
+  String get savedOnly => 'Saved Only';
+
+  @override
+  String get intensiveListenScopeLabel => 'Listening Scope';
+
+  @override
+  String get exitWithoutResumePointMessage =>
+      'This practice scope keeps no resume point. Next time starts from the beginning.';
+
+  @override
+  String get practiceModeTitle => 'Practice mode';
+
+  @override
+  String get practiceModeDragHint => 'Slide to choose · Release to apply';
+
+  @override
+  String get practiceModeBlindListening => 'Listen Only';
+
+  @override
+  String get practiceModeFullDictation => 'Full Dictation';
+
+  @override
+  String get practiceModeTypedCloze => 'Gap-fill Dictation';
+
+  @override
+  String get practiceModeWordBankCloze => 'Word Bank Dictation';
+
+  @override
+  String get practiceModeBlindListeningDesc =>
+      'Listen without the text. Peek whenever you need to.';
+
+  @override
+  String get practiceModeFullDictationDesc =>
+      'Type the whole sentence. Playback stays on the current sentence.';
+
+  @override
+  String get practiceModeTypedClozeDesc =>
+      'Type the missing words. Playback stays on the current sentence.';
+
+  @override
+  String get practiceModeWordBankClozeDesc =>
+      'Pick the missing words. Playback stays on the current sentence.';
+
+  @override
+  String get practiceModeWordBankClozeCaution =>
+      'Word bank dictation can give you a false sense of comprehension. Try gap-fill or full dictation instead.';
+
+  @override
+  String get dictationBlankRatio => 'Blank ratio';
+
+  @override
+  String dictationBlankRatioHint(int count) {
+    return 'Up to $count blanks per sentence';
+  }
+
+  @override
+  String get dictationInputHint => 'Type what you hear';
+
+  @override
+  String dictationBlankLabel(int index) {
+    return 'Blank $index';
+  }
+
+  @override
+  String get dictationCheck => 'Check';
+
+  @override
+  String get dictationShowAnswer => 'Show answer';
+
+  @override
+  String get dictationRestart => 'Redo';
+
+  @override
+  String dictationScore(int correct, int total) {
+    return '$correct/$total words correct';
+  }
+
+  @override
+  String get dictationAllCorrect => 'All correct';
+
+  @override
+  String get dictationYourAnswer => 'Your answer';
+
+  @override
+  String get dictationCorrectAnswer => 'Correct answer';
+
+  @override
+  String get dictationNoWords => 'No words to write in this sentence';
+
+  @override
+  String difficultyRangeLabel(String min, String max) {
+    return 'Difficulty level: $min to $max';
+  }
+
+  @override
+  String communityCollectionVocabulary(String count) {
+    return '$count words';
+  }
+
+  @override
+  String get communityTagFilterTitle => 'Filter by tag';
+
+  @override
+  String get audioDetailKeyVocabulary => 'Key vocabulary';
+
+  @override
+  String get levelAssessmentDurationShort => '3–5 min';
+
+  @override
+  String get guidedLessonTitle => 'Listen closely';
+
+  @override
+  String get guidedLessonPreparing =>
+      'Finding a sentence worth another listen…';
+
+  @override
+  String get guidedLessonOfferTitle => 'Replay a sentence you missed';
+
+  @override
+  String get guidedLessonOfferMessage => 'Take 1 minute to understand it fully';
+
+  @override
+  String get guidedLessonListenTitle => 'Listen Without Text';
+
+  @override
+  String get guidedLessonListenHint =>
+      'Try to understand the sentence without reading.';
+
+  @override
+  String get guidedLessonShowGroupsTitle => 'Break it into chunks';
+
+  @override
+  String get guidedLessonShowGroupsHint =>
+      'Tap “Chunks” to split the sentence into short parts.';
+
+  @override
+  String get guidedLessonGroupTitle => 'Listen one chunk at a time';
+
+  @override
+  String get guidedLessonGroupHint => 'Tap this chunk to hear just that part.';
+
+  @override
+  String get guidedLessonPlayGroup => 'Play this chunk';
+
+  @override
+  String get guidedLessonGroupNoteUnderstood => 'Got it, continue';
+
+  @override
+  String get guidedLessonAnalysisTitle => 'View Analysis';
+
+  @override
+  String get guidedLessonAnalysisHint =>
+      'Explore key vocabulary, listening challenges, and grammar.';
+
+  @override
+  String get guidedLessonUnderstood => 'Got it';
+
+  @override
+  String get guidedLessonPlaybackFailed => 'Couldn’t play the audio.';
+
+  @override
+  String get guidedLessonContinueWithoutAudio => 'Continue without audio';
+
+  @override
+  String get guidedLessonCannotSkip =>
+      'Just a few taps left. Finish this sentence first.';
+
+  @override
+  String get guidedLessonDoneTitle => 'You’ve cracked this sentence!';
+
+  @override
+  String get guidedLessonDoneMessage =>
+      'You can work through any long sentence this way.';
+
+  @override
+  String get guidedLessonMethodsTitle =>
+      'From one sentence to fluent conversation';
+
+  @override
+  String get guidedLessonMethodListenTitle => 'Listen closely';
+
+  @override
+  String get guidedLessonMethodListenBody =>
+      'Break down long sentences and hear every part.';
+
+  @override
+  String get guidedLessonMethodSpeakTitle => 'Repeat and retell';
+
+  @override
+  String get guidedLessonMethodSpeakBody =>
+      'Turn what you understand into what you can say.';
+
+  @override
+  String get guidedLessonMethodReviewTitle => 'Spaced review';
+
+  @override
+  String get guidedLessonMethodReviewBody =>
+      'Review just before you forget, so it sticks.';
+
+  @override
+  String get guidedLessonStartJourney => 'Start Your Learning Journey';
+
+  @override
+  String get guidedLessonDoneEncouragement =>
+      'A little practice each day steadily builds your listening and speaking.';
 }

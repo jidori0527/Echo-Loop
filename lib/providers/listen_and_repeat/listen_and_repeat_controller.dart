@@ -28,6 +28,7 @@ import '../../models/sentence.dart';
 import '../../models/sentence_playback_result.dart';
 import '../../models/speech_practice_models.dart';
 import '../../models/study_stage.dart';
+import '../../utils/breakpoint_validity.dart';
 import '../../services/app_logger.dart';
 import '../../services/study_session_timer.dart';
 import '../../services/study_time_service.dart';
@@ -75,6 +76,12 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
 
   /// 是否为自由练习模式
   bool _isFreePlay = false;
+
+  /// 本次练习范围；断点下标只对应默认的仅难句范围。
+  ListenAndRepeatScope _scope = ListenAndRepeatScope.difficultOnly;
+
+  /// 当前范围是否读写断点。
+  bool get keepsBreakpoint => _scope == ListenAndRepeatScope.difficultOnly;
 
   /// 当前会话句子列表（包含页面级业务字段，如 bookmark 状态）
   List<Sentence> _sentences = [];
@@ -259,6 +266,7 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
     _studyAudioItemId = audioItemId;
     _sessionPrepared = false;
     _isFreePlay = isFreePlay;
+    _scope = scope;
     _hasVideo = hasVideo;
     _playbackRanges = resolveSentencePlaybackRanges(
       settings: ref.read(appSettingsProvider),
@@ -303,11 +311,13 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
         .getLatestOrEnsureProgress(audioItemId);
     if (!isCurrentEntry()) return;
     int startIndex = 0;
-    if (isFreePlay && _isBreakpointValid(progress.freePlayBreakpointSavedAt)) {
-      startIndex = progress.freePlayShadowingSentenceIndex ?? 0;
-    } else if (!isFreePlay &&
-        _isBreakpointValid(progress.newLearningBreakpointSavedAt)) {
-      startIndex = progress.shadowingSentenceIndex ?? 0;
+    final savedAt = isFreePlay
+        ? progress.freePlayBreakpointSavedAt
+        : progress.newLearningBreakpointSavedAt;
+    if (keepsBreakpoint && isBreakpointValid(savedAt)) {
+      startIndex = isFreePlay
+          ? progress.freePlayShadowingSentenceIndex ?? 0
+          : progress.shadowingSentenceIndex ?? 0;
     }
 
     // 根据难度计算目标遍数(动态默认遍数)
@@ -677,6 +687,7 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
 
   /// 保存断点
   Future<void> saveBreakpoint({required bool isFreePlay}) async {
+    if (!keepsBreakpoint) return;
     await ref
         .read(learningProgressProvider.notifier)
         .saveShadowingSentenceIndex(
@@ -688,6 +699,8 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
 
   /// 清除断点
   Future<void> clearBreakpoint({required bool isFreePlay}) async {
+    // 按计划完成任务后断点总要清掉；自由练习练全文时保留仅难句的断点。
+    if (isFreePlay && !keepsBreakpoint) return;
     await ref
         .read(learningProgressProvider.notifier)
         .saveShadowingSentenceIndex(
@@ -748,13 +761,6 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
 
   /// 句子列表
   List<Sentence> get sentences => List.unmodifiable(_sentences);
-
-  /// 断点是否有效（距今 ≤3 天）；与既有学习会话的断点恢复判定保持一致，
-  /// 缺失保存时间（历史数据）视为无效。
-  bool _isBreakpointValid(DateTime? savedAt) {
-    if (savedAt == null) return false;
-    return DateTime.now().difference(savedAt).inDays <= 3;
-  }
 
   /// 仅释放仍由指定 generation 持有的媒体，避免旧异步回调释放新会话。
   Future<void> _releaseOwnedMediaEngine(
@@ -989,6 +995,8 @@ class ListenAndRepeatController extends _$ListenAndRepeatController {
     Sentence sentence,
     int flowToken,
   ) async {
+    // 与逐句精听一致：每播一句就存断点，应用被杀掉后仍能续练。
+    unawaited(saveBreakpoint(isFreePlay: _isFreePlay));
     final driver = _playback;
     final result = await driver.playSentenceWithSpeed(
       sentence,

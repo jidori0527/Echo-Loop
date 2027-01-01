@@ -30,10 +30,12 @@ import '../models/intensive_listen_settings.dart';
 import '../models/media_learning_startup.dart';
 import '../models/word_highlight_binding.dart';
 import '../utils/wakelock_mixin.dart';
-import '../utils/playback_speed.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/learning_plan_provider.dart';
 import '../providers/learning_progress_provider.dart';
+import '../models/stage_settings_overrides.dart';
+import '../widgets/practice/subtitle_mask_button.dart';
+import '../providers/intensive_listen_prefs_provider.dart';
 import '../providers/learning_settings_provider.dart';
 import '../providers/learning_session/learning_session_provider.dart';
 import '../providers/speech/speech_recording_controller.dart';
@@ -289,7 +291,11 @@ class _ListenAndRepeatPlayerScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.exitListenAndRepeatTitle),
-        content: Text(l10n.exitListenAndRepeatMessage),
+        content: Text(
+          ctrl.keepsBreakpoint
+              ? l10n.exitListenAndRepeatMessage
+              : l10n.exitWithoutResumePointMessage,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -501,6 +507,21 @@ class _ListenAndRepeatPlayerScreenState
     }
   }
 
+  /// 难句跟读只在首学出现，偏好槽位固定。
+  static final String _prefsSlot = stageSlotKey(
+    StageSettingsSlots.listenAndRepeat,
+    LearningStage.firstLearn,
+  );
+
+  void _setSubtitleMasked(bool value) {
+    AppLogger.log('L&R Screen', '切换字幕遮蔽: masked=$value');
+    unawaited(
+      ref
+          .read(intensiveListenPrefsProvider.notifier)
+          .setSubtitleMasked(_prefsSlot, value),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -532,6 +553,11 @@ class _ListenAndRepeatPlayerScreenState
     final playbackSpeed = listenAndRepeatSettings.playbackSpeed;
     final showPlaybackSpeedButton = ref.watch(
       learningSettingsProvider.select((s) => s.showPlaybackSpeedButton),
+    );
+    final isSubtitleMasked = ref.watch(
+      intensiveListenPrefsProvider.select(
+        (p) => p.maybe(_prefsSlot)?.isSubtitleMasked ?? false,
+      ),
     );
     final ctrlState = ref.read(listenAndRepeatControllerProvider);
     final ctrl = ref.read(listenAndRepeatControllerProvider.notifier);
@@ -566,6 +592,7 @@ class _ListenAndRepeatPlayerScreenState
     final isProcessing =
         turnState.promptId == currentPromptId &&
         turnState.phase == SpeechRecordingPhase.processing;
+    final hasRecordingResult = turnState.hasFinalFeedbackFor(currentPromptId);
 
     // 句子时长（如 "2.8秒"）
     final hasDuration =
@@ -747,6 +774,10 @@ class _ListenAndRepeatPlayerScreenState
                                         Expanded(
                                           child: SentenceExplanationView(
                                             text: sentence.text,
+                                            showSentenceText:
+                                                !isSubtitleMasked ||
+                                                (isActive &&
+                                                    hasRecordingResult),
                                             aiNotifier: ref.read(
                                               sentenceAiNotifierProvider,
                                             ),
@@ -852,13 +883,19 @@ class _ListenAndRepeatPlayerScreenState
                                   currentCount: ctrlState.repeatIndex + 1,
                                   totalCount: ctrlState.totalRepeats,
                                 ),
-                                statusSuffixText: _formatSpeed(playbackSpeed),
                                 playbackSpeed: showPlaybackSpeedButton
                                     ? playbackSpeed
                                     : null,
                                 onPlaybackSpeedChanged: showPlaybackSpeedButton
                                     ? _handlePlaybackSpeedSelected
                                     : null,
+                                trailingControl: SubtitleMaskButton(
+                                  key: const ValueKey(
+                                    'listen-and-repeat-subtitle-mask-button',
+                                  ),
+                                  isMasked: isSubtitleMasked,
+                                  onChanged: _setSubtitleMasked,
+                                ),
                                 l10n: l10n,
                                 theme: theme,
                               ),
@@ -874,6 +911,3 @@ class _ListenAndRepeatPlayerScreenState
     );
   }
 }
-
-/// 统一显示速度标签：始终保留一位小数。
-String _formatSpeed(double speed) => formatPlaybackSpeedLabel(speed);

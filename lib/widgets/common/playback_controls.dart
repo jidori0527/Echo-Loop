@@ -160,6 +160,11 @@ class PlaybackControls extends StatelessWidget {
   /// 可选：选定新速度后的回调。
   final ValueChanged<double>? onPlaybackSpeedChanged;
 
+  /// 可选：下一句右侧的附加按钮（如练习模式），与左侧速度按钮对称。
+  ///
+  /// 尺寸应为 [controlButtonSize]；宽度放不下时与速度按钮一起隐藏。
+  final Widget? trailingControl;
+
   /// 可选：与中间按钮同心、同尺寸（[controlButtonSize]）的环形倒计时。
   /// 讲解页循环间隙使用，让用户看到何时自动进入下一遍。
   final Widget? centerRing;
@@ -176,6 +181,7 @@ class PlaybackControls extends StatelessWidget {
     this.centerGuideStep,
     this.playbackSpeed,
     this.onPlaybackSpeedChanged,
+    this.trailingControl,
     this.centerRing,
   });
 
@@ -223,6 +229,8 @@ class PlaybackControls extends StatelessWidget {
     );
     final nextRegionChild = PlaybackNavButton(
       icon: isLast ? Icons.check_circle_rounded : Icons.skip_next_rounded,
+      // 实心圆的视觉面积远大于线性图标，缩小一档以免抢过其它按钮。
+      iconSize: isLast ? 24 : 32,
       enabled: canGoNext,
       onTap: canGoNext ? onNext : null,
     );
@@ -230,23 +238,25 @@ class PlaybackControls extends StatelessWidget {
     final speed = playbackSpeed;
     final changeSpeed = onPlaybackSpeedChanged;
     final hasSpeedControl = speed != null && changeSpeed != null;
+    final trailing = trailingControl;
 
     // 播放按钮必须始终固定在正中间：左右两侧各用等 flex 的 Expanded 包住导航区域，
     // 两侧分配到的宽度永远相等，播放按钮的位置只取决于这个等分点。
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 宽度放不下速度按钮时隐藏它，而不是让导航区域溢出。
-        final showSpeedSelector =
-            hasSpeedControl && constraints.maxWidth >= speedControlMinWidth;
-        // 播放按钮与上一句/下一句之间的间距：显示速度按钮时按可用宽度决定。
-        final sideGap = showSpeedSelector
+        // 宽度放不下两侧附加按钮时隐藏它们，而不是让导航区域溢出。
+        final canFitOuterControls =
+            constraints.maxWidth >= speedControlMinWidth;
+        final showSpeedSelector = hasSpeedControl && canFitOuterControls;
+        final showTrailing = trailing != null && canFitOuterControls;
+        // 播放按钮与上一句/下一句之间的间距：任一侧有附加按钮时按可用宽度决定。
+        final sideGap = showSpeedSelector || showTrailing
             ? speedControlSideGap(constraints.maxWidth)
             : standardControlGap;
         // 两侧 Expanded 等宽，每侧至少要容纳较宽的一侧内容。
-        final leftContentWidth = showSpeedSelector
+        final sideRegionWidth = showSpeedSelector || showTrailing
             ? controlButtonSize * 2 + sideGap
             : controlButtonSize;
-        final sideRegionWidth = math.max(leftContentWidth, controlButtonSize);
         final requiredWidth =
             sideRegionWidth * 2 + controlButtonSize + sideGap * 2;
         final horizontalPadding = math
@@ -295,7 +305,16 @@ class PlaybackControls extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: nextRegionChild,
+                child: !showTrailing
+                    ? nextRegionChild
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          nextRegionChild,
+                          SizedBox(width: sideGap),
+                          trailing,
+                        ],
+                      ),
               ),
             ),
           ],
@@ -320,11 +339,15 @@ class PlaybackNavButton extends StatelessWidget {
   /// 点击回调
   final VoidCallback? onTap;
 
+  /// 图标尺寸；下一句右侧的附加按钮用 24，与其它附加按钮一致。
+  final double iconSize;
+
   const PlaybackNavButton({
     super.key,
     required this.icon,
     required this.enabled,
     this.onTap,
+    this.iconSize = 32,
   });
 
   @override
@@ -333,12 +356,12 @@ class PlaybackNavButton extends StatelessWidget {
     final iconWidget = enabled
         ? Opacity(
             opacity: 0.6,
-            child: Icon(icon, size: 32, color: colorScheme.onSurface),
+            child: Icon(icon, size: iconSize, color: colorScheme.onSurface),
           )
         : AnimatedOpacity(
             opacity: 0.15,
             duration: const Duration(milliseconds: 150),
-            child: Icon(icon, size: 32, color: colorScheme.onSurface),
+            child: Icon(icon, size: iconSize, color: colorScheme.onSurface),
           );
 
     return SizedBox.square(

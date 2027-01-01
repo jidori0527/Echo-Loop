@@ -22,6 +22,9 @@ import 'package:echo_loop/features/subscription/providers/subscription_identity.
 import 'package:echo_loop/features/subscription/providers/subscription_controller.dart'
     show entitlementQuotaDivergenceHandlerProvider;
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
+import 'package:echo_loop/features/audio_import/audio_transcode_service.dart';
+import 'package:echo_loop/features/remote_config/remote_config.dart';
+import 'package:echo_loop/features/remote_config/remote_config_providers.dart';
 import 'package:echo_loop/features/audio_import/transcription_audio_extractor.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/models/word_timestamp.dart';
@@ -89,6 +92,21 @@ class _FakeAudioExtractor extends TranscriptionAudioExtractor {
   }
 }
 
+/// 上传前压缩桩：不跑 ffmpeg，只造一个输出文件并记录调用次数。
+class _FakeTranscodeService extends Fake implements AudioTranscodeService {
+  int calls = 0;
+
+  @override
+  Future<bool> transcodeForTranscriptionUpload({
+    required File source,
+    required File output,
+  }) async {
+    calls++;
+    await output.writeAsBytes(const [1, 2, 3]);
+    return true;
+  }
+}
+
 // ─── 测试辅助 ──────────────────────────────────────────────
 
 /// 创建测试用 AudioItem
@@ -122,6 +140,8 @@ ProviderContainer _createContainer({
   MockSubtitleAutoAlignService? mockAutoAlignService,
   AudioFinalizationService? finalizationService,
   TranscriptionAudioExtractor? audioExtractor,
+  AudioTranscodeService? transcodeService,
+  RemoteTranscriptionLimits? remoteLimits,
   List<AudioItem>? audioItems,
   void Function(String context)? quotaDivergenceHandler,
   String? userId,
@@ -151,6 +171,18 @@ ProviderContainer _createContainer({
   if (audioExtractor != null) {
     overrides.add(
       transcriptionAudioExtractorProvider.overrideWithValue(audioExtractor),
+    );
+  }
+  if (transcodeService != null) {
+    overrides.add(
+      transcriptionUploadTranscodeServiceProvider.overrideWithValue(
+        transcodeService,
+      ),
+    );
+  }
+  if (remoteLimits != null) {
+    overrides.add(
+      remoteTranscriptionLimitsProvider.overrideWithValue(remoteLimits),
     );
   }
   if (mockAutoAlignService != null) {
@@ -1860,6 +1892,76 @@ void main() {
       container.dispose();
     });
 
+    test('轮询响应缺少 status 字段时进入 Failed 并允许重试', () async {
+      final audioItem = _testAudioItem(audioSha256: 'abc123');
+
+      when(() => mockFileOps.computeSha256(any()))
+          .thenAnswer((_) async => 'abc123');
+      when(() => mockFileOps.getFileSize(any())).thenAnswer((_) async => 1024);
+
+      when(
+        () => mockApi.getUploadUrl(
+          sha256: any(named: 'sha256'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer((_) async => const UploadUrlResponse(audioExists: true));
+
+      when(
+        () => mockApi.submitTranscription(
+          durationSeconds: any(named: 'durationSeconds'),
+          sha256: any(named: 'sha256'),
+          fileName: any(named: 'fileName'),
+          objectName: any(named: 'objectName'),
+          publicUrl: any(named: 'publicUrl'),
+          mimeType: any(named: 'mimeType'),
+          fileSize: any(named: 'fileSize'),
+          language: any(named: 'language'),
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer(
+        (_) async => const SubmitTranscriptionResponse(
+          cached: false,
+          jobId: 'job-bad-payload',
+        ),
+      );
+
+      when(
+        () => mockApi.getJobStatus(
+          'job-bad-payload',
+          accessToken: any(named: 'accessToken'),
+        ),
+      ).thenAnswer((_) async => throw const FormatException('missing status'));
+
+      final container = _createContainer(
+        mockApi: mockApi,
+        mockFileOps: mockFileOps,
+        database: database,
+        audioItems: [audioItem],
+      );
+      final notifier = container.read(
+        transcriptionTaskManagerProvider.notifier,
+      );
+
+      var finished = false;
+      fakeAsync((async) {
+        unawaited(
+          notifier
+              .startTranscription(audioItem, 'en', accessToken: 'token')
+              .then((_) => finished = true),
+        );
+        async.elapse(const Duration(seconds: 3));
+      });
+      expect(finished, isTrue);
+
+      final state = notifier.getTaskState('test-audio-1');
+      expect(state, isA<TranscriptionFailed>());
+      expect((state as TranscriptionFailed).message, 'invalid');
+
+      container.dispose();
+    });
+
     test('网络错误进入 Failed 状态', () async {
       final audioItem = _testAudioItem(audioSha256: 'abc123');
 
@@ -2658,5 +2760,101 @@ void main() {
         'audio/mpeg',
       );
     });
+  });
+
+  test('大文件压缩后仍用素材原始 sha256 作缓存标识（不换成压缩产物 sha）', () async {
+    final audio = _testAudioItem(audioSha256: 'abc123');
+    final transcode = _FakeTranscodeService();
+
+    when(() => mockFileOps.computeSha256(any())).thenAnswer((inv) async {
+      final path = inv.positionalArguments.first as String;
+      return path.contains('transcription_upload') ? 'compressed999' : 'abc123';
+    });
+    when(() => mockFileOps.getFileSize(any())).thenAnswer((inv) async {
+      final path = inv.positionalArguments.first as String;
+      return path.contains('transcription_upload') ? 400 : 1024;
+    });
+    when(
+      () => mockApi.getUploadUrl(
+        sha256: any(named: 'sha256'),
+        mimeType: any(named: 'mimeType'),
+        fileSize: any(named: 'fileSize'),
+        accessToken: any(named: 'accessToken'),
+      ),
+    ).thenAnswer(
+      (_) async => const UploadUrlResponse(
+        audioExists: true,
+        objectName: 'user-audio/o.m4a',
+        publicUrl: 'https://example.com/o.m4a',
+      ),
+    );
+    when(
+      () => mockApi.submitTranscription(
+        durationSeconds: any(named: 'durationSeconds'),
+        sha256: any(named: 'sha256'),
+        fileName: any(named: 'fileName'),
+        objectName: any(named: 'objectName'),
+        publicUrl: any(named: 'publicUrl'),
+        mimeType: any(named: 'mimeType'),
+        fileSize: any(named: 'fileSize'),
+        language: any(named: 'language'),
+        accessToken: any(named: 'accessToken'),
+        mergeSentences: any(named: 'mergeSentences'),
+      ),
+    ).thenAnswer(
+      (_) async => SubmitTranscriptionResponse(
+        cached: true,
+        transcript: TranscriptResult(
+          sentences: [
+            TranscriptSentence(
+              text: 'Hallo',
+              startTime: Duration.zero,
+              endTime: const Duration(seconds: 1),
+            ),
+          ],
+          fullText: 'Hallo',
+        ),
+      ),
+    );
+
+    final container = _createContainer(
+      mockApi: mockApi,
+      mockFileOps: mockFileOps,
+      database: database,
+      audioItems: [audio],
+      transcodeService: transcode,
+      remoteLimits: const RemoteTranscriptionLimits(maxUploadBytes: 500),
+    );
+    final notifier = container.read(transcriptionTaskManagerProvider.notifier);
+
+    await notifier.startTranscription(audio, 'de', accessToken: 'token');
+
+    expect(transcode.calls, 1);
+    final uploadShas = verify(
+      () => mockApi.getUploadUrl(
+        sha256: captureAny(named: 'sha256'),
+        mimeType: any(named: 'mimeType'),
+        fileSize: any(named: 'fileSize'),
+        accessToken: any(named: 'accessToken'),
+      ),
+    ).captured;
+    expect(uploadShas, ['abc123']);
+    final submitShas = verify(
+      () => mockApi.submitTranscription(
+        durationSeconds: any(named: 'durationSeconds'),
+        sha256: captureAny(named: 'sha256'),
+        fileName: any(named: 'fileName'),
+        objectName: any(named: 'objectName'),
+        publicUrl: any(named: 'publicUrl'),
+        mimeType: any(named: 'mimeType'),
+        fileSize: any(named: 'fileSize'),
+        language: any(named: 'language'),
+        accessToken: any(named: 'accessToken'),
+        mergeSentences: any(named: 'mergeSentences'),
+      ),
+    ).captured;
+    expect(submitShas, ['abc123']);
+
+    container.dispose();
   });
 }

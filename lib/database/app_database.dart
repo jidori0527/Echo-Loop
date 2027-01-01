@@ -126,8 +126,9 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// 编号已对齐上游：上游 v79=合集手动排序、v80=清理字符推算词级时间戳、
   /// v81=收藏显示文本。德语版的 lemma 列占用了 v79，所以德语版独有的
-  /// v79 保留给 lemma，上游三项顺延为 v80 / v81 / v82；合并上游时不再撞号。
-  static const currentSchemaVersion = 83;
+  /// v79 保留给 lemma，上游三项顺延为 v80 / v81 / v82；v83 双边各自加了
+  /// 字幕版本表与社区统计，合并后统一到 v84（from<84 幂等补齐双方列/表）。
+  static const currentSchemaVersion = 84;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -146,6 +147,9 @@ class AppDatabase extends _$AppDatabase {
         await _ensurePodcastColumns();
         // v73 网盘订阅列在部分已升级数据库中可能缺失，启动时幂等补齐。
         await _ensureCloudSubscriptionColumns();
+        // 上游 v81 与德语版同号不同迁移：上游库升级到 v83 会跳过 lemma 补列，
+        // 打开时幂等补齐并回填（已到 v83 的坏库同样自愈）。
+        await _ensureLearnedWordFormColumns();
       },
       onUpgrade: (Migrator m, int from, int to) async {
         // v51→v52：增加整数毫秒字段，保留旧秒字段兼容历史查询。
@@ -1119,13 +1123,55 @@ class AppDatabase extends _$AppDatabase {
             'WHERE transcript_source IN (0, 2)',
           );
         }
-        // v81→v82：收藏单词与词组支持编辑显示文本（= 上游 v81，列先建好待功能同步）。
+        // v81→v82：收藏显示文本 + 社区文件内容标签/关键词汇。
         if (from < 82) {
           await _addColumnIfNotExists('saved_words', 'display_text', 'TEXT');
+          await _addColumnIfNotExists(
+            'audio_items',
+            'community_tags_json',
+            'TEXT',
+          );
+          await _addColumnIfNotExists(
+            'audio_items',
+            'key_vocabulary_json',
+            'TEXT',
+          );
         }
-        // v82→v83：字幕历史版本表（覆盖/清空字幕前保留旧版本，可恢复）。
+        // v82→v83：字幕历史版本表 + 社区合集词汇量/难度区间。
         if (from < 83) {
-          await m.createTable(subtitleVersions);
+          if (!await _tableExists('subtitle_versions')) {
+            await m.createTable(subtitleVersions);
+          }
+          await _addColumnIfNotExists(
+            'collections',
+            'vocabulary_count',
+            'INTEGER',
+          );
+          await _addColumnIfNotExists('collections', 'difficulty_min', 'TEXT');
+          await _addColumnIfNotExists('collections', 'difficulty_max', 'TEXT');
+        }
+        // v83→v84：双边 v83 分叉的幂等补齐（德语版库与上游库都能收敛到同一 schema）。
+        if (from < 84) {
+          await _addColumnIfNotExists(
+            'audio_items',
+            'community_tags_json',
+            'TEXT',
+          );
+          await _addColumnIfNotExists(
+            'audio_items',
+            'key_vocabulary_json',
+            'TEXT',
+          );
+          await _addColumnIfNotExists(
+            'collections',
+            'vocabulary_count',
+            'INTEGER',
+          );
+          await _addColumnIfNotExists('collections', 'difficulty_min', 'TEXT');
+          await _addColumnIfNotExists('collections', 'difficulty_max', 'TEXT');
+          if (!await _tableExists('subtitle_versions')) {
+            await m.createTable(subtitleVersions);
+          }
         }
       },
     );
@@ -1759,6 +1805,33 @@ class AppDatabase extends _$AppDatabase {
       'cloud_folder_path',
     ]) {
       await _addColumnIfNotExists('collections', column, 'TEXT');
+    }
+  }
+
+  /// 确保已学词形表有 lemma 列并回填存量词元。
+  ///
+  /// 德语版 v79 给 learned_word_forms 加 lemma 用的是 `from < 74`，上游库
+  /// 从 v81 升到 v83 时该分支不会执行，countLemmas 会报 no such column: lemma。
+  /// 这里不依赖升级回调，每次打开都做一次幂等检查。
+  Future<void> _ensureLearnedWordFormColumns() async {
+    if (!await _tableExists('learned_word_forms')) return;
+    await _addColumnIfNotExists('learned_word_forms', 'lemma', 'TEXT');
+    // 不仅补 NULL：词元启发式规则收紧后（如 Küchen/Kuchen 不再合并），
+    // 旧版本写入的 lemma 也要按当前规则重算，否则同一单词会被拆成两个统计单元。
+    final rows = await customSelect(
+      'SELECT id, word_form, lemma FROM learned_word_forms',
+    ).get();
+    for (final row in rows) {
+      final expected = germanLemma(row.read<String>('word_form'));
+      if (row.read<String?>('lemma') == expected) continue;
+      await customUpdate(
+        'UPDATE learned_word_forms SET lemma = ? WHERE id = ?',
+        variables: [
+          Variable<String>(expected),
+          Variable<int>(row.read<int>('id')),
+        ],
+        updates: {learnedWordForms},
+      );
     }
   }
 

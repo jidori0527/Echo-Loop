@@ -1027,6 +1027,7 @@ class LearningProgressNotifier extends _$LearningProgressNotifier {
     String audioItemId, {
     required List<Sentence> oldSentences,
     required List<Sentence> newSentences,
+    bool preserveWhenOldEmpty = false,
   }) async {
     if (hasSameSentenceStructure(oldSentences, newSentences)) {
       AppLogger.log(
@@ -1044,9 +1045,18 @@ class LearningProgressNotifier extends _$LearningProgressNotifier {
       return;
     }
 
-    int? remap(int? index) => index == null
-        ? null
-        : remapSentenceIndex(index, oldSentences, newSentences);
+    // 字幕恢复（删除后恢复历史版本）时旧字幕已清空，无法按时间换算；
+    // 保留断点并夹到新句数内，避免把删除字幕前积累的学习进度清零。
+    int? remap(int? index) {
+      if (index == null) return null;
+      if (oldSentences.isEmpty) {
+        if (!preserveWhenOldEmpty) return null;
+        if (newSentences.isEmpty) return null;
+        final maxIndex = newSentences.length - 1;
+        return index < 0 ? null : (index > maxIndex ? maxIndex : index);
+      }
+      return remapSentenceIndex(index, oldSentences, newSentences);
+    }
     final blind = remap(progress.blindListenSentenceIndex);
     final freeBlind = remap(progress.freePlayBlindListenSentenceIndex);
     final intensive = remap(progress.intensiveListenSentenceIndex);

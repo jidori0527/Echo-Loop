@@ -914,6 +914,7 @@ class FakeLearningSession extends LearningSession {
     bool isFreePlay = false,
     IntensiveListenSettings settings = const IntensiveListenSettings(),
     String? settingsSlot,
+    IntensiveListenScope scope = IntensiveListenScope.fullText,
   }) async {
     state = state.copyWith(
       learningMode: LearningMode.intensiveListen,
@@ -1135,7 +1136,7 @@ class FakeIntensiveListenPlayer extends IntensiveListenPlayer {
   }
 
   @override
-  void enterWaitingForUserInBlindMode() {
+  void enterWaitingForUserInSentenceFlow() {
     if (state.annotationState != null) return;
     state = state.copyWith(isPlaying: false);
   }
@@ -1712,7 +1713,7 @@ class FakeReviewDifficultPractice extends ReviewDifficultPractice {
   }
 
   @override
-  void enterWaitingForUserInBlindMode() {
+  void enterWaitingForUserInSentenceFlow() {
     state = state.copyWith(
       isPlaying: false,
       isPauseBetweenPlays: false,
@@ -1944,6 +1945,8 @@ class FakeStudyTimeService implements StudyTimeService {
       List.filled(7, 0);
   @override
   Future<int> getWeekTotalStudyTime({DateTime? now}) async => 0;
+  @override
+  Future<int> getTotalStudyTime() async => 0;
   @override
   Future<int> getInputWords(DateTime date) async => 0;
   @override

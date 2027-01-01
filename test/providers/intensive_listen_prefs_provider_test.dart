@@ -8,12 +8,14 @@ import 'package:echo_loop/database/enums.dart';
 import 'package:echo_loop/models/intensive_listen_settings.dart';
 import 'package:echo_loop/models/stage_settings_overrides.dart'
     show StageSettingsSlots, stageSlotKey;
+import 'package:echo_loop/features/dictation/domain/sentence_practice_mode.dart';
 import 'package:echo_loop/providers/intensive_listen_prefs_provider.dart';
 import 'package:echo_loop/providers/learning_settings_provider.dart'
     show sharedPreferencesProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../helpers/mock_providers.dart';
 
 void main() {
@@ -52,8 +54,7 @@ void main() {
 
     test('SP 已写入时按槽位同步注入', () async {
       SharedPreferences.setMockInitialValues({
-        'intensive_listen_prefs_v2':
-            '{"intensiveListen:firstLearn":{"pauseMode":"fixed","fixedPauseSeconds":5}}',
+        'intensive_listen_prefs_v2': '{"intensiveListen:firstLearn":{"pauseMode":"fixed","fixedPauseSeconds":5}}',
       });
       final prefs = await SharedPreferences.getInstance();
       final container = makeContainer(prefs);
@@ -66,12 +67,30 @@ void main() {
   });
 
   group('细粒度 setter（按槽位）', () {
+    test('难句跟读的原文遮蔽开关写盘后可读回，关闭时保留 false', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final container = makeContainer(prefs);
+      addTearDown(container.dispose);
+      final notifier = container.read(intensiveListenPrefsProvider.notifier);
+
+      // 关闭也要写出 false，否则同步合并会把缺失当作未修改
+      for (final value in [true, false]) {
+        await notifier.setSubtitleMasked(intensiveSlot, value);
+        expect(
+          intensiveListenPrefsFromPrefsSync(prefs)
+              .maybe(intensiveSlot)
+              ?.isSubtitleMasked,
+          value,
+        );
+      }
+    });
+
     test('跟读范围默认全文并只写入跟读槽位', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final container = makeContainer(prefs);
       addTearDown(container.dispose);
-
       final notifier = container.read(intensiveListenPrefsProvider.notifier);
       expect(
         notifier.listenAndRepeatScopeFor(repeatSlot),
@@ -94,6 +113,7 @@ void main() {
         ListenAndRepeatScope.difficultOnly,
       );
     });
+
     test('更新 state + 写 SP,可被新实例读回', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -125,9 +145,9 @@ void main() {
         true,
       );
       expect(
-        intensiveListenPrefsFromPrefsSync(
-          prefs,
-        ).maybe(intensiveSlot)?.annotationReplayUsesRepeatCount,
+        intensiveListenPrefsFromPrefsSync(prefs)
+            .maybe(intensiveSlot)
+            ?.annotationReplayUsesRepeatCount,
         true,
       );
       expect(
@@ -185,6 +205,40 @@ void main() {
         identical(container.read(intensiveListenPrefsProvider), before),
         isTrue,
       );
+    });
+
+    test('练习模式与挖空比例写入精听槽位并可读回，非法值回退默认', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final container = makeContainer(prefs);
+      addTearDown(container.dispose);
+
+      final notifier = container.read(intensiveListenPrefsProvider.notifier);
+      const old = IntensiveListenSettings();
+      expect(old.practiceMode, SentencePracticeMode.blindListening);
+      expect(old.blankRatioPercent, 40);
+      persistIntensiveSettingsDiff(
+        notifier,
+        intensiveSlot,
+        old,
+        old.copyWith(
+          practiceMode: SentencePracticeMode.typedCloze,
+          blankRatioPercent: 60,
+        ),
+      );
+
+      final resolved = intensiveListenPrefsFromPrefsSync(prefs)
+          .maybe(intensiveSlot)!
+          .resolve(smartSpeed: 1);
+      expect(resolved.practiceMode, SentencePracticeMode.typedCloze);
+      expect(resolved.blankRatioPercent, 60);
+      expect(notifier.prefsFor(repeatSlot).practiceMode, isNull);
+
+      final invalid = IntensiveListenPrefs.fromJson({
+        'practiceMode': 'unknown',
+        'blankRatioPercent': 45,
+      });
+      expect(invalid, const IntensiveListenPrefs.empty());
     });
   });
 }

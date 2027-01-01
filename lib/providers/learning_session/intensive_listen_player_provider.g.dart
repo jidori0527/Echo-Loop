@@ -42,7 +42,7 @@ final class IntensiveListenPlayerProvider
 }
 
 String _$intensiveListenPlayerHash() =>
-    r'99a06258fe04e4895363822674a83226e6f2dfc7';
+    r'4885f85fb0e62cf6e4132a61e6de9ac8cf91e7c7';
 
 abstract class _$IntensiveListenPlayer extends $Notifier<IntensiveListenState> {
   IntensiveListenState build();

@@ -169,7 +169,7 @@ void main() {
     expect(versions.last.transcriptSrt, 'srt-5');
   });
 
-  test('v82 旧库升到 v83 自动建 subtitle_versions 表', () async {
+  test('v82 旧库升到 v84 自动建 subtitle_versions 表', () async {
     final directory = Directory.systemTemp.createTempSync('v82_v83_');
     addTearDown(() => directory.deleteSync(recursive: true));
     final file = File('${directory.path}/echo_loop.db');
@@ -197,8 +197,8 @@ void main() {
     database = AppDatabase(NativeDatabase(file));
     addTearDown(database.close);
 
-    expect(database.schemaVersion, 83);
-    expect(AppDatabase.currentSchemaVersion, 83);
+    expect(database.schemaVersion, 84);
+    expect(AppDatabase.currentSchemaVersion, 84);
     final tables = await database
         .customSelect("SELECT name FROM sqlite_master WHERE type='table'")
         .get();
@@ -207,5 +207,55 @@ void main() {
       contains('subtitle_versions'),
     );
     expect(await database.audioItemDao.listSubtitleVersions('legacy'), isEmpty);
+  });
+
+  test('v83 德语版旧库升到 v84 补齐社区列与合集统计', () async {
+    final directory = Directory.systemTemp.createTempSync('v83_v84_fork_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/echo_loop.db');
+
+    var database = AppDatabase(NativeDatabase(file));
+    await database.audioItemDao.upsert(
+      AudioItemsCompanion.insert(
+        id: 'legacy',
+        name: 'legacy',
+        addedDate: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+    );
+    await database.close();
+
+    final raw = sqlite.sqlite3.open(file.path);
+    try {
+      raw.execute('ALTER TABLE audio_items DROP COLUMN community_tags_json');
+      raw.execute(
+        'ALTER TABLE audio_items DROP COLUMN key_vocabulary_json',
+      );
+      raw.execute('ALTER TABLE collections DROP COLUMN vocabulary_count');
+      raw.execute('ALTER TABLE collections DROP COLUMN difficulty_min');
+      raw.execute('ALTER TABLE collections DROP COLUMN difficulty_max');
+      raw.execute('PRAGMA user_version = 83');
+    } finally {
+      raw.close();
+    }
+
+    database = AppDatabase(NativeDatabase(file));
+    addTearDown(database.close);
+
+    expect(database.schemaVersion, 84);
+    final audioCols = await database
+        .customSelect("PRAGMA table_info('audio_items')")
+        .get();
+    expect(
+      audioCols.map((row) => row.read<String>('name')),
+      containsAll(['community_tags_json', 'key_vocabulary_json']),
+    );
+    final collectionCols = await database
+        .customSelect("PRAGMA table_info('collections')")
+        .get();
+    expect(
+      collectionCols.map((row) => row.read<String>('name')),
+      containsAll(['vocabulary_count', 'difficulty_min', 'difficulty_max']),
+    );
   });
 }

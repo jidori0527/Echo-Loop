@@ -22,6 +22,9 @@ class _RecordingStudyTimeService extends StudyTimeService {
   final List<StudyStage> endedStages = <StudyStage>[];
   bool failNextRecord = false;
 
+  /// 非空时让写库卡住，模拟慢写入；complete 后本次写入才返回。
+  Completer<void>? writeGate;
+
   @override
   void notifySessionEnded(StudyStage stage) => endedStages.add(stage);
 
@@ -35,6 +38,8 @@ class _RecordingStudyTimeService extends StudyTimeService {
     recordedStudy.add(studyDuration);
     recordedInput.add(inputDuration);
     recordedStages.add(stage);
+    final gate = writeGate;
+    if (gate != null) await gate.future;
     if (failNextRecord) {
       failNextRecord = false;
       throw StateError('simulated statistics write failure');
@@ -637,5 +642,43 @@ void main() {
     await timer.dispose();
     expect(service.recordedStudy, hasLength(2));
     expect(service.recordedStudy[1], service.recordedStudy[0]);
+  });
+
+  test('慢写入期间继续计时：stop 等完在途写入后补写最后增量', () {
+    fakeAsync((async) {
+      withClock(async.getClock(DateTime(2026, 9, 8)), () {
+        final service = _RecordingStudyTimeService(db);
+        final timer = StudySessionTimer(
+          studyTimeService: service,
+          stage: StudyStage.intensiveListen,
+          activityGate: activityGate,
+        );
+        timer.start();
+        async.elapse(const Duration(seconds: 5));
+
+        final gate = Completer<void>();
+        service.writeGate = gate;
+        // 在途 checkpoint：写入 5 秒后卡住。
+        timer.flush();
+        async.flushMicrotasks();
+        expect(service.recordedStudy, [const Duration(seconds: 5)]);
+
+        // 写入卡住期间继续学习 2 秒，然后停止。
+        async.elapse(const Duration(seconds: 2));
+        timer.stop();
+        async.flushMicrotasks();
+        gate.complete();
+        async.flushMicrotasks();
+
+        final total = service.recordedStudy.fold(
+          Duration.zero,
+          (sum, d) => sum + d,
+        );
+        expect(service.recordedStudy.length, 2);
+        expect(total, const Duration(seconds: 7));
+        timer.dispose();
+        async.flushMicrotasks();
+      });
+    });
   });
 }

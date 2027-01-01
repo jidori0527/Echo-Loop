@@ -1821,7 +1821,7 @@
   "deleteSentence": "Delete sentence",
   "deleteSubtitle": "Delete Subtitles",
   "deleteSubtitleConfirm": "Are you sure you want to delete the subtitles?",
-  "deleteSubtitleWarning": "Deleting the subtitles will also clear all saved sentences and learning progress of this audio.",
+  "deleteSubtitleWarning": "Deleting subtitles only removes the subtitle text. Saved sentences and learning progress are kept, and the subtitles can be restored from history.",
   "deleteTag": "Delete Tag",
   "deleteTagConfirm": "Are you sure you want to delete \"{name}\"? It will be removed from all audio files.",
   "deleteWord": "Delete word",
@@ -1845,7 +1845,7 @@
   "dictAiWordFamily": "Word Family",
   "dictCambridgeOpenInBrowser": "Open in browser",
   "dictDefaultBadge": "Default",
-  "dictPhraseTooLong": "The phrase is too long. Select up to 8 words.",
+  "dictPhraseTooLong": "The selected text is too long to look up. Try a shorter selection.",
   "dictSourceAi": "AI Dictionary",
   "dictSourceAlwaysOn": "Always on",
   "dictSourceCannotDisable": "{name} is a base source and can't be disabled",
@@ -2569,6 +2569,8 @@
   "premiumWebVerifying": "Waiting for payment to be confirmed…",
   "previousSentence": "Previous Sentence",
   "privacyPolicy": "Privacy Policy",
+  "privacyPolicyLocalNote": "Echo Loop German edition is a local-first learning client: saved sentences, wrong words, study progress and subtitle history stay in the on-device database.\n\nWhen you use cloud transcription, AI explanations and similar features, the related audio or text is sent to the service address you configure in Settings for processing.\n\nCode changed by this fork is public in this repository. The upstream privacy policy covers original features; for fork-specific processing, the code is authoritative.",
+  "privacyPolicyUpstreamAction": "View upstream privacy policy",
   "processingFileOf": "Processing {current} of {total}...",
   "profile": "Profile",
   "profileAvatar": "Avatar",
@@ -2711,6 +2713,7 @@
   "retellSkippedSuffix": "Skipped",
   "retellTitle": "Listen & Retell",
   "retry": "Retry",
+  "exportCancelled": "Export cancelled",
   "retryDownload": "Retry",
   "retryTranscription": "Retry",
   "review": "Review",
@@ -3709,7 +3712,7 @@
   "englishLevelCurrent": "Current level",
   "englishLevelNotSet": "Not set",
   "englishLevelNotSetTitle": "No English level yet",
-  "englishLevelNotSetHint": "Take a listening test (about 3–5 minutes), or set your level yourself.",
+  "englishLevelNotSetHint": "Test your listening level to find material that suits you.",
   "englishLevelSourceAssessment": "From your listening test",
   "englishLevelSourceManual": "Set by you",
   "englishLevelSourceSelfAssessment": "Based on your own estimate",
@@ -3721,7 +3724,7 @@
       }
     }
   },
-  "englishLevelSetManually": "Set level myself",
+  "englishLevelSetManually": "Set manually",
   "englishLevelManualTitle": "Choose your level",
   "englishLevelManualHint": "Pick the description closest to what you can understand by ear.",
   "englishLevelUpdated": "English level set to {level}",
@@ -3750,7 +3753,7 @@
   "levelAssessmentIntroListenDetail": "Clips are about 5–20 seconds. You can play each one twice.",
   "levelAssessmentIntroAnswer": "Answer one question",
   "levelAssessmentIntroAnswerDetail": "Didn’t understand? Choose “I didn’t catch it” instead of guessing.",
-  "levelAssessmentIntroTime": "About 3–5 minutes",
+  "levelAssessmentIntroTime": "Takes about 3–5 minutes",
   "levelAssessmentExampleLabel": "Sample question",
   "levelAssessmentExampleQuestion": "How is the speaker getting to work today?",
   "levelAssessmentExampleOptionWalk": "On foot",
@@ -3850,6 +3853,33 @@
   "@pronunciationDrillRetryWrong": {},
   "pronunciationDrillAnswerFirst": "Choose the word you hear first",
   "@pronunciationDrillAnswerFirst": {},
+  "wrongWordsReview": "Review",
+  "wrongWordsReviewTitle": "Review wrong words",
+  "wrongWordsReviewEmpty": "No wrong words are due right now. Correct reviews come back after 1, 3, 7, 14 and 30 days.",
+  "wrongWordsReviewInputHint": "Type the correct word",
+  "wrongWordsReviewCheck": "Check",
+  "wrongWordsReviewNext": "Next",
+  "wrongWordsReviewCorrect": "Correct",
+  "wrongWordsReviewWrong": "Incorrect — correct answer: {word}",
+  "@wrongWordsReviewWrong": {
+    "placeholders": {
+        "word": {
+          "type": "String"
+        }
+    }
+  },
+  "wrongWordsReviewNoContext": "Write the correct spelling",
+  "wrongWordsReviewDone": "Review complete — {correct} of {total} correct",
+  "@wrongWordsReviewDone": {
+    "placeholders": {
+        "correct": {
+          "type": "int"
+        },
+        "total": {
+          "type": "int"
+        }
+    }
+  },
   "wrongWordsWrote": "You wrote: {text}",
   "@wrongWordsWrote": {
     "placeholders": {
@@ -3857,5 +3887,107 @@
         "type": "String"
       }
     }
+  },
+  "hideTranscript": "Hide subtitles",
+  "savedOnly": "Saved Only",
+  "intensiveListenScopeLabel": "Listening Scope",
+  "exitWithoutResumePointMessage": "This practice scope keeps no resume point. Next time starts from the beginning.",
+  "practiceModeTitle": "Practice mode",
+  "practiceModeDragHint": "Slide to choose · Release to apply",
+  "practiceModeBlindListening": "Listen Only",
+  "practiceModeFullDictation": "Full Dictation",
+  "practiceModeTypedCloze": "Gap-fill Dictation",
+  "practiceModeWordBankCloze": "Word Bank Dictation",
+  "practiceModeBlindListeningDesc": "Listen without the text. Peek whenever you need to.",
+  "practiceModeFullDictationDesc": "Type the whole sentence. Playback stays on the current sentence.",
+  "practiceModeTypedClozeDesc": "Type the missing words. Playback stays on the current sentence.",
+  "practiceModeWordBankClozeDesc": "Pick the missing words. Playback stays on the current sentence.",
+  "practiceModeWordBankClozeCaution": "Word bank dictation can give you a false sense of comprehension. Try gap-fill or full dictation instead.",
+  "dictationBlankRatio": "Blank ratio",
+  "dictationBlankRatioHint": "Up to {count} blanks per sentence",
+  "@dictationBlankRatioHint": {
+  "placeholders": {
+    "count": {
+      "type": "int"
+    }
   }
+},
+  "dictationInputHint": "Type what you hear",
+  "dictationBlankLabel": "Blank {index}",
+  "@dictationBlankLabel": {
+  "placeholders": {
+    "index": {
+      "type": "int"
+    }
+  }
+},
+  "dictationCheck": "Check",
+  "dictationShowAnswer": "Show answer",
+  "dictationRestart": "Redo",
+  "dictationScore": "{correct}/{total} words correct",
+  "@dictationScore": {
+  "placeholders": {
+    "correct": {
+      "type": "int"
+    },
+    "total": {
+      "type": "int"
+    }
+  }
+},
+  "dictationAllCorrect": "All correct",
+  "dictationYourAnswer": "Your answer",
+  "dictationCorrectAnswer": "Correct answer",
+  "dictationNoWords": "No words to write in this sentence",
+  "difficultyRangeLabel": "Difficulty level: {min} to {max}",
+  "@difficultyRangeLabel": {
+  "placeholders": {
+    "min": {
+      "type": "String"
+    },
+    "max": {
+      "type": "String"
+    }
+  }
+},
+  "communityCollectionVocabulary": "{count} words",
+  "@communityCollectionVocabulary": {
+  "placeholders": {
+    "count": {
+      "type": "String"
+    }
+  }
+},
+  "communityTagFilterTitle": "Filter by tag",
+  "audioDetailKeyVocabulary": "Key vocabulary",
+  "levelAssessmentDurationShort": "3–5 min",
+  "guidedLessonTitle": "Listen closely",
+  "guidedLessonPreparing": "Finding a sentence worth another listen…",
+  "guidedLessonOfferTitle": "Replay a sentence you missed",
+  "guidedLessonOfferMessage": "Take 1 minute to understand it fully",
+  "guidedLessonListenTitle": "Listen Without Text",
+  "guidedLessonListenHint": "Try to understand the sentence without reading.",
+  "guidedLessonShowGroupsTitle": "Break it into chunks",
+  "guidedLessonShowGroupsHint": "Tap “Chunks” to split the sentence into short parts.",
+  "guidedLessonGroupTitle": "Listen one chunk at a time",
+  "guidedLessonGroupHint": "Tap this chunk to hear just that part.",
+  "guidedLessonPlayGroup": "Play this chunk",
+  "guidedLessonGroupNoteUnderstood": "Got it, continue",
+  "guidedLessonAnalysisTitle": "View Analysis",
+  "guidedLessonAnalysisHint": "Explore key vocabulary, listening challenges, and grammar.",
+  "guidedLessonUnderstood": "Got it",
+  "guidedLessonPlaybackFailed": "Couldn’t play the audio.",
+  "guidedLessonContinueWithoutAudio": "Continue without audio",
+  "guidedLessonCannotSkip": "Just a few taps left. Finish this sentence first.",
+  "guidedLessonDoneTitle": "You’ve cracked this sentence!",
+  "guidedLessonDoneMessage": "You can work through any long sentence this way.",
+  "guidedLessonMethodsTitle": "From one sentence to fluent conversation",
+  "guidedLessonMethodListenTitle": "Listen closely",
+  "guidedLessonMethodListenBody": "Break down long sentences and hear every part.",
+  "guidedLessonMethodSpeakTitle": "Repeat and retell",
+  "guidedLessonMethodSpeakBody": "Turn what you understand into what you can say.",
+  "guidedLessonMethodReviewTitle": "Spaced review",
+  "guidedLessonMethodReviewBody": "Review just before you forget, so it sticks.",
+  "guidedLessonStartJourney": "Start Your Learning Journey",
+  "guidedLessonDoneEncouragement": "A little practice each day steadily builds your listening and speaking."
 }

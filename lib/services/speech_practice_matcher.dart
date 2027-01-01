@@ -31,6 +31,21 @@ class _IndexedToken {
   });
 }
 
+/// 展开后的单个比对词：保留 token 归属、是否来自阿拉伯数字、数值以及原文。
+class _ExpandedWord {
+  final String text;
+  final int tokenIndex;
+  final bool fromDigit;
+  final int? numberValue;
+
+  const _ExpandedWord(
+    this.text,
+    this.tokenIndex,
+    this.fromDigit,
+    this.numberValue,
+  );
+}
+
 /// 将识别文本与目标句子做宽松词级比对。
 class SpeechTranscriptMatcher {
   /// 德语版：不再引入英文词形还原（lemmatizerx 对德语变位词不可靠，也会把
@@ -55,12 +70,54 @@ class SpeechTranscriptMatcher {
   static final RegExp _digitStart = RegExp(r'^\d');
   static final RegExp _hasLetter = RegExp(r'[\p{Script=Latin}]', unicode: true);
 
-  /// 德语数词（含 0–100 的合成数词）：跟读时数字必须逐一命中，
-  /// 否则 neun/zehn、vierzig/dreißig 这类只差一两个音的词会被宽松 LCS 放过。
-  static final Set<String> _numberWordTokens = {
-    for (var value = 0; value <= 100; value++) _germanNumber(value),
-    _germanNumber(1000),
+  /// 德语数词表：键必须与比对口径一致（小写 + ß→ss），否则 dreißig 这类
+  /// 带 ß 的词永远匹配不到数词集合，读成 vierzig 也会被放过。
+  static final Map<String, int> _numberValues = _buildNumberValues();
+
+  static Map<String, int> _buildNumberValues() {
+    String normalize(String word) => word.toLowerCase().replaceAll('ß', 'ss');
+    final values = <String, int>{};
+    for (var value = 0; value <= 1000; value++) {
+      values[normalize(_germanNumber(value))] = value;
+    }
+    values['hundert'] = 100;
+    values['tausend'] = 1000;
+    // 常见的 <基数>tausend 合成（zwanzigtausend → 20 000），用于识别多报的数值。
+    for (var value = 2; value <= 999; value++) {
+      values[normalize('${_germanNumber(value)}tausend')] = value * 1000;
+    }
+    return values;
+  }
+
+  /// 读出数词的数值；非数词返回 null。
+  static int? _numberValueOf(String word) => _numberValues[word];
+
+  /// 阿拉伯数字 1 的口语变体：1 Euro 可以读成 „einen Euro“、1:00 读成 „ein Uhr“。
+  /// 这些词不在数词表里（避免把冠词当数词），只在数值等价比较时放行。
+  static const Set<String> _oneVariants = {
+    'ein',
+    'eine',
+    'einen',
+    'einem',
+    'einer',
+    'eines',
+    'eins',
   };
+
+  /// 反义可分前缀（词干相同、前缀相反）：ausschalten ↔ einschalten 等。
+  /// 识别文本把这类词替换成反义词时语义相反，不能因为覆盖率高就通过。
+  static const List<(String, String)> _oppositePrefixPairs = [
+    ('ein', 'aus'),
+    ('aus', 'ein'),
+    ('an', 'aus'),
+    ('aus', 'an'),
+    ('auf', 'zu'),
+    ('zu', 'auf'),
+    ('ab', 'an'),
+    ('an', 'ab'),
+    ('hin', 'her'),
+    ('her', 'hin'),
+  ];
 
   /// 否定词（德语 + 英语）。复述时原文与复述只在一边出现，语义可能相反，
   /// 与网关 `_basic_coverage` 同口径：折减一半，不给高评级。
@@ -142,65 +199,85 @@ class SpeechTranscriptMatcher {
     final targetExpansion = _expandWords(targetTokens);
     final recognizedExpansion = _expandWords(recognizedTokens);
     final alignment = _findMatchedIndexes(
-      targetExpansion.words,
-      recognizedExpansion.words,
+      targetExpansion,
+      recognizedExpansion,
+      matches: _wordMatches,
     );
     final matchedReferenceTokenIndexes = <int>{
       for (final index in alignment.referenceIndexes)
-        targetExpansion.tokenIndexes[index],
+        targetExpansion[index].tokenIndex,
     };
     final matchedTranscriptTokenIndexes = <int>{
       for (final index in alignment.transcriptIndexes)
-        recognizedExpansion.tokenIndexes[index],
+        recognizedExpansion[index].tokenIndex,
     };
 
     final totalTargetTokenCount = targetTokens.length;
     final matchedTokenCount = matchedReferenceTokenIndexes.length;
-    final totalTargetWordCount = targetExpansion.words.length;
+    final totalTargetWordCount = targetExpansion.length;
     final matchedWordCount = alignment.referenceIndexes.length;
     var score = totalTargetWordCount == 0
         ? 0.0
         : matchedWordCount / totalTargetWordCount;
 
-    // 数字词/时间/日期必须完整命中：原文里的「14:30」「neun」不能被
-    // 「vierzehn Uhr vierzig」「zehn」这种近似说法混过去。
-    final targetWordIndexesByToken = <int, Set<int>>{};
-    for (var wordIndex = 0;
-        wordIndex < targetExpansion.words.length;
-        wordIndex++) {
-      targetWordIndexesByToken
-          .putIfAbsent(targetExpansion.tokenIndexes[wordIndex], () => <int>{})
-          .add(wordIndex);
-    }
-    final hasNumberMismatch = !retellMode &&
-        targetExpansion.tokenIndexes.any((tokenIndex) {
-          final token = targetTokens[tokenIndex];
-          final isNumber = _digitStart.hasMatch(token.rawText) ||
-              _numberWordTokens.contains(token.normalizedText);
-          if (!isNumber) return false;
-          final wordIndexes = targetWordIndexesByToken[tokenIndex]!;
-          return wordIndexes.any(
-            (wordIndex) => !alignment.referenceIndexes.contains(wordIndex),
-          );
-        });
+    // 数词按数值逐一核对：原文里的「14:30」「neun」「dreißig」不能被
+    // 「vierzehn Uhr vierzig」「zehn」混过去；识别文本多报的数值同样判不一致
+    // （「20 Euro」→「20 000 Euro」「2 Äpfel」→「2 oder 3 Äpfel」）。
+    final hasNumberMismatch =
+        !retellMode &&
+        (targetExpansion.asMap().entries.any(
+              (e) =>
+                  e.value.numberValue != null &&
+                  !alignment.referenceIndexes.contains(e.key),
+            ) ||
+            recognizedExpansion.asMap().entries.any(
+              (e) =>
+                  e.value.numberValue != null &&
+                  !alignment.transcriptIndexes.contains(e.key),
+            ));
 
     // 跟读时多说否定词同样改变句意（「Ich komme heute.」→「… nicht.」），
     // 与漏读否定词同等处理：未对齐到原文的否定词出现在识别文本里即判失败。
     final hasAddedNegation = !retellMode &&
-        recognizedExpansion.words.asMap().entries.any(
-          (entry) =>
-              _negationTokens.contains(entry.value) &&
-              !alignment.transcriptIndexes.contains(entry.key),
+        recognizedExpansion.asMap().entries.any(
+          (e) =>
+              _negationTokens.contains(e.value.text) &&
+              !alignment.transcriptIndexes.contains(e.key),
         );
+
+    // 句中名词（德语名词首字母大写）承载关键事实：Berlin 读成 München 这类
+    // 替换不能因为覆盖率高于 85% 就通过。
+    final tokensInExpansion = {
+      for (final word in targetExpansion) word.tokenIndex,
+    };
+    final hasMissingKeyFact =
+        !retellMode &&
+        targetTokens.asMap().entries.any(
+          (e) =>
+              tokensInExpansion.contains(e.key) &&
+              _isKeyNoun(e.key, targetTokens, referenceText) &&
+              !matchedReferenceTokenIndexes.contains(e.key),
+        );
+
+    // 反义可分前缀替换（ausschalten ↔ einschalten）同样判不一致。
+    final hasOppositePrefix =
+        !retellMode &&
+        _hasOppositePrefixSubstitution(
+          targetTokens,
+          matchedReferenceTokenIndexes,
+          recognizedTokens,
+          matchedTranscriptTokenIndexes,
+        );
+
     if (retellMode && totalTargetWordCount > 0) {
       final denominator =
-          totalTargetWordCount + recognizedExpansion.words.length;
+          totalTargetWordCount + recognizedExpansion.length;
       score = (2.0 * matchedWordCount) / denominator;
-      final targetHasNegation = targetExpansion.words.any(
-        _negationTokens.contains,
+      final targetHasNegation = targetExpansion.any(
+        (w) => _negationTokens.contains(w.text),
       );
-      final transcriptHasNegation = recognizedExpansion.words.any(
-        _negationTokens.contains,
+      final transcriptHasNegation = recognizedExpansion.any(
+        (w) => _negationTokens.contains(w.text),
       );
       if (targetHasNegation != transcriptHasNegation) score *= 0.5;
     }
@@ -217,14 +294,30 @@ class SpeechTranscriptMatcher {
 
     // 语义已被判为不一致时，把分数压到通过线以下（仍保留原召回率用于展示
     // 红字高亮），避免用户看到「100% 但未通过」以为评分坏了。
-    if (!retellMode && (hasAddedNegation || hasNumberMismatch) && score > 0.84) {
+    if (!retellMode &&
+        (hasAddedNegation ||
+            hasNumberMismatch ||
+            hasOppositePrefix ||
+            hasMissingKeyFact) &&
+        score > 0.84) {
       score = 0.84;
     }
+
+    // 单字跟读（发音专项）：只接受恰好一个识别词且与目标等价，
+    // 说成「Kirche Kirsche」或换成别的词都不能拿满分。
+    final isSingleWordPrompt = !retellMode && targetTokens.length == 1;
+    final singleWordMismatch = isSingleWordPrompt &&
+        (recognizedTokens.length != 1 ||
+            matchedWordCount != totalTargetWordCount);
+    if (singleWordMismatch) score = 0;
 
     return SpeechMatchResult(
       status: !hasMissingCritical &&
               !hasAddedNegation &&
               !hasNumberMismatch &&
+              !hasOppositePrefix &&
+              !hasMissingKeyFact &&
+              !singleWordMismatch &&
               score >= (retellMode ? 0.5 : 0.85)
           ? SpeechPracticeAttemptStatus.passed
           : SpeechPracticeAttemptStatus.belowThreshold,
@@ -247,12 +340,10 @@ class SpeechTranscriptMatcher {
   }
 
   /// 把 token 的归一文本按空格拆成词（数字展开会得到多个词，如
-  /// 「9,30」→「neun Komma drei null」），同时记录每个词属于哪个 token。
-  ({List<String> words, List<int> tokenIndexes}) _expandWords(
-    List<_IndexedToken> tokens,
-  ) {
-    final words = <String>[];
-    final tokenIndexes = <int>[];
+  /// 「9,30」→「neun Komma drei null」），同时记录每个词属于哪个 token、
+  /// 是否来自阿拉伯数字以及对应的数值。
+  List<_ExpandedWord> _expandWords(List<_IndexedToken> tokens) {
+    final words = <_ExpandedWord>[];
     final timePattern = RegExp(r'^\d{1,2}:\d{2}$');
     for (var index = 0; index < tokens.length; index++) {
       // 时间后的独立「Uhr」（14:30 Uhr）已由时间展开带了 uhr，不再重复；
@@ -262,16 +353,83 @@ class SpeechTranscriptMatcher {
           timePattern.hasMatch(tokens[index - 1].rawText)) {
         continue;
       }
+      final fromDigit = _digitStart.hasMatch(tokens[index].rawText);
       for (final word in tokens[index].normalizedText.split(' ')) {
         if (word.isEmpty) continue;
-        if (word == 'uhr' && words.isNotEmpty && words.last == 'uhr') {
+        if (word == 'uhr' && words.isNotEmpty && words.last.text == 'uhr') {
           continue;
         }
-        words.add(word);
-        tokenIndexes.add(index);
+        words.add(
+          _ExpandedWord(word, index, fromDigit, _numberValueOf(word)),
+        );
       }
     }
-    return (words: words, tokenIndexes: tokenIndexes);
+    return words;
+  }
+
+  /// 两个展开词等价：文本相同、数值相同，或阿拉伯数字 1 与 ein/einen 等口语变体。
+  bool _wordMatches(_ExpandedWord reference, _ExpandedWord transcript) {
+    if (reference.text == transcript.text) return true;
+    if (reference.numberValue != null &&
+        transcript.numberValue != null &&
+        reference.numberValue == transcript.numberValue) {
+      return true;
+    }
+    if (reference.numberValue == 1 &&
+        _oneVariants.contains(transcript.text)) {
+      return true;
+    }
+    if (transcript.numberValue == 1 &&
+        _oneVariants.contains(reference.text)) {
+      return true;
+    }
+    return false;
+  }
+
+  /// 句中名词判定：非句首、首字母大写的拉丁词。
+  bool _isKeyNoun(
+    int index,
+    List<_IndexedToken> tokens,
+    String referenceText,
+  ) {
+    if (index <= 0) return false;
+    final token = tokens[index];
+    if (!_hasLetter.hasMatch(token.rawText)) return false;
+    final first = token.rawText[0];
+    if (first == first.toLowerCase()) return false; // 只认大写开头的句中名词
+    final gap = referenceText.substring(tokens[index - 1].end, token.start);
+    if (RegExp(r'[.!?]').hasMatch(gap)) return false;
+    return true;
+  }
+
+  /// 未匹配的目标词被未匹配的识别词用反义前缀替换（同词干、前缀相反）。
+  bool _hasOppositePrefixSubstitution(
+    List<_IndexedToken> targetTokens,
+    Set<int> matchedReference,
+    List<_IndexedToken> recognizedTokens,
+    Set<int> matchedTranscript,
+  ) {
+    final unmatchedTarget = <String>[
+      for (var i = 0; i < targetTokens.length; i++)
+        if (!matchedReference.contains(i)) targetTokens[i].normalizedText,
+    ];
+    final unmatchedTranscript = <String>[
+      for (var i = 0; i < recognizedTokens.length; i++)
+        if (!matchedTranscript.contains(i)) recognizedTokens[i].normalizedText,
+    ];
+    for (final target in unmatchedTarget) {
+      for (final spoken in unmatchedTranscript) {
+        for (final (prefixA, prefixB) in _oppositePrefixPairs) {
+          if (!target.startsWith(prefixA) || !spoken.startsWith(prefixB)) {
+            continue;
+          }
+          final stemA = target.substring(prefixA.length);
+          final stemB = spoken.substring(prefixB.length);
+          if (stemA.length >= 4 && stemA == stemB) return true;
+        }
+      }
+    }
+    return false;
   }
 
   List<_IndexedToken> _tokenize(String text) {
@@ -324,9 +482,11 @@ class SpeechTranscriptMatcher {
       final hour = int.tryParse(timeMatch.group(1)!);
       final minute = int.tryParse(timeMatch.group(2)!);
       if (hour != null && minute != null && hour < 24 && minute < 60) {
-        // 整点读作「acht Uhr」，不额外说 null；「14:30」仍是「vierzehn Uhr dreißig」。
+        // 整点只保留小时数：口语既能说 «um acht», 也能说 «acht Uhr »，
+        // 多出来的 uhr 由 _expandWords 的相邻去重/容忍处理；
+        // 「14:30」仍是「vierzehn Uhr dreißig」。
         return minute == 0
-            ? '${_germanNumber(hour)} uhr'
+            ? _germanNumber(hour)
             : '${_germanNumber(hour)} uhr ${_germanNumber(minute)}';
       }
     }
@@ -429,9 +589,10 @@ class SpeechTranscriptMatcher {
   }
 
   ({Set<int> referenceIndexes, Set<int> transcriptIndexes}) _findMatchedIndexes(
-    List<String> referenceTokens,
-    List<String> transcriptTokens,
-  ) {
+    List<_ExpandedWord> referenceTokens,
+    List<_ExpandedWord> transcriptTokens, {
+    required bool Function(_ExpandedWord, _ExpandedWord) matches,
+  }) {
     if (referenceTokens.isEmpty || transcriptTokens.isEmpty) {
       return (
         referenceIndexes: const <int>{},
@@ -445,7 +606,7 @@ class SpeechTranscriptMatcher {
 
     for (var i = 1; i < rows; i++) {
       for (var j = 1; j < cols; j++) {
-        if (referenceTokens[i - 1] == transcriptTokens[j - 1]) {
+        if (matches(referenceTokens[i - 1], transcriptTokens[j - 1])) {
           dp[i][j] = dp[i - 1][j - 1] + 1;
         } else {
           dp[i][j] = dp[i - 1][j] > dp[i][j - 1] ? dp[i - 1][j] : dp[i][j - 1];
@@ -458,7 +619,7 @@ class SpeechTranscriptMatcher {
     var i = referenceTokens.length;
     var j = transcriptTokens.length;
     while (i > 0 && j > 0) {
-      if (referenceTokens[i - 1] == transcriptTokens[j - 1]) {
+      if (matches(referenceTokens[i - 1], transcriptTokens[j - 1])) {
         matchedReferenceIndexes.add(i - 1);
         matchedTranscriptIndexes.add(j - 1);
         i -= 1;

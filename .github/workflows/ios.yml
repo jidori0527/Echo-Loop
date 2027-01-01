@@ -2,14 +2,13 @@ name: Build iOS (German Edition)
 
 on:
   workflow_dispatch:
-  push:
+  # 发布必须等待同一提交的 CI 全部通过：ios.yml 不再监听 push，
+  # 只在 CI（workflow name: CI）于 main 上成功完成后由 workflow_run 触发。
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches:
       - main
-    paths:
-      - 'lib/**'
-      - 'ios/**'
-      - '.github/workflows/ios.yml'
-      - 'pubspec.yaml'
 
 env:
   FLUTTER_VERSION: '3.47.9'
@@ -19,6 +18,16 @@ permissions:
 
 jobs:
   build:
+    # 仅 CI 成功（且是 main 的 push/手动触发）或 workflow_dispatch 时构建；
+    # CI 失败/取消时整个 job 直接跳过，不会上传正式 Release。
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    concurrency:
+      group: ios-de-release
+      cancel-in-progress: false
     # arm64 macOS 池当前对本仓库不可用（macos-14/15 的 job 会被秒取消），
     # 改用 Intel 池：iOS 产物架构由交叉编译决定，与 runner 架构无关。
     # posthog_flutter 6.6.0 → posthog-ios 4.6 需要 Swift tools 6.2（Xcode 26），
@@ -26,6 +35,9 @@ jobs:
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
+        with:
+          # workflow_run 必须显式检出被测通过的提交，而不是默认分支最新 tip。
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -71,8 +83,21 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "resolved version=$v"
 
+      - name: Refuse to overwrite a different release for the same version
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push'
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          tag="v${VERSION}-de"
+          remote=$(git ls-remote --tags origin "refs/tags/${tag}" | awk '{print $1}')
+          head=$(git rev-parse HEAD)
+          if [ -n "$remote" ] && [ "$remote" != "$head" ]; then
+            echo "::error::标签 ${tag} 已存在并指向 ${remote}，当前提交是 ${head}：版本号未递增，拒绝同版本覆盖发布。"
+            exit 1
+          fi
+
       - name: Create GitHub Release
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.ver.outputs.version }}-de

@@ -12,14 +12,9 @@
 /// 难度 resolve 自动回升——既简单又保住核心动态行为。
 library;
 
+import '../features/dictation/domain/sentence_practice_mode.dart';
 import '../utils/playback_speed.dart';
 import 'intensive_listen_settings.dart';
-
-/// 难句跟读入口的句子范围。
-///
-/// 该值只存于 `listenAndRepeat:*` 槽位；不属于播放器运行时设置，
-/// 因此不会进入 [IntensiveListenSettings] 或任务页设置面板。
-enum ListenAndRepeatScope { fullText, difficultOnly }
 
 /// 逐句精听用户偏好覆盖(不可变,全字段可空)。
 ///
@@ -46,8 +41,20 @@ class IntensiveListenPrefs {
   /// 讲解页是否按循环次数播放覆盖（`null`=关闭）。
   final bool? annotationReplayUsesRepeatCount;
 
-  /// 难句跟读入口范围覆盖（`null`=默认仅难句）。
+  /// 难句跟读入口范围覆盖（`null`=默认全文）。
   final ListenAndRepeatScope? listenAndRepeatScope;
+
+  /// 难句跟读是否遮蔽原文（`null`=不遮蔽）。
+  ///
+  /// 只存于 `listenAndRepeat:*` 槽位、不进入运行时设置，
+  /// 避免切换时触发跟读流程重建。
+  final bool? isSubtitleMasked;
+
+  /// 练习模式覆盖（`null`=盲听）。
+  final SentencePracticeMode? practiceMode;
+
+  /// 挖空比例覆盖（`null`=40%）。
+  final int? blankRatioPercent;
 
   const IntensiveListenPrefs({
     this.playbackSpeed,
@@ -58,6 +65,9 @@ class IntensiveListenPrefs {
     this.repeatCount,
     this.annotationReplayUsesRepeatCount,
     this.listenAndRepeatScope,
+    this.isSubtitleMasked,
+    this.practiceMode,
+    this.blankRatioPercent,
   });
 
   /// 空偏好(用户未改动任何字段)。
@@ -69,7 +79,10 @@ class IntensiveListenPrefs {
       controlMode = null,
       repeatCount = null,
       annotationReplayUsesRepeatCount = null,
-      listenAndRepeatScope = null;
+      listenAndRepeatScope = null,
+      isSubtitleMasked = null,
+      practiceMode = null,
+      blankRatioPercent = null;
 
   /// 把偏好叠加到默认值,得到本次会话生效的完整 [IntensiveListenSettings]。
   ///
@@ -86,6 +99,8 @@ class IntensiveListenPrefs {
     controlMode: controlMode ?? ShadowingControlMode.auto,
     repeatCount: repeatCount ?? smartRepeatCount,
     annotationReplayUsesRepeatCount: annotationReplayUsesRepeatCount ?? false,
+    practiceMode: practiceMode ?? SentencePracticeMode.blindListening,
+    blankRatioPercent: blankRatioPercent ?? kDefaultBlankRatioPercent,
   );
 
   /// 返回叠加 [other] 非空字段后的新偏好(用于细粒度 setter:只改传入的字段)。
@@ -101,6 +116,9 @@ class IntensiveListenPrefs {
     int? repeatCount,
     bool? annotationReplayUsesRepeatCount,
     ListenAndRepeatScope? listenAndRepeatScope,
+    bool? isSubtitleMasked,
+    SentencePracticeMode? practiceMode,
+    int? blankRatioPercent,
   }) => IntensiveListenPrefs(
     playbackSpeed: playbackSpeed ?? this.playbackSpeed,
     pauseMode: pauseMode ?? this.pauseMode,
@@ -111,6 +129,9 @@ class IntensiveListenPrefs {
     annotationReplayUsesRepeatCount:
         annotationReplayUsesRepeatCount ?? this.annotationReplayUsesRepeatCount,
     listenAndRepeatScope: listenAndRepeatScope ?? this.listenAndRepeatScope,
+    isSubtitleMasked: isSubtitleMasked ?? this.isSubtitleMasked,
+    practiceMode: practiceMode ?? this.practiceMode,
+    blankRatioPercent: blankRatioPercent ?? this.blankRatioPercent,
   );
 
   /// 序列化为稀疏 JSON(只写非空字段:缺省即「用默认」)。
@@ -125,6 +146,9 @@ class IntensiveListenPrefs {
       'annotationReplayUsesRepeatCount': annotationReplayUsesRepeatCount,
     if (listenAndRepeatScope != null)
       'listenAndRepeatScope': listenAndRepeatScope!.name,
+    if (isSubtitleMasked != null) 'isSubtitleMasked': isSubtitleMasked,
+    if (practiceMode != null) 'practiceMode': practiceMode!.name,
+    if (blankRatioPercent != null) 'blankRatioPercent': blankRatioPercent,
   };
 
   /// 防御性解析:字段缺失/类型错/越档一律视作未设(`null`),回退各自默认。
@@ -142,6 +166,9 @@ class IntensiveListenPrefs {
         listenAndRepeatScope: _parseListenAndRepeatScope(
           json['listenAndRepeatScope'],
         ),
+        isSubtitleMasked: _parseBool(json['isSubtitleMasked']),
+        practiceMode: SentencePracticeMode.tryParse(json['practiceMode']),
+        blankRatioPercent: tryParseBlankRatioPercent(json['blankRatioPercent']),
       );
 
   /// 速度:归一化到统一档位;非 num 视作未设。
@@ -202,7 +229,10 @@ class IntensiveListenPrefs {
           repeatCount == other.repeatCount &&
           annotationReplayUsesRepeatCount ==
               other.annotationReplayUsesRepeatCount &&
-          listenAndRepeatScope == other.listenAndRepeatScope;
+          listenAndRepeatScope == other.listenAndRepeatScope &&
+          isSubtitleMasked == other.isSubtitleMasked &&
+          practiceMode == other.practiceMode &&
+          blankRatioPercent == other.blankRatioPercent;
 
   @override
   int get hashCode => Object.hash(
@@ -214,5 +244,8 @@ class IntensiveListenPrefs {
     repeatCount,
     annotationReplayUsesRepeatCount,
     listenAndRepeatScope,
+    isSubtitleMasked,
+    practiceMode,
+    blankRatioPercent,
   );
 }

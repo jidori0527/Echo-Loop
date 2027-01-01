@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:echo_loop/database/enums.dart';
+import 'package:echo_loop/features/dictation/domain/sentence_practice_mode.dart';
 import 'package:echo_loop/models/intensive_listen_settings.dart';
 import 'package:echo_loop/models/learning_progress.dart';
 import 'package:echo_loop/models/sentence.dart';
@@ -1171,11 +1172,11 @@ void main() {
       unawaited(notifier.startPlaying());
       await Future<void>.delayed(Duration.zero);
 
-      // 播放中（BlindPlayingPrompt）：进度不冻结
+      // 播放中（SentencePracticePlayingPrompt）：进度不冻结
       expect(container.read(intensiveListenPlayerProvider).isPlaying, true);
       expect(audioEngine.progressFrozen, false);
 
-      // 本句播完 → 进入停顿倒计时（BlindWaitingInterval）：进度冻结
+      // 本句播完 → 进入停顿倒计时（SentencePracticeWaitingInterval）：进度冻结
       audioEngine.completeSentence(0);
       await Future<void>.delayed(const Duration(milliseconds: 1));
 
@@ -1830,11 +1831,112 @@ void main() {
 
       expect(state.isPlaying, false);
       expect(state.currentPlayCount, 2);
-      expect(state.blindFlowState?.totalRepeats, 3);
+      expect(state.sentenceFlowState?.totalRepeats, 3);
       expect(state.isPauseBetweenPlays, true);
       expect(state.pauseDuration, const Duration(seconds: 5));
       expect(state.isPauseBetweenSentences, false);
       expect(state.currentSentenceIndex, 0);
+    });
+  });
+
+  group('听写模式播放流程', () {
+    late ProviderContainer container;
+    late IntensiveListenPlayer notifier;
+    late _DeferredBlindAudioEngine engine;
+
+    const dictationSettings = IntensiveListenSettings(
+      practiceMode: SentencePracticeMode.fullDictation,
+    );
+
+    IntensiveListenState state() =>
+        container.read(intensiveListenPlayerProvider);
+
+    Future<void> setUpPlayer(IntensiveListenSettings settings) async {
+      engine = _DeferredBlindAudioEngine();
+      container = ProviderContainer(
+        overrides: dedupeOverrides([
+          initialLearningSettingsProvider.overrideWithValue(
+            const LearningSettings(),
+          ),
+          fakePlaybackEngineProvider.overrideWithValue(engine),
+          learningSessionProvider.overrideWith(() => TestLearningSession()),
+          analyticsOverride(),
+          ...studyTimeOverrides(),
+        ]),
+      );
+      addTearDown(container.dispose);
+      notifier = container.read(intensiveListenPlayerProvider.notifier);
+      await _initializeWithTestAudio(
+        container,
+        notifier,
+        createTestSentences(count: 3),
+        settings: settings,
+      );
+    }
+
+    /// 播放当前句并等待流程处理完播放结果。
+    Future<void> finishSentence(int index) async {
+      engine.completeSentence(index);
+      await pumpEventQueue();
+    }
+
+    test('自动模式下听写播完停在当前句，不进入句间倒计时', () async {
+      await setUpPlayer(dictationSettings);
+      unawaited(notifier.startPlaying());
+      await pumpEventQueue();
+      await finishSentence(0);
+
+      expect(state().currentSentenceIndex, 0);
+      expect(state().isPlaying, isFalse);
+      expect(state().isPauseBetweenSentences, isFalse);
+    });
+
+    test('盲听保持原有行为：播完进入句间倒计时', () async {
+      await setUpPlayer(const IntensiveListenSettings());
+      unawaited(notifier.startPlaying());
+      await pumpEventQueue();
+      await finishSentence(0);
+
+      expect(state().isPauseBetweenSentences, isTrue);
+    });
+
+    test('句间倒计时中切到听写，取消自动切句', () async {
+      await setUpPlayer(const IntensiveListenSettings());
+      unawaited(notifier.startPlaying());
+      await pumpEventQueue();
+      await finishSentence(0);
+      notifier.updateSettings(dictationSettings);
+      await pumpEventQueue();
+
+      expect(state().isPauseBetweenSentences, isFalse);
+      expect(state().currentSentenceIndex, 0);
+    });
+
+    test('播放中切换模式不打断播放，并隐藏已偷看的字幕', () async {
+      await setUpPlayer(const IntensiveListenSettings());
+      unawaited(notifier.startPlaying());
+      await pumpEventQueue();
+      notifier.setTextRevealed(true);
+      notifier.updateSettings(dictationSettings);
+      await pumpEventQueue();
+
+      expect(state().isPlaying, isTrue);
+      expect(state().isTextRevealed, isFalse);
+      expect(engine.playedSentenceIndices, [0]);
+    });
+
+    test('讲解页切换模式后回到当前句练习界面，不自动播放', () async {
+      await setUpPlayer(const IntensiveListenSettings());
+      await notifier.goToSentence(0);
+      notifier.enterAnnotationMode();
+      notifier.updateSettings(dictationSettings);
+      await pumpEventQueue();
+
+      expect(state().isAnnotationMode, isFalse);
+      expect(state().annotationState, isNull);
+      expect(state().currentSentenceIndex, 0);
+      expect(state().isPlaying, isFalse);
+      expect(engine.playedSentenceIndices, isEmpty);
     });
   });
 

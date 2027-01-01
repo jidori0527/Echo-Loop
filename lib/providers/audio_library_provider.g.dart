@@ -41,7 +41,7 @@ final class AudioLibraryProvider
   }
 }
 
-String _$audioLibraryHash() => r'0ffa5a0e1daae12ae4879acc223d527e3b3357fa';
+String _$audioLibraryHash() => r'bd204935f211b04639ea1fcbdb8dd947f7ef6f44';
 
 abstract class _$AudioLibrary extends $Notifier<AudioLibraryState> {
   AudioLibraryState build();

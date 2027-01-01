@@ -39,6 +39,7 @@ import 'package:echo_loop/widgets/practice/practice_progress_section.dart';
 import 'package:echo_loop/widgets/dictionary/dictionary_panel_host.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_loop/widgets/common/playback_controls.dart'
@@ -1635,6 +1636,16 @@ void main() {
         isAuthenticated ? findsOneWidget : findsNothing,
       );
       expect(find.text('译文:0'), findsNothing);
+
+      // 隐藏字幕后译文仍占位（随原文遮蔽），列表不跳动
+      if (isAuthenticated) {
+        final position = tester.getRect(find.text('译文:1'));
+        await tester.tap(find.byIcon(Icons.visibility));
+        await tester.pump();
+        await tester.pump();
+        expect(tester.getRect(find.text('译文:1')), position);
+        expect(find.text('译文:1').hitTestable(), findsNothing);
+      }
     });
   }
 
@@ -1686,30 +1697,23 @@ void main() {
         (throw StateError('播放器测试页缺少本地化配置'));
     final infoBar = find.byKey(const ValueKey('media-info-bar'));
     expect(
-      find.descendant(of: infoBar, matching: find.text(l10n.fullText)),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: infoBar,
-        matching: find.byKey(const ValueKey('media-info-playlist-mode-icon')),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<Icon>(
-            find.byKey(const ValueKey('media-info-playlist-mode-icon')),
-          )
-          .icon,
-      Icons.article,
+      find.byKey(const ValueKey('media-info-playlist-mode-icon')),
+      findsNothing,
     );
     final sentenceModeIcon = find.byKey(
       const ValueKey('media-info-sentence-mode-icon'),
     );
-    final labelListIcon = tester.widget<Icon>(sentenceModeIcon);
-    expect(labelListIcon.icon, Icons.menu);
-    expect(labelListIcon.size, 14);
+    final labelListIcon = tester.widget<SvgPicture>(
+      find.descendant(
+        of: sentenceModeIcon,
+        matching: find.byType(SvgPicture),
+      ),
+    );
+    expect(
+      (labelListIcon.bytesLoader as SvgAssetLoader).assetName,
+      'assets/icon/text-long.svg',
+    );
+    expect(labelListIcon.width, 14);
 
     final context = tester.element(find.byType(MediaPlaybackScreen));
     final container = ProviderScope.containerOf(context);
@@ -1747,7 +1751,7 @@ void main() {
     expect(badge.backgroundColor, AppTheme.bookmarkCountSelectedBadgeColor);
     expect(badge.textColor, AppTheme.bookmarkCountSelectedBadgeTextColor);
     expect(
-      find.descendant(of: infoBar, matching: find.text(l10n.bookmarked)),
+      find.descendant(of: infoBar, matching: find.text(l10n.savedOnly)),
       findsOneWidget,
     );
     expect(
@@ -1782,16 +1786,8 @@ void main() {
     expect(fullModeBadge.backgroundColor, AppTheme.bookmarkCountBadgeColor);
     expect(fullModeBadge.textColor, AppTheme.bookmarkCountBadgeTextColor);
     expect(
-      find.descendant(of: infoBar, matching: find.text(l10n.fullText)),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<Icon>(
-            find.byKey(const ValueKey('media-info-playlist-mode-icon')),
-          )
-          .icon,
-      Icons.article,
+      find.byKey(const ValueKey('media-info-playlist-mode-icon')),
+      findsNothing,
     );
   });
 
@@ -1974,9 +1970,8 @@ void main() {
     expect(find.byKey(kBookmarkSingleSentenceSwipeAreaKey), findsOneWidget);
     expect(find.byType(ParagraphSentenceListCard), findsNothing);
 
-    final singleModeButton = find.ancestor(
-      of: find.byIcon(Icons.format_quote),
-      matching: find.byType(IconButton),
+    final singleModeButton = find.byKey(
+      const ValueKey('media-list-mode-toggle-button'),
     );
     await tester.tap(singleModeButton);
     await tester.pumpAndSettle();

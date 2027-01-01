@@ -734,10 +734,10 @@ void main() {
         await tester.tap(find.byTooltip('Delete Subtitles'));
         await tester.pumpAndSettle();
 
-        // 显示收藏句子删除警告
+        // 警告文案明确说明收藏与学习进度会保留
         expect(
           find.text(
-            'Deleting the subtitles will also clear all saved sentences and learning progress of this audio.',
+            'Deleting subtitles only removes the subtitle text. Saved sentences and learning progress are kept, and the subtitles can be restored from history.',
           ),
           findsOneWidget,
         );

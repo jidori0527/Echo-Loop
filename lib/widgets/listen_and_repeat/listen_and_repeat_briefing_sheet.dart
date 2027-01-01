@@ -11,7 +11,6 @@ import '../common/pause_choice_dropdown.dart';
 import '../common/setting_labeled_row.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/intensive_listen_settings.dart';
-import '../../models/intensive_listen_prefs.dart' show ListenAndRepeatScope;
 import '../../models/study_stage.dart';
 import '../../models/stage_settings_overrides.dart' show BriefingPauseChoice;
 import '../../theme/app_theme.dart';
@@ -86,7 +85,7 @@ class ListenAndRepeatBriefingSheet extends StatefulWidget {
   /// 全文范围下的预估练习时长。
   final Duration? fullTextEstimatedDuration;
 
-  /// 已记忆的入口跟读范围。
+  /// 默认跟读范围（德语版默认全文）。
   final ListenAndRepeatScope defaultScope;
 
   /// 默认播放速度

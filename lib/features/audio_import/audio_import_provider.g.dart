@@ -90,7 +90,7 @@ final class AudioImportControllerProvider
 }
 
 String _$audioImportControllerHash() =>
-    r'17da01d2d262dc8a298c2049098c870441eb79f5';
+    r'0b8f42d9a5df49052d4403d5acb3dca1ee4d4f51';
 
 abstract class _$AudioImportController extends $Notifier<AudioImportState> {
   AudioImportState build();
@@ -168,7 +168,7 @@ final class PodcastDownloadControllerProvider
 }
 
 String _$podcastDownloadControllerHash() =>
-    r'7d7cd16fd053febe3350b189939ede2ae4479cbf';
+    r'eea6828a8e93018281ae9ef438512852a2e64a83';
 
 /// Podcast 单集懒下载控制器。
 ///

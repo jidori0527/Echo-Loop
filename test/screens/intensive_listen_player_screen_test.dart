@@ -13,6 +13,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:echo_loop/features/dictation/domain/sentence_practice_mode.dart';
+import 'package:echo_loop/features/dictation/widgets/dictation_practice_view.dart';
+import 'package:echo_loop/features/dictation/widgets/sentence_practice_mode_button.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
 import 'package:echo_loop/models/intensive_listen_settings.dart';
 import 'package:echo_loop/models/media_intensive_listen_startup.dart';
@@ -43,6 +46,7 @@ import 'package:echo_loop/widgets/practice/practice_normal_mode_view.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import '../helpers/mock_providers.dart';
+import '../helpers/toast_helpers.dart';
 
 class _MockApiClient extends Mock implements SentenceAiApiClient {}
 
@@ -103,7 +107,7 @@ class _RecordingIntensiveListenPlayer extends TestIntensiveListenPlayer {
   int resumeCalls = 0;
   int replayInDetailsCalls = 0;
   int replayDuringCountdownCalls = 0;
-  int blindWaitCalls = 0;
+  int flowWaitCalls = 0;
   int goToNextCalls = 0;
   int goToPreviousCalls = 0;
   int goToSentenceCalls = 0;
@@ -139,9 +143,9 @@ class _RecordingIntensiveListenPlayer extends TestIntensiveListenPlayer {
   }
 
   @override
-  void enterWaitingForUserInBlindMode() {
-    blindWaitCalls += 1;
-    super.enterWaitingForUserInBlindMode();
+  void enterWaitingForUserInSentenceFlow() {
+    flowWaitCalls += 1;
+    super.enterWaitingForUserInSentenceFlow();
   }
 
   @override
@@ -639,7 +643,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Auto · Round 1/1 · 1.0x'), findsOneWidget);
+      expect(find.text('Auto · Round 1/1'), findsOneWidget);
     });
 
     testWidgets('自定义遍数正确显示', (tester) async {
@@ -653,7 +657,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Auto · Round 2/3 · 1.0x'), findsOneWidget);
+      expect(find.text('Auto · Round 2/3'), findsOneWidget);
     });
 
     testWidgets('手动模式显示当前遍数和设置的总次数', (tester) async {
@@ -670,7 +674,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Manual · Round 2/3 · 1.0x'), findsOneWidget);
+      expect(find.text('Manual · Round 2/3'), findsOneWidget);
     });
 
     testWidgets('详情模式右侧显示下一句按钮，不再显示继续按钮', (tester) async {
@@ -849,7 +853,7 @@ void main() {
       await tester.tap(find.text('1.2x'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Auto · Round 1/1 · 1.2x'), findsOneWidget);
+      expect(find.text('1.2x'), findsOneWidget);
       expect(find.text('Playback speed 1.2x'), findsNothing);
       // 只改速度，仍处于播放中（显示暂停图标）
       expect(
@@ -874,7 +878,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('Auto · Round 1/1 · 1.5x'), findsOneWidget);
+      expect(find.text('1.5x'), findsOneWidget);
     });
 
     testWidgets('速度按钮与上一句、播放、下一句四个按钮中心等距，360 宽度下不溢出', (tester) async {
@@ -1335,7 +1339,7 @@ void main() {
       expect(pagerRect.right, lessThanOrEqualTo(screenWidth - AppSpacing.m));
 
       final subtitleRegionRect = tester.getRect(
-        find.byKey(PracticeNormalModeView.subtitleMainRegionKey),
+        find.byKey(PracticeNormalModeView.subtitleRegionKey),
       );
       expect(subtitleRegionRect.left, closeTo(pagerRect.left, 1));
       expect(subtitleRegionRect.right, closeTo(pagerRect.right, 1));
@@ -1783,7 +1787,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(player.blindWaitCalls, 1);
+      expect(player.flowWaitCalls, 1);
       expect(player.replayDuringCountdownCalls, 0);
     });
 
@@ -1819,6 +1823,222 @@ void main() {
 
       // 点击后应切换回隐藏，图标变为 visibility
       expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    });
+
+    group('练习模式', () {
+      final modeButton = find.byType(SentencePracticeModeButton);
+
+      Future<void> selectMode(WidgetTester tester, String label) async {
+        await tester.tap(modeButton);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      IntensiveListenState createDictationState(
+        SentencePracticeMode mode, {
+        bool hasVideo = false,
+      }) => createPlayerState(
+        hasVideo: hasVideo,
+        settings: IntensiveListenSettings(practiceMode: mode),
+      );
+
+      testWidgets('默认盲听；从菜单切到整句听写再切回盲听', (tester) async {
+        await tester.pumpWidget(createTestWidget());
+        await tester.pumpAndSettle();
+        expect(find.byType(PracticeNormalModeView), findsOneWidget);
+
+        await selectMode(tester, 'Full Dictation');
+        expect(find.byType(DictationPracticeView), findsOneWidget);
+        expect(find.byType(PracticeNormalModeView), findsNothing);
+        expect(
+          find.text('Full Dictation · Round 1/1'),
+          findsOneWidget,
+        );
+
+        await selectMode(tester, 'Listen Only');
+        expect(find.byType(PracticeNormalModeView), findsOneWidget);
+        expect(find.text('Auto · Round 1/1'), findsOneWidget);
+      });
+
+      testWidgets('选中选词听写弹出提醒，选中其他模式不弹出', (tester) async {
+        await tester.pumpWidget(createTestWidget());
+        await tester.pumpAndSettle();
+
+        await selectMode(tester, 'Full Dictation');
+        expect(
+          find.text(
+            'Word bank dictation can give you a false sense of comprehension. Try gap-fill or full dictation instead.',
+          ),
+          findsNothing,
+        );
+
+        await selectMode(tester, 'Word Bank Dictation');
+        await pumpUntilToast(
+          tester,
+          'Word bank dictation can give you a false sense of comprehension. Try gap-fill or full dictation instead.',
+        );
+        await dismissToasts(tester);
+      });
+
+      testWidgets('设置面板选中选词听写弹出提醒，重复选中当前模式不再弹出', (tester) async {
+        await tester.pumpWidget(createTestWidget());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.tune));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('practice-mode-wordBankCloze')),
+        );
+        await pumpUntilToast(
+          tester,
+          'Word bank dictation can give you a false sense of comprehension. Try gap-fill or full dictation instead.',
+        );
+        await dismissToasts(tester);
+
+        await tester.tap(
+          find.byKey(const ValueKey('practice-mode-wordBankCloze')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'Word bank dictation can give you a false sense of comprehension. Try gap-fill or full dictation instead.',
+          ),
+          findsNothing,
+        );
+      });
+
+      testWidgets('底部菜单与设置面板共用同一份模式', (tester) async {
+        await tester.pumpWidget(createTestWidget());
+        await tester.pumpAndSettle();
+        await selectMode(tester, 'Word Bank Dictation');
+        await dismissToasts(tester);
+
+        await tester.tap(find.byIcon(Icons.tune));
+        await tester.pumpAndSettle();
+        // 分段控件的选中态通过按钮语义暴露。
+        bool isSegmentSelected(SentencePracticeMode mode) =>
+            tester
+                .widget<Semantics>(
+                  find.descendant(
+                    of: find.byKey(ValueKey('practice-mode-${mode.name}')),
+                    matching: find.byWidgetPredicate(
+                      (widget) =>
+                          widget is Semantics && widget.properties.button == true,
+                    ),
+                  ),
+                )
+                .properties
+                .selected ==
+            true;
+        expect(isSegmentSelected(SentencePracticeMode.wordBankCloze), isTrue);
+
+        await tester.tap(
+          find.byKey(const ValueKey('practice-mode-fullDictation')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('settings-sheet-close')));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<SentencePracticeModeButton>(modeButton).mode,
+          SentencePracticeMode.fullDictation,
+        );
+        expect(find.byType(TextField), findsOneWidget);
+      });
+
+      testWidgets('检查后点下一句切句，返回时保留上一句的作答', (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            playerState: createDictationState(
+              SentencePracticeMode.fullDictation,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'test sentence');
+        await tester.pump();
+        await tester.tap(find.text('Check'));
+        await tester.pumpAndSettle();
+        expect(find.text('2/4 words correct'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('dictation-next-button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('2/5'), findsOneWidget);
+        expect(find.byType(TextField), findsOneWidget);
+
+        await tester.tap(find.byIcon(Icons.skip_previous_rounded));
+        await tester.pumpAndSettle();
+        expect(find.text('2/4 words correct'), findsOneWidget);
+      });
+
+      testWidgets('听不太懂进入讲解', (tester) async {
+        await tester.pumpWidget(
+          createTestWidget(
+            playerState: createDictationState(SentencePracticeMode.typedCloze),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('dictation-unclear-button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(SentenceExplanationView), findsOneWidget);
+      });
+
+      for (final mode in SentencePracticeMode.values.where(
+        (mode) => mode.isDictation,
+      )) {
+        for (final hasVideo in [false, true]) {
+          testWidgets('小屏弹出键盘时不溢出且检查按钮可见 '
+              '${mode.name} video=$hasVideo', (tester) async {
+            tester.view.physicalSize = const Size(360, 640);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            await tester.pumpWidget(
+              createTestWidget(
+                showPlaybackSpeedButton: true,
+                playerState: createDictationState(mode, hasVideo: hasVideo),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+
+            tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            final button = tester.getRect(
+              find.byKey(const ValueKey('dictation-check-button')),
+            );
+            expect(button.bottom, lessThanOrEqualTo(640 - 280));
+          });
+        }
+      }
+
+      testWidgets('360 宽度下模式按钮与速度按钮对称，播放按钮居中', (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          createTestWidget(showPlaybackSpeedButton: true),
+        );
+        await tester.pumpAndSettle();
+
+        final center = tester
+            .getCenter(
+              find.byKey(playbackCenterIconKey(PlaybackToggleIcon.pause)),
+            )
+            .dx;
+        expect(center, closeTo(180, 0.5));
+        expect(
+          tester.getCenter(modeButton).dx - center,
+          closeTo(
+            center - tester.getCenter(find.byType(CapsuleSelector<double>)).dx,
+            0.5,
+          ),
+        );
+      });
     });
   });
 }

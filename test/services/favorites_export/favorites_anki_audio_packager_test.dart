@@ -130,4 +130,47 @@ void main() {
     expect(notes, isNot(contains('[sound:')));
     expect(notes, contains('Ich stehe früh auf.'));
   });
+
+
+  test('打包过程按片段回调进度，取消时抛 AnkiExportCancelled', () async {
+    final progressed = <String>[];
+    final packager = FavoritesAnkiAudioPackager(
+      resolveSourcePath: (rel) async => '/data/$rel',
+      renderClip: ({
+        required sourcePath,
+        required startMs,
+        required endMs,
+        required outputPath,
+      }) async {
+        await File(outputPath).writeAsBytes(utf8.encode('AUDIO'));
+      },
+    );
+    final doc = _doc(
+      sentenceClip: const FavoriteAudioClip(
+        sourcePath: 'audio/good.m4a',
+        startMs: 1000,
+        endMs: 2000,
+        fileName: 'el_sentence_prog.m4a',
+      ),
+      wordClip: const FavoriteAudioClip(
+        sourcePath: 'audio/good.m4a',
+        startMs: 3000,
+        endMs: 4000,
+        fileName: 'el_word_prog.m4a',
+      ),
+    );
+
+    await packager.buildZip(
+      doc,
+      onProgress: (completed, total) => progressed.add('$completed/$total'),
+    );
+    expect(progressed.first, '0/2');
+    expect(progressed.last, '2/2');
+    expect(progressed, contains('1/2'));
+
+    await expectLater(
+      packager.buildZip(doc, isCancelled: () => true),
+      throwsA(isA<AnkiExportCancelled>()),
+    );
+  });
 }

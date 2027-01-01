@@ -248,51 +248,59 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
 
       final library = ref.read(audioLibraryProvider.notifier);
       for (final entry in map.entries) {
-        final audioId = entry.key;
-        final data = entry.value;
-        if (data is! Map) continue;
-        final job = Map<String, dynamic>.from(data);
-        final jobId = job['jobId'] as String?;
-        final audioItem = library.getItemById(audioId);
-        if (jobId == null || jobId.isEmpty || audioItem == null) {
-          await _clearPersistedJob(audioId);
-          continue;
+        // 单条坏记录不能拖垮其余任务的恢复。
+        try {
+          final audioId = entry.key;
+          final data = entry.value;
+          if (data is! Map) continue;
+          final job = Map<String, dynamic>.from(data);
+          final jobId = job['jobId'] as String?;
+          final audioItem = library.getItemById(audioId);
+          if (jobId == null || jobId.isEmpty || audioItem == null) {
+            await _clearPersistedJob(audioId);
+            continue;
+          }
+          final current = state[audioId];
+          if (current is TranscriptionHashing ||
+              current is TranscriptionCompressing ||
+              current is TranscriptionUploading ||
+              current is TranscriptionProcessing) {
+            continue;
+          }
+          final language = job['language'] as String? ?? 'de';
+          final apiLanguage = job['apiLanguage'] as String? ?? language;
+          final transcriptionSha256 =
+              job['transcriptionSha256'] as String? ??
+              audioItem.originalAudioSha256 ??
+              audioItem.audioSha256 ??
+              '';
+          final finalAudioSha256 =
+              job['finalAudioSha256'] as String? ??
+              audioItem.audioSha256 ??
+              transcriptionSha256;
+          final autoMerge = job['autoMergeShortSentences'] == true;
+          final token = CancelToken();
+          _cancelTokens[audioId] = token;
+          _updateState(audioId, TranscriptionProcessing(jobId: jobId));
+          unawaited(
+            _pollJobStatus(
+              audioItem,
+              jobId,
+              transcriptionSha256,
+              finalAudioSha256,
+              language,
+              apiLanguage,
+              accessToken,
+              token,
+              autoMerge,
+            ),
+          );
+        } catch (e) {
+          AppLogger.log(
+            'Transcription',
+            '恢复单个任务失败(跳过) id=${entry.key} err=$e',
+          );
         }
-        final current = state[audioId];
-        if (current is TranscriptionHashing ||
-            current is TranscriptionCompressing ||
-            current is TranscriptionUploading ||
-            current is TranscriptionProcessing) {
-          continue;
-        }
-        final language = job['language'] as String? ?? 'de';
-        final apiLanguage = job['apiLanguage'] as String? ?? language;
-        final transcriptionSha256 =
-            job['transcriptionSha256'] as String? ??
-            audioItem.originalAudioSha256 ??
-            audioItem.audioSha256 ??
-            '';
-        final finalAudioSha256 =
-            job['finalAudioSha256'] as String? ??
-            audioItem.audioSha256 ??
-            transcriptionSha256;
-        final autoMerge = job['autoMergeShortSentences'] as bool? ?? false;
-        final token = CancelToken();
-        _cancelTokens[audioId] = token;
-        _updateState(audioId, TranscriptionProcessing(jobId: jobId));
-        unawaited(
-          _pollJobStatus(
-            audioItem,
-            jobId,
-            transcriptionSha256,
-            finalAudioSha256,
-            language,
-            apiLanguage,
-            accessToken,
-            token,
-            autoMerge,
-          ),
-        );
       }
     } catch (e) {
       AppLogger.log('Transcription', '恢复持久化任务失败(忽略) err=$e');
@@ -466,7 +474,9 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
           );
           return;
         }
-        transcriptionSha256 = await fileOps.computeSha256(uploadPath);
+        // 缓存标识始终是素材原始指纹（transcriptionSha256），不能被压缩产物
+        // 的 sha 覆盖：ffmpeg 产物每次略有不同，覆盖会让同一素材永远命中不了
+        // 上传去重与字幕缓存。压缩文件只作为上传内容，上传校验单独留在远端。
         mimeType = 'audio/mp4';
       }
 
@@ -810,6 +820,20 @@ class TranscriptionTaskManager extends _$TranscriptionTaskManager {
           'Transcription',
           '轮询出错(将重试) | jobId=$jobId type=${e.type} status=${e.response?.statusCode}',
         );
+      } catch (e) {
+        // 响应结构异常（例如 status 字段缺失/类型变了）会让循环异常逃逸，
+        // 任务永远停在 Processing 且重试被「防止重复发起」挡住。这里明确
+        // 失败并清掉持久化 job，让用户可以重试。
+        AppLogger.log(
+          'Transcription',
+          '❌ 轮询响应异常，任务终止 | jobId=$jobId err=$e',
+        );
+        unawaited(_clearPersistedJob(audioItem.id));
+        _updateState(
+          audioItem.id,
+          const TranscriptionFailed(message: 'invalid'),
+        );
+        return;
       }
     }
 

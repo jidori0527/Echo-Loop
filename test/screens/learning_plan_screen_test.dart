@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart' show CancelToken;
+import 'package:echo_loop/models/intensive_listen_settings.dart';
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
 import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
 import 'package:echo_loop/features/audio_import/audio_import_service.dart';
@@ -68,6 +69,30 @@ class _EmptyBookmarkDao implements BookmarkDao {
   dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
 }
 
+class _FixedBookmarkDao extends _EmptyBookmarkDao {
+  _FixedBookmarkDao(this.indices);
+
+  final Set<int> indices;
+
+  @override
+  Future<Set<int>> getBookmarkedIndices(String audioItemId) async => indices;
+
+  @override
+  Stream<Set<int>> watchBookmarkedIndices(String audioItemId) =>
+      Stream.value(indices);
+}
+
+class _DelayedBookmarkDao extends _EmptyBookmarkDao {
+  final Completer<Set<int>> result = Completer<Set<int>>();
+  bool requested = false;
+
+  @override
+  Future<Set<int>> getBookmarkedIndices(String audioItemId) {
+    requested = true;
+    return result.future;
+  }
+}
+
 class _ReadySpeechPermissionService implements SpeechPermissionService {
   const _ReadySpeechPermissionService();
 
@@ -86,6 +111,35 @@ class _ReadySpeechPermissionService implements SpeechPermissionService {
 
   @override
   Future<void> openAppSettings() async {}
+}
+
+class _PendingSpeechPermissionService implements SpeechPermissionService {
+  SpeechPracticePermissionState _status = const SpeechPracticePermissionState(
+    microphone: SpeechPracticePermissionStatus.notDetermined,
+    speech: SpeechPracticePermissionStatus.notDetermined,
+  );
+  final Completer<SpeechPracticePermissionState> _request =
+      Completer<SpeechPracticePermissionState>();
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<SpeechPracticePermissionState> getStatus() async => _status;
+
+  @override
+  Future<SpeechPracticePermissionState> request() => _request.future;
+
+  @override
+  Future<void> openAppSettings() async {}
+
+  void grantMicrophone() {
+    _status = const SpeechPracticePermissionState(
+      microphone: SpeechPracticePermissionStatus.granted,
+      speech: SpeechPracticePermissionStatus.notDetermined,
+    );
+    _request.complete(_status);
+  }
 }
 
 /// 等待异步点击回调渲染目标控件；pumpAndSettle 不等待未调度新帧的 Future。
@@ -236,6 +290,7 @@ void main() {
   }
 
   Widget createTestWidget({
+    String initialLocation = '/collections/col-1/test-1/plan',
     Locale locale = const Locale('en'),
     LearningProgressState? progressState,
     AudioItem? audioItem,
@@ -247,7 +302,7 @@ void main() {
   }) {
     final item = audioItem ?? testAudioItem;
     final router = GoRouter(
-      initialLocation: '/collections/col-1/test-1/plan',
+      initialLocation: initialLocation,
       routes: [
         GoRoute(
           path: '/collections/:collectionId/:audioId/plan',
@@ -357,6 +412,7 @@ void main() {
               TestLearningProgressNotifier(withAutoCompletions(progressState)),
         ),
         learningSessionProvider.overrideWith(() => TestLearningSession()),
+        bookmarkDaoProvider.overrideWithValue(_EmptyBookmarkDao()),
         audioSentencesProvider(item.id).overrideWith(
           (ref) =>
               sentences ??
@@ -460,11 +516,7 @@ void main() {
     });
 
     testWidgets('视频条目：页面正常渲染不崩溃，AppBar 显示视频名称', (tester) async {
-      await tester.pumpWidget(
-        createTestWidget(
-          audioItem: testVideoItem,
-        ),
-      );
+      await tester.pumpWidget(createTestWidget(audioItem: testVideoItem));
       await tester.pumpAndSettle();
 
       // 无合集时 AppBar 退回文件名，卡片标题也是文件名
@@ -643,11 +695,7 @@ void main() {
     });
 
     testWidgets('视频条目：随心听进入媒体页', (tester) async {
-      await tester.pumpWidget(
-        createTestWidget(
-          audioItem: testVideoItem,
-        ),
-      );
+      await tester.pumpWidget(createTestWidget(audioItem: testVideoItem));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('learning_plan_free_play_button')));
@@ -1268,9 +1316,8 @@ void main() {
         createTestWidget(
           audioItem: pendingItem,
           extraOverrides: [
-            audioSentencesProvider(
-              pendingItem.id,
-            ).overrideWith((ref) => storedSentences),
+            audioSentencesProvider(pendingItem.id)
+                .overrideWith((ref) => storedSentences),
           ],
         ),
       );
@@ -1446,10 +1493,7 @@ void main() {
 
       // 素材标记有字幕，但读不到句子
       await tester.pumpWidget(
-        createTestWidget(
-          progressState: progressState,
-          sentences: const [],
-        ),
+        createTestWidget(progressState: progressState, sentences: const []),
       );
       await tester.pumpAndSettle();
 
@@ -2081,8 +2125,7 @@ void main() {
       expect(find.textContaining('Completed '), findsAtLeast(1));
     });
 
-    testWidgets('已完成步骤圆形背景使用较深绿色（非 shade50）', (tester) async {
-      // v2：currentSubStage=listenAndRepeat 时精听已完成（有完成步骤）
+    testWidgets('步骤列表：已完成打勾，未完成可进入，不显示序号', (tester) async {
       final progressState = LearningProgressState(
         progressMap: {
           'test-1': LearningProgress(
@@ -2092,37 +2135,20 @@ void main() {
             updatedAt: DateTime(2026, 1, 1),
           ),
         },
+        completionsByAudio: {
+          'test-1': seedCompletedKeys(
+            LearningStage.firstLearn,
+            SubStageType.listenAndRepeat,
+          ),
+        },
       );
 
       await tester.pumpWidget(createTestWidget(progressState: progressState));
       await tester.pumpAndSettle();
 
-      // 盲听步骤已完成，其圆形背景应使用浅绿色
-      final containers = tester.widgetList<Container>(find.byType(Container));
-      final greenContainers = containers.where((c) {
-        final decoration = c.decoration;
-        if (decoration is BoxDecoration &&
-            decoration.shape == BoxShape.circle) {
-          return decoration.color == Colors.green.shade50;
-        }
-        return false;
-      });
-      expect(
-        greenContainers,
-        isNotEmpty,
-        reason: '已完成步骤应使用 Colors.green.shade50 作为背景',
-      );
-
-      // 已完成步骤应显示边框
-      final borderedContainers = containers.where((c) {
-        final decoration = c.decoration;
-        if (decoration is BoxDecoration &&
-            decoration.shape == BoxShape.circle) {
-          return decoration.border != null;
-        }
-        return false;
-      });
-      expect(borderedContainers, isNotEmpty, reason: '已完成步骤应显示绿色边框');
+      expect(find.byIcon(Icons.check_circle), findsWidgets);
+      expect(find.byIcon(Icons.chevron_right), findsWidgets);
+      expect(find.text('1'), findsNothing);
     });
 
     testWidgets('已完成状态显示正确', (tester) async {
@@ -2215,7 +2241,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 验证精听步骤显示完成标记（绿色勾图标）
-      expect(find.byIcon(Icons.check), findsWidgets);
+      expect(find.byIcon(Icons.check_circle), findsWidgets);
 
       // 验证底部按钮文案为"Continue practicing"
       expect(find.text('Continue practicing'), findsOneWidget);
@@ -2246,6 +2272,85 @@ void main() {
       expect(find.text('Listen sentence by sentence'), findsWidgets);
       expect(find.text('Start Practicing'), findsOneWidget);
     });
+
+    for (final readyBeforeResume in [false, true]) {
+      testWidgets('授权后恢复前台不会关闭${readyBeforeResume ? "跟读简报" : "学习计划页"}', (
+        tester,
+      ) async {
+        final progressState = LearningProgressState(
+          progressMap: {
+            'test-1': LearningProgress(
+              audioItemId: 'test-1',
+              currentStage: LearningStage.firstLearn,
+              currentSubStage: SubStageType.listenAndRepeat,
+              updatedAt: DateTime(2026, 5, 1),
+            ),
+          },
+        );
+        final permissionService = _PendingSpeechPermissionService();
+        final bookmarkDao = _DelayedBookmarkDao();
+        await tester.pumpWidget(
+          createTestWidget(
+            initialLocation: '/collections/col-1',
+            progressState: progressState,
+            extraOverrides: [
+              speechPermissionServiceProvider.overrideWithValue(
+                permissionService,
+              ),
+              bookmarkDaoProvider.overrideWithValue(bookmarkDao),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final collection = find.text('Collection stub: col-1');
+        unawaited(
+          tester
+              .element(collection)
+              .push<void>('/collections/col-1/test-1/plan'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Continue practicing'));
+        await tester.pumpAndSettle();
+        expect(find.text('Grant'), findsOneWidget);
+
+        await tester.tap(find.text('Grant'));
+        await tester.pump();
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        permissionService.grantMicrophone();
+        for (var i = 0; i < 20 && !bookmarkDao.requested; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+        }
+        expect(bookmarkDao.requested, isTrue);
+
+        final briefing = find.byType(ListenAndRepeatBriefingSheet);
+        if (readyBeforeResume) {
+          bookmarkDao.result.complete(<int>{});
+          await _pumpUntilFound(tester, briefing);
+        }
+        // 授权弹窗仍在退出动画中，系统已恢复前台。
+        await tester.pump(const Duration(milliseconds: 55));
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(LearningPlanScreen), findsOneWidget);
+        if (!readyBeforeResume) {
+          bookmarkDao.result.complete(<int>{});
+          await _pumpUntilFound(tester, briefing);
+        }
+        await tester.pumpAndSettle();
+        expect(briefing, findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(LearningPlanScreen), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(collection, findsOneWidget);
+      });
+    }
 
     testWidgets('精听入口预计时长按已保存的重复遍数计算', (tester) async {
       final progressState = LearningProgressState(
@@ -2401,18 +2506,50 @@ void main() {
       expect(find.textContaining('1x'), findsWidgets);
     });
 
-    testWidgets('无难句时跟读状态复用 saved sentences 数量文案', (tester) async {
-      await tester.pumpWidget(createTestWidget());
+    testWidgets('跟读步骤未开始时只显示一次页头总句数，不重复难句数', (tester) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          extraOverrides: [
+            bookmarkDaoProvider.overrideWithValue(_FixedBookmarkDao({0, 1})),
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
 
-      final context = tester.element(find.byType(LearningPlanScreen));
-      expect(
-        AppLocalizations.of(context)!.listenAndRepeatBriefingDifficultCount(0),
-        '0 saved sentences',
-      );
+      // 未开始时不追加步骤副标题，页头只有一次总句数，避免与全文跟读重复。
+      expect(find.text('10 sentences'), findsOneWidget);
+      expect(find.text('2 saved sentences'), findsNothing);
+      expect(find.text('2 challenging sentences'), findsNothing);
     });
 
-    testWidgets('逐句精听零收藏时不显示难句数，仍显示已练习遍数', (tester) async {
+    testWidgets('跳过的跟读步骤不重复显示难句数', (tester) async {
+      final progressState = LearningProgressState(
+        progressMap: {
+          'test-1': LearningProgress(
+            audioItemId: 'test-1',
+            currentStage: LearningStage.firstLearn,
+            currentSubStage: SubStageType.intensiveListen,
+            skippedSubStageKeys: const {'firstLearn:listenAndRepeat'},
+            updatedAt: DateTime(2026, 5, 1),
+          ),
+        },
+      );
+
+      await tester.pumpWidget(
+        createTestWidget(
+          progressState: progressState,
+          extraOverrides: [
+            bookmarkDaoProvider.overrideWithValue(_FixedBookmarkDao({0, 1})),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Skipped · 2 saved sentences'), findsNothing);
+      expect(find.text('10 sentences'), findsOneWidget);
+    });
+
+    testWidgets('零难句时不显示难句数，仍显示已练习遍数', (tester) async {
       final progressState = LearningProgressState(
         progressMap: {
           'test-1': LearningProgress(
@@ -2434,7 +2571,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('0 challenging sentences'), findsNothing);
+      expect(find.text('0 saved sentences'), findsNothing);
       expect(find.textContaining('Practiced 2x'), findsOneWidget);
     });
 

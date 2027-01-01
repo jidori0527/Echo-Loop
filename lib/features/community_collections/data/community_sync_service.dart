@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../database/app_database.dart' as db;
 import '../../../database/providers.dart';
+import '../../../models/media_tag.dart';
 import '../../../providers/learning_settings_provider.dart'
     show sharedPreferencesProvider;
 import '../../../services/app_logger.dart';
@@ -95,9 +96,13 @@ class CommunitySyncService {
 
   /// 内容版本未变化时仍需定期完整拉取的兜底周期：服务端改动若未推进 updatedAt，最多延迟这么久。
   static const fullFetchInterval = Duration(days: 7);
+
+  /// 每当本地新增需要从文件列表回填的字段时提升版本号，让已加入的合集重新完整拉取一次；
+  /// v2 起回填内容标签。
   static const _lastFullFetchKeyPrefix =
-      'community_collection_last_full_fetch_at_v1:';
+      'community_collection_last_full_fetch_at_v2:';
   static const _legacyLastSyncAtKey = 'community_collection_last_sync_at_v2';
+
   static const _collectionLastSyncAtKeyPrefix =
       'community_collection_last_sync_at_v2:';
 
@@ -358,7 +363,8 @@ class CommunitySyncService {
         }
         if (snapshot.unchanged) {
           // 内容版本未变：只拉了第一页，不应用远端文件，仅推进检查基线。
-          unchanged++;
+          // 统计信息不一定推进内容版本（含升级后首次取得），有差异时单独写入。
+          if (!await _updateStats(local, snapshot.collection)) unchanged++;
           AppLogger.log(
             'CommunitySync',
             'event=collection_unchanged target=${_shortId(local.id)} fetchMs=$fetchMs',
@@ -528,6 +534,33 @@ class CommunitySyncService {
     );
   }
 
+  /// 写入合集的词汇量与难度区间；与本地一致时不写库并返回 false。
+  Future<bool> _updateStats(
+    db.Collection local,
+    PublicCollectionCatalogEntry entry,
+  ) async {
+    final range = entry.difficultyRange;
+    if (local.vocabularyCount == entry.vocabularyCount &&
+        local.difficultyMin == range?.min.code &&
+        local.difficultyMax == range?.max.code) {
+      return false;
+    }
+    await (_db.update(
+      _db.collections,
+    )..where((t) => t.id.equals(local.id))).write(
+      db.CollectionsCompanion(
+        vocabularyCount: Value(entry.vocabularyCount),
+        difficultyMin: Value(entry.difficultyRange?.min.code),
+        difficultyMax: Value(entry.difficultyRange?.max.code),
+      ),
+    );
+    AppLogger.log(
+      'CommunitySync',
+      'event=collection_stats_updated target=${_shortId(local.id)}',
+    );
+    return true;
+  }
+
   /// 复用已存在的远端音频行，并仅为当前合集补充关联。
   Future<_CollectionDiff> _applyCollection(
     db.Collection local,
@@ -585,6 +618,7 @@ class CommunitySyncService {
               originalDate: Value(file.publishedAt),
               communityUnavailableAt: const Value(null),
               difficulty: Value(file.difficulty?.code),
+              communityTagsJson: Value(MediaTag.encodeForStorage(file.tags)),
               description: Value(file.normalizedDescription),
               updatedAt: Value(now),
             ),
@@ -637,6 +671,7 @@ class CommunitySyncService {
             originalDate: Value(file.publishedAt),
             communityUnavailableAt: const Value(null),
             difficulty: Value(file.difficulty?.code),
+            communityTagsJson: Value(MediaTag.encodeForStorage(file.tags)),
             description: Value(file.normalizedDescription),
             updatedAt: Value(_now()),
           ),
@@ -654,6 +689,9 @@ class CommunitySyncService {
           coverUrl: Value(catalogEntry.coverUrl),
           coverUrlChina: Value(catalogEntry.coverUrlChina),
           authorNickname: Value(catalogEntry.authorNickname),
+          vocabularyCount: Value(catalogEntry.vocabularyCount),
+          difficultyMin: Value(catalogEntry.difficultyRange?.min.code),
+          difficultyMax: Value(catalogEntry.difficultyRange?.max.code),
           publishedAt: Value(catalogEntry.publishedAt),
           updatedAt: Value(catalogEntry.updatedAt),
         ),

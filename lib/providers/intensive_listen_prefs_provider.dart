@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/misc.dart';
 
+import '../features/dictation/domain/sentence_practice_mode.dart';
 import '../models/intensive_listen_prefs.dart';
 import '../models/intensive_listen_settings.dart';
 import '../models/slot_prefs.dart';
@@ -97,15 +98,24 @@ class IntensiveListenPrefsNotifier
         prefsFor(slot).copyWith(annotationReplayUsesRepeatCount: value),
       );
 
+  Future<void> setPracticeMode(String slot, SentencePracticeMode value) =>
+      updateSlot(slot, prefsFor(slot).copyWith(practiceMode: value));
+
   /// 读取跟读入口范围；缺省为全文（德语版默认整篇跟读）。
   ListenAndRepeatScope listenAndRepeatScopeFor(String slot) =>
       prefsFor(slot).listenAndRepeatScope ?? ListenAndRepeatScope.fullText;
 
-  /// 记录难句跟读入口范围，不参与 [IntensiveListenSettings] 的解析。
   Future<void> setListenAndRepeatScope(
     String slot,
     ListenAndRepeatScope value,
   ) => updateSlot(slot, prefsFor(slot).copyWith(listenAndRepeatScope: value));
+
+  Future<void> setBlankRatioPercent(String slot, int value) =>
+      updateSlot(slot, prefsFor(slot).copyWith(blankRatioPercent: value));
+
+  /// 记录难句跟读是否遮蔽原文。
+  Future<void> setSubtitleMasked(String slot, bool value) =>
+      updateSlot(slot, prefsFor(slot).copyWith(isSubtitleMasked: value));
 }
 
 /// 把 [old]→[next] 的设置改动按槽位写入偏好(只写**真正变化**的字段)。
@@ -142,6 +152,12 @@ void persistIntensiveSettingsDiff(
       slot,
       next.annotationReplayUsesRepeatCount,
     );
+  }
+  if (next.practiceMode != old.practiceMode) {
+    notifier.setPracticeMode(slot, next.practiceMode);
+  }
+  if (next.blankRatioPercent != old.blankRatioPercent) {
+    notifier.setBlankRatioPercent(slot, next.blankRatioPercent);
   }
 }
 

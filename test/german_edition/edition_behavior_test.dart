@@ -11,6 +11,7 @@ import 'package:echo_loop/config/api_config.dart';
 import 'package:echo_loop/database/enums.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/models/dictionary/dictionary_settings.dart';
+import 'package:echo_loop/models/intensive_listen_settings.dart';
 import 'package:echo_loop/models/retell_settings.dart';
 import 'package:echo_loop/models/stage_settings_overrides.dart';
 import 'package:echo_loop/providers/asr_backend_provider.dart';

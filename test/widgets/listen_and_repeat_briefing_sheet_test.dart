@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:echo_loop/models/intensive_listen_settings.dart';
 import 'package:echo_loop/widgets/listen_and_repeat/listen_and_repeat_briefing_sheet.dart';
 import 'package:echo_loop/widgets/common/briefing_action_row.dart';
-import 'package:echo_loop/models/intensive_listen_prefs.dart';
 
 import '../helpers/test_app.dart';
 

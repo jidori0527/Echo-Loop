@@ -57,80 +57,31 @@ jobs:
         run: flutter pub get
 
       - name: Run tests
-        # Ubuntu runner 上全量测试收尾时，偶发「全部用例通过但 flutter test 以 1
-        # 退出」的 Flutter 测试运行器收尾工具链 flakiness（发生在所有用例已完成、
-        # reporter 已写出结果之后，与 app 代码无关）。done.success 也可能被污染；
-        # 少数用例还会只出现无 error payload 的 testDone error。真实断言失败会伴随
-        # error 事件，因此 CI 只把带 error payload 的 failure/error 判为失败。
+        # 判定交给 tool/check_test_report.py（带回归测试）：
+        # 退出码 0 通过；1 确定失败；2 运行器异常（孤立 failure / 缺 done / done.success=false）。
+        # 只有状态 2 才隔离重跑一次，重跑后仍异常同样失败；任何 failure 不再被忽略。
         run: |
-          # 多个测试文件共享平台插件、全局 provider 和测试数据库；串行执行避免
-          # 文件级并发导致的跨测试污染。单个文件内的 testWidgets 仍按测试框架顺序执行。
-          # 德语版 fork 的用例集合：排除清单见 tool/fork_test_exclusions.txt
-          bash tool/run_fork_tests.sh \
-            --file-reporter=json:test-results.json || true
-          python3 - <<'PY'
-          import json, sys
-          done = None
-          names, errors, failures = {}, {}, []
-          try:
-              with open('test-results.json', encoding='utf-8') as f:
-                  for line in f:
-                      try:
-                          event = json.loads(line)
-                      except json.JSONDecodeError:
-                          continue
-                      event_type = event.get('type')
-                      if event_type == 'testStart':
-                          test = event.get('test') or {}
-                          test_id = test.get('id')
-                          if test_id is not None:
-                              names[test_id] = test.get('name') or f'test #{test_id}'
-                      elif event_type == 'error':
-                          test_id = event.get('testID')
-                          if test_id is not None:
-                              errors.setdefault(test_id, []).append(event)
-                      elif event_type == 'testDone':
-                          if event.get('result') in ('failure', 'error'):
-                              failures.append(event)
-                      elif event_type == 'done':
-                          done = event
-          except FileNotFoundError:
-              print('::error::test-results.json 缺失 —— 测试未产出结果')
-              sys.exit(1)
-          if done is None:
-              print('::error::未找到 done 事件，测试运行未正常结束')
-              sys.exit(1)
-          real_failures = [
-              event for event in failures
-              if errors.get(event.get('testID'))
-          ]
-          orphan_failures = [
-              event for event in failures
-              if not errors.get(event.get('testID'))
-          ]
-          if orphan_failures:
-              print(f'::warning::忽略 {len(orphan_failures)} 个无错误载荷的 testDone failure/error')
-              for event in orphan_failures:
-                  test_id = event.get('testID')
-                  print(f'无错误载荷用例: {names.get(test_id, f"test #{test_id}")} ({event.get("result")})')
-          if real_failures:
-              print(f'::error::flutter test 报告 {len(real_failures)} 个失败/错误用例')
-              for event in real_failures:
-                  test_id = event.get('testID')
-                  print(f'失败用例: {names.get(test_id, f"test #{test_id}")} ({event.get("result")})')
-                  for error in errors.get(test_id, []):
-                      print(error.get('error') or '')
-                      print(error.get('stackTrace') or '')
-              sys.exit(1)
-          print('未发现失败/错误用例，测试通过')
-          PY
+          set +e
+          bash tool/run_fork_tests.sh --file-reporter=json:test-results.json || true
+          python3 tool/check_test_report.py test-results.json
+          code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "::warning::测试运行器异常（没有带错误载荷的失败用例），隔离重跑一次"
+            cp test-results.json test-results-attempt1.json
+            bash tool/run_fork_tests.sh --file-reporter=json:test-results.json || true
+            python3 tool/check_test_report.py test-results.json
+            code=$?
+          fi
+          exit $code
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: flutter-test-results
-          path: test-results.json
+          path: |
+            test-results.json
+            test-results-attempt1.json
           if-no-files-found: warn
           retention-days: 14
 

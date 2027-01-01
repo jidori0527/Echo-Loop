@@ -141,6 +141,8 @@ String germanLemma(String surface) {
   final raw = surface.trim().toLowerCase();
   if (raw.isEmpty) return raw;
   if (_lemmaPreserve.contains(raw)) return raw;
+  final irregular = _irregularVerbLemmas[raw];
+  if (irregular != null) return irregular;
 
   final folded = raw
       .replaceAll('ß', 'ss')
@@ -194,9 +196,55 @@ const Set<String> _lemmaPreserve = {
   'beete',
 };
 
+/// 常用不规则动词的变位形 → 词元（小写）。
+///
+/// 词干元音会变（lesen/las/gelesen、können/kann/konnte…），纯尾缀剥离与
+/// 变音折叠都对不上，直接查表；只收高频、变位差异大的词。
+const Map<String, String> _irregularVerbLemmas = {
+  // lesen
+  'lese': 'lesen', 'lesen': 'lesen', 'liest': 'lesen', 'las': 'lesen',
+  'lasen': 'lesen', 'gelesen': 'lesen',
+  // können
+  'kann': 'können', 'kannst': 'können', 'können': 'können',
+  'konnte': 'können', 'konntest': 'können', 'konnten': 'können',
+  'gekonnt': 'können',
+  // müssen / dürfen / sollen / wollen / mögen
+  'muss': 'müssen', 'musst': 'müssen', 'müssen': 'müssen',
+  'musste': 'müssen', 'mussten': 'müssen', 'gemusst': 'müssen',
+  'darf': 'dürfen', 'darfst': 'dürfen', 'dürfen': 'dürfen',
+  'durfte': 'dürfen', 'durften': 'dürfen', 'gedurft': 'dürfen',
+  'soll': 'sollen', 'sollst': 'sollen', 'sollen': 'sollen',
+  'sollte': 'sollen', 'sollten': 'sollen',
+  'will': 'wollen', 'willst': 'wollen', 'wollen': 'wollen',
+  'wollte': 'wollen', 'wollten': 'wollen',
+  'mag': 'mögen', 'magst': 'mögen', 'mögen': 'mögen',
+  'mochte': 'mögen', 'mochten': 'mögen',
+  // gehen / sehen / sprechen
+  'gehe': 'gehen', 'gehst': 'gehen', 'geht': 'gehen', 'gehen': 'gehen',
+  'ging': 'gehen', 'gingen': 'gehen', 'gegangen': 'gehen',
+  'sehe': 'sehen', 'siehst': 'sehen', 'sieht': 'sehen', 'sehen': 'sehen',
+  'sah': 'sehen', 'sahen': 'sehen', 'gesehen': 'sehen',
+  'spreche': 'sprechen', 'spricht': 'sprechen', 'sprechen': 'sprechen', 'sprach': 'sprechen',
+  'sprachen': 'sprechen', 'gesprochen': 'sprechen',
+  // fahren / schreiben / essen / nehmen / geben
+  'fahre': 'fahren', 'fährst': 'fahren', 'fährt': 'fahren',
+  'fahren': 'fahren', 'fuhr': 'fahren', 'fuhren': 'fahren',
+  'gefahren': 'fahren',
+  'schreibe': 'schreiben', 'schreibt': 'schreiben', 'schrieb': 'schreiben',
+  'schrieben': 'schreiben', 'geschrieben': 'schreiben',
+  'esse': 'essen', 'isst': 'essen', 'essen': 'essen', 'aß': 'essen',
+  'aßen': 'essen', 'gegessen': 'essen',
+  'nehme': 'nehmen', 'nimmt': 'nehmen', 'nehmen': 'nehmen',
+  'nahm': 'nehmen', 'nahmen': 'nehmen', 'genommen': 'nehmen',
+  'gebe': 'geben', 'gibst': 'geben', 'gibt': 'geben', 'geben': 'geben',
+  'gab': 'geben', 'gaben': 'geben', 'gegeben': 'geben',
+};
+
 /// 折叠后会撞上高频基础词的归一键（小写、已折叠）。
 const Set<String> _foldGuards = {
   'schon', // schön→schon
   'wurd', // würde→wurd、wurde→wurd
   'mass', // Maße→mass、Masse→mass
+  'war', // wäre→ware→war，不能和 Ware 合并
+  'kuch', // Küchen→kuchen→kuch，不能和 Kuchen 合并
 };

@@ -2407,7 +2407,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteSubtitleWarning.
   ///
   /// In en, this message translates to:
-  /// **'Deleting the subtitles will also clear all saved sentences and learning progress of this audio.'**
+  /// **'Deleting subtitles only removes the subtitle text. Saved sentences and learning progress are kept, and the subtitles can be restored from history.'**
   String get deleteSubtitleWarning;
 
   /// No description provided for @deleteTag.
@@ -2551,7 +2551,7 @@ abstract class AppLocalizations {
   /// AI 词典查询词组超过单词数上限时的提示
   ///
   /// In en, this message translates to:
-  /// **'The phrase is too long. Select up to 8 words.'**
+  /// **'The selected text is too long to look up. Try a shorter selection.'**
   String get dictPhraseTooLong;
 
   /// No description provided for @dictSourceAi.
@@ -6832,6 +6832,18 @@ abstract class AppLocalizations {
   /// **'Privacy Policy'**
   String get privacyPolicy;
 
+  /// No description provided for @privacyPolicyLocalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Echo Loop German edition is a local-first learning client: saved sentences, wrong words, study progress and subtitle history stay in the on-device database.\n\nWhen you use cloud transcription, AI explanations and similar features, the related audio or text is sent to the service address you configure in Settings for processing.\n\nCode changed by this fork is public in this repository. The upstream privacy policy covers original features; for fork-specific processing, the code is authoritative.'**
+  String get privacyPolicyLocalNote;
+
+  /// No description provided for @privacyPolicyUpstreamAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View upstream privacy policy'**
+  String get privacyPolicyUpstreamAction;
+
   /// No description provided for @processingFileOf.
   ///
   /// In en, this message translates to:
@@ -7683,6 +7695,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
+
+  /// No description provided for @exportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled'**
+  String get exportCancelled;
 
   /// No description provided for @retryDownload.
   ///
@@ -12193,7 +12211,7 @@ abstract class AppLocalizations {
   /// No description provided for @englishLevelNotSetHint.
   ///
   /// In en, this message translates to:
-  /// **'Take a listening test (about 3–5 minutes), or set your level yourself.'**
+  /// **'Test your listening level to find material that suits you.'**
   String get englishLevelNotSetHint;
 
   /// No description provided for @englishLevelSourceAssessment.
@@ -12223,7 +12241,7 @@ abstract class AppLocalizations {
   /// No description provided for @englishLevelSetManually.
   ///
   /// In en, this message translates to:
-  /// **'Set level myself'**
+  /// **'Set manually'**
   String get englishLevelSetManually;
 
   /// No description provided for @englishLevelManualTitle.
@@ -12355,7 +12373,7 @@ abstract class AppLocalizations {
   /// No description provided for @levelAssessmentIntroTime.
   ///
   /// In en, this message translates to:
-  /// **'About 3–5 minutes'**
+  /// **'Takes about 3–5 minutes'**
   String get levelAssessmentIntroTime;
 
   /// No description provided for @levelAssessmentExampleLabel.
@@ -12712,11 +12730,437 @@ abstract class AppLocalizations {
   /// **'Choose the word you hear first'**
   String get pronunciationDrillAnswerFirst;
 
+  /// No description provided for @wrongWordsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get wrongWordsReview;
+
+  /// No description provided for @wrongWordsReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review wrong words'**
+  String get wrongWordsReviewTitle;
+
+  /// No description provided for @wrongWordsReviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No wrong words are due right now. Correct reviews come back after 1, 3, 7, 14 and 30 days.'**
+  String get wrongWordsReviewEmpty;
+
+  /// No description provided for @wrongWordsReviewInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the correct word'**
+  String get wrongWordsReviewInputHint;
+
+  /// No description provided for @wrongWordsReviewCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get wrongWordsReviewCheck;
+
+  /// No description provided for @wrongWordsReviewNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get wrongWordsReviewNext;
+
+  /// No description provided for @wrongWordsReviewCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get wrongWordsReviewCorrect;
+
+  /// No description provided for @wrongWordsReviewWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect — correct answer: {word}'**
+  String wrongWordsReviewWrong(String word);
+
+  /// No description provided for @wrongWordsReviewNoContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the correct spelling'**
+  String get wrongWordsReviewNoContext;
+
+  /// No description provided for @wrongWordsReviewDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Review complete — {correct} of {total} correct'**
+  String wrongWordsReviewDone(int correct, int total);
+
   /// No description provided for @wrongWordsWrote.
   ///
   /// In en, this message translates to:
   /// **'You wrote: {text}'**
   String wrongWordsWrote(String text);
+
+  /// No description provided for @hideTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide subtitles'**
+  String get hideTranscript;
+
+  /// No description provided for @savedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved Only'**
+  String get savedOnly;
+
+  /// No description provided for @intensiveListenScopeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening Scope'**
+  String get intensiveListenScopeLabel;
+
+  /// No description provided for @exitWithoutResumePointMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This practice scope keeps no resume point. Next time starts from the beginning.'**
+  String get exitWithoutResumePointMessage;
+
+  /// No description provided for @practiceModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice mode'**
+  String get practiceModeTitle;
+
+  /// No description provided for @practiceModeDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide to choose · Release to apply'**
+  String get practiceModeDragHint;
+
+  /// No description provided for @practiceModeBlindListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen Only'**
+  String get practiceModeBlindListening;
+
+  /// No description provided for @practiceModeFullDictation.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Dictation'**
+  String get practiceModeFullDictation;
+
+  /// No description provided for @practiceModeTypedCloze.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap-fill Dictation'**
+  String get practiceModeTypedCloze;
+
+  /// No description provided for @practiceModeWordBankCloze.
+  ///
+  /// In en, this message translates to:
+  /// **'Word Bank Dictation'**
+  String get practiceModeWordBankCloze;
+
+  /// No description provided for @practiceModeBlindListeningDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen without the text. Peek whenever you need to.'**
+  String get practiceModeBlindListeningDesc;
+
+  /// No description provided for @practiceModeFullDictationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the whole sentence. Playback stays on the current sentence.'**
+  String get practiceModeFullDictationDesc;
+
+  /// No description provided for @practiceModeTypedClozeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the missing words. Playback stays on the current sentence.'**
+  String get practiceModeTypedClozeDesc;
+
+  /// No description provided for @practiceModeWordBankClozeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the missing words. Playback stays on the current sentence.'**
+  String get practiceModeWordBankClozeDesc;
+
+  /// No description provided for @practiceModeWordBankClozeCaution.
+  ///
+  /// In en, this message translates to:
+  /// **'Word bank dictation can give you a false sense of comprehension. Try gap-fill or full dictation instead.'**
+  String get practiceModeWordBankClozeCaution;
+
+  /// No description provided for @dictationBlankRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank ratio'**
+  String get dictationBlankRatio;
+
+  /// No description provided for @dictationBlankRatioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} blanks per sentence'**
+  String dictationBlankRatioHint(int count);
+
+  /// No description provided for @dictationInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type what you hear'**
+  String get dictationInputHint;
+
+  /// No description provided for @dictationBlankLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank {index}'**
+  String dictationBlankLabel(int index);
+
+  /// No description provided for @dictationCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get dictationCheck;
+
+  /// No description provided for @dictationShowAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show answer'**
+  String get dictationShowAnswer;
+
+  /// No description provided for @dictationRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get dictationRestart;
+
+  /// No description provided for @dictationScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct}/{total} words correct'**
+  String dictationScore(int correct, int total);
+
+  /// No description provided for @dictationAllCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'All correct'**
+  String get dictationAllCorrect;
+
+  /// No description provided for @dictationYourAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get dictationYourAnswer;
+
+  /// No description provided for @dictationCorrectAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct answer'**
+  String get dictationCorrectAnswer;
+
+  /// No description provided for @dictationNoWords.
+  ///
+  /// In en, this message translates to:
+  /// **'No words to write in this sentence'**
+  String get dictationNoWords;
+
+  /// No description provided for @difficultyRangeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Difficulty level: {min} to {max}'**
+  String difficultyRangeLabel(String min, String max);
+
+  /// No description provided for @communityCollectionVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} words'**
+  String communityCollectionVocabulary(String count);
+
+  /// No description provided for @communityTagFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by tag'**
+  String get communityTagFilterTitle;
+
+  /// No description provided for @audioDetailKeyVocabulary.
+  ///
+  /// In en, this message translates to:
+  /// **'Key vocabulary'**
+  String get audioDetailKeyVocabulary;
+
+  /// No description provided for @levelAssessmentDurationShort.
+  ///
+  /// In en, this message translates to:
+  /// **'3–5 min'**
+  String get levelAssessmentDurationShort;
+
+  /// No description provided for @guidedLessonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen closely'**
+  String get guidedLessonTitle;
+
+  /// No description provided for @guidedLessonPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding a sentence worth another listen…'**
+  String get guidedLessonPreparing;
+
+  /// No description provided for @guidedLessonOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay a sentence you missed'**
+  String get guidedLessonOfferTitle;
+
+  /// No description provided for @guidedLessonOfferMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Take 1 minute to understand it fully'**
+  String get guidedLessonOfferMessage;
+
+  /// No description provided for @guidedLessonListenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen Without Text'**
+  String get guidedLessonListenTitle;
+
+  /// No description provided for @guidedLessonListenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try to understand the sentence without reading.'**
+  String get guidedLessonListenHint;
+
+  /// No description provided for @guidedLessonShowGroupsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Break it into chunks'**
+  String get guidedLessonShowGroupsTitle;
+
+  /// No description provided for @guidedLessonShowGroupsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap “Chunks” to split the sentence into short parts.'**
+  String get guidedLessonShowGroupsHint;
+
+  /// No description provided for @guidedLessonGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen one chunk at a time'**
+  String get guidedLessonGroupTitle;
+
+  /// No description provided for @guidedLessonGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap this chunk to hear just that part.'**
+  String get guidedLessonGroupHint;
+
+  /// No description provided for @guidedLessonPlayGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Play this chunk'**
+  String get guidedLessonPlayGroup;
+
+  /// No description provided for @guidedLessonGroupNoteUnderstood.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it, continue'**
+  String get guidedLessonGroupNoteUnderstood;
+
+  /// No description provided for @guidedLessonAnalysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'View Analysis'**
+  String get guidedLessonAnalysisTitle;
+
+  /// No description provided for @guidedLessonAnalysisHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore key vocabulary, listening challenges, and grammar.'**
+  String get guidedLessonAnalysisHint;
+
+  /// No description provided for @guidedLessonUnderstood.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get guidedLessonUnderstood;
+
+  /// No description provided for @guidedLessonPlaybackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t play the audio.'**
+  String get guidedLessonPlaybackFailed;
+
+  /// No description provided for @guidedLessonContinueWithoutAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without audio'**
+  String get guidedLessonContinueWithoutAudio;
+
+  /// No description provided for @guidedLessonCannotSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Just a few taps left. Finish this sentence first.'**
+  String get guidedLessonCannotSkip;
+
+  /// No description provided for @guidedLessonDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve cracked this sentence!'**
+  String get guidedLessonDoneTitle;
+
+  /// No description provided for @guidedLessonDoneMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You can work through any long sentence this way.'**
+  String get guidedLessonDoneMessage;
+
+  /// No description provided for @guidedLessonMethodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From one sentence to fluent conversation'**
+  String get guidedLessonMethodsTitle;
+
+  /// No description provided for @guidedLessonMethodListenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen closely'**
+  String get guidedLessonMethodListenTitle;
+
+  /// No description provided for @guidedLessonMethodListenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Break down long sentences and hear every part.'**
+  String get guidedLessonMethodListenBody;
+
+  /// No description provided for @guidedLessonMethodSpeakTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat and retell'**
+  String get guidedLessonMethodSpeakTitle;
+
+  /// No description provided for @guidedLessonMethodSpeakBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn what you understand into what you can say.'**
+  String get guidedLessonMethodSpeakBody;
+
+  /// No description provided for @guidedLessonMethodReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spaced review'**
+  String get guidedLessonMethodReviewTitle;
+
+  /// No description provided for @guidedLessonMethodReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Review just before you forget, so it sticks.'**
+  String get guidedLessonMethodReviewBody;
+
+  /// No description provided for @guidedLessonStartJourney.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Your Learning Journey'**
+  String get guidedLessonStartJourney;
+
+  /// No description provided for @guidedLessonDoneEncouragement.
+  ///
+  /// In en, this message translates to:
+  /// **'A little practice each day steadily builds your listening and speaking.'**
+  String get guidedLessonDoneEncouragement;
 }
 
 class _AppLocalizationsDelegate

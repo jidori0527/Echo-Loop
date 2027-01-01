@@ -1254,7 +1254,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteSubtitleConfirm => '确定删除字幕？';
 
   @override
-  String get deleteSubtitleWarning => '删除字幕将同时清空该音频的所有收藏句子和学习进度。';
+  String get deleteSubtitleWarning => '删除字幕只移除字幕内容，收藏句子和学习进度会保留，之后可在字幕历史中恢复。';
 
   @override
   String get deleteTag => '删除标签';
@@ -1328,7 +1328,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dictDefaultBadge => '默认';
 
   @override
-  String get dictPhraseTooLong => '词组过长，最多选择 8 个单词';
+  String get dictPhraseTooLong => '选中的内容过长，无法查询，请缩短后再试';
 
   @override
   String get dictSourceAi => 'AI 词典';
@@ -2182,7 +2182,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageSystem => '跟随系统';
 
   @override
-  String get languageThai => '泰语';
+  String get languageThai => 'ไทย';
 
   @override
   String get later => '稍后';
@@ -3665,6 +3665,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyPolicy => '隐私政策';
 
   @override
+  String get privacyPolicyLocalNote =>
+      'Echo Loop 德语版是本地优先的学习客户端：收藏句子、错词、学习进度与字幕历史都保存在本机数据库。\n\n使用云端转录、AI 讲解等功能时，相关音频或文本会发送到你在设置中配置的服务地址处理。\n\n本分支的改动代码公开在本仓库；上游隐私政策适用于原版功能，德语版新增处理以代码为准。';
+
+  @override
+  String get privacyPolicyUpstreamAction => '查看上游隐私政策';
+
+  @override
   String processingFileOf(int current, int total) {
     return '正在处理 $current/$total...';
   }
@@ -4119,6 +4126,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get retry => '重试';
+
+  @override
+  String get exportCancelled => '已取消导出';
 
   @override
   String get retryDownload => '重试';
@@ -6551,16 +6561,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get englishLevelNotSet => '未设置';
 
   @override
-  String get englishLevelNotSetTitle => '还没有设置英语水平';
+  String get englishLevelNotSetTitle => '尚未设置英语水平';
 
   @override
-  String get englishLevelNotSetHint => '做一次约 3～5 分钟的听力测评，或自行设置。';
+  String get englishLevelNotSetHint => '测一测听力水平，找到适合你的学习材料。';
 
   @override
   String get englishLevelSourceAssessment => '来自听力测评';
 
   @override
-  String get englishLevelSourceManual => '由你自行设置';
+  String get englishLevelSourceManual => '由你手动设置';
 
   @override
   String get englishLevelSourceSelfAssessment => '根据你的自评';
@@ -6571,7 +6581,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get englishLevelSetManually => '自行设置';
+  String get englishLevelSetManually => '手动设置';
 
   @override
   String get englishLevelManualTitle => '选择你的英语水平';
@@ -6612,7 +6622,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get levelAssessmentStart => '开始测评';
 
   @override
-  String get levelAssessmentRestart => '重新测评';
+  String get levelAssessmentRestart => '再次测评';
 
   @override
   String get levelAssessmentSelfRatingTitle => '开始前，先自评一下';
@@ -6630,16 +6640,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get levelAssessmentIntroListen => '盲听一小段英语';
 
   @override
-  String get levelAssessmentIntroListenDetail => '每段约 5～20 秒，最多听 2 遍';
+  String get levelAssessmentIntroListenDetail => '每段 5～20 秒，最多听两遍';
 
   @override
   String get levelAssessmentIntroAnswer => '回答一道选择题';
 
   @override
-  String get levelAssessmentIntroAnswerDetail => '听不懂就选“没听懂”，不要蒙';
+  String get levelAssessmentIntroAnswerDetail => '听不懂就选“没听懂”，不要猜测';
 
   @override
-  String get levelAssessmentIntroTime => '大约 3～5 分钟';
+  String get levelAssessmentIntroTime => '预计用时 3～5 分钟';
 
   @override
   String get levelAssessmentExampleLabel => '题目示例';
@@ -6824,7 +6834,234 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pronunciationDrillAnswerFirst => '先选出听到的词';
 
   @override
+  String get wrongWordsReview => '复习';
+
+  @override
+  String get wrongWordsReviewTitle => '错词复习';
+
+  @override
+  String get wrongWordsReviewEmpty => '现在没有到期的错词。答对后复习间隔按 1、3、7、14、30 天逐步拉长。';
+
+  @override
+  String get wrongWordsReviewInputHint => '输入正确的单词';
+
+  @override
+  String get wrongWordsReviewCheck => '检查';
+
+  @override
+  String get wrongWordsReviewNext => '下一个';
+
+  @override
+  String get wrongWordsReviewCorrect => '答对了';
+
+  @override
+  String wrongWordsReviewWrong(String word) {
+    return '写错了，正确答案：$word';
+  }
+
+  @override
+  String get wrongWordsReviewNoContext => '写出正确拼写';
+
+  @override
+  String wrongWordsReviewDone(int correct, int total) {
+    return '本轮复习完成——答对 $correct / $total';
+  }
+
+  @override
   String wrongWordsWrote(String text) {
     return '写成了：$text';
   }
+
+  @override
+  String get hideTranscript => '隐藏字幕';
+
+  @override
+  String get savedOnly => '仅收藏';
+
+  @override
+  String get intensiveListenScopeLabel => '精听范围';
+
+  @override
+  String get exitWithoutResumePointMessage => '本次练习范围不记录断点，下次从头开始。';
+
+  @override
+  String get practiceModeTitle => '练习模式';
+
+  @override
+  String get practiceModeDragHint => '上下滑动 · 松手应用';
+
+  @override
+  String get practiceModeBlindListening => '盲听';
+
+  @override
+  String get practiceModeFullDictation => '整句听写';
+
+  @override
+  String get practiceModeTypedCloze => '填空听写';
+
+  @override
+  String get practiceModeWordBankCloze => '选词听写';
+
+  @override
+  String get practiceModeBlindListeningDesc => '不看字幕逐句听，需要时可以偷看';
+
+  @override
+  String get practiceModeFullDictationDesc => '写出整句，播完停在当前句';
+
+  @override
+  String get practiceModeTypedClozeDesc => '写出空缺的单词，播完停在当前句';
+
+  @override
+  String get practiceModeWordBankClozeDesc => '从候选词中选出空缺的单词，播完停在当前句';
+
+  @override
+  String get practiceModeWordBankClozeCaution => '选词听写易产生听懂的错觉，建议优先使用填空或整句听写。';
+
+  @override
+  String get dictationBlankRatio => '挖空比例';
+
+  @override
+  String dictationBlankRatioHint(int count) {
+    return '每句最多 $count 个空';
+  }
+
+  @override
+  String get dictationInputHint => '写下你听到的句子';
+
+  @override
+  String dictationBlankLabel(int index) {
+    return '第 $index 空';
+  }
+
+  @override
+  String get dictationCheck => '检查';
+
+  @override
+  String get dictationShowAnswer => '显示答案';
+
+  @override
+  String get dictationRestart => '重做';
+
+  @override
+  String dictationScore(int correct, int total) {
+    return '$correct/$total 个词正确';
+  }
+
+  @override
+  String get dictationAllCorrect => '全部正确';
+
+  @override
+  String get dictationYourAnswer => '你的答案';
+
+  @override
+  String get dictationCorrectAnswer => '正确答案';
+
+  @override
+  String get dictationNoWords => '这句话没有可听写的单词';
+
+  @override
+  String difficultyRangeLabel(String min, String max) {
+    return '难度: $min 至 $max';
+  }
+
+  @override
+  String communityCollectionVocabulary(String count) {
+    return '词汇量 $count';
+  }
+
+  @override
+  String get communityTagFilterTitle => '按标签筛选';
+
+  @override
+  String get audioDetailKeyVocabulary => '关键词汇';
+
+  @override
+  String get levelAssessmentDurationShort => '约 3～5 分钟';
+
+  @override
+  String get guidedLessonTitle => '精听一句话';
+
+  @override
+  String get guidedLessonPreparing => '正在挑一句值得精听的话…';
+
+  @override
+  String get guidedLessonOfferTitle => '精听刚才没听懂的句子';
+
+  @override
+  String get guidedLessonOfferMessage => '花 1 分钟，彻底听懂它';
+
+  @override
+  String get guidedLessonListenTitle => '盲听一遍';
+
+  @override
+  String get guidedLessonListenHint => '不看字幕，试着听懂这句话。';
+
+  @override
+  String get guidedLessonShowGroupsTitle => '把长句拆开听';
+
+  @override
+  String get guidedLessonShowGroupsHint => '点“意群”，把这句话分成几小段。';
+
+  @override
+  String get guidedLessonGroupTitle => '一段一段听清';
+
+  @override
+  String get guidedLessonGroupHint => '点这个意群，只播放这一小段。';
+
+  @override
+  String get guidedLessonPlayGroup => '播放这个意群';
+
+  @override
+  String get guidedLessonGroupNoteUnderstood => '听懂了，继续';
+
+  @override
+  String get guidedLessonAnalysisTitle => '查看解析';
+
+  @override
+  String get guidedLessonAnalysisHint => '了解重点词汇、听力难点和语法。';
+
+  @override
+  String get guidedLessonUnderstood => '我听懂了';
+
+  @override
+  String get guidedLessonPlaybackFailed => '音频播放失败';
+
+  @override
+  String get guidedLessonContinueWithoutAudio => '先不听，继续';
+
+  @override
+  String get guidedLessonCannotSkip => '只差几步，先把这句话听懂吧';
+
+  @override
+  String get guidedLessonDoneTitle => '这句话，你已经听懂了！';
+
+  @override
+  String get guidedLessonDoneMessage => '再难的长句，也可以这样一步步听懂。';
+
+  @override
+  String get guidedLessonMethodsTitle => '从听懂一句，到听说自如';
+
+  @override
+  String get guidedLessonMethodListenTitle => '逐句精听';
+
+  @override
+  String get guidedLessonMethodListenBody => '拆解长难句，听清每一段';
+
+  @override
+  String get guidedLessonMethodSpeakTitle => '跟读与复述';
+
+  @override
+  String get guidedLessonMethodSpeakBody => '把听懂的变成说得出的';
+
+  @override
+  String get guidedLessonMethodReviewTitle => '间隔复习';
+
+  @override
+  String get guidedLessonMethodReviewBody => '在快忘记时复习，记得更牢';
+
+  @override
+  String get guidedLessonStartJourney => '开启听说之旅';
+
+  @override
+  String get guidedLessonDoneEncouragement => '每天练透一点，让听说能力稳步提升。';
 }

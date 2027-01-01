@@ -265,6 +265,30 @@ class $AudioItemsTable extends AudioItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _communityTagsJsonMeta = const VerificationMeta(
+    'communityTagsJson',
+  );
+  @override
+  late final GeneratedColumn<String> communityTagsJson =
+      GeneratedColumn<String>(
+        'community_tags_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _keyVocabularyJsonMeta = const VerificationMeta(
+    'keyVocabularyJson',
+  );
+  @override
+  late final GeneratedColumn<String> keyVocabularyJson =
+      GeneratedColumn<String>(
+        'key_vocabulary_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _descriptionMeta = const VerificationMeta(
     'description',
   );
@@ -400,6 +424,8 @@ class $AudioItemsTable extends AudioItems
     originalDate,
     communityUnavailableAt,
     difficulty,
+    communityTagsJson,
+    keyVocabularyJson,
     description,
     importSourceType,
     importSourceUrl,
@@ -605,6 +631,24 @@ class $AudioItemsTable extends AudioItems
         difficulty.isAcceptableOrUnknown(data['difficulty']!, _difficultyMeta),
       );
     }
+    if (data.containsKey('community_tags_json')) {
+      context.handle(
+        _communityTagsJsonMeta,
+        communityTagsJson.isAcceptableOrUnknown(
+          data['community_tags_json']!,
+          _communityTagsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('key_vocabulary_json')) {
+      context.handle(
+        _keyVocabularyJsonMeta,
+        keyVocabularyJson.isAcceptableOrUnknown(
+          data['key_vocabulary_json']!,
+          _keyVocabularyJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('description')) {
       context.handle(
         _descriptionMeta,
@@ -796,6 +840,14 @@ class $AudioItemsTable extends AudioItems
         DriftSqlType.string,
         data['${effectivePrefix}difficulty'],
       ),
+      communityTagsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}community_tags_json'],
+      ),
+      keyVocabularyJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key_vocabulary_json'],
+      ),
       description: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}description'],
@@ -934,6 +986,14 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
   /// 社区合集文件由服务端维护的 CEFR 难度（A1–C2）；普通媒体保持 NULL。
   final String? difficulty;
 
+  /// 社区合集文件由服务端维护的内容标签（JSON 数组，含多语言名称）；没有标签时为 NULL。
+  /// 只由社区合集同步与下载写入，与用户自建标签表无关。
+  final String? communityTagsJson;
+
+  /// 社区合集文件的关键词汇（JSON 数组，含多语言释义）。NULL 表示尚未获取，空数组表示没有。
+  /// 只在文件详情接口返回，由下载或打开文件详情页时写入。
+  final String? keyVocabularyJson;
+
   /// 文件描述。社区合集文件来自 v2 合集接口，播客单集来自 RSS item description；
   /// 用户导入音频保持 NULL。
   final String? description;
@@ -991,6 +1051,8 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
     this.originalDate,
     this.communityUnavailableAt,
     this.difficulty,
+    this.communityTagsJson,
+    this.keyVocabularyJson,
     this.description,
     this.importSourceType,
     this.importSourceUrl,
@@ -1057,6 +1119,12 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
     }
     if (!nullToAbsent || difficulty != null) {
       map['difficulty'] = Variable<String>(difficulty);
+    }
+    if (!nullToAbsent || communityTagsJson != null) {
+      map['community_tags_json'] = Variable<String>(communityTagsJson);
+    }
+    if (!nullToAbsent || keyVocabularyJson != null) {
+      map['key_vocabulary_json'] = Variable<String>(keyVocabularyJson);
     }
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
@@ -1146,6 +1214,12 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
       difficulty: difficulty == null && nullToAbsent
           ? const Value.absent()
           : Value(difficulty),
+      communityTagsJson: communityTagsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(communityTagsJson),
+      keyVocabularyJson: keyVocabularyJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(keyVocabularyJson),
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
@@ -1216,6 +1290,12 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
         json['communityUnavailableAt'],
       ),
       difficulty: serializer.fromJson<String?>(json['difficulty']),
+      communityTagsJson: serializer.fromJson<String?>(
+        json['communityTagsJson'],
+      ),
+      keyVocabularyJson: serializer.fromJson<String?>(
+        json['keyVocabularyJson'],
+      ),
       description: serializer.fromJson<String?>(json['description']),
       importSourceType: serializer.fromJson<String?>(json['importSourceType']),
       importSourceUrl: serializer.fromJson<String?>(json['importSourceUrl']),
@@ -1267,6 +1347,8 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
         communityUnavailableAt,
       ),
       'difficulty': serializer.toJson<String?>(difficulty),
+      'communityTagsJson': serializer.toJson<String?>(communityTagsJson),
+      'keyVocabularyJson': serializer.toJson<String?>(keyVocabularyJson),
       'description': serializer.toJson<String?>(description),
       'importSourceType': serializer.toJson<String?>(importSourceType),
       'importSourceUrl': serializer.toJson<String?>(importSourceUrl),
@@ -1306,6 +1388,8 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
     Value<DateTime?> originalDate = const Value.absent(),
     Value<DateTime?> communityUnavailableAt = const Value.absent(),
     Value<String?> difficulty = const Value.absent(),
+    Value<String?> communityTagsJson = const Value.absent(),
+    Value<String?> keyVocabularyJson = const Value.absent(),
     Value<String?> description = const Value.absent(),
     Value<String?> importSourceType = const Value.absent(),
     Value<String?> importSourceUrl = const Value.absent(),
@@ -1358,6 +1442,12 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
         ? communityUnavailableAt.value
         : this.communityUnavailableAt,
     difficulty: difficulty.present ? difficulty.value : this.difficulty,
+    communityTagsJson: communityTagsJson.present
+        ? communityTagsJson.value
+        : this.communityTagsJson,
+    keyVocabularyJson: keyVocabularyJson.present
+        ? keyVocabularyJson.value
+        : this.keyVocabularyJson,
     description: description.present ? description.value : this.description,
     importSourceType: importSourceType.present
         ? importSourceType.value
@@ -1440,6 +1530,12 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
       difficulty: data.difficulty.present
           ? data.difficulty.value
           : this.difficulty,
+      communityTagsJson: data.communityTagsJson.present
+          ? data.communityTagsJson.value
+          : this.communityTagsJson,
+      keyVocabularyJson: data.keyVocabularyJson.present
+          ? data.keyVocabularyJson.value
+          : this.keyVocabularyJson,
       description: data.description.present
           ? data.description.value
           : this.description,
@@ -1499,6 +1595,8 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
           ..write('originalDate: $originalDate, ')
           ..write('communityUnavailableAt: $communityUnavailableAt, ')
           ..write('difficulty: $difficulty, ')
+          ..write('communityTagsJson: $communityTagsJson, ')
+          ..write('keyVocabularyJson: $keyVocabularyJson, ')
           ..write('description: $description, ')
           ..write('importSourceType: $importSourceType, ')
           ..write('importSourceUrl: $importSourceUrl, ')
@@ -1538,6 +1636,8 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
     originalDate,
     communityUnavailableAt,
     difficulty,
+    communityTagsJson,
+    keyVocabularyJson,
     description,
     importSourceType,
     importSourceUrl,
@@ -1576,6 +1676,8 @@ class AudioItem extends DataClass implements Insertable<AudioItem> {
           other.originalDate == this.originalDate &&
           other.communityUnavailableAt == this.communityUnavailableAt &&
           other.difficulty == this.difficulty &&
+          other.communityTagsJson == this.communityTagsJson &&
+          other.keyVocabularyJson == this.keyVocabularyJson &&
           other.description == this.description &&
           other.importSourceType == this.importSourceType &&
           other.importSourceUrl == this.importSourceUrl &&
@@ -1612,6 +1714,8 @@ class AudioItemsCompanion extends UpdateCompanion<AudioItem> {
   final Value<DateTime?> originalDate;
   final Value<DateTime?> communityUnavailableAt;
   final Value<String?> difficulty;
+  final Value<String?> communityTagsJson;
+  final Value<String?> keyVocabularyJson;
   final Value<String?> description;
   final Value<String?> importSourceType;
   final Value<String?> importSourceUrl;
@@ -1647,6 +1751,8 @@ class AudioItemsCompanion extends UpdateCompanion<AudioItem> {
     this.originalDate = const Value.absent(),
     this.communityUnavailableAt = const Value.absent(),
     this.difficulty = const Value.absent(),
+    this.communityTagsJson = const Value.absent(),
+    this.keyVocabularyJson = const Value.absent(),
     this.description = const Value.absent(),
     this.importSourceType = const Value.absent(),
     this.importSourceUrl = const Value.absent(),
@@ -1683,6 +1789,8 @@ class AudioItemsCompanion extends UpdateCompanion<AudioItem> {
     this.originalDate = const Value.absent(),
     this.communityUnavailableAt = const Value.absent(),
     this.difficulty = const Value.absent(),
+    this.communityTagsJson = const Value.absent(),
+    this.keyVocabularyJson = const Value.absent(),
     this.description = const Value.absent(),
     this.importSourceType = const Value.absent(),
     this.importSourceUrl = const Value.absent(),
@@ -1722,6 +1830,8 @@ class AudioItemsCompanion extends UpdateCompanion<AudioItem> {
     Expression<DateTime>? originalDate,
     Expression<DateTime>? communityUnavailableAt,
     Expression<String>? difficulty,
+    Expression<String>? communityTagsJson,
+    Expression<String>? keyVocabularyJson,
     Expression<String>? description,
     Expression<String>? importSourceType,
     Expression<String>? importSourceUrl,
@@ -1762,6 +1872,8 @@ class AudioItemsCompanion extends UpdateCompanion<AudioItem> {
       if (communityUnavailableAt != null)
         'community_unavailable_at': communityUnavailableAt,
       if (difficulty != null) 'difficulty': difficulty,
+      if (communityTagsJson != null) 'community_tags_json': communityTagsJson,
+      if (keyVocabularyJson != null) 'key_vocabulary_json': keyVocabularyJson,
       if (description != null) 'description': description,
       if (importSourceType != null) 'import_source_type': importSourceType,
       if (importSourceUrl != null) 'import_source_url': importSourceUrl,
@@ -1805,6 +1917,8 @@ class AudioItemsCompanion extends UpdateCompanion<AudioItem> {
     Value<DateTime?>? originalDate,
     Value<DateTime?>? communityUnavailableAt,
     Value<String?>? difficulty,
+    Value<String?>? communityTagsJson,
+    Value<String?>? keyVocabularyJson,
     Value<String?>? description,
     Value<String?>? importSourceType,
     Value<String?>? importSourceUrl,
@@ -1842,6 +1956,8 @@ class AudioItemsCompanion extends UpdateCompanion<AudioItem> {
       communityUnavailableAt:
           communityUnavailableAt ?? this.communityUnavailableAt,
       difficulty: difficulty ?? this.difficulty,
+      communityTagsJson: communityTagsJson ?? this.communityTagsJson,
+      keyVocabularyJson: keyVocabularyJson ?? this.keyVocabularyJson,
       description: description ?? this.description,
       importSourceType: importSourceType ?? this.importSourceType,
       importSourceUrl: importSourceUrl ?? this.importSourceUrl,
@@ -1933,6 +2049,12 @@ class AudioItemsCompanion extends UpdateCompanion<AudioItem> {
     if (difficulty.present) {
       map['difficulty'] = Variable<String>(difficulty.value);
     }
+    if (communityTagsJson.present) {
+      map['community_tags_json'] = Variable<String>(communityTagsJson.value);
+    }
+    if (keyVocabularyJson.present) {
+      map['key_vocabulary_json'] = Variable<String>(keyVocabularyJson.value);
+    }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
     }
@@ -2003,6 +2125,8 @@ class AudioItemsCompanion extends UpdateCompanion<AudioItem> {
           ..write('originalDate: $originalDate, ')
           ..write('communityUnavailableAt: $communityUnavailableAt, ')
           ..write('difficulty: $difficulty, ')
+          ..write('communityTagsJson: $communityTagsJson, ')
+          ..write('keyVocabularyJson: $keyVocabularyJson, ')
           ..write('description: $description, ')
           ..write('importSourceType: $importSourceType, ')
           ..write('importSourceUrl: $importSourceUrl, ')
@@ -2217,6 +2341,39 @@ class $CollectionsTable extends Collections
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _vocabularyCountMeta = const VerificationMeta(
+    'vocabularyCount',
+  );
+  @override
+  late final GeneratedColumn<int> vocabularyCount = GeneratedColumn<int>(
+    'vocabulary_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _difficultyMinMeta = const VerificationMeta(
+    'difficultyMin',
+  );
+  @override
+  late final GeneratedColumn<String> difficultyMin = GeneratedColumn<String>(
+    'difficulty_min',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _difficultyMaxMeta = const VerificationMeta(
+    'difficultyMax',
+  );
+  @override
+  late final GeneratedColumn<String> difficultyMax = GeneratedColumn<String>(
+    'difficulty_max',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _publishedAtMeta = const VerificationMeta(
     'publishedAt',
   );
@@ -2346,6 +2503,9 @@ class $CollectionsTable extends Collections
     localCoverPath,
     description,
     authorNickname,
+    vocabularyCount,
+    difficultyMin,
+    difficultyMax,
     publishedAt,
     deprecatedAt,
     podcastInputUrl,
@@ -2497,6 +2657,33 @@ class $CollectionsTable extends Collections
         authorNickname.isAcceptableOrUnknown(
           data['author_nickname']!,
           _authorNicknameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('vocabulary_count')) {
+      context.handle(
+        _vocabularyCountMeta,
+        vocabularyCount.isAcceptableOrUnknown(
+          data['vocabulary_count']!,
+          _vocabularyCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('difficulty_min')) {
+      context.handle(
+        _difficultyMinMeta,
+        difficultyMin.isAcceptableOrUnknown(
+          data['difficulty_min']!,
+          _difficultyMinMeta,
+        ),
+      );
+    }
+    if (data.containsKey('difficulty_max')) {
+      context.handle(
+        _difficultyMaxMeta,
+        difficultyMax.isAcceptableOrUnknown(
+          data['difficulty_max']!,
+          _difficultyMaxMeta,
         ),
       );
     }
@@ -2667,6 +2854,18 @@ class $CollectionsTable extends Collections
         DriftSqlType.string,
         data['${effectivePrefix}author_nickname'],
       ),
+      vocabularyCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}vocabulary_count'],
+      ),
+      difficultyMin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}difficulty_min'],
+      ),
+      difficultyMax: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}difficulty_max'],
+      ),
       publishedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}published_at'],
@@ -2777,6 +2976,11 @@ class Collection extends DataClass implements Insertable<Collection> {
   /// 社区合集发布者昵称；老数据及匿名发布者保持 null。
   final String? authorNickname;
 
+  /// 社区合集关键词汇量与 CEFR 难度区间；非社区合集及老数据保持 null。
+  final int? vocabularyCount;
+  final String? difficultyMin;
+  final String? difficultyMax;
+
   /// 社区合集发布日期；老数据保持 null。
   final DateTime? publishedAt;
 
@@ -2821,6 +3025,9 @@ class Collection extends DataClass implements Insertable<Collection> {
     this.localCoverPath,
     this.description,
     this.authorNickname,
+    this.vocabularyCount,
+    this.difficultyMin,
+    this.difficultyMax,
     this.publishedAt,
     this.deprecatedAt,
     this.podcastInputUrl,
@@ -2867,6 +3074,15 @@ class Collection extends DataClass implements Insertable<Collection> {
     }
     if (!nullToAbsent || authorNickname != null) {
       map['author_nickname'] = Variable<String>(authorNickname);
+    }
+    if (!nullToAbsent || vocabularyCount != null) {
+      map['vocabulary_count'] = Variable<int>(vocabularyCount);
+    }
+    if (!nullToAbsent || difficultyMin != null) {
+      map['difficulty_min'] = Variable<String>(difficultyMin);
+    }
+    if (!nullToAbsent || difficultyMax != null) {
+      map['difficulty_max'] = Variable<String>(difficultyMax);
     }
     if (!nullToAbsent || publishedAt != null) {
       map['published_at'] = Variable<DateTime>(publishedAt);
@@ -2940,6 +3156,15 @@ class Collection extends DataClass implements Insertable<Collection> {
       authorNickname: authorNickname == null && nullToAbsent
           ? const Value.absent()
           : Value(authorNickname),
+      vocabularyCount: vocabularyCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vocabularyCount),
+      difficultyMin: difficultyMin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(difficultyMin),
+      difficultyMax: difficultyMax == null && nullToAbsent
+          ? const Value.absent()
+          : Value(difficultyMax),
       publishedAt: publishedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(publishedAt),
@@ -2998,6 +3223,9 @@ class Collection extends DataClass implements Insertable<Collection> {
       localCoverPath: serializer.fromJson<String?>(json['localCoverPath']),
       description: serializer.fromJson<String?>(json['description']),
       authorNickname: serializer.fromJson<String?>(json['authorNickname']),
+      vocabularyCount: serializer.fromJson<int?>(json['vocabularyCount']),
+      difficultyMin: serializer.fromJson<String?>(json['difficultyMin']),
+      difficultyMax: serializer.fromJson<String?>(json['difficultyMax']),
       publishedAt: serializer.fromJson<DateTime?>(json['publishedAt']),
       deprecatedAt: serializer.fromJson<DateTime?>(json['deprecatedAt']),
       podcastInputUrl: serializer.fromJson<String?>(json['podcastInputUrl']),
@@ -3037,6 +3265,9 @@ class Collection extends DataClass implements Insertable<Collection> {
       'localCoverPath': serializer.toJson<String?>(localCoverPath),
       'description': serializer.toJson<String?>(description),
       'authorNickname': serializer.toJson<String?>(authorNickname),
+      'vocabularyCount': serializer.toJson<int?>(vocabularyCount),
+      'difficultyMin': serializer.toJson<String?>(difficultyMin),
+      'difficultyMax': serializer.toJson<String?>(difficultyMax),
       'publishedAt': serializer.toJson<DateTime?>(publishedAt),
       'deprecatedAt': serializer.toJson<DateTime?>(deprecatedAt),
       'podcastInputUrl': serializer.toJson<String?>(podcastInputUrl),
@@ -3072,6 +3303,9 @@ class Collection extends DataClass implements Insertable<Collection> {
     Value<String?> localCoverPath = const Value.absent(),
     Value<String?> description = const Value.absent(),
     Value<String?> authorNickname = const Value.absent(),
+    Value<int?> vocabularyCount = const Value.absent(),
+    Value<String?> difficultyMin = const Value.absent(),
+    Value<String?> difficultyMax = const Value.absent(),
     Value<DateTime?> publishedAt = const Value.absent(),
     Value<DateTime?> deprecatedAt = const Value.absent(),
     Value<String?> podcastInputUrl = const Value.absent(),
@@ -3109,6 +3343,15 @@ class Collection extends DataClass implements Insertable<Collection> {
     authorNickname: authorNickname.present
         ? authorNickname.value
         : this.authorNickname,
+    vocabularyCount: vocabularyCount.present
+        ? vocabularyCount.value
+        : this.vocabularyCount,
+    difficultyMin: difficultyMin.present
+        ? difficultyMin.value
+        : this.difficultyMin,
+    difficultyMax: difficultyMax.present
+        ? difficultyMax.value
+        : this.difficultyMax,
     publishedAt: publishedAt.present ? publishedAt.value : this.publishedAt,
     deprecatedAt: deprecatedAt.present ? deprecatedAt.value : this.deprecatedAt,
     podcastInputUrl: podcastInputUrl.present
@@ -3173,6 +3416,15 @@ class Collection extends DataClass implements Insertable<Collection> {
       authorNickname: data.authorNickname.present
           ? data.authorNickname.value
           : this.authorNickname,
+      vocabularyCount: data.vocabularyCount.present
+          ? data.vocabularyCount.value
+          : this.vocabularyCount,
+      difficultyMin: data.difficultyMin.present
+          ? data.difficultyMin.value
+          : this.difficultyMin,
+      difficultyMax: data.difficultyMax.present
+          ? data.difficultyMax.value
+          : this.difficultyMax,
       publishedAt: data.publishedAt.present
           ? data.publishedAt.value
           : this.publishedAt,
@@ -3226,6 +3478,9 @@ class Collection extends DataClass implements Insertable<Collection> {
           ..write('localCoverPath: $localCoverPath, ')
           ..write('description: $description, ')
           ..write('authorNickname: $authorNickname, ')
+          ..write('vocabularyCount: $vocabularyCount, ')
+          ..write('difficultyMin: $difficultyMin, ')
+          ..write('difficultyMax: $difficultyMax, ')
           ..write('publishedAt: $publishedAt, ')
           ..write('deprecatedAt: $deprecatedAt, ')
           ..write('podcastInputUrl: $podcastInputUrl, ')
@@ -3259,6 +3514,9 @@ class Collection extends DataClass implements Insertable<Collection> {
     localCoverPath,
     description,
     authorNickname,
+    vocabularyCount,
+    difficultyMin,
+    difficultyMax,
     publishedAt,
     deprecatedAt,
     podcastInputUrl,
@@ -3291,6 +3549,9 @@ class Collection extends DataClass implements Insertable<Collection> {
           other.localCoverPath == this.localCoverPath &&
           other.description == this.description &&
           other.authorNickname == this.authorNickname &&
+          other.vocabularyCount == this.vocabularyCount &&
+          other.difficultyMin == this.difficultyMin &&
+          other.difficultyMax == this.difficultyMax &&
           other.publishedAt == this.publishedAt &&
           other.deprecatedAt == this.deprecatedAt &&
           other.podcastInputUrl == this.podcastInputUrl &&
@@ -3321,6 +3582,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
   final Value<String?> localCoverPath;
   final Value<String?> description;
   final Value<String?> authorNickname;
+  final Value<int?> vocabularyCount;
+  final Value<String?> difficultyMin;
+  final Value<String?> difficultyMax;
   final Value<DateTime?> publishedAt;
   final Value<DateTime?> deprecatedAt;
   final Value<String?> podcastInputUrl;
@@ -3350,6 +3614,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     this.localCoverPath = const Value.absent(),
     this.description = const Value.absent(),
     this.authorNickname = const Value.absent(),
+    this.vocabularyCount = const Value.absent(),
+    this.difficultyMin = const Value.absent(),
+    this.difficultyMax = const Value.absent(),
     this.publishedAt = const Value.absent(),
     this.deprecatedAt = const Value.absent(),
     this.podcastInputUrl = const Value.absent(),
@@ -3380,6 +3647,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     this.localCoverPath = const Value.absent(),
     this.description = const Value.absent(),
     this.authorNickname = const Value.absent(),
+    this.vocabularyCount = const Value.absent(),
+    this.difficultyMin = const Value.absent(),
+    this.difficultyMax = const Value.absent(),
     this.publishedAt = const Value.absent(),
     this.deprecatedAt = const Value.absent(),
     this.podcastInputUrl = const Value.absent(),
@@ -3413,6 +3683,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     Expression<String>? localCoverPath,
     Expression<String>? description,
     Expression<String>? authorNickname,
+    Expression<int>? vocabularyCount,
+    Expression<String>? difficultyMin,
+    Expression<String>? difficultyMax,
     Expression<DateTime>? publishedAt,
     Expression<DateTime>? deprecatedAt,
     Expression<String>? podcastInputUrl,
@@ -3444,6 +3717,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
       if (localCoverPath != null) 'local_cover_path': localCoverPath,
       if (description != null) 'description': description,
       if (authorNickname != null) 'author_nickname': authorNickname,
+      if (vocabularyCount != null) 'vocabulary_count': vocabularyCount,
+      if (difficultyMin != null) 'difficulty_min': difficultyMin,
+      if (difficultyMax != null) 'difficulty_max': difficultyMax,
       if (publishedAt != null) 'published_at': publishedAt,
       if (deprecatedAt != null) 'deprecated_at': deprecatedAt,
       if (podcastInputUrl != null) 'podcast_input_url': podcastInputUrl,
@@ -3478,6 +3754,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     Value<String?>? localCoverPath,
     Value<String?>? description,
     Value<String?>? authorNickname,
+    Value<int?>? vocabularyCount,
+    Value<String?>? difficultyMin,
+    Value<String?>? difficultyMax,
     Value<DateTime?>? publishedAt,
     Value<DateTime?>? deprecatedAt,
     Value<String?>? podcastInputUrl,
@@ -3509,6 +3788,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
       localCoverPath: localCoverPath ?? this.localCoverPath,
       description: description ?? this.description,
       authorNickname: authorNickname ?? this.authorNickname,
+      vocabularyCount: vocabularyCount ?? this.vocabularyCount,
+      difficultyMin: difficultyMin ?? this.difficultyMin,
+      difficultyMax: difficultyMax ?? this.difficultyMax,
       publishedAt: publishedAt ?? this.publishedAt,
       deprecatedAt: deprecatedAt ?? this.deprecatedAt,
       podcastInputUrl: podcastInputUrl ?? this.podcastInputUrl,
@@ -3581,6 +3863,15 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
     if (authorNickname.present) {
       map['author_nickname'] = Variable<String>(authorNickname.value);
     }
+    if (vocabularyCount.present) {
+      map['vocabulary_count'] = Variable<int>(vocabularyCount.value);
+    }
+    if (difficultyMin.present) {
+      map['difficulty_min'] = Variable<String>(difficultyMin.value);
+    }
+    if (difficultyMax.present) {
+      map['difficulty_max'] = Variable<String>(difficultyMax.value);
+    }
     if (publishedAt.present) {
       map['published_at'] = Variable<DateTime>(publishedAt.value);
     }
@@ -3641,6 +3932,9 @@ class CollectionsCompanion extends UpdateCompanion<Collection> {
           ..write('localCoverPath: $localCoverPath, ')
           ..write('description: $description, ')
           ..write('authorNickname: $authorNickname, ')
+          ..write('vocabularyCount: $vocabularyCount, ')
+          ..write('difficultyMin: $difficultyMin, ')
+          ..write('difficultyMax: $difficultyMax, ')
           ..write('publishedAt: $publishedAt, ')
           ..write('deprecatedAt: $deprecatedAt, ')
           ..write('podcastInputUrl: $podcastInputUrl, ')
@@ -19349,6 +19643,8 @@ typedef $$AudioItemsTableCreateCompanionBuilder = AudioItemsCompanion Function({
   Value<DateTime?> originalDate,
   Value<DateTime?> communityUnavailableAt,
   Value<String?> difficulty,
+  Value<String?> communityTagsJson,
+  Value<String?> keyVocabularyJson,
   Value<String?> description,
   Value<String?> importSourceType,
   Value<String?> importSourceUrl,
@@ -19385,6 +19681,8 @@ typedef $$AudioItemsTableUpdateCompanionBuilder = AudioItemsCompanion Function({
   Value<DateTime?> originalDate,
   Value<DateTime?> communityUnavailableAt,
   Value<String?> difficulty,
+  Value<String?> communityTagsJson,
+  Value<String?> keyVocabularyJson,
   Value<String?> description,
   Value<String?> importSourceType,
   Value<String?> importSourceUrl,
@@ -19709,6 +20007,16 @@ class $$AudioItemsTableFilterComposer
 
   ColumnFilters<String> get difficulty => $composableBuilder(
     column: $table.difficulty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get communityTagsJson => $composableBuilder(
+    column: $table.communityTagsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get keyVocabularyJson => $composableBuilder(
+    column: $table.keyVocabularyJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20112,6 +20420,16 @@ class $$AudioItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get communityTagsJson => $composableBuilder(
+    column: $table.communityTagsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get keyVocabularyJson => $composableBuilder(
+    column: $table.keyVocabularyJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get description => $composableBuilder(
     column: $table.description,
     builder: (column) => ColumnOrderings(column),
@@ -20268,6 +20586,16 @@ class $$AudioItemsTableAnnotationComposer
 
   GeneratedColumn<String> get difficulty => $composableBuilder(
     column: $table.difficulty,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get communityTagsJson => $composableBuilder(
+    column: $table.communityTagsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get keyVocabularyJson => $composableBuilder(
+    column: $table.keyVocabularyJson,
     builder: (column) => column,
   );
 
@@ -20611,6 +20939,8 @@ class $$AudioItemsTableTableManager
                 Value<DateTime?> originalDate = const Value.absent(),
                 Value<DateTime?> communityUnavailableAt = const Value.absent(),
                 Value<String?> difficulty = const Value.absent(),
+                Value<String?> communityTagsJson = const Value.absent(),
+                Value<String?> keyVocabularyJson = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> importSourceType = const Value.absent(),
                 Value<String?> importSourceUrl = const Value.absent(),
@@ -20646,6 +20976,8 @@ class $$AudioItemsTableTableManager
                 originalDate: originalDate,
                 communityUnavailableAt: communityUnavailableAt,
                 difficulty: difficulty,
+                communityTagsJson: communityTagsJson,
+                keyVocabularyJson: keyVocabularyJson,
                 description: description,
                 importSourceType: importSourceType,
                 importSourceUrl: importSourceUrl,
@@ -20683,6 +21015,8 @@ class $$AudioItemsTableTableManager
                 Value<DateTime?> originalDate = const Value.absent(),
                 Value<DateTime?> communityUnavailableAt = const Value.absent(),
                 Value<String?> difficulty = const Value.absent(),
+                Value<String?> communityTagsJson = const Value.absent(),
+                Value<String?> keyVocabularyJson = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> importSourceType = const Value.absent(),
                 Value<String?> importSourceUrl = const Value.absent(),
@@ -20718,6 +21052,8 @@ class $$AudioItemsTableTableManager
                 originalDate: originalDate,
                 communityUnavailableAt: communityUnavailableAt,
                 difficulty: difficulty,
+                communityTagsJson: communityTagsJson,
+                keyVocabularyJson: keyVocabularyJson,
                 description: description,
                 importSourceType: importSourceType,
                 importSourceUrl: importSourceUrl,
@@ -20997,6 +21333,9 @@ typedef $$CollectionsTableCreateCompanionBuilder =
       Value<String?> localCoverPath,
       Value<String?> description,
       Value<String?> authorNickname,
+      Value<int?> vocabularyCount,
+      Value<String?> difficultyMin,
+      Value<String?> difficultyMax,
       Value<DateTime?> publishedAt,
       Value<DateTime?> deprecatedAt,
       Value<String?> podcastInputUrl,
@@ -21028,6 +21367,9 @@ typedef $$CollectionsTableUpdateCompanionBuilder =
       Value<String?> localCoverPath,
       Value<String?> description,
       Value<String?> authorNickname,
+      Value<int?> vocabularyCount,
+      Value<String?> difficultyMin,
+      Value<String?> difficultyMax,
       Value<DateTime?> publishedAt,
       Value<DateTime?> deprecatedAt,
       Value<String?> podcastInputUrl,
@@ -21162,6 +21504,21 @@ class $$CollectionsTableFilterComposer
 
   ColumnFilters<String> get authorNickname => $composableBuilder(
     column: $table.authorNickname,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get vocabularyCount => $composableBuilder(
+    column: $table.vocabularyCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get difficultyMin => $composableBuilder(
+    column: $table.difficultyMin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get difficultyMax => $composableBuilder(
+    column: $table.difficultyMax,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21335,6 +21692,21 @@ class $$CollectionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get vocabularyCount => $composableBuilder(
+    column: $table.vocabularyCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get difficultyMin => $composableBuilder(
+    column: $table.difficultyMin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get difficultyMax => $composableBuilder(
+    column: $table.difficultyMax,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get publishedAt => $composableBuilder(
     column: $table.publishedAt,
     builder: (column) => ColumnOrderings(column),
@@ -21464,6 +21836,21 @@ class $$CollectionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get vocabularyCount => $composableBuilder(
+    column: $table.vocabularyCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get difficultyMin => $composableBuilder(
+    column: $table.difficultyMin,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get difficultyMax => $composableBuilder(
+    column: $table.difficultyMax,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get publishedAt => $composableBuilder(
     column: $table.publishedAt,
     builder: (column) => column,
@@ -21586,6 +21973,9 @@ class $$CollectionsTableTableManager
                 Value<String?> localCoverPath = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> authorNickname = const Value.absent(),
+                Value<int?> vocabularyCount = const Value.absent(),
+                Value<String?> difficultyMin = const Value.absent(),
+                Value<String?> difficultyMax = const Value.absent(),
                 Value<DateTime?> publishedAt = const Value.absent(),
                 Value<DateTime?> deprecatedAt = const Value.absent(),
                 Value<String?> podcastInputUrl = const Value.absent(),
@@ -21615,6 +22005,9 @@ class $$CollectionsTableTableManager
                 localCoverPath: localCoverPath,
                 description: description,
                 authorNickname: authorNickname,
+                vocabularyCount: vocabularyCount,
+                difficultyMin: difficultyMin,
+                difficultyMax: difficultyMax,
                 publishedAt: publishedAt,
                 deprecatedAt: deprecatedAt,
                 podcastInputUrl: podcastInputUrl,
@@ -21646,6 +22039,9 @@ class $$CollectionsTableTableManager
                 Value<String?> localCoverPath = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> authorNickname = const Value.absent(),
+                Value<int?> vocabularyCount = const Value.absent(),
+                Value<String?> difficultyMin = const Value.absent(),
+                Value<String?> difficultyMax = const Value.absent(),
                 Value<DateTime?> publishedAt = const Value.absent(),
                 Value<DateTime?> deprecatedAt = const Value.absent(),
                 Value<String?> podcastInputUrl = const Value.absent(),
@@ -21675,6 +22071,9 @@ class $$CollectionsTableTableManager
                 localCoverPath: localCoverPath,
                 description: description,
                 authorNickname: authorNickname,
+                vocabularyCount: vocabularyCount,
+                difficultyMin: difficultyMin,
+                difficultyMax: difficultyMax,
                 publishedAt: publishedAt,
                 deprecatedAt: deprecatedAt,
                 podcastInputUrl: podcastInputUrl,

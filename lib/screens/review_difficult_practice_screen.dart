@@ -29,9 +29,15 @@ import '../widgets/speech_permission_dialog.dart';
 import '../database/enums.dart';
 import '../features/chatbot/widgets/sentence_chat_button.dart';
 import '../features/chatbot/sentence_passage.dart';
+import '../features/dictation/domain/sentence_practice_mode.dart';
+import '../features/dictation/providers/dictation_session_provider.dart';
+import '../features/dictation/widgets/dictation_practice_view.dart';
+import '../features/dictation/widgets/sentence_practice_mode_button.dart';
+import '../features/dictation/widgets/sentence_practice_mode_labels.dart';
+import '../providers/difficult_practice_prefs_provider.dart';
+import '../widgets/practice/subtitle_mask_button.dart';
 import '../features/rating_prompt/rating_prompt_providers.dart';
 import '../l10n/app_localizations.dart';
-import '../utils/playback_speed.dart';
 import '../providers/learning_plan_provider.dart';
 import '../providers/learning_progress_provider.dart';
 import '../providers/learning_settings_provider.dart';
@@ -132,6 +138,7 @@ class _ReviewDifficultPracticeScreenState
   bool _isShowingDialog = false;
 
   ProviderSubscription<ReviewDifficultPracticeState>? _playerSubscription;
+  ProviderSubscription<DictationSession>? _dictationSubscription;
   bool _speechReady = false;
   bool _mediaStartupReady = false;
   bool _autoPlayScheduled = false;
@@ -156,6 +163,11 @@ class _ReviewDifficultPracticeScreenState
       _speechReady = true;
       _maybeStartPlaying();
     });
+    // 作答只由可见句子订阅；页面持有订阅，切句或切换模式时才不会被自动释放。
+    _dictationSubscription = ref.listenManual(
+      dictationSessionProvider(widget.audioItemId),
+      (_, _) {},
+    );
     _playerSubscription = ref.listenManual<ReviewDifficultPracticeState>(
       reviewDifficultPracticeProvider,
       _handlePlayerStateChanged,
@@ -186,6 +198,7 @@ class _ReviewDifficultPracticeScreenState
   @override
   void dispose() {
     _playerSubscription?.close();
+    _dictationSubscription?.close();
     super.dispose();
   }
 
@@ -286,6 +299,8 @@ class _ReviewDifficultPracticeScreenState
     );
     if (prev != null &&
         prev.currentSentenceIndex != next.currentSentenceIndex) {
+      // 查词会话绑定在当前句上，跨句存活会把焦点投影到离屏页。
+      _dictPanelHostKey.currentState?.closeIfOpen();
       ref.read(speechRecordingControllerProvider.notifier).clearRecording();
     }
 
@@ -502,7 +517,7 @@ class _ReviewDifficultPracticeScreenState
           s.repeatFlowState?.repeatIndex,
           s.repeatFlowState?.isReviewPlaybackActive,
           s.repeatFlowState?.recordingScore,
-          s.blindFlowState?.phase.runtimeType,
+          s.sentenceFlowState?.phase.runtimeType,
           s.hasVideo,
         ),
       ),
@@ -537,6 +552,17 @@ class _ReviewDifficultPracticeScreenState
         : '';
 
     // 跟读模式下自动录音由 RepeatFlowEngine 内部驱动，无需 Screen 触发。
+
+    final practiceMode = playerState.settings.practiceMode;
+    final isSubtitleMasked = ref.watch(
+      difficultPracticePrefsProvider.select(
+        (p) => p.maybe(kDifficultPracticeSharedSlot)?.isSubtitleMasked ?? false,
+      ),
+    );
+    // 听写时键盘会占去大半屏幕，收起进度信息，把空间留给作答区。
+    // 盲听不订阅键盘状态，布局与重建时机保持不变。
+    final isKeyboardOpen =
+        practiceMode.isDictation && MediaQuery.viewInsetsOf(context).bottom > 0;
 
     // 句子时长和时间戳
     final hasDuration =
@@ -595,11 +621,13 @@ class _ReviewDifficultPracticeScreenState
                                   ),
                                   onBeforeOpen: () {
                                     // 结束查词，避免选区操作条和词典面板留在 AI 助教弹窗后面。
-                                    _dictPanelHostKey.currentState?.closeIfOpen();
+                                    _dictPanelHostKey.currentState
+                                        ?.closeIfOpen();
                                     if (playerState.isAnnotationMode) {
                                       player.repeatEngine?.onUserInteraction();
                                     } else {
-                                      player.enterWaitingForUserInBlindMode();
+                                      player
+                                          .enterWaitingForUserInSentenceFlow();
                                     }
                                   },
                                 ),
@@ -612,7 +640,8 @@ class _ReviewDifficultPracticeScreenState
                                     if (playerState.isAnnotationMode) {
                                       player.repeatEngine?.onUserInteraction();
                                     } else {
-                                      player.enterWaitingForUserInBlindMode();
+                                      player
+                                          .enterWaitingForUserInSentenceFlow();
                                     }
                                     showDifficultPracticeSettingsSheet(
                                       context: context,
@@ -639,40 +668,45 @@ class _ReviewDifficultPracticeScreenState
                           ),
                           content: Column(
                             children: [
-                              // 进度区域
-                              PracticeProgressBar(
-                                current: playerState.currentSentenceIndex + 1,
-                                total: playerState.totalSentences,
-                                elapsed: currentSentence?.startTime,
-                                remaining:
-                                    player.sentences.isEmpty ||
-                                        currentSentence == null
-                                    ? null
-                                    : player.sentences.last.endTime -
-                                          currentSentence.startTime,
-                                onSeek: (i) => ref
-                                    .read(
-                                      reviewDifficultPracticeProvider.notifier,
-                                    )
-                                    .goToSentence(i),
-                              ),
-                              PracticeSentenceInfoRow(
-                                progressText: l10n
-                                    .reviewDifficultPracticeProgress(
-                                      playerState.currentSentenceIndex + 1,
-                                      playerState.totalSentences,
-                                    ),
-                                durationText: durationText,
-                                // 收藏操作固定在进度信息行，避免盲听/跟读切换时发生位移。
-                                trailing: BookmarkToggleRow(
-                                  isDifficult:
-                                      currentSentence?.isBookmarked ?? true,
-                                  onTap: _handleToggleDifficult,
+                              if (!isKeyboardOpen) ...[
+                                // 进度区域
+                                PracticeProgressBar(
+                                  current: playerState.currentSentenceIndex + 1,
+                                  total: playerState.totalSentences,
+                                  elapsed: currentSentence?.startTime,
+                                  remaining:
+                                      player.sentences.isEmpty ||
+                                          currentSentence == null
+                                      ? null
+                                      : player.sentences.last.endTime -
+                                            currentSentence.startTime,
+                                  onSeek: (i) => ref
+                                      .read(
+                                        reviewDifficultPracticeProvider
+                                            .notifier,
+                                      )
+                                      .goToSentence(i),
                                 ),
-                              ),
+                                PracticeSentenceInfoRow(
+                                  progressText: l10n
+                                      .reviewDifficultPracticeProgress(
+                                        playerState.currentSentenceIndex + 1,
+                                        playerState.totalSentences,
+                                      ),
+                                  durationText: durationText,
+                                  // 收藏操作固定在进度信息行，避免盲听/跟读切换时发生位移。
+                                  trailing: BookmarkToggleRow(
+                                    isDifficult:
+                                        currentSentence?.isBookmarked ?? true,
+                                    onTap: _handleToggleDifficult,
+                                  ),
+                                ),
+                              ],
 
                               // 主体内容：盲听/跟读 双态切换
+                              // 固定 key：上方进度信息收起时保留分页与输入状态。
                               Expanded(
+                                key: const ValueKey('review-difficult-content'),
                                 child: PracticeSentencePager(
                                   controller: _sentencePager,
                                   pageViewKey: const ValueKey(
@@ -719,6 +753,11 @@ class _ReviewDifficultPracticeScreenState
                                           Expanded(
                                             child: SentenceExplanationView(
                                               text: sentence.text,
+                                              showSentenceText:
+                                                  !isSubtitleMasked ||
+                                                  turnState.hasFinalFeedbackFor(
+                                                    currentPromptId,
+                                                  ),
                                               aiNotifier: ref.read(
                                                 sentenceAiNotifierProvider,
                                               ),
@@ -760,6 +799,48 @@ class _ReviewDifficultPracticeScreenState
                                       );
                                     }
 
+                                    if (practiceMode.isDictation) {
+                                      return DictationPracticeView(
+                                        // 切换模式后重建作答区，避免沿用上一模式的焦点。
+                                        key: ValueKey(
+                                          'review-difficult-dictation-'
+                                          '$sentenceIndex-${practiceMode.name}',
+                                        ),
+                                        itemId: widget.audioItemId,
+                                        exerciseKey: (
+                                          // 难句列表会增删，用原文句序区分题目。
+                                          sentenceIndex: sentence.index,
+                                          text: sentence.text,
+                                          mode: practiceMode,
+                                          blankRatioPercent: playerState
+                                              .settings
+                                              .blankRatioPercent,
+                                        ),
+                                        isActive: isActivePage,
+                                        isLast:
+                                            sentenceIndex >=
+                                            playerState.totalSentences - 1,
+                                        lookupOrigin: DictionaryLookupOrigin(
+                                          audioItemId: widget.audioItemId,
+                                          sentenceIndex: sentence.index,
+                                          sentenceText: sentence.text,
+                                          sentenceStartMs:
+                                              sentence.startTime.inMilliseconds,
+                                          sentenceEndMs:
+                                              sentence.endTime.inMilliseconds,
+                                        ),
+                                        onInputChanged:
+                                            player.markStudyActivity,
+                                        onChecked: player
+                                            .enterWaitingForUserInSentenceFlow,
+                                        onNext: () =>
+                                            _handleNext(source: 'dictation'),
+                                        onUnclear: player.enterAnnotationMode,
+                                        onBeforeLookup: player
+                                            .enterWaitingForUserInSentenceFlow,
+                                      );
+                                    }
+
                                     return PracticeNormalModeView(
                                       l10n: l10n,
                                       theme: theme,
@@ -768,7 +849,8 @@ class _ReviewDifficultPracticeScreenState
                                           isActivePage &&
                                           playerState.isTextRevealed,
                                       onPeekToggle: () {
-                                        player.enterWaitingForUserInBlindMode();
+                                        player
+                                            .enterWaitingForUserInSentenceFlow();
                                         player.setTextRevealed(
                                           !playerState.isTextRevealed,
                                         );
@@ -791,7 +873,7 @@ class _ReviewDifficultPracticeScreenState
                                             sentence.endTime.inMilliseconds,
                                       ),
                                       onBeforeLookup: () => player
-                                          .enterWaitingForUserInBlindMode(),
+                                          .enterWaitingForUserInSentenceFlow(),
                                     );
                                   },
                                 ),
@@ -826,12 +908,28 @@ class _ReviewDifficultPracticeScreenState
                                 onCenter: _handleCenter,
                                 studyElapsed: () => player.elapsed,
                                 isManualMode: playerState.isManualMode,
+                                // 听写不受控制模式影响，改为显示练习模式。
+                                modeLabel:
+                                    !playerState.isAnnotationMode &&
+                                        practiceMode.isDictation
+                                    ? practiceMode.label(l10n)
+                                    : null,
+                                // 盲听页切换练习模式，跟读页切换字幕遮蔽。
+                                trailingControl: playerState.isAnnotationMode
+                                    ? SubtitleMaskButton(
+                                        key: const ValueKey(
+                                          'review-difficult-subtitle-mask-button',
+                                        ),
+                                        isMasked: isSubtitleMasked,
+                                        onChanged: _setSubtitleMasked,
+                                      )
+                                    : SentencePracticeModeButton(
+                                        mode: practiceMode,
+                                        onChanged: _handlePracticeModeSelected,
+                                      ),
                                 playCountText: _buildPlayCountText(
                                   playerState,
                                   l10n,
-                                ),
-                                statusSuffixText: _formatSpeed(
-                                  playerState.settings.playbackSpeed,
                                 ),
                                 playbackSpeed: showPlaybackSpeedButton
                                     ? playerState.settings.playbackSpeed
@@ -851,6 +949,27 @@ class _ReviewDifficultPracticeScreenState
           ),
         ),
       ),
+    );
+  }
+
+  void _setSubtitleMasked(bool value) {
+    AppLogger.log('RDP Screen', '切换字幕遮蔽: masked=$value');
+    unawaited(
+      ref
+          .read(difficultPracticePrefsProvider.notifier)
+          .setSubtitleMasked(kDifficultPracticeSharedSlot, value),
+    );
+  }
+
+  /// 与设置面板共用同一份设置，持久化与同步由 `updateSettings` 负责。
+  void _handlePracticeModeSelected(SentencePracticeMode mode) {
+    // 查词会话绑定在当前内容上，切换模式后原内容会被替换。
+    _dictPanelHostKey.currentState?.closeIfOpen();
+    final settings = ref.read(reviewDifficultPracticeProvider).settings;
+    unawaited(
+      ref
+          .read(reviewDifficultPracticeProvider.notifier)
+          .updateSettings(settings.copyWith(practiceMode: mode)),
     );
   }
 
@@ -910,7 +1029,7 @@ class _ReviewDifficultPracticeScreenState
           ? PlaybackToggleIcon.pause
           : PlaybackToggleIcon.play;
     }
-    return _isBlindSentencePlaybackActive(playerState)
+    return _isSentenceFlowPlaybackActive(playerState)
         ? PlaybackToggleIcon.pause
         : PlaybackToggleIcon.play;
   }
@@ -920,8 +1039,8 @@ class _ReviewDifficultPracticeScreenState
     return flowState.phase is PlayingPrompt || flowState.isCountingDown;
   }
 
-  bool _isBlindSentencePlaybackActive(ReviewDifficultPracticeState state) {
-    if (_isAutoBlindInterval(state)) return true;
+  bool _isSentenceFlowPlaybackActive(ReviewDifficultPracticeState state) {
+    if (_isAutoFlowInterval(state)) return true;
     return state.isPlaying &&
         !state.isPauseBetweenPlays &&
         !state.isPauseBetweenSentences;
@@ -932,7 +1051,7 @@ class _ReviewDifficultPracticeScreenState
     if (state.isAnnotationMode && repeatState != null) {
       return _isRepeatPromptPlaybackActive(repeatState);
     }
-    return _isBlindSentencePlaybackActive(state);
+    return _isSentenceFlowPlaybackActive(state);
   }
 
   String _buildPlayCountText(
@@ -970,7 +1089,7 @@ class _ReviewDifficultPracticeScreenState
     AppLogger.log(
       'RDP-Navigation',
       'event=previous-request source=$source '
-          'mode=${playerState.isAnnotationMode ? 'annotation' : 'blind'} '
+          'mode=${playerState.isAnnotationMode ? 'annotation' : 'practice'} '
           'fromIndex=${playerState.currentSentenceIndex} targetIndex=$target '
           'totalSentences=${playerState.totalSentences}',
     );
@@ -1000,7 +1119,7 @@ class _ReviewDifficultPracticeScreenState
     AppLogger.log(
       'RDP-Navigation',
       'event=next-request source=$source '
-          'mode=${playerState.isAnnotationMode ? 'annotation' : 'blind'} '
+          'mode=${playerState.isAnnotationMode ? 'annotation' : 'practice'} '
           'fromIndex=${playerState.currentSentenceIndex} targetIndex=$target '
           'totalSentences=${playerState.totalSentences} action=${isLast ? 'complete' : 'navigate'}',
     );
@@ -1055,9 +1174,9 @@ class _ReviewDifficultPracticeScreenState
       }
       return;
     }
-    // 盲听自动间隙：点击即停止自动推进，进入等待用户。
-    if (_isAutoBlindInterval(playerState)) {
-      player.enterWaitingForUserInBlindMode();
+    // 自动间隙：点击即停止自动推进，进入等待用户。
+    if (_isAutoFlowInterval(playerState)) {
+      player.enterWaitingForUserInSentenceFlow();
       return;
     }
     if (playerState.isPauseBetweenPlays) {
@@ -1071,8 +1190,8 @@ class _ReviewDifficultPracticeScreenState
   }
 }
 
-/// 盲听自动间隙（句间倒计时）。手动模式不自动推进，不属于此类。
-bool _isAutoBlindInterval(ReviewDifficultPracticeState state) =>
+/// 逐句练习页的自动间隙（遍间或句间倒计时）。手动模式的间隙不属于此类。
+bool _isAutoFlowInterval(ReviewDifficultPracticeState state) =>
     !state.isAnnotationMode && state.isPauseBetweenPlays && !state.isManualMode;
 
 /// 主播放按钮外圈倒计时的参数：跟读遍间取自重复流程阶段，盲听取自句间停顿。
@@ -1089,13 +1208,10 @@ bool _isAutoBlindInterval(ReviewDifficultPracticeState state) =>
       isFastForward: phase.speed > 1.0,
     );
   }
-  if (!_isAutoBlindInterval(state)) return null;
+  if (!_isAutoFlowInterval(state)) return null;
   return (
     total: state.pauseDuration,
     isPaused: state.isCountdownPaused,
     isFastForward: state.isCountdownFastForward,
   );
 }
-
-/// 统一显示速度标签：始终保留一位小数。
-String _formatSpeed(double speed) => formatPlaybackSpeedLabel(speed);

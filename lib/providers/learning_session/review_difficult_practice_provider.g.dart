@@ -49,7 +49,7 @@ final class ReviewDifficultPracticeProvider
 }
 
 String _$reviewDifficultPracticeHash() =>
-    r'28ab260216b1969b4f58d4716007b61ebdf0ea8c';
+    r'33832e2fd24f467d26a591071da58cb947620c44';
 
 /// 难句补练 Provider
 

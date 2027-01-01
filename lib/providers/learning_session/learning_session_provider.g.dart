@@ -53,7 +53,7 @@ final class LearningSessionProvider
   }
 }
 
-String _$learningSessionHash() => r'd0189a4f9b7f2596fc4a994313fe3cf9860dd234';
+String _$learningSessionHash() => r'4c63c38e2c39bf47a10ba9a983e4acda5c2fef8e';
 
 /// 学习会话 Provider
 ///

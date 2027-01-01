@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/sign_in_required_dialog.dart';
-import '../../features/subscription/widgets/feature_gate.dart';
 import '../../models/dictionary/dict_speakable_texts.dart';
 import '../../models/dictionary/dictionary_lookup_result.dart';
 import '../../providers/dictionary/dictionary_settings_provider.dart';
@@ -168,7 +167,6 @@ class _LookupDetailViewState extends ConsumerState<LookupDetailView> {
                     state: mainState.current,
                     onRetry: mainNotifier.retry,
                     onSignIn: () => openSignInPage(context),
-                    onUpgrade: () => _upgrade(mainNotifier),
                   )
                 : LocalDictResultView(
                     state: mainState.current,
@@ -254,12 +252,6 @@ class _LookupDetailViewState extends ConsumerState<LookupDetailView> {
         );
   }
 
-  /// 额度用尽后打开订阅页，返回后重试当前查询。
-  Future<void> _upgrade(DictionaryLookupController notifier) async {
-    await openPaywall(context, ref);
-    if (!mounted) return;
-    notifier.retry();
-  }
 }
 
 /// AI 查词折叠卡。
@@ -346,7 +338,6 @@ class _AiLookupCardState extends ConsumerState<_AiLookupCard> {
               state: current,
               onRetry: () => ref.read(_aiProvider.notifier).retry(),
               onSignIn: () => openSignInPage(context),
-              onUpgrade: () => _upgrade(ref.read(_aiProvider.notifier)),
             ),
           ),
         ],
@@ -386,9 +377,4 @@ class _AiLookupCardState extends ConsumerState<_AiLookupCard> {
     });
   }
 
-  Future<void> _upgrade(DictionaryLookupController notifier) async {
-    await openPaywall(context, ref);
-    if (!mounted) return;
-    notifier.retry();
-  }
 }

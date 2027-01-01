@@ -1,17 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import '../../l10n/app_localizations.dart';
-import '../../router/app_router.dart';
 
-/// 直接打开登录页。
-///
-/// 供界面中明确标注为“登录”的按钮使用；这类用户主动操作不再额外显示
-/// 登录原因弹窗。需要登录才能继续的功能操作仍应使用 [ensureSignedInForAction]。
-void openSignInPage(BuildContext context) {
-  context.push(AppRoutes.login);
-}
+/// 德语版免登录：保留空实现供旧的登录按钮调用，不再跳转任何登录页。
+void openSignInPage(BuildContext context) {}
 
 /// 在受保护操作前检查登录状态，并复用统一的登录引导交互。
 ///

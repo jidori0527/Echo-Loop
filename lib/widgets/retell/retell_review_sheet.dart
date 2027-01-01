@@ -8,11 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../features/subscription/models/premium_feature.dart';
-import '../../features/subscription/models/ai_quota_rejection.dart';
-import '../../features/subscription/providers/subscription_controller.dart';
-import '../../features/subscription/state/entitlement_state.dart';
-import '../../features/subscription/utils/ai_quota_copy.dart';
+import '../../features/ai_support/premium_feature.dart';
+import '../../features/ai_support/ai_quota_rejection.dart';
+import '../../features/ai_support/ai_quota_copy.dart';
 import '../../models/retell_review_evaluation.dart';
 import '../../providers/retell_review_evaluation_provider.dart';
 import '../../services/audio_preview_controller.dart';
@@ -57,7 +55,6 @@ Future<void> showRetellReviewSheet(
   required AudioPreviewController preview,
   required Future<void> Function() onBeforePlayback,
   required Future<void> Function() onRetry,
-  required Future<void> Function() onUpgrade,
   required Future<void> Function() onSignIn,
 }) async {
   try {
@@ -73,7 +70,6 @@ Future<void> showRetellReviewSheet(
         preview: preview,
         onBeforePlayback: onBeforePlayback,
         onRetry: onRetry,
-        onUpgrade: onUpgrade,
         onSignIn: onSignIn,
       ),
     );
@@ -88,7 +84,6 @@ class _RetellReviewSheet extends ConsumerWidget {
   final AudioPreviewController preview;
   final Future<void> Function() onBeforePlayback;
   final Future<void> Function() onRetry;
-  final Future<void> Function() onUpgrade;
   final Future<void> Function() onSignIn;
 
   const _RetellReviewSheet({
@@ -96,7 +91,6 @@ class _RetellReviewSheet extends ConsumerWidget {
     required this.preview,
     required this.onBeforePlayback,
     required this.onRetry,
-    required this.onUpgrade,
     required this.onSignIn,
   });
 
@@ -104,10 +98,7 @@ class _RetellReviewSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(retellReviewEvaluationProvider);
-    final isPaidPlan =
-        state.quotaRejection?.isPaidPlan == true ||
-        ref.watch(subscriptionControllerProvider).status ==
-            EntitlementStatus.premium;
+    final isPaidPlan = state.quotaRejection?.isPaidPlan == true;
     final evaluation = state.evaluation;
     final isPending =
         state.phase == RetellReviewEvaluationPhase.loading ||
@@ -161,7 +152,6 @@ class _RetellReviewSheet extends ConsumerWidget {
                 quotaReason: state.quotaReason,
               ),
         onRetry: onRetry,
-        onUpgrade: onUpgrade,
         onSignIn: onSignIn,
         isPaidPlan: isPaidPlan,
       );
@@ -312,7 +302,6 @@ class _ReviewFailure extends StatelessWidget {
   final String? errorCode;
   final String message;
   final Future<void> Function() onRetry;
-  final Future<void> Function() onUpgrade;
   final Future<void> Function() onSignIn;
   final bool isPaidPlan;
 
@@ -320,7 +309,6 @@ class _ReviewFailure extends StatelessWidget {
     required this.errorCode,
     required this.message,
     required this.onRetry,
-    required this.onUpgrade,
     required this.onSignIn,
     required this.isPaidPlan,
   });
@@ -329,12 +317,10 @@ class _ReviewFailure extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final quotaBlocked =
+        errorCode == 'quota_exceeded' ||
+        errorCode == 'transcription_quota_exceeded';
     final (actionLabel, actionIcon, onAction) = switch (errorCode) {
-      'quota_exceeded' || 'transcription_quota_exceeded' => (
-        l10n.aiQuotaExceededSubscribe,
-        Icons.workspace_premium_rounded,
-        onUpgrade,
-      ),
       'auth_required' => (l10n.authSignInButton, Icons.login_rounded, onSignIn),
       _ => (l10n.retellAiReviewRetry, Icons.refresh_rounded, onRetry),
     };
@@ -367,9 +353,7 @@ class _ReviewFailure extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.l),
-            if (!(isPaidPlan &&
-                (errorCode == 'quota_exceeded' ||
-                    errorCode == 'transcription_quota_exceeded')))
+            if (!quotaBlocked)
               FilledButton.tonalIcon(
                 onPressed: onAction,
                 icon: Icon(actionIcon, size: 18),

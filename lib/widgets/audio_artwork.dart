@@ -8,9 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/collection_cover/collection_cover_store.dart';
-import '../features/community_collections/models/community_asset_url.dart';
 import '../features/podcast/podcast_models.dart';
-import '../features/user_region/user_region_providers.dart';
 import '../models/audio_item.dart';
 import '../models/collection.dart';
 import '../providers/audio_library_provider.dart';
@@ -123,7 +121,6 @@ class AudioArtwork extends StatelessWidget {
 AudioArtwork buildCollectionAudioArtwork({
   required AudioItem? audio,
   required Collection? coverCollection,
-  required bool isChinaUser,
   required String? dataDirectoryPath,
   required double size,
 }) {
@@ -146,18 +143,16 @@ AudioArtwork buildCollectionAudioArtwork({
     imageUrl: resolveSubscribedArtworkUrl(
       audio: audio,
       collection: coverCollection,
-      isChinaUser: isChinaUser,
     ),
     isVideo: isVideo,
     size: size,
   );
 }
 
-/// 已订阅合集中素材的封面地址：单集自身封面优先，其次是播客 Feed 封面或社区合集封面（按地区选 CDN）。
+/// 已订阅合集中素材的封面地址：单集自身封面优先，其次是播客 Feed 封面或合集封面。
 String? resolveSubscribedArtworkUrl({
   required AudioItem audio,
   required Collection collection,
-  required bool isChinaUser,
 }) {
   final episodeImageUrl = _nonBlank(audio.podcastImageUrl);
   if (episodeImageUrl != null) return episodeImageUrl;
@@ -167,11 +162,7 @@ String? resolveSubscribedArtworkUrl({
     );
     return feedImageUrl ?? _nonBlank(collection.coverUrl);
   }
-  return communityAssetUrlForRegion(
-    globalUrl: collection.coverUrl,
-    chinaUrl: collection.coverUrlChina,
-    isChinaUser: isChinaUser,
-  );
+  return _nonBlank(collection.coverUrl);
 }
 
 /// 按素材 ID 展示方形图标：素材所在的已订阅合集或设置了封面的本地合集有封面时用封面，
@@ -202,7 +193,6 @@ class AudioItemArtwork extends ConsumerWidget {
     return buildCollectionAudioArtwork(
       audio: audio,
       coverCollection: coverCollection,
-      isChinaUser: ref.watch(isChinaUserProvider),
       dataDirectoryPath: ref.watch(appDataDirectoryPathProvider).value,
       size: size,
     );

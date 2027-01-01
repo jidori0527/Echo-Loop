@@ -16,7 +16,7 @@ import 'package:echo_loop/database/app_database.dart' as db;
 import 'package:echo_loop/database/app_database.dart'
     show configureAppDatabaseConnection;
 import 'package:echo_loop/database/providers.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart'
+import 'package:echo_loop/features/ai_support/entitlement_provider.dart'
     show entitlementQuotaDivergenceHandlerProvider;
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/models/word_timestamp.dart';

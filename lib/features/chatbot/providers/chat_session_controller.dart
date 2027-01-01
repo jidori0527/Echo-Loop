@@ -17,7 +17,7 @@ import '../../../analytics/models/event_names.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../services/app_logger.dart';
 import '../../auth/providers/auth_providers.dart';
-import '../../subscription/models/ai_quota_rejection.dart';
+import '../../ai_support/ai_quota_rejection.dart';
 import '../models/chat_message.dart';
 import '../models/chat_role.dart';
 import '../models/chatbot_config.dart';

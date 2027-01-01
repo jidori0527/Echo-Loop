@@ -23,7 +23,6 @@ import 'daos/daily_stage_study_record_dao.dart';
 import 'daos/study_statistics_dao.dart';
 import 'daos/memory_schedule_dao.dart';
 import 'daos/favorite_review_dao.dart';
-import '../features/user_sync/providers/study_time_sync_providers.dart';
 import '../services/study_time_service.dart';
 import '../services/study_activity_gate.dart';
 import '../services/app_logger.dart';
@@ -259,7 +258,6 @@ final studyTimeServiceProvider = Provider<StudyTimeService>((ref) {
     ref.watch(dailyStudyRecordDaoProvider),
     ref.watch(dailyStageStudyRecordDaoProvider),
     statisticsDao: ref.watch(studyStatisticsDaoProvider),
-    ownership: ref.watch(studyTimeSyncOutboxProvider),
   );
   // 关闭事件流，避免切库或销毁后订阅方仍持有旧 service。
   ref.onDispose(() => unawaited(service.dispose()));

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
 import 'package:echo_loop/services/realtime_asr_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 

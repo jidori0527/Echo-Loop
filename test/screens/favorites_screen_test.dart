@@ -16,8 +16,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:echo_loop/features/cloud_drive/cloud_failure.dart';
-import 'package:echo_loop/features/cloud_drive/cloud_source.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
 import 'package:echo_loop/l10n/app_localizations.dart';
@@ -261,11 +259,7 @@ SavedSenseGroup _createSavedPhrase({
   );
 }
 
-class _UnauthorizedSource extends Fake implements CloudSource {
-  @override
-  Future<void> authorize(String accountId) async =>
-      throw CloudFailure.authorization;
-}
+
 
 /// 视频来源句的媒体引擎替身：立即完成加载并记录定位位置。
 class _LoadRecordingMediaEngine extends MediaEngine {
@@ -334,7 +328,6 @@ void main() {
     DictionaryService? dictionaryService,
     List<DictionarySource> visibleDictionarySources = const [],
     Override? mediaEngineOverride,
-    Override? cloudSourceOverride,
     MediaReadiness? sourceReadiness,
     FavoriteVocabularyLifecycle? vocabularyLifecycle,
   }) {
@@ -394,7 +387,6 @@ void main() {
           ),
         ),
         if (mediaEngineOverride != null) mediaEngineOverride,
-        if (cloudSourceOverride != null) cloudSourceOverride,
         if (sourceReadiness != null)
           mediaReadinessProvider('audio-1').overrideWithValue(sourceReadiness),
         if (vocabularyLifecycle != null)
@@ -1491,52 +1483,6 @@ void main() {
       expect(openedSentenceDetailArgs?.startTimeMs, 1200);
     });
 
-    testWidgets('网盘素材未授权时先引导连接，取消后不进入讲解页；没有文字的收藏句显示说明', (tester) async {
-      final sourceAudio = AudioItem(
-        id: 'audio-1',
-        name: 'A source lesson',
-        addedDate: DateTime(2026, 1, 1),
-        totalDuration: 60,
-        sentenceCount: 1,
-        wordCount: 5,
-        isPinned: false,
-        updatedAt: DateTime(2026, 1, 1),
-        syncStatus: 0,
-        podcastEpisodeGuid: 'cloud://baidu/1/2.mp3',
-        podcastEnclosureUrl: 'cloud://baidu/1/2.mp3',
-      );
-      await tester.pumpWidget(
-        createTestWidget(
-          sourceAudio: sourceAudio,
-          cloudSourceOverride: cloudSourcesProvider.overrideWithValue({
-            'baidu': _UnauthorizedSource(),
-          }),
-        ),
-      );
-      bookmarkController.add([
-        BookmarkWithAudio(
-          bookmark: _createBookmark(
-            id: 1,
-            audioItemId: 'audio-1',
-            sentenceText: '',
-            endTime: 3,
-          ),
-          audioName: 'A source lesson',
-        ),
-      ]);
-      wordController.add([]);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('A source lesson'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Open and download the material'));
-      await tester.pumpAndSettle();
-      expect(find.text('Connect Baidu Netdisk'), findsWidgets);
-      await tester.tap(find.byIcon(Icons.close_rounded));
-      await tester.pumpAndSettle();
-      expect(find.text('Sentence detail destination'), findsNothing);
-      expect(openedSentenceDetailArgs, isNull);
-    });
 
     testWidgets('素材正在下载时点击收藏句提示下载进度', (tester) async {
       await tester.pumpWidget(

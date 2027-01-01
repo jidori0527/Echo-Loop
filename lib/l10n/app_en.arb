@@ -1461,7 +1461,7 @@
   "aiQuotaExceededCta": "Upgrade to Premium",
   "aiQuotaExceededDismiss": "Got it",
   "aiQuotaExceededGenericTitle": "Not enough AI credits",
-  "aiQuotaExceededMessage": "Upgrade to continue using this AI feature.",
+  "aiQuotaExceededMessage": "You've used up the free AI quota. Try again after it resets, or configure your own API key in AI settings.",
   "aiQuotaExceededSubscribe": "Upgrade Now",
   "aiQuotaExceededTitle": "This month's free {feature} quota is used up",
   "aiQuotaFeatureAnalysis": "AI sentence analysis",
@@ -1478,9 +1478,9 @@
   "aiQuotaPaidMessage": "Please try again later.",
   "aiQuotaPaidResetMessage": "AI assistance is paused until {resetDate}.",
   "aiQuotaPaidTitle": "High usage of {feature} this period",
-  "aiQuotaUnsupportedGenericTitle": "The free plan doesn't support this AI feature",
-  "aiQuotaUnsupportedMessage": "Upgrade to unlock this feature and more AI features.",
-  "aiQuotaUnsupportedTitle": "The free plan doesn't support {feature}",
+  "aiQuotaUnsupportedGenericTitle": "This AI feature is unavailable",
+  "aiQuotaUnsupportedMessage": "This AI feature isn't available right now.",
+  "aiQuotaUnsupportedTitle": "{feature} is unavailable",
   "aiRetry": "Retry",
   "aiSignInRequired": "Sign in to use the AI dictionary",
   "aiTranscription": "Cloud Transcription",
@@ -3863,21 +3863,21 @@
   "wrongWordsReviewWrong": "Incorrect — correct answer: {word}",
   "@wrongWordsReviewWrong": {
     "placeholders": {
-        "word": {
-          "type": "String"
-        }
+      "word": {
+        "type": "String"
+      }
     }
   },
   "wrongWordsReviewNoContext": "Write the correct spelling",
   "wrongWordsReviewDone": "Review complete — {correct} of {total} correct",
   "@wrongWordsReviewDone": {
     "placeholders": {
-        "correct": {
-          "type": "int"
-        },
-        "total": {
-          "type": "int"
-        }
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
   },
   "wrongWordsWrote": "You wrote: {text}",
@@ -3906,58 +3906,58 @@
   "dictationBlankRatio": "Blank ratio",
   "dictationBlankRatioHint": "Up to {count} blanks per sentence",
   "@dictationBlankRatioHint": {
-  "placeholders": {
-    "count": {
-      "type": "int"
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
     }
-  }
-},
+  },
   "dictationInputHint": "Type what you hear",
   "dictationBlankLabel": "Blank {index}",
   "@dictationBlankLabel": {
-  "placeholders": {
-    "index": {
-      "type": "int"
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
     }
-  }
-},
+  },
   "dictationCheck": "Check",
   "dictationShowAnswer": "Show answer",
   "dictationRestart": "Redo",
   "dictationScore": "{correct}/{total} words correct",
   "@dictationScore": {
-  "placeholders": {
-    "correct": {
-      "type": "int"
-    },
-    "total": {
-      "type": "int"
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
     }
-  }
-},
+  },
   "dictationAllCorrect": "All correct",
   "dictationYourAnswer": "Your answer",
   "dictationCorrectAnswer": "Correct answer",
   "dictationNoWords": "No words to write in this sentence",
   "difficultyRangeLabel": "Difficulty level: {min} to {max}",
   "@difficultyRangeLabel": {
-  "placeholders": {
-    "min": {
-      "type": "String"
-    },
-    "max": {
-      "type": "String"
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
     }
-  }
-},
+  },
   "communityCollectionVocabulary": "{count} words",
   "@communityCollectionVocabulary": {
-  "placeholders": {
-    "count": {
-      "type": "String"
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
     }
-  }
-},
+  },
   "communityTagFilterTitle": "Filter by tag",
   "audioDetailKeyVocabulary": "Key vocabulary",
   "levelAssessmentDurationShort": "3–5 min",

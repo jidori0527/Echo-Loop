@@ -1,8 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:echo_loop/providers/practice_media_split_provider.dart';
-import 'package:echo_loop/features/rating_prompt/data/rating_prompt_task_completion_store.dart';
-import 'package:echo_loop/features/rating_prompt/rating_prompt_providers.dart';
 
 // 全文盲听播放器页面 Widget 测试
 //
@@ -109,17 +107,6 @@ List<List<Sentence>> _testParagraphs() {
   ];
 }
 
-class _RecordingCompletionStore extends RatingPromptTaskCompletionStore {
-  _RecordingCompletionStore(super.preferences);
-
-  final List<DateTime> records = [];
-
-  @override
-  Future<bool> recordCompletion(DateTime time) {
-    records.add(time);
-    return super.recordCompletion(time);
-  }
-}
 
 void main() {
   Widget createTestWidget({
@@ -627,62 +614,6 @@ void main() {
       verifyNever(() => notificationService.canShowPrompt());
     });
 
-    testWidgets('正常完成盲听后记录任务完成，供评分提醒判断', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final store = _RecordingCompletionStore(
-        await SharedPreferences.getInstance(),
-      );
-      final player = _MutableBlindListenPlayer(
-        const BlindListenPlayerState(
-          currentParagraphIndex: 0,
-          totalParagraphs: 2,
-          currentRepeatCount: 1,
-          isPlaying: true,
-        ),
-      );
-
-      await tester.pumpWidget(
-        createTestWidget(
-          playerFactory: (_) => player,
-          startAtHome: true,
-          extraOverrides: [
-            ratingPromptTaskCompletionStoreProvider.overrideWithValue(store),
-            // 已听满目标遍数，完成时弹出完成对话框而不是再来一遍。
-            learningSessionProvider.overrideWith(
-              () => TestLearningSession(
-                const LearningSessionState(
-                  learningMode: LearningMode.blindListen,
-                  blindListenPassCount: 1,
-                  targetBlindListenPasses: 1,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Open player'));
-      await tester.pumpAndSettle();
-
-      player.emit(player.state.copyWith(stepFinished: true, isPlaying: false));
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(store.records, isEmpty, reason: '未确认完成对话框前不记录');
-
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(Dialog),
-              matching: find.byType(FilledButton),
-            )
-            .last,
-      );
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        // 测试环境收尾阶段的 pop 会抛出 GoError，与本断言无关。
-        tester.takeException();
-      }
-      expect(store.records, hasLength(1));
-    });
 
     testWidgets('未满目标遍数自动重播后，最后一遍播完仍弹出完成对话框', (tester) async {
       final player = _MutableBlindListenPlayer(

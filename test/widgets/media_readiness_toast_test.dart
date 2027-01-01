@@ -1,6 +1,4 @@
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
-import 'package:echo_loop/features/cloud_drive/cloud_failure.dart';
-import 'package:echo_loop/features/cloud_drive/cloud_source.dart';
 import 'package:echo_loop/features/media_readiness/media_provisioner.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness.dart';
 import 'package:echo_loop/features/media_readiness/media_readiness_provider.dart';
@@ -19,12 +17,6 @@ class _Ensurer extends Fake implements MediaEnsurer {
 
   @override
   Future<void> ensure(String audioItemId) async => requested.add(audioItemId);
-}
-
-class _UnauthorizedDrive extends Fake implements CloudSource {
-  @override
-  Future<void> authorize(String accountId) async =>
-      throw CloudFailure.authorization;
 }
 
 void main() {
@@ -56,9 +48,6 @@ void main() {
         overrides: [
           mediaReadinessProvider(item.id).overrideWithValue(readiness),
           mediaEnsurerProvider.overrideWithValue(ensurer),
-          cloudSourcesProvider.overrideWithValue({
-            'baidu': _UnauthorizedDrive(),
-          }),
           audioLibraryProvider.overrideWith(
             () => TestAudioLibrary(AudioLibraryState(audioItems: [item])),
           ),
@@ -117,18 +106,4 @@ void main() {
     await dismissToasts(tester);
   });
 
-  testWidgets('网盘未授权时点击提示走统一授权引导，取消后不下载', (tester) async {
-    await tapPlay(
-      tester,
-      const MediaNotDownloaded(),
-      enclosureUrl: 'cloud://baidu/1/2.mp3',
-    );
-    await tester.tap(find.text('素材未下载，点击此处下载'));
-    await dismissToasts(tester);
-    expect(find.byType(BottomSheet), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close_rounded));
-    await dismissToasts(tester);
-    expect(ensurer.requested, isEmpty);
-    expect(find.text('正在下载'), findsNothing);
-  });
 }

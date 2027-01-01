@@ -18,8 +18,8 @@ import '../../services/tts/gateway_tts_engine.dart';
 import '../tts/german_voice_provider.dart';
 import '../../services/tts/tts_engine.dart';
 import '../short_audio_player_provider.dart';
-import '../../features/subscription/providers/subscription_controller.dart';
-import '../../features/subscription/state/entitlement_state.dart';
+import '../../features/ai_support/entitlement_provider.dart';
+import '../../features/ai_support/entitlement_state.dart';
 
 final wordAudioRepositoryProvider = Provider<WordAudioRepository>((ref) {
   final dio = createAuthenticatedBackendDio(
@@ -301,19 +301,7 @@ class TextPlaybackController extends Notifier<TextPlaybackState> {
   }
 
   Future<EntitlementState?> _confirmedSentenceEntitlement() async {
-    var entitlement = ref.read(subscriptionControllerProvider);
-    if (entitlement.status == EntitlementStatus.unknown ||
-        entitlement.isStale) {
-      await ref.read(subscriptionControllerProvider.notifier).refresh();
-      if (_disposed) return null;
-      entitlement = ref.read(subscriptionControllerProvider);
-    }
-    if (entitlement.status == EntitlementStatus.unknown ||
-        (entitlement.status == EntitlementStatus.free && entitlement.isStale)) {
-      AppLogger.log('TextPlayback', '句子发音跳过：权益未确认，避免误走免费 Edge 路径');
-      return null;
-    }
-    return entitlement;
+    return ref.read(entitlementProvider);
   }
 
   Future<String?> _resolveSentenceAudio(

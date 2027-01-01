@@ -14,7 +14,6 @@ import '../../utils/app_data_dir.dart';
 import '../../utils/media_duration.dart';
 import 'audio_finalization_service.dart';
 import 'audio_import_cancel.dart';
-import '../cloud_drive/cloud_source.dart';
 import 'audio_import_models.dart';
 import 'podcast_audio_uri.dart';
 import 'audio_registration_service.dart';
@@ -33,12 +32,10 @@ typedef AudioImportProgressCallback = void Function(
 class AudioImportService {
   static const _logTag = 'AudioImport';
 
-  final Map<String, CloudSource> cloudSources;
   static const _defaultPodcastUserAgent =
       'Podcasts/1750.31 CFNetwork/1410.0.3 Darwin/22.4.0';
 
   AudioImportService({
-    this.cloudSources = const {},
     Dio? dio,
     Uuid? uuid,
     Future<Directory> Function()? resolveDataDir,
@@ -187,9 +184,7 @@ class AudioImportService {
         'Invalid audio URL',
       );
     }
-    if (uri.scheme != 'http' &&
-        uri.scheme != 'https' &&
-        !(uri.scheme == 'cloud' && cloudSources.containsKey(uri.host))) {
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
       throw const AudioImportException(
         AudioImportFailureCode.unsupportedScheme,
         'Only http and https URLs are supported',
@@ -197,15 +192,6 @@ class AudioImportService {
     }
 
     final normalizedUri = normalizePodcastAudioUri(uri);
-    if (uri.scheme == 'cloud' &&
-        !isImportablePrimaryMediaExtension(
-          p.extension(uri.path).replaceFirst('.', ''),
-        )) {
-      throw const AudioImportException(
-        AudioImportFailureCode.invalidUrl,
-        '网盘文件格式无效',
-      );
-    }
     final extension =
         _extensionFromUri(normalizedUri) ??
         _extensionFromMimeType(enclosureType) ??
@@ -352,49 +338,39 @@ class AudioImportService {
     );
     try {
       try {
-        if (resolved.uri.scheme == 'cloud') {
-          await cloudSources[resolved.uri.host]!.download(
-            resolved.uri,
+        try {
+          await _dio.download(
+            resolved.uri.toString(),
             downloadedFile.path,
-            resolved.displayName,
-            cancelToken,
-            onProgress,
-          );
-        } else {
-          try {
-            await _dio.download(
-              resolved.uri.toString(),
-              downloadedFile.path,
-              cancelToken: cancelToken,
-              onReceiveProgress: (received, total) => onProgress?.call(
-                received,
-                total > 0 ? total : null,
-              ),
-              options: Options(
-                headers: {'User-Agent': _defaultPodcastUserAgent},
-                followRedirects: true,
-              ),
-            );
-          } catch (error) {
-            // 用户主动取消立即释放已落盘的部分文件；自然失败则保留，供下次继续。
-            if (error is DioException && CancelToken.isCancel(error)) {
-              await _deleteIfExists(downloadedFile);
-              throw const AudioImportException(
-                AudioImportFailureCode.canceled,
-                'Audio import canceled',
-              );
-            }
-            AppLogger.log(_logTag, 'Dio direct download failed: $error, trying fallback...');
-            await _backgroundDownloader.download(
-              uri: resolved.uri,
-              savePath: downloadedFile.path,
-              resourceKey: resourceKeyForUrl(resolved.uri),
-              displayName: resolved.displayName,
+            cancelToken: cancelToken,
+            onReceiveProgress: (received, total) => onProgress?.call(
+              received,
+              total > 0 ? total : null,
+            ),
+            options: Options(
               headers: {'User-Agent': _defaultPodcastUserAgent},
-              cancelToken: cancelToken,
-              onProgress: (received, total) => onProgress?.call(received, total),
+              followRedirects: true,
+            ),
+          );
+        } catch (error) {
+          // 用户主动取消立即释放已落盘的部分文件；自然失败则保留，供下次继续。
+          if (error is DioException && CancelToken.isCancel(error)) {
+            await _deleteIfExists(downloadedFile);
+            throw const AudioImportException(
+              AudioImportFailureCode.canceled,
+              'Audio import canceled',
             );
           }
+          AppLogger.log(_logTag, 'Dio direct download failed: $error, trying fallback...');
+          await _backgroundDownloader.download(
+            uri: resolved.uri,
+            savePath: downloadedFile.path,
+            resourceKey: resourceKeyForUrl(resolved.uri),
+            displayName: resolved.displayName,
+            headers: {'User-Agent': _defaultPodcastUserAgent},
+            cancelToken: cancelToken,
+            onProgress: (received, total) => onProgress?.call(received, total),
+          );
         }
       } catch (error) {
         // 用户主动取消立即释放已落盘的部分文件；自然失败则保留，供下次继续。

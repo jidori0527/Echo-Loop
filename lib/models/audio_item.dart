@@ -248,8 +248,9 @@ class AudioItem {
     if (localPath != null) return mediaTypeForPath(localPath);
 
     final enclosureUrl = podcastEnclosureUrl;
-    if (enclosureUrl?.startsWith('cloud://') == true) {
-      return mediaTypeForPath(Uri.tryParse(enclosureUrl!)?.path);
+    if (enclosureUrl != null && enclosureUrl.isNotEmpty) {
+      final uri = Uri.tryParse(enclosureUrl);
+      if (uri != null) return mediaTypeForPath(uri.path);
     }
     return MediaType.audio;
   }

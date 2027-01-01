@@ -6,7 +6,6 @@ import '../../../theme/app_theme.dart';
 import '../../../utils/file_size.dart';
 import '../../../widgets/common/download_progress_ring.dart';
 import '../media_failure_message.dart';
-import '../../cloud_drive/cloud_failure.dart';
 import '../media_provisioner.dart';
 import '../media_readiness.dart';
 import '../media_readiness_provider.dart';
@@ -19,14 +18,12 @@ class MediaPreparingView extends ConsumerWidget {
     super.key,
     required this.audioItemId,
     required this.name,
-    required this.onConnect,
   });
 
   final String audioItemId;
 
   /// 条目名称，用于失败文案。
   final String name;
-  final VoidCallback onConnect;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,10 +57,6 @@ class MediaPreparingView extends ConsumerWidget {
         l10n,
         Text(l10n.mediaPreparingHint, textAlign: TextAlign.center),
       ),
-      MediaFailed(error: CloudFailure(requiresReconnect: true)) => FilledButton(
-        onPressed: onConnect,
-        child: Text(l10n.baiduNetdiskConnectAction),
-      ),
       MediaFailed(:final error) => _retryColumn(
         ref,
         l10n,
@@ -74,7 +67,7 @@ class MediaPreparingView extends ConsumerWidget {
         ),
       ),
       MediaUnavailable() => Text(
-        l10n.communityFileUnavailable,
+        l10n.sentenceAudioUnavailable,
         textAlign: TextAlign.center,
       ),
       MediaFileMissing() || MediaItemMissing() => Text(

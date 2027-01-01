@@ -14,12 +14,8 @@ import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 
 import '../database/enums.dart';
-import '../features/cloud_drive/cloud_failure.dart';
-import '../widgets/cloud_access_gate.dart';
 import '../models/intensive_listen_settings.dart';
 import '../models/practice_completion_result.dart';
-import '../features/community_collections/models/community_collection_models.dart';
-import '../features/community_collections/widgets/community_difficulty_badge.dart';
 import '../features/media_readiness/media_provisioner.dart';
 import '../features/media_readiness/media_readiness.dart';
 import '../features/media_readiness/media_readiness_provider.dart';
@@ -43,6 +39,8 @@ import '../providers/intensive_listen_prefs_provider.dart';
 import '../providers/blind_listen_prefs_provider.dart';
 import '../providers/retell_prefs_provider.dart';
 import '../providers/difficult_practice_prefs_provider.dart';
+import '../utils/german_difficulty_analyzer.dart';
+import '../widgets/german_cefr_badge.dart';
 import '../providers/listen_and_repeat/listen_and_repeat_controller.dart';
 import '../providers/new_user_guide_provider.dart';
 import '../providers/settings_provider.dart';
@@ -607,22 +605,6 @@ class _LearningPlanScreenState extends ConsumerState<LearningPlanScreen> {
         if (previous is! MediaNotDownloaded) {
           unawaited(ref.read(mediaEnsurerProvider).ensure(widget.audioItemId));
         }
-      case MediaFailed(error: CloudFailure(requiresReconnect: true)):
-        if (previous == null) {
-          // 失败状态可能来自上一次打开，期间用户可能已在其他页面完成授权。
-          unawaited(ref.read(mediaEnsurerProvider).ensure(widget.audioItemId));
-        } else if (!_connectionPrompted) {
-          _connectionPrompted = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-            if (ref.read(mediaReadinessProvider(widget.audioItemId))
-                case MediaFailed(
-                  error: CloudFailure(requiresReconnect: true),
-                )) {
-              unawaited(_connectCloud());
-            }
-          });
-        }
       case MediaChecking() ||
           MediaDownloading() ||
           MediaQueued() ||
@@ -632,17 +614,6 @@ class _LearningPlanScreenState extends ConsumerState<LearningPlanScreen> {
           MediaItemMissing():
         break;
     }
-  }
-
-  bool _connectionPrompted = false;
-
-  Future<void> _connectCloud() async {
-    final item = ref
-        .read(audioLibraryProvider.notifier)
-        .getItemById(widget.audioItemId);
-    if (item == null) return;
-    // 门禁放行时会发起下载，就绪状态由 mediaReadinessProvider 回流到本页。
-    await ensureCloudAccess(context, ref, item);
   }
 
   /// 媒体已就绪：懒检测内容有效性。字幕在进入各任务时按需读取。
@@ -701,14 +672,12 @@ class _LearningPlanScreenState extends ConsumerState<LearningPlanScreen> {
   ///
   /// 承载对当前音频的重要操作：字幕、导出音频、导出 PDF、重置进度。
   /// 与音频列表项菜单同源（复用 [showManageSubtitlesSheet]/[exportAudioItem]）。
-  /// 社区音频隐藏字幕/导出写操作，仅在有字幕时保留导出 PDF；无可用项时返回 null。
   Widget? _buildPlanMenu(
     BuildContext context,
     AppLocalizations l10n,
     AudioItem audioItem,
     LearningProgress? progress,
   ) {
-    final isCommunity = audioItem.remoteAudioId != null;
     final hasTranscript = audioItem.hasTranscript;
     final hasProgress = ref
         .read(learningProgressProvider)
@@ -718,18 +687,17 @@ class _LearningPlanScreenState extends ConsumerState<LearningPlanScreen> {
     final menuStyle = appMenuStyle(theme);
 
     final exportItems = <Widget>[
-      if (!isCommunity)
-        MenuItemButton(
-          onPressed: () => exportAudioItem(context, ref, audioItem),
-          leadingIcon: audioItem.isVideo
-              ? const SvgActionIcon(
-                  assetName: 'assets/icon/video-2.svg',
-                  size: 20,
-                )
-              : const Icon(Icons.audio_file_outlined, size: 20),
-          style: appMenuButtonStyle(theme),
-          child: Text(audioItem.isVideo ? l10n.exportVideo : l10n.exportAudio),
-        ),
+      MenuItemButton(
+        onPressed: () => exportAudioItem(context, ref, audioItem),
+        leadingIcon: audioItem.isVideo
+            ? const SvgActionIcon(
+                assetName: 'assets/icon/video-2.svg',
+                size: 20,
+              )
+            : const Icon(Icons.audio_file_outlined, size: 20),
+        style: appMenuButtonStyle(theme),
+        child: Text(audioItem.isVideo ? l10n.exportVideo : l10n.exportAudio),
+      ),
       if (hasTranscript)
         MenuItemButton(
           onPressed: () => AppRoutes.pushNested(
@@ -743,16 +711,15 @@ class _LearningPlanScreenState extends ConsumerState<LearningPlanScreen> {
         ),
     ];
     final items = <Widget>[
-      if (!isCommunity)
-        MenuItemButton(
-          onPressed: () => showManageSubtitlesSheet(context, ref, audioItem),
-          leadingIcon: const SvgActionIcon(
-            assetName: 'assets/icon/closed-captions.svg',
-            size: 20,
-          ),
-          style: appMenuButtonStyle(theme),
-          child: Text(l10n.exportSubtitleFile),
+      MenuItemButton(
+        onPressed: () => showManageSubtitlesSheet(context, ref, audioItem),
+        leadingIcon: const SvgActionIcon(
+          assetName: 'assets/icon/closed-captions.svg',
+          size: 20,
         ),
+        style: appMenuButtonStyle(theme),
+        child: Text(l10n.exportSubtitleFile),
+      ),
       if (exportItems.isNotEmpty)
         SubmenuButton(
           leadingIcon: const SvgActionIcon(
@@ -1789,7 +1756,6 @@ class _LearningPlanScreenState extends ConsumerState<LearningPlanScreen> {
       return Scaffold(
         appBar: AppBar(titleSpacing: 0, title: Text(audioItem.name)),
         body: MediaPreparingView(
-          onConnect: _connectCloud,
           audioItemId: widget.audioItemId,
           name: audioItem.name,
         ),
@@ -2210,9 +2176,9 @@ class _ProgressCard extends ConsumerWidget {
       chips.add(_buildContentWarningChip(theme, contentWarningLabel));
     }
     // 难度（CEFR）放在元信息行最前，与时长/句数/词数同一行展示。
-    final difficulty = CommunityDifficulty.fromCode(item.difficulty);
+    final difficulty = GermanCefrLevel.fromCode(item.difficulty);
     if (difficulty != null) {
-      chips.add(CommunityDifficultyBadge(difficulty: difficulty));
+      chips.add(GermanCefrBadge(level: difficulty));
     }
     if (item.totalDuration > 0) {
       chips.add(

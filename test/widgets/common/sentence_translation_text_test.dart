@@ -1,4 +1,4 @@
-import 'package:echo_loop/features/subscription/models/premium_feature.dart';
+import 'package:echo_loop/features/ai_support/premium_feature.dart';
 import 'package:echo_loop/models/sentence.dart';
 import 'package:echo_loop/providers/sentence_ai_prewarm.dart';
 import 'package:echo_loop/providers/sentence_ai_provider.dart';

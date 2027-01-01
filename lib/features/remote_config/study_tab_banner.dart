@@ -1,20 +1,5 @@
 import 'dart:ui' show Locale;
 
-/// 点击横幅后执行的 App 内动作。
-enum StudyTabBannerAction {
-  openPaywall('open_paywall');
-
-  const StudyTabBannerAction(this.wireName);
-  final String wireName;
-
-  static StudyTabBannerAction? parse(Object? value) {
-    for (final action in values) {
-      if (action.wireName == value) return action;
-    }
-    return null;
-  }
-}
-
 class StudyTabBannerTranslation {
   const StudyTabBannerTranslation(this.title, this.path, this.subtitle);
   final String title;
@@ -65,15 +50,11 @@ class StudyTabBanner {
     this.forceShow,
     this.zhCn,
     this.zhTw,
-    this.en, {
-    this.action,
-  });
-  static const joinCommunityId = 'join-community-v1';
+    this.en,
+  );
   final String id;
   final bool forceShow;
 
-  /// 为空时点击打开当前语言的网页路径。
-  final StudyTabBannerAction? action;
   final StudyTabBannerTranslation zhCn;
   final StudyTabBannerTranslation zhTw;
 
@@ -99,8 +80,25 @@ class StudyTabBanner {
       value
           .map(parse)
           .whereType<StudyTabBanner>()
+          .where((banner) => banner.id != 'join-community-v1')
+          .where(
+            (banner) => ![
+              banner.zhCn.path,
+              banner.zhTw.path,
+              banner.en.path,
+            ].any(_isRemovedCommunityPath),
+          )
           .where((banner) => ids.add(banner.id)),
     );
+  }
+
+  static bool _isRemovedCommunityPath(String? path) {
+    if (path == null) return false;
+    final normalized = path.toLowerCase();
+    return normalized == '/social' ||
+        normalized.startsWith('/social/') ||
+        normalized.endsWith('/social') ||
+        normalized.contains('/social/');
   }
 
   static StudyTabBanner? parse(Object? value) {
@@ -108,13 +106,12 @@ class StudyTabBanner {
     final id = value['id'];
     final forceShow = value['forceShow'] ?? false;
     final rawAction = value['action'];
-    final action = StudyTabBannerAction.parse(rawAction);
     final translations = value['translations'];
     if (id is! String ||
         !RegExp(r'^[a-z0-9-]+$').hasMatch(id) ||
         forceShow is! bool ||
-        // 当前版本不认识的动作无法执行，不显示这条横幅。
-        (rawAction != null && action == null) ||
+        // 德语版已移除订阅与站内动作，带动作的旧横幅直接忽略。
+        rawAction != null ||
         translations is! Map) {
       return null;
     }
@@ -122,17 +119,15 @@ class StudyTabBanner {
     final zhTw = StudyTabBannerTranslation.parse(translations['zh-TW']);
     final en = StudyTabBannerTranslation.parse(translations['en']);
     if (zhCn == null || zhTw == null || en == null) return null;
-    if (action == null &&
-        (zhCn.path == null || zhTw.path == null || en.path == null)) {
+    if (zhCn.path == null || zhTw.path == null || en.path == null) {
       return null;
     }
-    return StudyTabBanner(id, forceShow, zhCn, zhTw, en, action: action);
+    return StudyTabBanner(id, forceShow, zhCn, zhTw, en);
   }
 
   Map<String, Object?> toJson() => {
     'id': id,
     'forceShow': forceShow,
-    if (action case final action?) 'action': action.wireName,
     'translations': {
       'zh-CN': zhCn.toJson(),
       'zh-TW': zhTw.toJson(),

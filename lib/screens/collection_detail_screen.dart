@@ -26,23 +26,11 @@ import '../widgets/app_toast.dart';
 import '../widgets/audio_list_view.dart';
 import '../widgets/guide_flow.dart';
 import '../widgets/import_audio_sheet.dart';
-import '../widgets/cloud_access_gate.dart';
-import '../widgets/cloud_account_button.dart';
 import '../widgets/dialogs/confirm_dialog.dart';
-import '../features/baidu_netdisk/providers/baidu_connection.dart';
-import '../features/cloud_drive/cloud_subscriptions.dart';
-import '../features/cloud_drive/cloud_failure.dart';
 import '../features/podcast/podcast_repository.dart';
 import '../features/podcast/podcast_models.dart';
 import '../features/podcast/podcast_info_sheet.dart';
 import '../features/podcast/widgets/podcast_feed_summary_header.dart';
-import '../features/community_collections/data/community_sync_service.dart';
-import '../features/community_collections/data/trigger_community_sync.dart';
-import '../features/community_collections/providers/community_content_failure_provider.dart';
-import '../features/community_collections/providers/community_tag_filter_provider.dart';
-import '../features/community_collections/widgets/community_collection_header.dart';
-import '../features/community_collections/widgets/community_tag_filter_bar.dart';
-import '../services/app_logger.dart';
 import '../utils/audio_search.dart';
 
 const _searchIconAsset = 'assets/icon/search.svg';
@@ -61,7 +49,6 @@ class CollectionDetailScreen extends ConsumerStatefulWidget {
 
 class _CollectionDetailScreenState
     extends ConsumerState<CollectionDetailScreen> {
-  final _cloudRefreshKey = GlobalKey<RefreshIndicatorState>();
   final _keyUpload = GlobalKey();
   final _keyAudioMenu = GlobalKey();
   _PodcastRefreshViewState? _podcastRefreshState;
@@ -75,21 +62,7 @@ class _CollectionDetailScreenState
   /// 手动排序模式开关（仅用户自建合集启用）。
   bool _isReordering = false;
 
-  /// 社区合集的排序状态，页面内独立持有（不走全局 audioListSettingsProvider，
-  /// 避免污染资源库 / 用户自建合集的排序偏好）。首次打开默认「社区编排顺序」。
-  AudioSortType _communitySort = AudioSortType.custom;
-
-  /// 社区合集排序菜单的可选项
-  static const _communityAllowedSorts = [
-    AudioSortType.custom,
-    AudioSortType.nameAsc,
-    AudioSortType.nameDesc,
-    AudioSortType.originalDateAsc,
-    AudioSortType.originalDateDesc,
-  ];
-
-  /// 自建合集排序菜单的可选项；社区合集保留发布者编排，播客与网盘随来源更新，
-  /// 都不开放手动排序。
+  /// 自建合集排序菜单的可选项。
   static const _localAllowedSorts = [
     AudioSortType.nameAsc,
     AudioSortType.nameDesc,
@@ -146,7 +119,7 @@ class _CollectionDetailScreenState
     // 资料加载状态只决定空态文案，与音频列表本身的数据来源无关。
     final contentStatus = collectionContentStatus(
       collection,
-      failedCommunityIds: ref.watch(communityContentFailuresProvider),
+      failedCommunityIds: const <String>{},
     );
 
     // 获取合集中的音频项（从 junction 表缓存中读取）
@@ -157,24 +130,13 @@ class _CollectionDetailScreenState
         .toList();
 
     final hasAudioItems = audioItems.isNotEmpty;
-    final communityTags = collection.isCommunity
-        ? countCommunityTags(audioItems)
-        : const <CommunityTagCount>[];
-    final selectedTagIds = communityTags.isEmpty
-        ? const <String>{}
-        : activeCommunityTagIds(
-            ref.watch(communityTagFilterProvider(widget.collectionId)),
-            communityTags,
-          );
-    // 搜索与标签筛选只改变展示的列表，引导与合集是否为空仍以完整合集为准。
-    // 搜索时筛选栏随合集介绍一起隐藏，因此搜索范围是整个合集，不受标签限制。
+    // 搜索只改变展示列表，引导与合集是否为空仍以完整合集为准。
     final visibleItems = _isSearching
         ? filterAudioItemsByKeyword(audioItems, _searchQuery)
-        : filterItemsByCommunityTags(audioItems, selectedTagIds);
+        : audioItems;
 
-    // 仅用户自建合集允许多选删除；社区 / 播客合集音频由后端 / RSS 管理，禁止增删。
-    final canMultiSelect =
-        !collection.isCommunity && !collection.isSubscription;
+    // 播客音频由 RSS 管理，禁止增删；本地（含历史导入合集）允许管理。
+    final canMultiSelect = !collection.isSubscription;
     // 当前可见列表的 id 集合，用于全选判断与剔除已失效选中项；搜索时「全选」即全选搜索结果。
     final currentIds = visibleItems.map((a) => a.id).toSet();
 
@@ -191,10 +153,7 @@ class _CollectionDetailScreenState
       flows: [
         GuideFlow(
           flowId: GuideFlowIds.collectionDetailUpload,
-          shouldRun:
-              !collection.isCommunity &&
-              !collection.isSubscription &&
-              !_isReordering,
+          shouldRun: !collection.isSubscription && !_isReordering,
           steps: [stepUpload],
         ),
         GuideFlow(
@@ -240,16 +199,7 @@ class _CollectionDetailScreenState
                       tooltip: l10n.collectionSearchTooltip,
                       onPressed: _enterSearch,
                     ),
-                    // 社区合集：独立 sort state + 5 项菜单（默认 / 名称×2 / 原始发布×2）
-                    // 用户合集：4 项全局排序 + 仅对本合集生效的手动排序
-                    // 播客 / 网盘合集：4 项默认菜单 + 全局 provider
-                    if (collection.isCommunity)
-                      AudioSortButton(
-                        allowedTypes: _communityAllowedSorts,
-                        current: _communitySort,
-                        onChanged: (t) => setState(() => _communitySort = t),
-                      )
-                    else if (collection.isLocal)
+                    if (collection.isLocal)
                       AudioSortButton(
                         allowedTypes: _localAllowedSorts,
                         current: _localSortType(
@@ -261,14 +211,8 @@ class _CollectionDetailScreenState
                       )
                     else
                       const AudioSortButton(),
-                    if (collection.isCloudDrive &&
-                        collection.cloudFolder != null)
-                      CloudAccountButton(
-                        folder: collection.cloudFolder!,
-                        onConnected: () => _refreshCloud(allowReconnect: false),
-                      ),
-                    // 社区合集 / podcast 合集禁止手动添加/删除音频，按钮隐藏
-                    if (!collection.isCommunity && !collection.isSubscription)
+                    // podcast 合集禁止手动添加/删除音频，按钮隐藏
+                    if (!collection.isSubscription)
                       GuideTarget(
                         step: stepUpload,
                         child: IconButton(
@@ -284,15 +228,12 @@ class _CollectionDetailScreenState
                 ),
           body: collection.isSubscription
               ? _PodcastCollectionBody(
-                  refreshKey: collection.isCloudDrive ? _cloudRefreshKey : null,
                   collection: collection,
                   audioItems: visibleItems,
                   guideFirstAudioMenu: hasAudioItems,
                   menuGuideStep: stepAudioMenu,
                   refreshState: _podcastRefreshState,
-                  onRefresh: () => collection.isCloudDrive
-                      ? _refreshCloud()
-                      : _refreshPodcastFeed(force: true),
+                  onRefresh: () => _refreshPodcastFeed(force: true),
                   isSearching: _isSearching,
                   searchQuery: _searchQuery,
                   scrollController: _listScrollController,
@@ -310,31 +251,6 @@ class _CollectionDetailScreenState
                   menuGuideStep: stepAudioMenu,
                   l10n: l10n,
                   contentStatus: contentStatus,
-                  // 搜索时隐藏合集介绍，把空间让给结果列表。
-                  header: _isSearching || !collection.isCommunity
-                      ? null
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            CommunityCollectionHeader(
-                              description: collection.description,
-                              authorNickname: collection.authorNickname,
-                              updatedAt: collection.updatedAt,
-                              vocabularyCount: collection.vocabularyCount,
-                              difficultyRange: collection.difficultyRange,
-                              collapsedDescriptionLines: 1,
-                              fileCount: collectionState.getAudioCount(
-                                collection.id,
-                              ),
-                            ),
-                            if (communityTags.isNotEmpty)
-                              CommunityTagFilterBar(
-                                collectionId: widget.collectionId,
-                                totalCount: audioItems.length,
-                                tags: communityTags,
-                              ),
-                          ],
-                        ),
                 ),
         ),
       ),
@@ -352,7 +268,7 @@ class _CollectionDetailScreenState
     required CollectionContentStatus contentStatus,
     Widget? header,
   }) {
-    final audioList = _buildAudioList(
+    return _buildAudioList(
       context,
       collection,
       audioItems,
@@ -362,18 +278,11 @@ class _CollectionDetailScreenState
       l10n,
       contentStatus: contentStatus,
       header: header,
-      // 列表挂载了外部 scrollController，不再是 primary，Flutter 不会再默认
-      // 使用 AlwaysScrollable 物理属性；这里显式保持原有行为（短列表也可下拉、回弹）。
       scrollPhysics: const AlwaysScrollableScrollPhysics(),
-    );
-    if (!collection.isCommunity) return audioList;
-    return RefreshIndicator(
-      onRefresh: _refreshCommunityCollection,
-      child: audioList,
     );
   }
 
-  /// 构建合集文件列表；社区合集和普通合集共用列表交互与空状态处理。
+  /// 构建合集文件列表。
   Widget _buildAudioList(
     BuildContext context,
     Collection collection,
@@ -392,9 +301,8 @@ class _CollectionDetailScreenState
       guideFirstAudioMenu: hasAudioItems,
       menuGuideStep: menuGuideStep,
       header: header,
-      overrideSortType: collection.isCommunity
-          ? _communitySort
-          : collection.itemOrderMode == CollectionItemOrderMode.manual
+      overrideSortType:
+          collection.itemOrderMode == CollectionItemOrderMode.manual
           ? AudioSortType.custom
           : null,
       onReordered: _isReordering ? _saveManualOrder : null,
@@ -408,33 +316,11 @@ class _CollectionDetailScreenState
       onToggleSelection: canMultiSelect ? (id) => _toggleSelect(id) : null,
       emptyState: _hasSearchKeyword
           ? _buildSearchEmptyState(l10n)
-          : collection.isCommunity
-          ? _buildCommunityEmptyState(l10n, collection, contentStatus)
           : _CollectionEmptyState(
               l10n: l10n,
               onAdd: () =>
                   showImportAudioSheet(context, collectionId: collection.id),
             ),
-    );
-  }
-
-  /// 社区合集无音频时的空状态。已下架优先说明下架原因（它不再补全资料）；
-  /// 否则按资料加载状态区分「加载中 / 加载失败 / 暂无文件」。
-  Widget _buildCommunityEmptyState(
-    AppLocalizations l10n,
-    Collection collection,
-    CollectionContentStatus contentStatus,
-  ) {
-    if (collection.isDeprecated) {
-      // 已下架的合集不再补全资料，按已完成处理，只说明下架原因。
-      return CollectionContentEmptyState(
-        status: CollectionContentStatus.ready,
-        emptyText: l10n.communityCollectionDeprecated,
-      );
-    }
-    return CollectionContentEmptyState(
-      status: contentStatus,
-      emptyText: l10n.communityCollectionEmpty,
     );
   }
 
@@ -560,39 +446,6 @@ class _CollectionDetailScreenState
     });
   }
 
-  /// 强制同步当前订阅的社区合集，并在同步部分或全部失败时提示用户。
-  Future<void> _refreshCommunityCollection() async {
-    try {
-      final outcome = await triggerCommunitySync(
-        ref,
-        localCollectionId: widget.collectionId,
-      );
-      if (!mounted || !_communitySyncHasFailures(outcome)) return;
-      _showCommunityCollectionRefreshFailed();
-    } catch (error, stackTrace) {
-      AppLogger.log('CommunitySync', 'detail refresh failed: $error');
-      AppLogger.log('CommunitySync', stackTrace.toString());
-      if (!mounted) return;
-      _showCommunityCollectionRefreshFailed();
-    }
-  }
-
-  void _showCommunityCollectionRefreshFailed() {
-    final l10n = AppLocalizations.of(context);
-    if (l10n == null) return;
-    showMessageToast(context, l10n.communityCollectionRefreshFailed);
-  }
-
-  /// 判断单合集同步结果是否包含合集级或文件级失败。
-  bool _communitySyncHasFailures(CommunitySyncOutcome outcome) {
-    return switch (outcome) {
-      CommunitySyncFailed() => true,
-      CommunitySyncCompleted(:final failedCollections, :final failedFiles) =>
-        failedCollections > 0 || failedFiles > 0,
-      _ => false,
-    };
-  }
-
   /// 多选工具栏 AppBar：关闭按钮 + 已选数量 + 全选/取消全选 + 删除。
   AppBar _buildSelectionAppBar(
     BuildContext context,
@@ -695,66 +548,10 @@ class _CollectionDetailScreenState
   }
 
   Widget _collectionTitle(Collection collection, AppLocalizations l10n) {
-    final title = Text(
+    return Text(
       collection.name,
       style: collectionTitleStyle(Theme.of(context)),
     );
-    if (!collection.isCloudDrive) return title;
-    void refresh() {
-      _cloudRefreshKey.currentState?.show(atTop: true);
-    }
-
-    return Tooltip(
-      message: l10n.cloudRefreshHint,
-      child: Semantics(
-        onTap: refresh,
-        button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          excludeFromSemantics: true,
-          onDoubleTap: refresh,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-            child: Align(widthFactor: 1, child: title),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _refreshCloud({bool allowReconnect = true}) async {
-    try {
-      await ref.read(cloudSubscriptionsProvider).refresh(widget.collectionId);
-      if (mounted) ref.invalidate(baiduConnectionProvider);
-    } catch (error) {
-      if (!mounted) return;
-      ref.invalidate(baiduConnectionProvider);
-      final failure = CloudFailure.from(error);
-      if (failure.requiresReconnect && allowReconnect) {
-        // 先结束下拉刷新动画，避免等待用户授权期间一直转圈。
-        unawaited(_reconnectAndRefresh(failure));
-        return;
-      }
-      showCloudFailure(context, failure);
-    }
-  }
-
-  Future<void> _reconnectAndRefresh(CloudFailure reason) async {
-    final accountId = ref
-        .read(collectionListProvider)
-        .rawCollections
-        .where((c) => c.id == widget.collectionId)
-        .firstOrNull
-        ?.cloudFolder
-        ?.accountId;
-    final connected = await reconnectCloudAccount(
-      context,
-      accountId: accountId,
-      reason: reason,
-    );
-    if (mounted && connected) {
-      await _refreshCloud(allowReconnect: false);
-    }
   }
 
   /// 刷新 podcast feed。
@@ -834,13 +631,10 @@ class _PodcastCollectionBody extends StatelessWidget {
   /// 搜索有关键词但无匹配时的空状态；为 null 时沿用原有空状态。
   final Widget? searchEmptyState;
 
-  final GlobalKey<RefreshIndicatorState>? refreshKey;
-
   /// Feed 元信息与单集的加载状态，决定无单集时的空态文案。
   final CollectionContentStatus contentStatus;
 
   const _PodcastCollectionBody({
-    this.refreshKey,
     required this.contentStatus,
     required this.collection,
     required this.audioItems,
@@ -858,14 +652,13 @@ class _PodcastCollectionBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return RefreshIndicator(
-      key: refreshKey,
       onRefresh: onRefresh,
       child: AudioListView(
         items: audioItems,
         collectionId: collection.id,
         guideFirstAudioMenu: guideFirstAudioMenu,
         menuGuideStep: menuGuideStep,
-        header: isSearching || collection.isCloudDrive
+        header: isSearching
             ? null
             : _PodcastFeedHeader(
                 collection: collection,
@@ -883,9 +676,7 @@ class _PodcastCollectionBody extends StatelessWidget {
                   height: MediaQuery.of(context).size.height * 0.5,
                   child: CollectionContentEmptyState(
                     status: contentStatus,
-                    emptyText: collection.isCloudDrive
-                        ? l10n.cloudEmpty
-                        : l10n.communityCollectionEmpty,
+                    emptyText: l10n.podcastPreviewEmpty,
                   ),
                 ),
               ],

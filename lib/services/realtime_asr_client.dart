@@ -12,7 +12,7 @@ import 'package:uuid/uuid.dart';
 import 'package:web_socket_channel/io.dart';
 
 import '../models/realtime_asr_session.dart';
-import '../features/subscription/models/ai_quota_rejection.dart';
+import '../features/ai_support/ai_quota_rejection.dart';
 import 'app_logger.dart';
 import 'app_notice.dart';
 import 'backend_dio.dart';

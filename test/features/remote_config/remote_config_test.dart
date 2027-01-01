@@ -112,39 +112,39 @@ void main() {
     Map<String, Object?> payload(String path) => {
       'studyTabBanners': [
         {
-          'id': 'join-community-v1',
+          'id': 'promo-1',
           'forceShow': true,
           'translations': {
-            'zh-CN': {'title': '加入社区', 'path': '/zh-CN/social'},
-            'zh-TW': {'title': '加入社群', 'path': '/zh-CN/social'},
-            'en': {'title': 'Join Community', 'path': path},
+            'zh-CN': {'title': '指南', 'path': '/zh-CN/guide'},
+            'zh-TW': {'title': '指南', 'path': '/zh-TW/guide'},
+            'en': {'title': 'Guide', 'path': path},
           },
         },
       ],
     };
     final active = RemoteConfig.fromJson(
-      payload('/en/social?source=study#join'),
+      payload('/en/guide?source=study#join'),
     );
     expect(
       RemoteConfig.fromJson(active.toJson()).studyTabBanners.single.en.path,
-      '/en/social?source=study#join',
+      '/en/guide?source=study#join',
     );
     final banner = active.studyTabBanners.single;
     expect(
       banner
           .translationFor(const Locale('zh', 'CN'), const Locale('zh', 'TW'))
           .title,
-      '加入社群',
+      '指南',
     );
     expect(
       banner
           .translationFor(const Locale('zh', 'CN'), const Locale('zh', 'CN'))
           .title,
-      '加入社区',
+      '指南',
     );
     expect(
       banner.translationFor(const Locale('en'), const Locale('zh', 'TW')).title,
-      'Join Community',
+      'Guide',
     );
     for (final path in ['//external.example', '/https://external.example']) {
       final invalid = RemoteConfig.fromJson(payload(path));
@@ -152,7 +152,7 @@ void main() {
     }
   });
 
-  test('动作横幅无需路径且可从缓存恢复，未知动作和无路径横幅被忽略', () {
+  test('带站内动作的旧横幅被忽略，无法从缓存恢复', () {
     RemoteConfig parse(String? action) => RemoteConfig.fromJson({
       'studyTabBanners': [
         {
@@ -166,10 +166,7 @@ void main() {
       ],
     });
     final restored = RemoteConfig.fromJson(parse('open_paywall').toJson());
-    expect(
-      restored.studyTabBanners.single.action,
-      StudyTabBannerAction.openPaywall,
-    );
+    expect(restored.studyTabBanners, isEmpty);
     expect(parse('unknown').studyTabBanners, isEmpty);
     expect(parse(null).studyTabBanners, isEmpty);
   });
@@ -181,7 +178,7 @@ void main() {
   );
 
   group('RemoteConfig', () {
-    test('解析 V1 schema 并读取 feature 开关', () {
+    test('解析 V1 schema 并读取 AI 聊天助手开关，忽略已移除的功能开关', () {
       final config = RemoteConfig.fromJson({
         'version': 1,
         'ttlSeconds': 600,
@@ -191,9 +188,10 @@ void main() {
           'channel': 'app_store',
         },
         'features': {
-          'cloudDriveImport': {'enabled': true, 'ignored': 'x'},
+          'aiChatAssistant': {'enabled': false, 'ignored': 'x'},
+          // 已移除功能的旧开关：后端仍可能下发，客户端忽略。
+          'cloudDriveImport': {'enabled': true},
           'showStoreWebCheckoutFallback': {'enabled': true},
-          'aiChatAssistant': {'enabled': false},
           'inAppReview': {'enabled': true},
           'userSync': {'enabled': true},
           'levelAssessment': {'enabled': true},
@@ -210,45 +208,27 @@ void main() {
       expect(config.version, 1);
       expect(config.ttlSeconds, 600);
       expect(config.context.countryCode, 'CN');
-      expect(config.isEnabled(RemoteFeature.cloudDriveImport), isTrue);
-      expect(
-        config.isEnabled(RemoteFeature.showStoreWebCheckoutFallback),
-        isTrue,
-      );
       expect(config.isEnabled(RemoteFeature.aiChatAssistant), isFalse);
-      expect(config.isEnabled(RemoteFeature.inAppReview), isTrue);
-      expect(config.isEnabled(RemoteFeature.userSync), isTrue);
-      expect(config.isEnabled(RemoteFeature.levelAssessment), isTrue);
       expect(
         RemoteConfig.fromJson(config.toJson())
-            .isEnabled(RemoteFeature.levelAssessment),
-        isTrue,
-      );
-      // 后端未提供测评接口时保持关闭。
-      expect(
-        RemoteConfig.defaults.isEnabled(RemoteFeature.levelAssessment),
+            .isEnabled(RemoteFeature.aiChatAssistant),
         isFalse,
       );
+      // 默认开启 AI 聊天助手，未声明时使用默认值。
       expect(
-        RemoteConfig.fromJson(config.toJson())
-            .isEnabled(RemoteFeature.inAppReview),
+        RemoteConfig.defaults.isEnabled(RemoteFeature.aiChatAssistant),
         isTrue,
-      );
-      // 后端未声明同步开关（尚未部署同步接口）时保持关闭。
-      expect(
-        RemoteConfig.fromJson({'version': 1, 'features': <String, Object?>{}})
-            .isEnabled(RemoteFeature.userSync),
-        isFalse,
       );
       expect(
         RemoteConfig.fromJson({
           'version': 1,
-          'features': {
-            'inAppReview': {'enabled': 'yes'},
-          },
-        }).isEnabled(RemoteFeature.inAppReview),
-        isFalse,
+          'features': {'aiChatAssistant': {'enabled': 'yes'}},
+        }).isEnabled(RemoteFeature.aiChatAssistant),
+        isTrue,
       );
+      // 序列化不再输出已移除的功能开关。
+      final featuresJson = config.toJson()['features']! as Map<String, Object?>;
+      expect(featuresJson.keys, ['aiChatAssistant']);
       expect(config.transcriptionLimits.maxDurationSeconds, 3600);
       expect(config.transcriptionLimits.maxUploadBytes, 104857600);
     });
@@ -277,15 +257,9 @@ void main() {
       expect(validCountry.context.countryCode, 'CN');
     });
 
-    test('缺字段和未知版本回退本地默认，评分提醒默认关闭', () {
+    test('缺字段和未知版本回退本地默认', () {
       final missing = RemoteConfig.fromJson({'version': 1});
-      expect(missing.isEnabled(RemoteFeature.cloudDriveImport), isTrue);
-      expect(
-        missing.isEnabled(RemoteFeature.showStoreWebCheckoutFallback),
-        isFalse,
-      );
       expect(missing.isEnabled(RemoteFeature.aiChatAssistant), isTrue);
-      expect(missing.isEnabled(RemoteFeature.inAppReview), isFalse);
       expect(missing.ttlSeconds, RemoteConfig.defaultTtlSeconds);
       expect(RemoteConfig.defaultTtlSeconds, 86400);
       expect(
@@ -300,12 +274,10 @@ void main() {
       final unknownVersion = RemoteConfig.fromJson({
         'version': 99,
         'features': {
-          'cloudDriveImport': {'enabled': true},
+          'aiChatAssistant': {'enabled': false},
         },
       });
-      expect(unknownVersion.isEnabled(RemoteFeature.cloudDriveImport), isTrue);
       expect(unknownVersion.isEnabled(RemoteFeature.aiChatAssistant), isTrue);
-      expect(unknownVersion.isEnabled(RemoteFeature.inAppReview), isFalse);
     });
 
     test('转录限制字段非法时逐项回退本地默认', () {
@@ -336,7 +308,7 @@ void main() {
           ttlSeconds: 60,
           context: RemoteConfigContext(countryCode: 'CN'),
           features: RemoteConfigFeatures(
-            cloudDriveImport: RemoteFeatureConfig(enabled: true),
+            aiChatAssistant: RemoteFeatureConfig(enabled: true),
           ),
         ),
         now: now,
@@ -345,7 +317,7 @@ void main() {
       expect(
         store
             .readCached(now: now.add(const Duration(seconds: 59)))
-            ?.isEnabled(RemoteFeature.cloudDriveImport),
+            ?.isEnabled(RemoteFeature.aiChatAssistant),
         isTrue,
       );
       expect(
@@ -358,7 +330,7 @@ void main() {
               now: now.add(const Duration(seconds: 61)),
               allowExpired: true,
             )
-            ?.isEnabled(RemoteFeature.cloudDriveImport),
+            ?.isEnabled(RemoteFeature.aiChatAssistant),
         isTrue,
       );
     });
@@ -375,7 +347,7 @@ void main() {
           ttlSeconds: 1,
           context: RemoteConfigContext(countryCode: 'CN'),
           features: RemoteConfigFeatures(
-            cloudDriveImport: RemoteFeatureConfig(enabled: true),
+            aiChatAssistant: RemoteFeatureConfig(enabled: true),
           ),
         ),
         now: DateTime(2026, 7, 19, 14),
@@ -391,7 +363,7 @@ void main() {
       final config = service.loadInitialFromCache();
 
       expect(config.context.countryCode, 'CN');
-      expect(config.isEnabled(RemoteFeature.cloudDriveImport), isTrue);
+      expect(config.isEnabled(RemoteFeature.aiChatAssistant), isTrue);
       verifyNever(
         () => dio.get<Object?>(
           '/api/v1/client/config',
@@ -456,7 +428,7 @@ void main() {
 
       final config = await service.load();
 
-      expect(config.isEnabled(RemoteFeature.cloudDriveImport), isTrue);
+      expect(config.isEnabled(RemoteFeature.aiChatAssistant), isTrue);
       expect(
         RemoteConfigStore(prefs).readCached(now: DateTime(2026, 7, 19, 14, 30)),
         isNotNull,
@@ -473,7 +445,7 @@ void main() {
           ttlSeconds: 1,
           context: RemoteConfigContext(countryCode: 'CN'),
           features: RemoteConfigFeatures(
-            cloudDriveImport: RemoteFeatureConfig(enabled: true),
+            aiChatAssistant: RemoteFeatureConfig(enabled: true),
           ),
         ),
         now: DateTime(2026, 7, 19, 14),
@@ -494,7 +466,7 @@ void main() {
       );
 
       final expired = await service.load();
-      expect(expired.isEnabled(RemoteFeature.cloudDriveImport), isTrue);
+      expect(expired.isEnabled(RemoteFeature.aiChatAssistant), isTrue);
 
       SharedPreferences.setMockInitialValues({});
       final emptyPrefs = await SharedPreferences.getInstance();
@@ -503,7 +475,7 @@ void main() {
         store: RemoteConfigStore(emptyPrefs),
         now: () => DateTime(2026, 7, 19, 14, 1),
       ).load();
-      expect(fallback.isEnabled(RemoteFeature.cloudDriveImport), isTrue);
+      expect(fallback.isEnabled(RemoteFeature.aiChatAssistant), isTrue);
     });
 
     test('fetchRemote 直接触网并覆盖未过期缓存', () async {
@@ -516,7 +488,7 @@ void main() {
           ttlSeconds: 3600,
           context: RemoteConfigContext(countryCode: 'US'),
           features: RemoteConfigFeatures(
-            cloudDriveImport: RemoteFeatureConfig(enabled: false),
+            aiChatAssistant: RemoteFeatureConfig(enabled: false),
           ),
         ),
         now: DateTime(2026, 7, 19, 14),
@@ -547,7 +519,7 @@ void main() {
       final config = await service.fetchRemote();
 
       expect(config.context.countryCode, 'CN');
-      expect(config.isEnabled(RemoteFeature.cloudDriveImport), isTrue);
+      expect(config.isEnabled(RemoteFeature.aiChatAssistant), isTrue);
       verify(
         () => dio.get<Object?>(
           '/api/v1/client/config',
@@ -745,7 +717,7 @@ void main() {
           ttlSeconds: 60,
           context: RemoteConfigContext(countryCode: 'US'),
           features: RemoteConfigFeatures(
-            cloudDriveImport: RemoteFeatureConfig(enabled: false),
+            aiChatAssistant: RemoteFeatureConfig(enabled: false),
           ),
         ),
         now: DateTime(2026, 7, 19, 14),
@@ -764,7 +736,7 @@ void main() {
           ttlSeconds: 60,
           context: RemoteConfigContext(countryCode: 'US'),
           features: RemoteConfigFeatures(
-            cloudDriveImport: RemoteFeatureConfig(enabled: false),
+            aiChatAssistant: RemoteFeatureConfig(enabled: false),
           ),
         ),
         now: () => DateTime(2026, 7, 19, 14, 0, 30),
@@ -772,7 +744,7 @@ void main() {
 
       await controller.refreshIfStale();
 
-      expect(controller.state.isEnabled(RemoteFeature.cloudDriveImport), false);
+      expect(controller.state.isEnabled(RemoteFeature.aiChatAssistant), false);
       verifyNever(
         () => dio.get<Object?>(
           '/api/v1/client/config',
@@ -792,7 +764,7 @@ void main() {
           ttlSeconds: 60,
           context: RemoteConfigContext(countryCode: 'US'),
           features: RemoteConfigFeatures(
-            cloudDriveImport: RemoteFeatureConfig(enabled: false),
+            aiChatAssistant: RemoteFeatureConfig(enabled: false),
           ),
         ),
         now: DateTime(2026, 7, 19, 14),
@@ -826,7 +798,7 @@ void main() {
           ttlSeconds: 60,
           context: RemoteConfigContext(countryCode: 'US'),
           features: RemoteConfigFeatures(
-            cloudDriveImport: RemoteFeatureConfig(enabled: false),
+            aiChatAssistant: RemoteFeatureConfig(enabled: false),
           ),
         ),
         now: () => DateTime(2026, 7, 19, 14, 0, 30),
@@ -836,7 +808,7 @@ void main() {
       await pumpEventQueue();
 
       expect(controller.state.context.countryCode, 'CN');
-      expect(controller.state.isEnabled(RemoteFeature.cloudDriveImport), true);
+      expect(controller.state.isEnabled(RemoteFeature.aiChatAssistant), true);
       verify(
         () => dio.get<Object?>(
           '/api/v1/client/config',
@@ -906,7 +878,7 @@ void main() {
               ttlSeconds: 120,
               context: RemoteConfigContext(countryCode: 'US'),
               features: RemoteConfigFeatures(
-                cloudDriveImport: RemoteFeatureConfig(enabled: false),
+                aiChatAssistant: RemoteFeatureConfig(enabled: false),
               ),
             ),
           ),
@@ -917,7 +889,7 @@ void main() {
 
       expect(
         container.read(
-          remoteFeatureEnabledProvider(RemoteFeature.cloudDriveImport),
+          remoteFeatureEnabledProvider(RemoteFeature.aiChatAssistant),
         ),
         isFalse,
       );
@@ -926,7 +898,7 @@ void main() {
 
       expect(
         container.read(
-          remoteFeatureEnabledProvider(RemoteFeature.cloudDriveImport),
+          remoteFeatureEnabledProvider(RemoteFeature.aiChatAssistant),
         ),
         isTrue,
       );
@@ -1034,26 +1006,34 @@ void main() {
       );
     });
 
-    test('feature provider 暴露评分提醒开关', () {
+    test('远程配置只解析 AI 聊天助手开关，旧版评分提醒开关不再生效', () {
+      final config = RemoteConfig.fromJson({
+        'version': 1,
+        'features': {
+          'inAppReview': {'enabled': true},
+          'aiChatAssistant': {'enabled': false},
+        },
+      });
       final container = ProviderContainer(
         overrides: dedupeOverrides([
-          initialRemoteConfigProvider.overrideWithValue(
-            const RemoteConfig(
-              version: 1,
-              ttlSeconds: 60,
-              context: RemoteConfigContext(),
-              features: RemoteConfigFeatures(
-                inAppReview: RemoteFeatureConfig(enabled: true),
-              ),
-            ),
-          ),
+          initialRemoteConfigProvider.overrideWithValue(config),
         ]),
       );
       addTearDown(container.dispose);
 
       expect(
-        container.read(remoteFeatureEnabledProvider(RemoteFeature.inAppReview)),
-        isTrue,
+        container.read(
+          remoteFeatureEnabledProvider(RemoteFeature.aiChatAssistant),
+        ),
+        isFalse,
+      );
+      expect(
+        config.toJson()['features'],
+        isA<Map<String, Object?>>().having(
+          (features) => features.keys,
+          'keys',
+          ['aiChatAssistant'],
+        ),
       );
     });
 
@@ -1099,7 +1079,7 @@ void main() {
           queryParameters: any(named: 'queryParameters'),
         ),
       ).called(1);
-      expect(controller.state.isEnabled(RemoteFeature.cloudDriveImport), true);
+      expect(controller.state.isEnabled(RemoteFeature.aiChatAssistant), true);
       controller.dispose();
     });
 
@@ -1125,7 +1105,7 @@ void main() {
           ttlSeconds: 60,
           context: RemoteConfigContext(countryCode: 'CN'),
           features: RemoteConfigFeatures(
-            cloudDriveImport: RemoteFeatureConfig(enabled: true),
+            aiChatAssistant: RemoteFeatureConfig(enabled: true),
           ),
         ),
         now: () => DateTime(2026, 7, 19, 14, 2),
@@ -1133,7 +1113,7 @@ void main() {
 
       await controller.refreshIfStale();
 
-      expect(controller.state.isEnabled(RemoteFeature.cloudDriveImport), true);
+      expect(controller.state.isEnabled(RemoteFeature.aiChatAssistant), true);
       controller.dispose();
     });
   });

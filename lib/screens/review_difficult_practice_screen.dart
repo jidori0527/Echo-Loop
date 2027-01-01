@@ -36,7 +36,6 @@ import '../features/dictation/widgets/sentence_practice_mode_button.dart';
 import '../features/dictation/widgets/sentence_practice_mode_labels.dart';
 import '../providers/difficult_practice_prefs_provider.dart';
 import '../widgets/practice/subtitle_mask_button.dart';
-import '../features/rating_prompt/rating_prompt_providers.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/learning_plan_provider.dart';
 import '../providers/learning_progress_provider.dart';
@@ -406,9 +405,6 @@ class _ReviewDifficultPracticeScreenState
               .read(learningSessionProvider.notifier)
               .recordCatchUpCompletionIfAny(widget.audioItemId);
           await ref.read(learningSessionProvider.notifier).exitLearningMode();
-          await recordRatingTaskCompletion(
-            () => ref.read(ratingPromptTaskCompletionStoreProvider),
-          );
           if (mounted) context.pop();
         },
       );
@@ -468,9 +464,6 @@ class _ReviewDifficultPracticeScreenState
           .read(learningProgressProvider.notifier)
           .completeCurrentSubStage(widget.audioItemId);
       // 仅用户确认完成对话框后的正常结束才记为任务完成，供评分提醒判断。
-      await recordRatingTaskCompletion(
-        () => ref.read(ratingPromptTaskCompletionStoreProvider),
-      );
     } catch (e) {
       debugPrint('难句补练完成处理出错: $e');
     }

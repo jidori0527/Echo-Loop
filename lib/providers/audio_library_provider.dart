@@ -13,7 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/app_database.dart' as db;
 import '../database/providers.dart';
-import '../features/user_sync/providers/favorite_sync_providers.dart';
 import '../models/audio_item.dart';
 import '../services/app_logger.dart';
 import '../services/pronunciation/local_audio_range_player.dart'
@@ -238,12 +237,7 @@ class AudioLibrary extends _$AudioLibrary {
     );
 
     final stopwatch = Stopwatch()..start();
-    // 收藏随音频一起删除，先在同一事务内入队其云端删除（来源可同步的收藏）。
-    final outbox = ref.read(favoriteSyncOutboxProvider);
     await ref.read(appDatabaseProvider).transaction(() async {
-      if (!keepFavorites) {
-        await outbox.favoritesRemovedWithAudios(ids);
-      }
       await ref
           .read(audioItemDaoProvider)
           .hardDeleteManyWithLearningCleanup(ids, keepFavorites: keepFavorites);

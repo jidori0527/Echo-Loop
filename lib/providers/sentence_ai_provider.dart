@@ -14,9 +14,9 @@ import '../services/app_logger.dart';
 
 import '../database/daos/sentence_ai_cache_dao.dart';
 import '../database/providers.dart';
-import '../features/subscription/models/premium_feature.dart';
-import '../features/subscription/models/ai_quota_rejection.dart';
-import '../features/subscription/providers/subscription_controller.dart';
+import '../features/ai_support/premium_feature.dart';
+import '../features/ai_support/ai_quota_rejection.dart';
+import '../features/ai_support/entitlement_provider.dart';
 import '../models/sense_group_result.dart';
 import '../models/sentence_ai_result.dart';
 import '../services/sentence_ai_api_client.dart';

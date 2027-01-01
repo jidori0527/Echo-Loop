@@ -431,19 +431,9 @@ GoRouter createTestRouter(
         builder: (context, state) => const Scaffold(body: Text('Settings')),
       ),
       GoRoute(
-        path: '/paywall',
-        builder: (context, state) => const Scaffold(body: Text('Paywall')),
-      ),
-      GoRoute(
-        path: AppRoutes.podcastSubscribe,
-        builder: (context, state) =>
-            const Scaffold(body: Text('Podcast Subscribe')),
-      ),
-      // 放在 /collections/:collectionId 之前，避免 discover 被当作合集 ID 匹配。
-      GoRoute(
         path: AppRoutes.discoverResources,
         builder: (context, state) =>
-            const Scaffold(body: Text('Discover Page')),
+            const Scaffold(body: Text('Podcast Discovery')),
       ),
       GoRoute(
         path: '/sentence-detail',

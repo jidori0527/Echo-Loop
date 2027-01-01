@@ -3,11 +3,11 @@ library;
 
 import 'package:dio/dio.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
+import 'package:echo_loop/features/ai_support/entitlement_provider.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart'
     show sharedPreferencesProvider;
-import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
+import 'package:echo_loop/features/ai_support/entitlement_state.dart';
 import 'package:echo_loop/models/retell_review_evaluation.dart';
 import 'package:echo_loop/providers/retell_review_evaluation_provider.dart';
 import 'package:echo_loop/services/listen_repeat_rating_transcriber.dart';
@@ -17,7 +17,7 @@ import 'package:echo_loop/services/sentence_ai_api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 import 'package:universal_io/io.dart';
 
 import '../helpers/cloud_recognition_fakes.dart';
@@ -80,24 +80,7 @@ class _SpyPreparer implements RetellReviewAudioPreparer {
   }
 }
 
-class _FixedSubscription extends SubscriptionController {
-  _FixedSubscription(this._state);
-  final EntitlementState _state;
-  @override
-  EntitlementState build() => _state;
-}
-
-Session _session() => Session(
-  accessToken: 'test-token',
-  tokenType: 'bearer',
-  user: const User(
-    id: 'u',
-    appMetadata: {},
-    userMetadata: {},
-    aud: 'authenticated',
-    createdAt: '2026-07-13T00:00:00.000Z',
-  ),
-);
+SelfHostedSession _session() => SelfHostedSession(accessToken: 'test-token');
 
 DioException _httpError(int status, {Object? data}) => DioException(
   requestOptions: RequestOptions(path: '/api/v1/stream/evaluate-review'),
@@ -155,11 +138,9 @@ void main() {
         retellReviewAudioPreparerProvider.overrideWithValue(preparer),
         isAuthenticatedProvider.overrideWithValue(authenticated),
         supabaseSessionProvider.overrideWithValue(
-          AsyncData<Session?>(hasSession ? _session() : null),
+          AsyncData<SelfHostedSession?>(hasSession ? _session() : null),
         ),
-        subscriptionControllerProvider.overrideWith(
-          () => _FixedSubscription(subscription),
-        ),
+        entitlementProvider.overrideWithValue(subscription),
         sharedPreferencesProvider.overrideWithValue(preferences),
         entitlementQuotaDivergenceHandlerProvider.overrideWithValue(
           divergenceContexts.add,

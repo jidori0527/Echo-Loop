@@ -7,8 +7,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/auth/providers/auth_providers.dart';
-import '../features/subscription/models/ai_quota_rejection.dart';
-import '../features/subscription/providers/subscription_controller.dart';
+import '../features/ai_support/ai_quota_rejection.dart';
+import '../features/ai_support/entitlement_provider.dart';
 import '../models/retell_review_evaluation.dart';
 import '../models/retell_review_sample.dart';
 import '../services/app_logger.dart';

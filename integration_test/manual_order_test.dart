@@ -20,11 +20,6 @@ import 'package:echo_loop/database/app_database.dart' as db;
 import 'package:echo_loop/database/providers.dart';
 import 'package:echo_loop/features/onboarding_survey/providers/onboarding_survey_provider.dart'
     show sharedPreferencesProvider;
-import 'package:echo_loop/features/user_preferences/data/local_user_preferences_store.dart';
-import 'package:echo_loop/features/user_preferences/data/user_preferences_api.dart';
-import 'package:echo_loop/features/user_preferences/data/user_preferences_sync_service.dart';
-import 'package:echo_loop/features/user_preferences/domain/user_preferences_document.dart';
-import 'package:echo_loop/features/user_preferences/domain/user_preferences_sync_events.dart';
 import 'package:echo_loop/features/remote_config/remote_config.dart';
 import 'package:echo_loop/features/user_region/user_region_bootstrapper.dart';
 import 'package:echo_loop/features/user_region/user_region_providers.dart';
@@ -48,30 +43,6 @@ import '../test/helpers/test_app.dart';
 
 const _captureKey = ValueKey('manual-order-capture');
 final _handles = find.byKey(const ValueKey('reorder_drag_handle'));
-
-/// 只保存一份文档并校验修订号的云端替身，行为与偏好接口的约定一致。
-class _InMemoryCloud implements UserPreferencesRemoteDataSource {
-  UserPreferencesDocument? document;
-  int revision = 0;
-
-  UserPreferencesApiResult get _current =>
-      UserPreferencesApiResult(document: document, revision: revision);
-
-  @override
-  Future<UserPreferencesApiResult> getCurrent({int? knownRevision}) async =>
-      _current;
-
-  @override
-  Future<UserPreferencesApiResult> replace({
-    required UserPreferencesDocument document,
-    required int expectedRevision,
-  }) async {
-    if (expectedRevision != revision) throw UserPreferencesConflict(_current);
-    this.document = document;
-    revision++;
-    return _current;
-  }
-}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -365,86 +336,4 @@ void main() {
     await capture(tester, '05_detail_relaunched');
   });
 
-  testWidgets('两台设备同步订阅合集的顺序，自建合集留在原位', (tester) async {
-    usePhoneSize(tester);
-    final cloud = _InMemoryCloud();
-
-    Future<UserPreferencesSyncService> connect(
-      ProviderContainer container,
-    ) async {
-      final preferences = await SharedPreferences.getInstance();
-      final local = LocalUserPreferencesStore(preferences);
-      final service = UserPreferencesSyncService(
-        remote: cloud,
-        local: local,
-        preferences: preferences,
-        apply: (document) async {
-          await local.apply(document);
-          await container
-              .read(collectionListProvider.notifier)
-              .reloadListPreferences();
-        },
-      );
-      final changes = userPreferencesSyncEvents.changes.listen(
-        (_) => service.onLocalPreferenceChanged(),
-      );
-      addTearDown(changes.cancel);
-      addTearDown(service.dispose);
-      await service.onSessionChanged('user-1');
-      return service;
-    }
-
-    Future<db.AppDatabase> seed(String device) async {
-      final database = openDatabase(device);
-      for (final (index, name) in ['播客X', '播客Y', '播客Z'].indexed) {
-        await insertCollection(
-          database,
-          '$device-$index',
-          9 - index,
-          name: name,
-          podcastUrl: 'https://example.com/$index.xml',
-        );
-      }
-      await insertCollection(database, '$device-local', 1, name: '$device自建');
-      return database;
-    }
-
-    // 设备 A：把播客 X 拖到末尾，通过界面操作触发上传。
-    final deviceA = await seed('A');
-    var container = await launch(tester, deviceA, const LibraryScreen());
-    final serviceA = await connect(container);
-    await chooseSort(tester, librarySort, '手动排序');
-    await drop(tester, await startDrag(tester, _handles.first, 500));
-    expect(names(container), ['播客Y', '播客Z', 'A自建', '播客X']);
-    // 等待防抖后的自动上传，不手动触发同步。
-    final deadline = DateTime.now().add(const Duration(seconds: 10));
-    List<Object?> uploadedOrder() {
-      final lists = cloud.document?.preferences['lists'];
-      final order = lists is Map ? lists['collectionOrder'] : null;
-      return order is List ? order : const [];
-    }
-
-    final preferencesA = await SharedPreferences.getInstance();
-    List<String> syncedOrderA() => preferencesA
-        .getStringList('collection_manual_order')!
-        .where((key) => key.startsWith('sub:'))
-        .toList();
-    while (uploadedOrder().join() != syncedOrderA().join() &&
-        DateTime.now().isBefore(deadline)) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(uploadedOrder(), syncedOrderA());
-    expect(uploadedOrder(), hasLength(3));
-    serviceA.dispose();
-
-    // 设备 B：全新偏好与数据库，本地 ID 与设备 A 不同。
-    SharedPreferences.setMockInitialValues({});
-    final deviceB = await seed('B');
-    container = await launch(tester, deviceB, const LibraryScreen());
-    expect(names(container), ['播客X', '播客Y', '播客Z', 'B自建']);
-    await connect(container);
-    await tester.pumpAndSettle();
-    expect(names(container), ['B自建', '播客Y', '播客Z', '播客X']);
-    await capture(tester, '06_device_b_synced');
-  });
 }

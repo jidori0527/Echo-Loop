@@ -11,7 +11,7 @@ import 'package:universal_io/io.dart';
 
 import '../config/api_config.dart';
 import '../features/auth/providers/auth_providers.dart';
-import '../features/subscription/models/ai_quota_rejection.dart';
+import '../features/ai_support/ai_quota_rejection.dart';
 import '../providers/package_info_provider.dart';
 import 'app_logger.dart';
 import 'backend_dio.dart';

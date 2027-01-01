@@ -3,7 +3,7 @@ library;
 
 import 'dart:typed_data';
 
-import '../features/subscription/models/ai_quota_rejection.dart';
+import '../features/ai_support/ai_quota_rejection.dart';
 
 /// 权限状态。
 enum SpeechPracticePermissionStatus {

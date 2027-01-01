@@ -18,13 +18,13 @@ void main() {
     addedDate: DateTime(2026, 1, 1),
   );
 
-  Collection communityCollection() => Collection(
+  Collection podcastCollection() => Collection(
     id: 'c1',
-    name: 'Official',
+    name: 'Podcast',
     description: 'Collection intro text',
     createdDate: DateTime(2026, 1, 1),
-    source: CollectionSource.community,
-    remoteId: 'remote-1',
+    source: CollectionSource.podcast,
+    podcastFeedUrl: 'https://example.com/feed.xml',
   );
 
   Future<void> pumpScreen(
@@ -42,7 +42,7 @@ void main() {
           collectionListProvider.overrideWith(
             () => TestCollectionList(
               CollectionState(
-                rawCollections: [collection ?? communityCollection()],
+                rawCollections: [collection ?? podcastCollection()],
                 audioIdsMap: {'c1': items.map((e) => e.id).toList()},
               ),
             ),

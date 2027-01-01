@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:echo_loop/features/auth/providers/auth_providers.dart';
 
 import 'package:echo_loop/database/daos/sentence_ai_cache_dao.dart';
 import 'package:echo_loop/features/auth/providers/auth_providers.dart';
@@ -29,21 +29,8 @@ const _target = SentenceAiPrewarmTarget(text: 'Never get up early');
 
 const _retryText = 'Translation failed. Tap to retry.';
 
-Session _signedInSession() {
-  final user = User(
-    id: 'user-1',
-    appMetadata: const {},
-    userMetadata: const {},
-    aud: 'authenticated',
-    email: 'user@example.com',
-    createdAt: '2026-06-03T00:00:00.000Z',
-  );
-  return Session(
-    accessToken: 'token',
-    tokenType: 'bearer',
-    user: user,
-    refreshToken: 'refresh',
-  );
+SelfHostedSession _signedInSession() {
+  return SelfHostedSession(accessToken: 'token');
 }
 
 void main() {
@@ -65,7 +52,7 @@ void main() {
       overrides: [
         sentenceAiNotifierProvider.overrideWithValue(notifier),
         supabaseSessionProvider.overrideWithValue(
-          AsyncData<Session?>(_signedInSession()),
+          AsyncData<SelfHostedSession?>(_signedInSession()),
         ),
       ],
     );

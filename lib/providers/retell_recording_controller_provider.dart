@@ -26,9 +26,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:universal_io/io.dart';
 
 import '../features/auth/providers/auth_providers.dart';
-import '../features/subscription/providers/subscription_controller.dart';
-import '../features/subscription/models/ai_quota_rejection.dart';
-import '../features/subscription/state/entitlement_state.dart';
+import '../features/ai_support/entitlement_provider.dart';
+import '../features/ai_support/ai_quota_rejection.dart';
+import '../features/ai_support/entitlement_state.dart';
 import '../models/speech_practice_models.dart';
 import 'german_region_provider.dart';
 import '../models/retell_review_evaluation.dart';
@@ -930,14 +930,6 @@ class RetellRecordingController extends Notifier<RetellRecordingState> {
     final accessToken = ref.read(supabaseSessionProvider).value?.accessToken;
     if (accessToken == null || accessToken.isEmpty) return;
     try {
-      if (ref.read(subscriptionControllerProvider).status !=
-          EntitlementStatus.premium) {
-        AppLogger.log(
-          'RetellRec',
-          'ASR 路径=synchronous entitlement=free_or_unknown',
-        );
-        return;
-      }
       final connectionFuture = ref
           .read(realtimeAsrRepositoryProvider)
           .openSession(feature: feature, accessToken: accessToken);

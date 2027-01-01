@@ -1,14 +1,10 @@
 import '../../models/audio_item.dart';
 import '../audio_import/audio_import_models.dart';
 import '../audio_import/podcast_audio_uri.dart';
-import '../community_collections/download/download_progress.dart';
 import 'media_readiness.dart';
-import '../cloud_drive/cloud_failure.dart';
 
 /// 条目对应的下载资源 key；没有下载来源时为 null。与下载时提交的 key 一致。
 String? downloadResourceKeyFor(AudioItem item) {
-  final remoteAudioId = item.remoteAudioId;
-  if (remoteAudioId != null) return communityResourceKey(remoteAudioId);
   final enclosureUrl = item.podcastEnclosureUrl;
   if (enclosureUrl != null) return podcastResourceKey(enclosureUrl);
   return null;
@@ -37,9 +33,6 @@ class MediaDownloadSnapshot {
   int get hashCode => Object.hash(progress, speedBytesPerSecond);
 }
 
-/// 社区合集音频：存在 remoteAudioId，由社区下载器负责。
-bool isCommunityMediaItem(AudioItem item) => item.remoteAudioId != null;
-
 /// 播客单集：存在 enclosure 地址，由播客下载控制器负责。
 bool isPodcastMediaItem(AudioItem item) => item.podcastEnclosureUrl != null;
 
@@ -48,19 +41,8 @@ bool isPodcastMediaItem(AudioItem item) => item.podcastEnclosureUrl != null;
 /// 两个入参都是「本条目」的状态（由调用方按 audioItemId 选出），不再按通道全局判断。
 MediaDownloadSnapshot? downloadSnapshotFor({
   required AudioItem item,
-  required DownloadProgress? communityDownload,
   required AudioImportState? podcastDownload,
 }) {
-  if (isCommunityMediaItem(item)) {
-    final state = communityDownload;
-    if (state is DownloadInProgress) {
-      return MediaDownloadSnapshot(
-        progress: state.progress,
-        speedBytesPerSecond: state.speedBytesPerSecond,
-      );
-    }
-    return null;
-  }
   final state = podcastDownload;
   if (state is AudioImportDownloading) {
     return MediaDownloadSnapshot(
@@ -81,7 +63,6 @@ MediaDownloadSnapshot? downloadSnapshotFor({
 /// 本条目失败 → 未开始。
 MediaReadiness resolveMediaReadiness({
   required AudioItem item,
-  required DownloadProgress? communityDownload,
   required AudioImportState? podcastDownload,
   required bool? fileExists,
   bool isQueued = false,
@@ -95,7 +76,6 @@ MediaReadiness resolveMediaReadiness({
 
   final snapshot = downloadSnapshotFor(
     item: item,
-    communityDownload: communityDownload,
     podcastDownload: podcastDownload,
   );
   if (snapshot != null) {
@@ -106,30 +86,18 @@ MediaReadiness resolveMediaReadiness({
     );
   }
 
-  final failure = _ownFailure(item, communityDownload, podcastDownload);
+  final failure = _ownFailure(podcastDownload);
   if (failure != null) return MediaFailed(failure);
 
-  if (isCommunityMediaItem(item) || isPodcastMediaItem(item)) {
+  if (isPodcastMediaItem(item)) {
     return const MediaNotDownloaded();
   }
   // 既没有媒体路径也没有下载来源，无法自动修复。
   return const MediaFileMissing();
 }
 
-Object? _ownFailure(
-  AudioItem item,
-  DownloadProgress? community,
-  AudioImportState? podcast,
-) {
-  if (isCommunityMediaItem(item)) {
-    final state = community;
-    if (state is DownloadFailed) return state.error;
-    return null;
-  }
+Object? _ownFailure(AudioImportState? podcast) {
   final state = podcast;
-  if (state is AudioImportFailed) {
-    final cause = state.error.cause;
-    return cause is CloudFailure ? cause : state.error;
-  }
+  if (state is AudioImportFailed) return state.error;
   return null;
 }

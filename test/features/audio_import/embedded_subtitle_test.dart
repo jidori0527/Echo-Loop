@@ -7,10 +7,6 @@ import 'package:echo_loop/features/audio_import/audio_import_provider.dart';
 import 'package:echo_loop/features/audio_import/audio_import_service.dart';
 import 'package:echo_loop/features/audio_import/embedded_subtitle_extractor.dart';
 import 'package:echo_loop/features/audio_import/embedded_subtitle_provider.dart';
-import 'package:echo_loop/features/baidu_netdisk/data/baidu_netdisk_import_service.dart';
-import 'package:echo_loop/features/baidu_netdisk/models/cloud_drive_models.dart';
-import 'package:echo_loop/features/baidu_netdisk/providers/baidu_netdisk_import_tasks_provider.dart';
-import 'package:echo_loop/features/baidu_netdisk/providers/baidu_netdisk_providers.dart';
 import 'package:echo_loop/models/audio_item.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/collection_provider.dart';
@@ -67,31 +63,6 @@ class _FakeImportService extends AudioImportService {
     durationSeconds: 10,
     created: true,
   );
-}
-
-class _FakeBaiduImportService implements BaiduNetdiskImportService {
-  _FakeBaiduImportService(this.item);
-
-  final AudioItem item;
-
-  @override
-  Future<Map<int, BaiduDownloadLink>> fetchDownloadLinks({
-    required List<CloudDriveEntry> entries,
-  }) async => const {};
-
-  @override
-  Future<AudioItem> importAudio({
-    required CloudDriveEntry entry,
-    CloudDriveEntry? subtitleEntry,
-    required AudioLibrary audioLibrary,
-    required AudioLibraryState Function() readAudioLibraryState,
-    CollectionList? collectionList,
-    CollectionState? Function()? readCollectionState,
-    String? collectionId,
-    required Map<int, BaiduDownloadLink> downloadLinks,
-    CancelToken? cancelToken,
-    BaiduNetdiskImportProgressCallback? onProgress,
-  }) async => item;
 }
 
 StreamInformation _stream(
@@ -174,9 +145,6 @@ void main() {
           embeddedSubtitleExtractorProvider.overrideWithValue(extractor),
           audioImportServiceProvider.overrideWithValue(
             _FakeImportService(item),
-          ),
-          baiduNetdiskImportServiceProvider.overrideWithValue(
-            _FakeBaiduImportService(item),
           ),
         ]),
       );
@@ -261,26 +229,6 @@ void main() {
         container.read(audioImportControllerProvider),
         isA<AudioImportCompleted>(),
       );
-      expect(dao.transcriptSrtStore[item.id], contains('Hello world'));
-    });
-
-    test('百度网盘导入完成时已挂载内嵌字幕', () async {
-      final container = makeContainer(_FakeExtractor(() async => _srt));
-
-      final imported = await container.read(baiduImportItemRunnerProvider)(
-        entry: const CloudDriveEntry(
-          fsId: 1,
-          name: 'a.m4a',
-          path: '/a.m4a',
-          isDirectory: false,
-          size: 1,
-        ),
-        downloadLinks: const {},
-        cancelToken: CancelToken(),
-        onProgress: (_, _, _) {},
-      );
-
-      expect(imported.hasTranscript, isTrue);
       expect(dao.transcriptSrtStore[item.id], contains('Hello world'));
     });
 

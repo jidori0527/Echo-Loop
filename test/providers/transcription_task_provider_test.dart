@@ -17,9 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:echo_loop/database/app_database.dart' as db;
 import 'package:echo_loop/database/providers.dart';
 import 'package:echo_loop/features/audio_import/audio_finalization_service.dart';
-import 'package:echo_loop/features/subscription/models/ai_quota_rejection.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_identity.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart'
+import 'package:echo_loop/features/ai_support/ai_quota_rejection.dart';
+import 'package:echo_loop/features/ai_support/entitlement_provider.dart'
     show entitlementQuotaDivergenceHandlerProvider;
 import 'package:echo_loop/features/audio_import/audio_import_models.dart';
 import 'package:echo_loop/features/audio_import/audio_transcode_service.dart';
@@ -144,7 +143,6 @@ ProviderContainer _createContainer({
   RemoteTranscriptionLimits? remoteLimits,
   List<AudioItem>? audioItems,
   void Function(String context)? quotaDivergenceHandler,
-  String? userId,
 }) {
   final overrides = <Override>[
     transcriptionApiClientProvider.overrideWithValue(mockApi),
@@ -156,10 +154,6 @@ ProviderContainer _createContainer({
       quotaDivergenceHandler ?? (_) {},
     ),
     analyticsOverride(),
-    if (userId != null)
-      subscriptionIdentityProvider.overrideWithValue(
-        SubscriptionIdentity(userId: userId),
-      ),
   ];
   if (finalizationService != null) {
     overrides.add(
@@ -1051,7 +1045,6 @@ void main() {
         database: database,
         audioItems: [audioItem],
         quotaDivergenceHandler: quotaSignals.add,
-        userId: 'transcription-user',
       );
       await _seedAudioRows(database, [audioItem]);
       final notifier = container.read(

@@ -3,23 +3,18 @@
 /// 测试设置页面的渲染和交互。
 library;
 
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
-import 'package:echo_loop/features/user_sync/application/sync_manager.dart';
-import 'package:echo_loop/features/user_sync/application/user_sync_service.dart';
-import 'package:echo_loop/features/user_sync/providers/user_sync_providers.dart';
-import 'package:echo_loop/features/user_sync/providers/user_sync_settings_providers.dart';
 import 'package:echo_loop/providers/app_update_provider.dart';
 import 'package:echo_loop/providers/developer_options_provider.dart';
 import 'package:echo_loop/providers/favorite_review_settings_provider.dart';
@@ -29,16 +24,9 @@ import 'package:echo_loop/screens/settings_screen.dart';
 import 'package:echo_loop/providers/settings_provider.dart';
 import 'package:echo_loop/providers/audio_library_provider.dart';
 import 'package:echo_loop/providers/collection_provider.dart';
-import 'package:echo_loop/features/auth/providers/auth_providers.dart';
-import 'package:echo_loop/features/subscription/models/entitlement.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_availability.dart';
-import 'package:echo_loop/features/subscription/providers/subscription_controller.dart';
-import 'package:echo_loop/features/subscription/state/entitlement_state.dart';
 import 'package:echo_loop/features/user_region/user_region_providers.dart';
 import 'package:echo_loop/providers/package_info_provider.dart';
 import 'package:echo_loop/theme/app_theme.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../helpers/mock_providers.dart';
@@ -104,8 +92,6 @@ void main() {
     PackageInfo? packageInfo,
     bool isChinaUser = false,
     StateProvider<bool>? simulatedChinaUserProvider,
-    // 测试宿主（macOS/无 key）默认不支持订阅，这里默认置 true 以覆盖订阅入口 UI。
-    bool subscriptionAvailable = true,
   }) {
     return [
       ...learningSettingsOverrides(prefs: prefs),
@@ -117,7 +103,6 @@ void main() {
       collectionListProvider.overrideWith(() => TestCollectionList()),
       packageInfoProvider.overrideWithValue(packageInfo ?? testPackageInfo),
       appUpdateProvider.overrideWith(() => TestAppUpdate()),
-      subscriptionAvailabilityProvider.overrideWithValue(subscriptionAvailable),
       isChinaUserProvider.overrideWith((ref) {
         final simulatedProvider = simulatedChinaUserProvider;
         return simulatedProvider == null
@@ -139,123 +124,9 @@ void main() {
     }
 
     group('渲染', () {
-      testWidgets('仅中国区路由显示账号行国旗角标', (tester) async {
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: buildOverrides(isChinaUser: true),
-          ),
-        );
-        await tester.pumpAndSettle();
 
-        expect(findSvgAsset('assets/icon/china_flag.svg'), findsOneWidget);
-        expect(
-          find.byTooltip('Using China region service routing'),
-          findsOneWidget,
-        );
-      });
 
-      testWidgets('地区状态改变时更新账号行国旗角标', (tester) async {
-        final simulatedChinaUserProvider = StateProvider<bool>((ref) => false);
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: buildOverrides(
-              simulatedChinaUserProvider: simulatedChinaUserProvider,
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
 
-        expect(findSvgAsset('assets/icon/china_flag.svg'), findsNothing);
-
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(SettingsScreen)),
-        );
-        container.read(simulatedChinaUserProvider.notifier).state = true;
-        await tester.pumpAndSettle();
-
-        expect(findSvgAsset('assets/icon/china_flag.svg'), findsOneWidget);
-
-        container.read(simulatedChinaUserProvider.notifier).state = false;
-        await tester.pumpAndSettle();
-
-        expect(findSvgAsset('assets/icon/china_flag.svg'), findsNothing);
-      });
-
-      testWidgets('开发者选项移除同步数据，仅同步启用时显示重置同步状态', (tester) async {
-        const resetTitle = 'Reset sync state';
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: [
-              ...buildOverrides(),
-              userSyncStateProvider.overrideWithValue(
-                const AsyncData(
-                  UserSyncState(userId: 'user-a', phase: SyncPhase.idle),
-                ),
-              ),
-            ],
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(find.text('Time Machine'), 200);
-        expect(find.text('Sync data'), findsNothing);
-        expect(find.text(resetTitle), findsOneWidget);
-
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: [
-              ...buildOverrides(),
-              userSyncStateProvider.overrideWithValue(
-                const AsyncData(
-                  UserSyncState(userId: 'user-a', phase: SyncPhase.stopped),
-                ),
-              ),
-            ],
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Sync data'), findsNothing);
-        expect(find.text(resetTitle), findsNothing);
-      });
-
-      testWidgets('数据分组显示多端同步入口及其开启状态', (tester) async {
-        Future<void> pumpWith({required bool running}) async {
-          await tester.pumpWidget(
-            createTestScreen(
-              const SettingsScreen(),
-              overrides: [
-                ...buildOverrides(showDeveloperOptions: false),
-                userSyncFeatureAvailableProvider.overrideWithValue(true),
-                userSyncRunEnabledProvider.overrideWithValue(running),
-              ],
-            ),
-          );
-          await tester.pumpAndSettle();
-          await tester.scrollUntilVisible(find.text('Multi-device sync'), 200);
-        }
-
-        await pumpWith(running: false);
-        final entry = find.widgetWithText(ListTile, 'Multi-device sync');
-        expect(entry, findsOneWidget);
-        expect(
-          find.descendant(of: entry, matching: find.text('Off')),
-          findsOneWidget,
-        );
-        // 首次同步选择已移到多端同步页，设置页不再单独显示启动同步入口。
-        expect(find.text('Start sync'), findsNothing);
-
-        await pumpWith(running: true);
-        expect(
-          find.descendant(
-            of: find.widgetWithText(ListTile, 'Multi-device sync'),
-            matching: find.text('On'),
-          ),
-          findsOneWidget,
-        );
-      });
 
       testWidgets('显示主题设置项', (tester) async {
         await tester.pumpWidget(
@@ -306,9 +177,6 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(findSvgAsset('assets/icon/account-1.svg'), findsOneWidget);
-        expect(findSvgAsset('assets/icon/diamond.svg'), findsOneWidget);
-        expect(findSvgAsset('assets/icon/artist-palette.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/locale.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/speak.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/bell.svg'), findsOneWidget);
@@ -324,11 +192,9 @@ void main() {
 
         await tester.scrollUntilVisible(find.text('About Echo Loop'), 200);
         await tester.pumpAndSettle();
-        expect(findSvgAsset('assets/icon/group.svg'), findsOneWidget);
         await tester.tap(find.text('About Echo Loop'));
         await tester.pumpAndSettle();
         expect(findSvgAsset('assets/icon/refresh.svg'), findsOneWidget);
-        expect(findSvgAsset('assets/icon/documents.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/lock.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/feedback.svg'), findsOneWidget);
         expect(findSvgAsset('assets/icon/help.svg'), findsOneWidget);
@@ -371,20 +237,6 @@ void main() {
           findSvgAsset('assets/icon/artist-palette.svg'),
         );
         expect(paletteIcon.colorFilter, isNull);
-
-        // 免登录自建会话下账号行使用默认头像（圆形 secondaryContainer 底），
-        // 单色 SVG 取对应的 onSecondaryContainer。
-        final accountIcon = tester.widget<SvgPicture>(
-          findSvgAsset('assets/icon/account-1.svg'),
-        );
-        expect(
-          accountIcon.colorFilter,
-          ColorFilter.mode(
-            AppTheme.dark().colorScheme.onSecondaryContainer,
-            BlendMode.srcIn,
-          ),
-          reason: 'assets/icon/account-1.svg',
-        );
 
         const homeAssets = [
           'assets/icon/speak.svg',
@@ -434,7 +286,8 @@ void main() {
         await tester.scrollUntilVisible(find.text('About Echo Loop'), 200);
         await tester.pumpAndSettle();
         expect(find.text('Other'), findsOneWidget);
-        expect(find.text('Join Community'), findsOneWidget);
+        expect(find.text('Join Community'), findsNothing);
+        expect(find.text('Feedback & Suggestions'), findsOneWidget);
         expect(
           tester
               .widget<SvgPicture>(findSvgAsset('assets/icon/app-icon.svg'))
@@ -442,7 +295,6 @@ void main() {
           isNull,
         );
         expect(find.text('FAQ'), findsNothing);
-        expect(find.text('Feedback & Suggestions'), findsNothing);
 
         await tester.tap(find.text('About Echo Loop'));
         await tester.pumpAndSettle();
@@ -451,7 +303,7 @@ void main() {
         expect(find.text('App Information'), findsOneWidget);
         expect(find.text('Echo'), findsNothing);
         expect(find.text('Echo Loop'), findsOneWidget);
-        expect(find.text('Terms of Service'), findsOneWidget);
+        expect(find.text('Terms of Service'), findsNothing);
         expect(find.text('Privacy Policy'), findsOneWidget);
         expect(find.text('FAQ'), findsOneWidget);
         expect(find.text('Feedback & Suggestions'), findsOneWidget);
@@ -465,12 +317,6 @@ void main() {
           tester.getCenter(find.text('Version 1.0.0+1 (Debug)')).dy,
           greaterThan(tester.getCenter(find.text('Open Source Project')).dy),
         );
-        expect(
-          tester
-              .widget<SvgPicture>(findSvgAsset('assets/icon/documents.svg'))
-              .colorFilter,
-          isNull,
-        );
 
         await tester.pageBack();
         await tester.pumpAndSettle();
@@ -481,312 +327,16 @@ void main() {
         expect(find.text('Version 1.0.0+1 (Debug)'), findsOneWidget);
       });
 
-      testWidgets('iOS 显示评价我们入口', (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        try {
-          await tester.pumpWidget(
-            createTestScreen(
-              const SettingsScreen(),
-              overrides: buildOverrides(),
-            ),
-          );
-          await tester.pumpAndSettle();
-          await tester.scrollUntilVisible(
-            find.text('Rate on the App Store'),
-            200,
-          );
 
-          expect(find.text('Rate on the App Store'), findsOneWidget);
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      });
 
-      testWidgets('非 iOS 不显示评价我们入口', (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.android;
-        try {
-          await tester.pumpWidget(
-            createTestScreen(
-              const SettingsScreen(),
-              overrides: buildOverrides(),
-            ),
-          );
-          await tester.pumpAndSettle();
 
-          expect(find.text('Rate on the App Store'), findsNothing);
-          expect(find.text('Rate on Google Play'), findsNothing);
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      });
 
-      testWidgets('已登录时账号区显示登录邮箱', (tester) async {
-        final user = User(
-          id: 'user-1',
-          appMetadata: const {},
-          userMetadata: const {},
-          aud: 'authenticated',
-          email: 'user@example.com',
-          createdAt: '2026-06-03T00:00:00.000Z',
-        );
-        final session = Session(
-          accessToken: 'token',
-          tokenType: 'bearer',
-          user: user,
-          refreshToken: 'refresh',
-        );
 
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: dedupeOverrides([
-              ...buildOverrides(),
-              supabaseSessionProvider.overrideWithValue(
-                AsyncData<Session?>(session),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
 
-        expect(find.text('user@example.com'), findsOneWidget);
-      });
 
-      testWidgets('Apple 登录在账号入口显示 Apple 登录方式', (tester) async {
-        final user = User(
-          id: 'user-1',
-          appMetadata: const {
-            'provider': 'apple',
-            'providers': ['apple'],
-          },
-          userMetadata: const {},
-          aud: 'authenticated',
-          email: 'mbfpw8sdy7@privaterelay.appleid.com',
-          createdAt: '2026-06-04T00:00:00.000Z',
-        );
-        final session = Session(
-          accessToken: 'token',
-          tokenType: 'bearer',
-          user: user,
-          refreshToken: 'refresh',
-        );
 
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: dedupeOverrides([
-              ...buildOverrides(),
-              supabaseSessionProvider.overrideWithValue(
-                AsyncData<Session?>(session),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
 
-        expect(find.text('mbfpw8sdy7@privaterelay.appleid.com'), findsNothing);
-        expect(find.text('Signed in with Apple'), findsOneWidget);
-      });
 
-      testWidgets('Google 登录在账号入口显示 Google 登录方式', (tester) async {
-        final user = User(
-          id: 'user-1',
-          appMetadata: const {
-            'provider': 'google',
-            'providers': ['google'],
-          },
-          userMetadata: const {},
-          aud: 'authenticated',
-          email: 'long.google.account@example.com',
-          createdAt: '2026-06-04T00:00:00.000Z',
-        );
-        final session = Session(
-          accessToken: 'token',
-          tokenType: 'bearer',
-          user: user,
-          refreshToken: 'refresh',
-        );
-
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: dedupeOverrides([
-              ...buildOverrides(),
-              supabaseSessionProvider.overrideWithValue(
-                AsyncData<Session?>(session),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('long.google.account@example.com'), findsNothing);
-        expect(find.text('Signed in with Google'), findsOneWidget);
-      });
-
-      testWidgets('关联 Google 后使用邮箱 OTP 登录在账号入口显示邮箱', (tester) async {
-        final user = User(
-          id: 'user-1',
-          appMetadata: const {
-            'provider': 'google',
-            'providers': ['email', 'google'],
-          },
-          userMetadata: const {},
-          aud: 'authenticated',
-          email: 'user@example.com',
-          createdAt: '2026-06-07T00:00:00.000Z',
-        );
-        final session = Session(
-          accessToken: _jwtWithAuthenticationMethod('otp'),
-          tokenType: 'bearer',
-          user: user,
-          refreshToken: 'refresh',
-        );
-
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: dedupeOverrides([
-              ...buildOverrides(),
-              supabaseSessionProvider.overrideWithValue(
-                AsyncData<Session?>(session),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('user@example.com'), findsOneWidget);
-        expect(find.text('Signed in with Google'), findsNothing);
-      });
-
-      testWidgets('邮箱登录不通过 Apple relay 域名误判登录方式', (tester) async {
-        final user = User(
-          id: 'user-1',
-          appMetadata: const {
-            'provider': 'email',
-            'providers': ['email'],
-          },
-          userMetadata: const {},
-          aud: 'authenticated',
-          email: 'mbfpw8sdy7@privaterelay.appleid.com',
-          createdAt: '2026-06-04T00:00:00.000Z',
-        );
-        final session = Session(
-          accessToken: 'token',
-          tokenType: 'bearer',
-          user: user,
-          refreshToken: 'refresh',
-        );
-
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: dedupeOverrides([
-              ...buildOverrides(),
-              supabaseSessionProvider.overrideWithValue(
-                AsyncData<Session?>(session),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Signed in with Apple'), findsNothing);
-        expect(find.text('mbfpw8sd...@ay.appleid.com'), findsOneWidget);
-      });
-
-      testWidgets('未订阅：账户分组内显示订阅入口与「升级」徽章，无顶部金卡', (tester) async {
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: dedupeOverrides([
-              ...buildOverrides(),
-              subscriptionControllerProvider.overrideWith(
-                () =>
-                    _TestSubscriptionController(const EntitlementState.free()),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        // 订阅行标题（沿用 premiumEntryTitle）+ 未订阅高亮「升级」徽章
-        expect(find.text('Subscription'), findsOneWidget);
-        expect(find.text('Upgrade'), findsOneWidget);
-        final upgradeBadge = tester.widget<Text>(find.text('Upgrade'));
-        expect(upgradeBadge.style?.color, const Color(0xFF111111));
-        // 顶部不再有大金卡的「会员」状态徽章
-        expect(find.text('Premium'), findsNothing);
-      });
-
-      testWidgets('已订阅：显示「会员」徽章与套餐摘要', (tester) async {
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: dedupeOverrides([
-              ...buildOverrides(),
-              subscriptionControllerProvider.overrideWith(
-                () => _TestSubscriptionController(
-                  const EntitlementState(
-                    status: EntitlementStatus.premium,
-                    entitlement: Entitlement(
-                      isPremium: true,
-                      productId: 'pro_yearly',
-                    ),
-                  ),
-                ),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        // 保持简洁：只有标题 + 「会员」徽章，无副标题详情
-        expect(find.text('Subscription'), findsOneWidget);
-        expect(find.text('Premium'), findsOneWidget);
-        expect(find.text('Upgrade'), findsNothing);
-      });
-
-      testWidgets('点击订阅入口跳转 Paywall', (tester) async {
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: dedupeOverrides([
-              ...buildOverrides(),
-              subscriptionControllerProvider.overrideWith(
-                () =>
-                    _TestSubscriptionController(const EntitlementState.free()),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('Subscription'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Paywall'), findsOneWidget);
-      });
-
-      testWidgets('平台未启用订阅：不显示订阅入口', (tester) async {
-        await tester.pumpWidget(
-          createTestScreen(
-            const SettingsScreen(),
-            overrides: dedupeOverrides([
-              ...buildOverrides(subscriptionAvailable: false),
-              subscriptionControllerProvider.overrideWith(
-                () =>
-                    _TestSubscriptionController(const EntitlementState.free()),
-              ),
-            ]),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Subscription'), findsNothing);
-        expect(find.text('Upgrade'), findsNothing);
-      });
 
       testWidgets('显示外观标题', (tester) async {
         await tester.pumpWidget(
@@ -933,40 +483,25 @@ void main() {
         );
       });
 
-      testWidgets('开发者可反复预览高频和停用提醒', (tester) async {
+      testWidgets('开发者可反复预览 AI 停用提醒，不提供订阅入口', (tester) async {
         await tester.pumpWidget(
           createTestScreen(const SettingsScreen(), overrides: buildOverrides()),
         );
         await tester.pumpAndSettle();
-        for (final title in ['模拟 AI 高频使用提醒', '模拟 AI 暂时停用提醒']) {
-          await tester.scrollUntilVisible(find.text(title), 200);
+        const title = '模拟 AI 暂时停用提醒';
+        await tester.scrollUntilVisible(find.text(title), 200);
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(find.text(title));
           await tester.pumpAndSettle();
-          for (var i = 0; i < 2; i++) {
-            await tester.tap(find.text(title));
-            await tester.pumpAndSettle();
-            if (title == '模拟 AI 高频使用提醒') {
-              expect(
-                find.text('Use AI explanations on demand'),
-                findsOneWidget,
-              );
-              expect(
-                find.descendant(
-                  of: find.byType(AlertDialog),
-                  matching: find.byType(SwitchListTile),
-                ),
-                findsNWidgets(3),
-              );
-            } else {
-              expect(
-                find.text('AI assistance is taking a short break'),
-                findsOneWidget,
-              );
-              expect(find.text('Resumes at'), findsOneWidget);
-              expect(find.text('Upgrade Now'), findsNothing);
-            }
-            await tester.tap(find.text('Got it'));
-            await tester.pumpAndSettle();
-          }
+          expect(
+            find.text('AI assistance is taking a short break'),
+            findsOneWidget,
+          );
+          expect(find.text('Resumes at'), findsOneWidget);
+          expect(find.text('Upgrade Now'), findsNothing);
+          await tester.tap(find.text('Got it'));
+          await tester.pumpAndSettle();
         }
       });
 
@@ -1176,24 +711,6 @@ void main() {
       });
     });
   });
-}
-
-String _jwtWithAuthenticationMethod(String method) {
-  final header = base64Url.encode(utf8.encode('{"alg":"none"}'));
-  final payload = base64Url.encode(
-    utf8.encode('{"amr":[{"method":"$method","timestamp":0}]}'),
-  );
-  return '$header.$payload.';
-}
-
-/// 测试用 SubscriptionController，固定返回指定权益状态，
-/// 跳过真实对账（避免依赖 RevenueCat / 缓存 / 后端）。
-class _TestSubscriptionController extends SubscriptionController {
-  _TestSubscriptionController(this._state);
-  final EntitlementState _state;
-
-  @override
-  EntitlementState build() => _state;
 }
 
 /// 测试用 DeveloperOptions Notifier，固定返回指定值。

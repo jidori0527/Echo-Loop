@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/project_links.dart';
 import '../l10n/app_localizations.dart';
 import '../models/app_update_info.dart';
 import '../widgets/manual_update_check.dart';
@@ -14,15 +15,9 @@ import '../providers/package_info_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_toast.dart';
 
-/// 德语版自有仓库与反馈渠道。
-///
-/// 上游把 FAQ / 反馈 / 条款都指向 echo-loop.top 与飞书文档，德语版用户点进去
-/// 会看到原版英语产品的资料，故这里改指向本仓库：FAQ 用 README，反馈用 Issues。
-/// 服务条款沿用上游站点（同一产品家族）；隐私政策改为应用内说明德语版处理方式，
-/// 并保留进入上游隐私政策的入口。
+/// 德语版自有仓库与反馈渠道：FAQ 用 README，反馈与问题跟踪用 Issues。
 const _repoUrl = 'https://github.com/jidori0527/Echo-Loop';
 const _faqUrl = 'https://github.com/jidori0527/Echo-Loop#readme';
-const _feedbackUrl = 'https://github.com/jidori0527/Echo-Loop/issues';
 
 /// Echo Loop 的帮助、版本和应用信息页面。
 class AboutEchoLoopScreen extends ConsumerStatefulWidget {
@@ -85,7 +80,7 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
               title: Text(l10n.feedback),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => launchUrl(
-                Uri.parse(_feedbackUrl),
+                feedbackIssuesUri,
                 mode: LaunchMode.externalApplication,
               ),
             ),
@@ -104,17 +99,6 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
           ]),
           const SizedBox(height: AppSpacing.m),
           _buildSection(context, l10n.appInformation, [
-            ListTile(
-              leading: _svgIcon(
-                context,
-                'assets/icon/documents.svg',
-                preserveColors: true,
-              ),
-              title: Text(l10n.termsOfService),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () =>
-                  launchUrl(Uri.parse('https://www.echo-loop.top/terms')),
-            ),
             ListTile(
               leading: _svgIcon(context, 'assets/icon/lock.svg'),
               title: Text(l10n.privacyPolicy),
@@ -233,7 +217,7 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
     }
   }
 
-  /// 应用内隐私说明：德语版本地优先的数据处理方式 + 上游隐私政策入口。
+  /// 应用内隐私说明：德语版本地优先的数据处理方式。
   void _showPrivacyNote(AppLocalizations l10n) {
     showDialog<void>(
       context: context,
@@ -244,16 +228,6 @@ class _AboutEchoLoopScreenState extends ConsumerState<AboutEchoLoopScreen> {
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text(l10n.ok),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              launchUrl(
-                Uri.parse('https://www.echo-loop.top/privacy'),
-                mode: LaunchMode.externalApplication,
-              );
-            },
-            child: Text(l10n.privacyPolicyUpstreamAction),
           ),
         ],
       ),

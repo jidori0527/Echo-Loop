@@ -4,12 +4,12 @@
 // 下载状态等列表项专属信息不在这里处理。
 import 'package:flutter/material.dart';
 
-import '../features/community_collections/models/community_collection_models.dart';
-import '../features/community_collections/widgets/community_difficulty_badge.dart';
 import '../l10n/app_localizations.dart';
 import '../models/audio_item.dart';
+import '../utils/german_difficulty_analyzer.dart';
 import '../utils/time_format.dart';
 import 'common/transcript_cc_badge.dart';
+import 'german_cefr_badge.dart';
 
 /// 元信息文案：可见的图标与文本段，以及供屏幕阅读器读出的完整文案。
 class AudioMetaParts {
@@ -109,7 +109,7 @@ class AudioMetaLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     // 难度是通用属性：只要有值就显示，不再区分是否仍关联社区合集。
-    final difficulty = CommunityDifficulty.fromCode(audio.difficulty);
+    final difficulty = GermanCefrLevel.fromCode(audio.difficulty);
     final meta = buildAudioMetaParts(context, audio);
     final metaText = Text.rich(
       TextSpan(children: meta.spans),
@@ -131,7 +131,7 @@ class AudioMetaLine extends StatelessWidget {
           const SizedBox(width: 8),
         ],
         if (difficulty != null) ...[
-          CommunityDifficultyBadge(difficulty: difficulty),
+          GermanCefrBadge(level: difficulty),
           const SizedBox(width: 8),
         ],
         Flexible(

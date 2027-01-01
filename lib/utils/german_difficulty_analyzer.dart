@@ -13,6 +13,14 @@ enum GermanCefrLevel {
 
   final String code;
   const GermanCefrLevel(this.code);
+
+  /// 从已持久化的 CEFR 标签读取枚举；未知值返回 null。
+  static GermanCefrLevel? fromCode(String? value) {
+    for (final level in values) {
+      if (level.code == value) return level;
+    }
+    return null;
+  }
 }
 
 class GermanDifficultyResult {

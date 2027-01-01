@@ -19,8 +19,6 @@ import '../analytics/models/event_names.dart';
 import '../features/media_readiness/media_readiness_provider.dart';
 import '../features/usage/usage_event.dart';
 import '../features/usage/usage_providers.dart';
-import '../features/user_sync/domain/favorite_sync_model.dart';
-import '../features/user_sync/widgets/user_sync_entry.dart';
 import '../database/app_database.dart';
 import '../database/daos/bookmark_dao.dart';
 import '../database/daos/saved_word_dao.dart';
@@ -69,6 +67,9 @@ import '../widgets/dictionary/source_switcher.dart';
 import '../widgets/dictionary/dictionary_panel_host.dart';
 import '../widgets/guide_flow.dart';
 import '../widgets/media_readiness_toast.dart';
+
+/// 收藏字段标题的最大长度，防止超长标题撑破列表与详情布局。
+const int _favoriteFieldLabelMaxLength = 256;
 
 /// 判断 tile 是否真实位于最近滚动视口内；`cacheExtent` 保留的离屏 widget 不预热。
 bool _isInScrollableViewport(BuildContext context) {
@@ -587,7 +588,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
     }
     return AppBar(
       actionsPadding: const EdgeInsets.only(right: AppSpacing.s),
-      title: UserSyncShortcutTitle(title: l10n.favorites),
+      title: Text(l10n.favorites),
       actions: [
         IconButton(
           key: _keySearchButton,
@@ -1597,9 +1598,9 @@ class _VocabularyContextMenuRegion extends StatelessWidget {
       cancelLabel: l10n.cancel,
       validator: (value) {
         if (value.isEmpty) return l10n.favoritesEditVocabularyEmpty;
-        if (value.length > favoriteFieldLabelMaxLength) {
+        if (value.length > _favoriteFieldLabelMaxLength) {
           return l10n.favoritesEditVocabularyTooLong(
-            favoriteFieldLabelMaxLength,
+            _favoriteFieldLabelMaxLength,
           );
         }
         return null;

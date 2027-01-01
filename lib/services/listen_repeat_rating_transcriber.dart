@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/auth/providers/auth_providers.dart'
     show supabaseSessionProvider;
-import '../features/subscription/providers/subscription_controller.dart'
+import '../features/ai_support/entitlement_provider.dart'
     show entitlementQuotaDivergenceHandlerProvider;
 import '../models/retell_review_evaluation.dart';
 import '../models/speech_practice_models.dart';

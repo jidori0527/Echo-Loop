@@ -177,7 +177,6 @@ void main() {
                 word: 'run',
                 onRetry: () {},
                 onSignIn: () {},
-                onUpgrade: () {},
               ),
             ),
           ),
